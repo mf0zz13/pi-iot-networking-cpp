@@ -12,12 +12,13 @@ For a device, follow one reading along the drawing from lesson 2, and look for *
 |---|---|---|
 | state | the LEDs | is it online at all? |
 | sensor | press the button, read the log | the value, now |
+| clock | `ls /run/systemd/timesync/` | no file `synchronized`: readings have no date yet, and do not even count as waiting |
 | outbox | `waiting` on the status page | grows: nothing gets confirmed |
 | uplink | `ss -tnp` | is there a TCP connection, and to whom? |
 | MQTT | `mqtt_tap` from module 17 | each packet, in both directions |
 | broker | `mosquitto_sub -v`, the broker's log | what really arrived |
 
-Begin in the middle, not at one end. `waiting` is a good first look. If it grows, the mistake is on the right side of the outbox. If it is 0 and nothing arrives, look at what you are watching with.
+Begin in the middle, not at one end. `waiting` is a good first look. If it grows, the mistake is on the right side of the outbox. If it is 0 and nothing arrives, look at `delivered`. If that number grows, the broker has the readings, so look at what you are watching with. If it stands still, no reading has reached the outbox: suspect the sensor or the clock.
 
 ## First suspect: your instrument
 
@@ -148,7 +149,7 @@ int main(int argc, char** argv) {
 ```
 
 - `now` calls the owner from the middle of `receive()`. After `line.reset()`, the check `if (broken_)` reads freed memory.
-- `later` only makes a note and arms a timer with 0 ms. `receive()` returns, everybody goes home, and then the loop calls the owner. `Connection` in module 13 does the same when its buffer overflows.
+- `later` only makes a note and arms a timer with 0 ms. `receive()` returns, everybody goes home, and then the loop calls the owner. `Connection` in module 13 does the same when its buffer overflows, and `field_node` in module 20 when its connection breaks (`lost_`). In milestone 3 you write it yourself.
 
 ## Run it
 

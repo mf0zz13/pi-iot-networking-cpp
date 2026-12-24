@@ -55,7 +55,8 @@ class Uplink {
   Uplink(const Uplink&) = delete;              // the handlers above point at this object
   Uplink& operator=(const Uplink&) = delete;
 
-  // Returns when the broker knows us, listens to us, and has told everybody that we are online.
+  // Returns when the broker has accepted us and our subscription, and "online" is on its way. Nobody
+  // waits for the PUBACK of "online": it comes in through the loop, like the one of a reading.
   // Throws if any step fails or takes too long.
   void connect() {
     hang_up();
@@ -63,7 +64,8 @@ class Uplink {
     //   1. TCP with tcp_connect_timeout, and set_io_timeout so that the TLS handshake cannot hang
     //   2. a new MqttClient from secure(...) and options(); its handlers call handlers_.acknowledged
     //      and handlers_.command
-    //   3. connect, subscribe to the command topic (QoS 1), publish "online" (QoS 1, retained)
+    //   3. connect, subscribe to the command topic (QoS 1), publish "online" (QoS 1, retained,
+    //      and no waiting for its PUBACK)
     //   4. only now store it in client_, add its fd to the loop (guarded process_readable), and let
     //      tick_ fire every second
     todo("3a: connect to the broker");

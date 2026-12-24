@@ -185,7 +185,7 @@ Inside the card, it gets worse. The card cannot replace 4,096 bytes in place. It
 | minute | 1,440 | far beyond the card's age | 13 years |
 | 5 minutes | 288 | same | 66 years |
 
-And with a card that takes only a third of our budget, two years x.
+And with a card that takes only a third of our budget, two years become about nine months.
 
 The table gives us the design. At one write per minute, even the worst case is longer than the life of the device. The price is one minute of readings, if the power fails at the wrong moment. So:
 

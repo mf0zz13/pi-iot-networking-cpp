@@ -3,6 +3,7 @@
 //   trend example          prints an invented record of 24 hours with one illness in it
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -29,10 +30,16 @@ void example() {
   }
 }
 
-double average(const std::vector<double>& values, std::size_t from, std::size_t to) {
-  double sum = 0;
-  for (std::size_t i = from; i < to; ++i) sum += values[i];
-  return sum / static_cast<double>(to - from);
+struct Point {
+  double time, value;
+};
+
+// The averages of time and value over points[from] to points[to - 1].
+Point average(const std::vector<Point>& points, std::size_t from, std::size_t to) {
+  Point sum{0, 0};
+  for (std::size_t i = from; i < to; ++i) sum = {sum.time + points[i].time, sum.value + points[i].value};
+  const double count = static_cast<double>(to - from);
+  return {sum.time / count, sum.value / count};
 }
 
 int main(int argc, char** argv) {
@@ -49,35 +56,36 @@ int main(int argc, char** argv) {
     return 1;
   }
   const std::vector<std::string> names = split(line);
-  std::vector<std::vector<double>> columns(names.size());
+  std::vector<std::vector<Point>> columns(names.size());
   while (std::getline(file, line)) {
     const std::vector<std::string> cells = split(line);
     if (cells.size() != names.size()) continue;            // the power went off in this line
-    std::vector<double> numbers;
-    try {
-      for (const std::string& cell : cells) numbers.push_back(std::stod(cell));
-    } catch (const std::exception&) {
-      continue;                                            // "-": there was no answer
+    for (std::size_t i = 1; i < cells.size(); ++i) {
+      if (cells[i] == "-") continue;                       // there was no answer
+      columns[i].push_back({std::atof(cells[0].c_str()), std::atof(cells[i].c_str())});
     }
-    for (std::size_t i = 0; i < numbers.size(); ++i) columns[i].push_back(numbers[i]);
-  }
-  const std::size_t rows = columns[0].size();
-  if (rows < 8) {
-    std::cerr << "too short: " << rows << " usable lines\n";
-    return 1;
   }
 
-  // The first quarter is warm-up. We compare the second quarter with the last one, because single
-  // values jump and averages do not.
-  const std::size_t quarter = rows / 4;
-  const double days = (average(columns[0], rows - quarter, rows) - average(columns[0], quarter, 2 * quarter)) / 86400;
   std::cout << std::left << std::setw(13) << "column" << std::right << std::setw(9) << "lowest" << std::setw(9)
-            << "highest" << std::setw(9) << "early" << std::setw(9) << "late" << std::setw(11) << "per day\n";
+            << "highest" << std::setw(9) << "early" << std::setw(9) << "late" << std::setw(10) << "per day" << "\n"
+            << std::fixed << std::setprecision(1);
   for (std::size_t i = 1; i < names.size(); ++i) {
-    const auto [lowest, highest] = std::minmax_element(columns[i].begin(), columns[i].end());
-    const double early = average(columns[i], quarter, 2 * quarter), late = average(columns[i], rows - quarter, rows);
-    std::cout << std::left << std::setw(13) << names[i] << std::right << std::fixed << std::setprecision(1)
-              << std::setw(9) << *lowest << std::setw(9) << *highest << std::setw(9) << early << std::setw(9)
-              << late << std::setw(10) << std::showpos << (late - early) / days << std::noshowpos << "\n";
+    const std::vector<Point>& points = columns[i];
+    std::cout << std::left << std::setw(13) << names[i] << std::right;
+    const std::size_t quarter = points.size() / 4;
+    if (quarter < 2) {
+      std::cout << "  too few values\n";
+      continue;
+    }
+    // The first quarter is warm-up. We compare the second quarter with the last one, because single
+    // values jump and averages do not.
+    const Point early = average(points, quarter, 2 * quarter);
+    const Point late = average(points, points.size() - quarter, points.size());
+    const auto [lowest, highest] = std::minmax_element(
+        points.begin(), points.end(), [](const Point& a, const Point& b) { return a.value < b.value; });
+    const double days = (late.time - early.time) / 86400;
+    std::cout << std::setw(9) << lowest->value << std::setw(9) << highest->value << std::setw(9) << early.value
+              << std::setw(9) << late.value << std::setw(10) << std::showpos << (late.value - early.value) / days
+              << std::noshowpos << "\n";
   }
 }

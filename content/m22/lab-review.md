@@ -125,6 +125,8 @@ This is the kind of mistake for which the outbox was cut out of the device. In t
 
 The new client is a local variable until everything has worked. If the TLS handshake fails, `client` disappears, and with it the socket. `client_` is either a finished connection or null, and never something in between.
 
+Two answers are awaited, CONNACK and SUBACK, because the next step depends on them. The PUBACK of `online` is not. Nothing depends on it, and waiting would only lengthen the silence of the loop. It arrives like any other packet, `on_ack` reports its id, and the outbox says "not mine".
+
 **The wrong version:** publish `online` first and subscribe afterwards. By hand you will not notice. The hand-played broker in the test does:
 
 ```text
@@ -312,6 +314,8 @@ First "does it exist?", then "may you do that?". Whoever asks in the other order
 
 `udp_receive` with a time of 0 only looks. If you forget to read, you get the spinning loop from lesson 4.
 
+The call of `join()` in `announce()` is a second chance. The given code in `Beacon` joins the group right at the start and tries again every 10 seconds until it works. Our first version joined whenever the device came online, and that was wrong. With the broker on the same Pi, the device is online long before the Wi-Fi is, so joining failed once and nobody tried again. And without a broker it never joined at all, although an offline device is the very one that you look for.
+
 In module 10, `announce` slept 60 ms between the copies. Here that would be 120 ms in which nobody else is served. The number is small, but the habit is dangerous, so the waiting moves into a timer and the state into two members.
 
 **The wrong version** makes a new id in `send_copy()`. A listener recognises copies by their id, so one press would look like three:
@@ -362,7 +366,7 @@ the readings of the first run are gone
 | Promise | Kept by |
 |---|---|
 | nothing is lost in an outage | `Outbox`, and one reading at a time |
-| the longest silence of the loop is known | one deadline in `connect()` |
+| the longest silence of the loop is known | a limit for every step in `connect()`, and the sum in lesson 2 |
 | nobody destroys a part from inside | `fail()` and `report_loss_` |
 | the outside can judge it | `/api/status`, the status topic, the journal |
 

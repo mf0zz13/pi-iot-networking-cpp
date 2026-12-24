@@ -35,7 +35,7 @@ TEST_CASE("one after the other: CONNECT with a will, SUBSCRIBE, and only then \"
   CHECK_EQ(status.topic, "sentinel/bench-7/status");
   CHECK_EQ(nk::to_text(status.payload), "online");
   require(status.qos == 1 && status.retain, "\"online\" needs QoS 1 and the retain flag");
-  sentinel.shows("green");
+  sentinel.shows("green");   // without a PUBACK: nothing depends on it, so nobody should wait for it
 }
 
 TEST_CASE("the status is right for a killed program and for a planned end") {

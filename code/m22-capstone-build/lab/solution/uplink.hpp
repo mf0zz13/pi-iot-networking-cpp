@@ -53,7 +53,8 @@ class Uplink {
   Uplink(const Uplink&) = delete;              // the handlers above point at this object
   Uplink& operator=(const Uplink&) = delete;
 
-  // Returns when the broker knows us, listens to us, and has told everybody that we are online.
+  // Returns when the broker has accepted us and our subscription, and "online" is on its way. Nobody
+  // waits for the PUBACK of "online": it comes in through the loop, like the one of a reading.
   // Throws if any step fails or takes too long.
   void connect() {
     hang_up();

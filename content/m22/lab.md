@@ -31,7 +31,9 @@ $ ./build/m22/lab_sentinel ~/bench.conf
 $ cp -r m22-capstone-build/lab/starter ~/m2-works
 ```
 
-When you fill a TODO in, delete its call of `todo()`, and any `(void)…;` or harmless `return` beside it.
+When you fill a TODO in, delete its call of `todo()`, and any `(void)…;` or harmless `return` beside it. The file `todo.hpp` and its `#include` lines may stay.
+
+The tests bring their own broker, `tools/mini_broker.py`, so they need neither mosquitto nor a password. Without a breadboard, start the program with `NK_SIM=1`. Then `pkill -USR1 -x lab_sentinel` presses the button.
 
 ## Milestone 2: measure and keep
 
@@ -53,11 +55,11 @@ When you fill a TODO in, delete its call of `todo()`, and any `(void)…;` or ha
 
 **Requirements**
 
-8. `connect()` takes the steps in this order: TCP, `secure`, CONNECT, subscribe to the command topic with QoS 1, publish `online` (QoS 1, retained). It waits for each answer before the next step. If any step fails, the exception goes to the caller, and `client_` stays empty.
-9. All steps share `kAttemptLimit`. Each step gets what is left of it, but at least `kAtLeast`.
-10. Both handlers of the client are set before its `connect`. Afterwards the loop calls `process_readable` through `guarded`, and `tick_` fires every second.
+8. `connect()` takes the steps in this order: TCP, `secure`, CONNECT, subscribe to the command topic with QoS 1, publish `online` (QoS 1, retained). It waits for CONNACK before it subscribes, and for SUBACK before it says `online`. It does not wait for the PUBACK of `online`: that one arrives later through the loop, and because its id is not the id of a reading, the outbox ignores it. If any step fails, the exception goes to the caller, and `client_` stays empty.
+9. TCP, TLS and CONNACK share `kAttemptLimit` (5 s). Each step gets what is left of it, but at least `kAtLeast` (1 s). `subscribe` has no limit of its own to set: it uses the one that you gave to `connect`.
+10. Both handlers of the client are set before its `connect`. Afterwards the loop calls `process_readable` through `guarded`, and `tick_` fires every second. (Its handler is given. It calls `MqttClient::tick()`, which sends the pings of module 17.)
 11. `fail(reason)` never destroys anything. It keeps the first reason and lets `report_loss_` fire on the next turn of the loop. The given handler does the rest.
-12. In Backoff the device hangs up, tells the outbox, and tries again after `backoff_.next()`. The log says `next try in N ms`. The backoff starts from the beginning only if the device was online for at least `kStable`.
+12. In Backoff the device hangs up, tells the outbox, and tries again after `backoff_.next()`. The log says `next try in N ms`. The backoff starts from the beginning only if the device was online for at least `kStable` (30 s).
 
 **Test:** 2/4 after 3a, 3/4 after 3b, 4/4 after 3c.
 
@@ -108,11 +110,11 @@ Then stop and start the broker. Why does red go off again at the end?
 
 20. `to_json` returns one flat object with exactly these fields: `device`, `version`, `state`, `uptime_s`, `waiting`, `delivered`, `dropped`, `red`, `yellow`, `green`. If there is a last reading, one more: its metric as the name, and its value rounded to three decimals.
 21. `/` answers with `to_html` and `text/html; charset=utf-8`, `/api/status` with `to_json` and `application/json`. Both ask `look_()` at that moment.
-22. Any other target is 404, whatever the method. Another method than GET on the two known targets is 405 with the header `Allow: GET`.
+22. Any other target is 404, whatever the method. Another method than GET on the two known targets, also HEAD, is 405 with the header `Allow: GET`.
 
 **Test:** 1/4 after 6a, 4/4 after 6b.
 
-**On the bench:** Add `http_address = 0.0.0.0` to `~/bench.conf` and open `http://sentinel.local:8080/` on your phone. Stop the broker and watch "Waiting" grow.
+**On the bench:** Add `http_address = 0.0.0.0` to `~/bench.conf` and open `http://sentinel.local:8080/` on your phone. (If the phone does not know that name, use the Pi's IP address.) Stop the broker and watch "Waiting" grow.
 
 ## Milestone 7: easy to find
 
@@ -123,7 +125,7 @@ Then stop and start the broker. Why does red go off again at the end?
 
 **Test:** 1/2 after 7a, 2/2 after 7b.
 
-**On the bench:** `./build/m10/lab_finder find` prints the name and the address of your page. Start `lab_finder listen` and press the button.
+**On the bench:** `./build/m10/lab_finder find`, your program from module 10, prints the name and the address of your page. Start `lab_finder listen` and press the button.
 
 ## Milestone 8: locked and on duty
 
@@ -136,7 +138,7 @@ Then stop and start the broker. Why does red go off again at the end?
 
 **Test:** 5/6 after 8a, 6/6 after 8b.
 
-**On the bench:** install it. Your password goes into `sentinel.env`, as one line `MQTT_PASSWORD=…`:
+**On the bench:** install it. The users, the unit and the updater are there since the lab of module 21, and `ca.pem` since module 17. Your password goes into `sentinel.env`, as one line `MQTT_PASSWORD=…`:
 
 ```text
 $ cmake -S m22-capstone-build -B build/m22r -DCMAKE_BUILD_TYPE=Release
@@ -158,7 +160,7 @@ $ sudo systemctl enable --now sentinel
 $ journalctl -u sentinel -f
 ```
 
-Now reboot, and don't log in. Look at the breadboard. Then walk through the acceptance table of lesson 5.
+Now reboot, and don't log in. Look at the breadboard. (Without one, add a line `Environment=NK_SIM=1` to the installed `capstone.conf` and look at the page.) Then walk through the acceptance table of lesson 5.
 
 > **Safety:** The page and the discovery answers are for your home network. Do not forward port 8080 on your router, and set `http_address` back to `127.0.0.1` in networks that are not yours.
 
@@ -204,6 +206,10 @@ It comes from module 17 and knows only <code>led</code>. Look at <code>cmd</code
 <code>journalctl -u sentinel -n 30</code>. "Permission denied" on a file: look at its owner and mode with <code>ls -l /etc/sentinel</code>. Only <code>sentinel.env</code> may be closed to the service.
 </details>
 
+<details><summary>The service blinks green, and there is no status page</summary>
+That is the program from module 21. <code>sentinel-updater status /opt/sentinel</code> shows it: the rollback has acted. Either 2.0.0 went to Fault three times, or you started it four times within two minutes. Find the reason with <code>journalctl -u sentinel | grep -B2 BootFailed</code> and repair it. Then activate 2.0.0 again, <code>sudo systemctl reset-failed sentinel</code>, and <code>sudo systemctl restart sentinel</code>.
+</details>
+
 ## Test it
 
 ```text
@@ -211,7 +217,7 @@ pi@sentinel:~/course/code $ ./check.sh 22
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 22
 ```
 
-All eight groups together take about two minutes, and the first build takes longer than that. You are done when you see `5/5`, `7/7`, `4/4`, `5/5`, `4/4`, `4/4`, `2/2` and `6/6`, in both runs. The tests use the simulated bench and free ports, so the installed service may keep running meanwhile.
+`check.sh` builds in a folder of its own, not in `build/m22`. All eight groups together take about two minutes, and the first build takes longer than that. You are done when you see `5/5`, `7/7`, `4/4`, `5/5`, `4/4`, `4/4`, `2/2` and `6/6`, in both runs. The tests use the simulated bench and free ports, so the installed service may keep running meanwhile.
 
 ## Stretch goals
 

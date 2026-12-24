@@ -36,6 +36,8 @@ The trick is to ask "how would I see that it is *not* so?" until there is an ans
 
 Read R2 again. It says *at least* once, so a receiver may see a reading twice. It says 24 hours, not "for ever". And it says nothing about a power cut. If the plug is pulled, the readings since the last save are gone: up to `save_every_s` seconds. That is a decision from module 20, a trade against the wear of the card, and it belongs in the open.
 
+So does a second gap. A reading needs a date. As long as nobody has set the clock since boot, readings wait in memory without one, at most 1000 of them. At 10 seconds each, that is not quite three hours. They are not counted as waiting, and a restart loses them. So the 24 hours of R2 hold for a device whose clock has been right once since boot.
+
 ## What it does not do
 
 This list is as important as the other one. Without it, a project grows until it is never finished.

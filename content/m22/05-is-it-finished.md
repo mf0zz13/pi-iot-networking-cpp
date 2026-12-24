@@ -14,7 +14,7 @@ The automated tests run on a simulated bench. They cannot see an LED that is wir
 | R2 | m2, m4 | stop the broker for ten minutes; `dropped` stays 0 |
 | R3 | m3 | `mosquitto_sub -t 'sentinel/+/status' -v`, then kill the device |
 | R4 | m5 | switch each LED; send nonsense |
-| R5 | m1, m8 | put a wrong `ca_file` into the settings |
+| R5 | m1, m8 | in a copy of the settings, started by hand: name another CA's file as `ca_file` |
 | R6 | m1, m3 | name the state from three metres away |
 | R7 | m6 | open the page on your phone |
 | R8 | m7 | press the button while `lab_finder listen` runs |
@@ -22,6 +22,8 @@ The automated tests run on a simulated bench. They cannot see an LED that is wir
 | R10 | m1, m8 | `time sudo systemctl stop sentinel` |
 | R11 | – | pull the network cable, reboot, plug it in after two minutes |
 | R12 | m2 | watch for "saved" in the journal during an hour online |
+
+> **Common mistake:** Forgetting that systemd counts your starts as well. Module 21 allows three in two minutes. Stop, start, kill and change something quickly enough, and the fourth start is refused, the rollback acts, and the *old* release is running. Type `sudo systemctl reset-failed sentinel` before each experiment.
 
 R11 has no automated test. A test program cannot reboot your Pi. An honest table shows such holes, so that somebody fills them by hand.
 
@@ -37,7 +39,7 @@ The unit from module 21 stays as it is. Our program needs three additions, and w
 EnvironmentFile=/etc/sentinel/sentinel.env
 # The loop stands still while the device looks up a name and connects. The limits for the lookup:
 Environment="RES_OPTIONS=timeout:2 attempts:1"
-# See the time budget in lesson 2: the longest attempt fits into these several times.
+# The sums are in lesson 2. A sign of life may be 15 s old when an attempt begins that takes 14 s.
 WatchdogSec=30
 TimeoutStopSec=20
 ```
@@ -50,7 +52,7 @@ TimeoutStopSec=20
 
 Sentinel sends `READY=1` when its settings are good, its parts exist and it is about to connect. It does not wait for the broker. If it did, a broken router would make systemd believe that the *release* is broken. After three starts the rollback would replace a good program, and that would not repair the router.
 
-The opposite case is as interesting. If the settings are wrong, the device goes to Fault: red LED, reason in the log, and **no** `READY=1`. After 30 seconds systemd gives up on this start and tries again. After three tries the rollback acts. If it was the new release that did not understand the old settings, that is exactly right.
+The opposite case is as interesting. If the settings are wrong, the device goes to Fault: red LED, reason in the log, and **no** `READY=1`. After 30 seconds systemd gives up on this start and tries again. After three tries the rollback acts. If it was the new release that did not understand the old settings, that is exactly right. If it was your typing error, it is confusing: after about 100 seconds the old release runs, with no word about settings in its last lines. Look further up in the journal.
 
 ## See it in C++
 

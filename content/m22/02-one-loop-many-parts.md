@@ -46,18 +46,23 @@ One thread, one loop, no locks. That was a good trade in module 13. The price: w
 
 | Step | Limit |
 |---|---|
-| look up the broker's name | 2 s per name server, set in the service unit |
-| TCP, TLS handshake, CONNACK, SUBACK | 5 s together, but at least 1 s for each step |
-| longest attempt, all in all | about 11 s |
+| look up the broker's name | 2 s, set in the service unit; 4 s if a second name server or a search domain is tried as well |
+| TCP, TLS handshake, CONNACK | 5 s together, but at least 1 s for each step |
+| SUBACK | as long as CONNACK was allowed to take: up to 5 s more |
+| longest attempt, all in all | about 14 s |
 
-Who has to live with these 11 seconds?
+(A search domain is an ending such as `.lan`. Many routers hand one out, and the C library then tries the name with it, too.)
+
+The third line is easy to miss. `MqttClient` remembers the limit that you gave to `connect()`, and uses it again for the answer to `subscribe()`. We tried it with a broker that sent CONNACK after 4.6 seconds and SUBACK never: the loop stood still for 9.6 seconds. If you add up a budget, look into the parts, and then measure.
+
+Who has to live with these 14 seconds?
 
 - The button and the page react late. Acceptable: this happens only while there is no broker.
-- The watchdog. The unit in module 21 had `WatchdogSec=10`. A slow broker would get a healthy device killed. Sentinel gets `WatchdogSec=30`.
-- `systemctl stop`. SIGTERM waits in the signalfd until the attempt is over. `TimeoutStopSec=20` leaves room for that and for the goodbye.
-- The measurements. With an interval of 10 seconds, a reading may come a little late. With 1 second, some would not happen at all.
+- The watchdog. The unit in module 21 had `WatchdogSec=10`. A slow broker would get a healthy device killed. Sentinel gets `WatchdogSec=30`, so it reports every 15 seconds. In the worst case the last report is 15 seconds old when an attempt begins: 15 + 14 = 29. That fits, and not by much.
+- `systemctl stop`. SIGTERM waits in the signalfd until the attempt is over. The goodbye takes about one second more. 14 + 1 = 15, and `TimeoutStopSec=20` leaves some room.
+- The measurements. With an interval of 10 seconds, a reading comes a few seconds late, and in the very worst case one is skipped. With 1 second, many would not happen at all.
 
-> **Common mistake:** Tuning these numbers one by one, each in its own file. They depend on each other. Write the sum down where you change them, as the comment in `uplink.hpp` does.
+> **Common mistake:** Tuning these numbers one by one, each in its own file. They depend on each other. Write the sum down where you change them, as the comment in `units/capstone.conf` does.
 
 ## See it in C++
 
@@ -152,7 +157,7 @@ Could we connect without blocking? Yes, with a second thread, or with a state fo
 
 2. Somebody sets <code>WatchdogSec=8</code> "to be on the safe side". What happens when the broker is frozen?
 
-<details><summary>Answer</summary>An attempt may take up to 11 seconds. systemd kills a device that is only waiting, again and again, and after three times the rollback of module 21 blames the release.</details>
+<details><summary>Answer</summary>An attempt may take up to 14 seconds. systemd kills a device that is only waiting, again and again, and after three times the rollback of module 21 blames the release.</details>
 
 3. Why does the outbox keep a reading that has already been sent?
 
