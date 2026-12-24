@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Build a sealed student pack: lessons, tutorial, lab and starter only.
+No solution, no lab walkthrough, no quiz answers, and netkit only as far as earlier modules built it."""
+import json, re, shutil, sys, pathlib
+root = pathlib.Path(__file__).resolve().parent.parent
+nn = sys.argv[1]; out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else f"/tmp/packs/m{nn}")
+shutil.rmtree(out, ignore_errors=True); (out / "code/netkit/include/nk").mkdir(parents=True)
+c = root / f"content/m{nn}"
+(out / "read").mkdir()
+for f in sorted(c.glob("*.md")):
+    if f.name != "lab-review.md": shutil.copy(f, out / "read")
+quiz = json.load(open(c / "quiz.json"))
+quiz = quiz["questions"] if isinstance(quiz, dict) else quiz
+json.dump([{k: q[k] for k in ("id", "q", "options")} for q in quiz], open(out / "quiz_questions.json", "w"), indent=1)
+q0 = out.parent / "quiz-only"; q0.mkdir(exist_ok=True); shutil.copy(out / "quiz_questions.json", q0 / f"m{nn}.json")
+for m, h in re.findall(r"^M(\d\d) (nk/\S+\.hpp)", (root / "CONTRACT.md").read_text(), re.M):
+    if m < nn: shutil.copy(root / "code/netkit/include" / h, out / "code/netkit/include" / h)
+if nn == "05": shutil.copy(root / "code/netkit/include/nk/bench.hpp", out / "code/netkit/include/nk")
+for d in ("cmake", "testing", "tools"):
+    if (root / "code" / d).exists(): shutil.copytree(root / "code" / d, out / "code" / d)
+shutil.copy(root / "code/check.sh", out / "code")
+src = next((root / "code").glob(f"m{nn}-*"))
+shutil.copytree(src, out / "code" / src.name, ignore=shutil.ignore_patterns("solution", "build", "*.o"))
+print(out)

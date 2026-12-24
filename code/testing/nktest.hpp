@@ -36,7 +36,7 @@ inline int run_all() {
   static nktest::Register NKT_CAT(nkt_reg_, __LINE__)(name, NKT_CAT(nkt_fn_, __LINE__)); \
   static void NKT_CAT(nkt_fn_, __LINE__)()
 #define CHECK(cond) do { if (!(cond)) throw nktest::Failure{NKT_AT "expected " #cond}; } while (0)
-#define CHECK_EQ(actual, expected) do { const auto& nkt_a = (actual); const auto& nkt_e = (expected); \
+#define CHECK_EQ(actual, expected) do { const auto nkt_a = (actual); const auto nkt_e = (expected); \
   if (!(nkt_a == nkt_e)) throw nktest::Failure{NKT_AT #actual " was " + nktest::show(nkt_a) + ", expected " + nktest::show(nkt_e)}; } while (0)
 #define CHECK_THROWS(expr, Type) do { bool nkt_ok = false; try { (void)(expr); } catch (const Type&) { nkt_ok = true; } \
   if (!nkt_ok) throw nktest::Failure{NKT_AT "expected " #expr " to throw " #Type}; } while (0)

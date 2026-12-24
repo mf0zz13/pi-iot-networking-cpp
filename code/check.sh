@@ -17,4 +17,4 @@ if ! cmake --build "$build" -j2 -- --no-print-directory >"$build/build.log" 2>&1
   echo "BUILD FAILED (full log: $build/build.log)"; exit 1
 fi
 grep -E 'warning:' -A4 "$build/build.log" || true
-ctest --test-dir "$build" --output-on-failure
+ctest --test-dir "$build" --output-on-failure --no-tests=error

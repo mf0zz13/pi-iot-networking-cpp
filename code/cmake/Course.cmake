@@ -25,6 +25,8 @@ function(course_program target source)
   endif()
 endfunction()
 
+enable_testing()   # must be at file level: inside a function CMake forgets it
+
 # demos/*.cpp, tutorial/*.cpp, lab/<LAB>/*.cpp → programs; lab/tests/test_*.cpp → ctest tests
 function(course_module)
   foreach(kind demos tutorial)
@@ -40,7 +42,6 @@ function(course_module)
     get_filename_component(name ${source} NAME_WE)
     course_program(lab_${name} ${source} "${lab_dir}/include" "${lab_dir}")
   endforeach()
-  enable_testing()
   file(GLOB tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/lab/tests/test_*.cpp")
   foreach(source ${tests})
     get_filename_component(name ${source} NAME_WE)
