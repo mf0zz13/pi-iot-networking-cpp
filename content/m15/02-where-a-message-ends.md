@@ -46,7 +46,7 @@ a\r\n
 
 You will meet chunks whenever you fetch something from a large site. Decoding them is part of the lab's library, and that part is given.
 
-A message without any of these signs is treated differently in each direction. A **request** without `Content-Length` has no body. A **response** without it goes on until the connection closes.
+A message without any of these signs is treated differently in each direction. A **request** without `Content-Length` has no body. A **response** without it goes on until the connection closes, except for the codes 204 and 304, which never have a body.
 
 ## Why not hang up after every answer?
 

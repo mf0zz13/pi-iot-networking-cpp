@@ -72,3 +72,4 @@ Tools (not headers): code/tools/mini_broker.py — Python 3 stdlib MQTT 3.1.1 br
 - TLS: EOF without close_notify throws. Creating a TlsContext ignores SIGPIPE process-wide. HTTP/1.0 requests get Connection: close. Url accepts only http/https.
 - SNP payload formats, conversation rules and port 7009 are defined by module 09 (content/m09, lesson 5). Later modules reuse them.
 - check.sh ends with one 'N/N passed' line per test program when everything passes.
+- Discovery (module 10, lab.md): multicast group 239.255.42.42, questions on UDP 7011, announcements on 7012, advertised service port 7009. discovery.hpp is a lab file of module 10; module 22 may copy it.

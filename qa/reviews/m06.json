@@ -1,0 +1,19 @@
+{"module":"06","verdict":"ready after fixes",
+ "scores":{"correct":4,"builds_on_previous":4,"clarity":4,"lab":5},
+ "fixed":[
+  "Quiz: 11 of 12 questions rewritten and the peel_frame question reworked; distractors are now common wrong expectations, and the course questions turn on recorded values (header bytes, frame count, NAT ports, lanmap limit)",
+  "Lesson 3 /0 box: undefined behaviour is now stated as a C++ rule on any processor, with two results from GCC for arm64 that contradict each other; the walkthrough says the same and explains the volatile in the test",
+  "Lesson 5: the tcpdump sample is raw output from a fresh run, with the explanation in a separate table",
+  "Lesson 5: nc -u -q0 is correct and stays; says why -N does not help with UDP and that -q is a Debian addition missing on macOS",
+  "Lesson 5: new warning that nc -u -l hears only its first sender, so a second test send is lost",
+  "Lesson 1: hop and Ethernet are explained where they first appear; lesson 4 no longer defines hop again",
+  "Lesson 2: std::ifstream explained; eth0 may show speed -1 with the cable out",
+  "Lesson 4: structured bindings explained (first use in the course); extra words and the metric in the Pi's ip route output",
+  "Lab: sample of a failure and of 11/11 passed, where the built programs are, what xargs {} and -P do, what the defaulted <=> compares"],
+ "left_open":[
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: LEDs and button, nmcli output, speed -1 on eth0, NetworkManager timing when the cable is pulled",
+  "Run on x86-64 Ubuntu with GCC 13 in network namespaces; the programs also compile for arm64, where the tests, peel_frame and the shift trial ran under qemu",
+  "Wireshark and the macOS and Windows laptop steps were not run",
+  "Module 05 was still being written; its meta.json, lesson 5 and walkthrough were checked against this module"],
+ "depends_on_ok":true}

@@ -1,0 +1,87 @@
+{
+ "quiz": {
+  "module": "11",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "25/25",
+  "test_runs": 1,
+  "learned": [
+   "A DNS question is a 12-byte header followed by the name as labels, each with a length byte in front, ended by a 0; a type and a class come after it. I built one byte for byte and it matched the reference.",
+   "A compression pointer has its top two bits set and a 14-bit offset; it must point strictly before the start of the current piece of the name, and that one comparison makes pointer loops impossible.",
+   "An answer is accepted only when sender address and port, the two id bytes and the question all match; silence, 'no such name' and a damaged answer are three different results and should be reported differently."
+  ],
+  "confusing": [
+   {
+    "where": "read/04-pointers-that-lie.md, section 'See it in C++' (the bullets after the trace demo)",
+    "what": "It says the record 'goes on behind the pointer, not behind the place where the name ended'. The pointer is where the name ends for the main reader, so the sentence reads as a contradiction. The lab's requirement 5 ('behind the first pointer') is clearer. I only worked out the right reading by checking the lab."
+   },
+   {
+    "where": "read/05-is-it-really-the-answer.md, section 'Set an end time, not a waiting time'",
+    "what": "The loop is shown only as a fragment with '// wait for one datagram, at most left'. It does not say that the wait is udp_receive(fd, left) or that a zero or negative left must end the loop. The lab hint for TODO 8 needed this."
+   },
+   {
+    "where": "read/05-is-it-really-the-answer.md, the 'Set an end time' code block",
+    "what": "The loop computes left with std::chrono::ceil but never shows the call that uses it, so a reader cannot see that the result is passed to udp_receive."
+   }
+  ],
+  "undefined_terms": [
+   "EDNS (lesson 02: 'an extension we do not need'; never defined)",
+   "NXDOMAIN (tutorial step 3, as dig's name for rcode 3; only explained in passing)",
+   "inet_ntop (lab, given code in TODO 4a's neighbour; described only as 'a C function')",
+   "std::string_view::npos, find(), remove_prefix() (lab TODO 1 hint; never taught in the lessons)",
+   "ParseError: used from lesson 04 onward; its definition and header (nk/bytes.hpp) are never named in a lesson",
+   "pressed() and set() on the bench objects (tutorial step 4 and 5; the interface is not shown in any lesson)",
+   "nc -q0 flag (tutorial step 2 run command; not explained)"
+  ],
+  "needed_but_not_taught": [
+   "The five-argument std::equal(first1, last1, first2, predicate) form. The lab hint for TODO 7 mentions it, but no lesson does; I had to write the lambda without a worked example.",
+   "The aggregate initialisation DnsRecord{name, type, ttl, value} for a struct with a member order I had to check myself.",
+   "How to test the bench programs (lab_mydig, lab_net_light, pocket_dns) without the Pi and a real network. The lab's 'On the bench' section cannot be run from the pack; I did not run it, so it is unverified in my report.",
+   "Whether bench.hpp's pressed()/set() exist with those names: the tutorial uses them but never shows the header, and I did not open it because the pack is the only thing I may read."
+  ],
+  "errors_found": [
+   "read/01-who-knows-the-address.md, quiz question 3 answer: it says 'in the lab it decides which server your LED asks'. The lab says net_light deliberately does NOT ask the router, so this answer contradicts the lab.",
+   "read/lab.md, 'On the bench': it says the build binaries are at ./build/m11/lab_mydig; check.sh builds into $BUILD_ROOT/m11-dns-starter-OFF instead, so the path only holds if you run cmake by hand as the text says. Minor, but a student who uses check.sh will not find the binary there."
+  ],
+  "hardest_step": "TODO 3 in read_dns_name: switching the source reader to a second ByteReader while keeping chunk_start and the target check straight. The lab hints made the order clear, so it was harder to explain than to write. It passed the first test run."
+ },
+ "baseline": {
+  "module": "11",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "lab_verified": true
+}

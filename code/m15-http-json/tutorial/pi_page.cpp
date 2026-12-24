@@ -6,6 +6,7 @@
 //   POST /leds/red/on         switch an LED (red, yellow, green; on, off)
 #include <sys/epoll.h>
 
+#include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
@@ -16,6 +17,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "nk/bench.hpp"
@@ -23,6 +25,7 @@
 #include "nk/connection.hpp"
 #include "nk/event_loop.hpp"
 #include "nk/framing.hpp"
+#include "nk/nonblocking.hpp"
 #include "nk/signals.hpp"
 #include "nk/tcp_server.hpp"
 #include "nk/timer.hpp"
@@ -43,16 +46,17 @@ struct Answer {
 
 struct Visitor {
   std::shared_ptr<nk::Connection> connection;
-  Clock::time_point arrived;
   nk::LineDecoder lines{};      // from module 09: at most 4096 bytes per line
   std::string request_line{};   // empty until it has arrived
   int line_count = 0;
+  Clock::time_point arrived = Clock::now();
 };
 
 class PiPage {
  public:
   PiPage(nk::EventLoop& loop, nk::Bench& bench, const std::string& address, std::uint16_t port)
       : loop_(loop), bench_(bench), listener_(nk::tcp_listen(port, address)) {
+    nk::set_nonblocking(listener_.get());
     loop_.add(listener_.get(), EPOLLIN, [this](std::uint32_t) { welcome(); });
     loop_.add(timer_.fd(), EPOLLIN, [this](std::uint32_t) {
       timer_.acknowledge();
@@ -66,14 +70,18 @@ class PiPage {
   // ---- visitors ------------------------------------------------------------------------------
 
   void welcome() {
-    nk::Accepted accepted = nk::tcp_accept(listener_.get());
-    if (visitors_.size() >= max_visitors) return;   // full: `accepted` closes itself
-    const int fd = accepted.fd.get();
-    auto connection = nk::Connection::create(
-        loop_, std::move(accepted.fd),
-        [this](nk::Connection& c, nk::ByteView data) { receive(c, data); },
-        [this](nk::Connection& c) { visitors_.erase(c.fd()); });
-    visitors_.emplace(fd, Visitor{std::move(connection), Clock::now()});
+    try {
+      nk::Accepted accepted = nk::tcp_accept(listener_.get());
+      if (visitors_.size() >= max_visitors) return;   // full: `accepted` closes itself
+      const int fd = accepted.fd.get();
+      auto connection = nk::Connection::create(
+          loop_, std::move(accepted.fd),
+          [this](nk::Connection& c, nk::ByteView data) { receive(c, data); },
+          [this](nk::Connection& c) { visitors_.erase(c.fd()); });
+      visitors_.emplace(fd, Visitor{std::move(connection)});
+    } catch (const std::system_error& problem) {
+      if (problem.code().value() != EAGAIN) throw;   // EAGAIN: the visitor left before we looked
+    }
   }
 
   void receive(nk::Connection& connection, nk::ByteView data) {

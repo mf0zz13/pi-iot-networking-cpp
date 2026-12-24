@@ -35,6 +35,7 @@ extern "C" int ioctl(int fd, unsigned long command, ...) noexcept {
   va_end(args);
   if (command == GPIO_V2_GET_LINE_IOCTL) {
     auto* request = static_cast<gpio_v2_line_request*>(argument);
+    chip_fd = fd;
     const auto is_zero = [](__u32 n) { return n == 0; };
     const bool clean = std::all_of(std::begin(request->padding), std::end(request->padding), is_zero) &&
                        std::all_of(std::begin(request->config.padding), std::end(request->config.padding), is_zero);
@@ -50,7 +51,6 @@ extern "C" int ioctl(int fd, unsigned long command, ...) noexcept {
     if (::pipe(ends) < 0) return -1;
     request->fd = ends[0];
     line_side.reset(ends[1]);
-    chip_fd = fd;
     last_request = *request;
     return 0;
   }
@@ -201,6 +201,7 @@ TEST_CASE("TODO 4: a failed request says why") {
     expect(e.code().value() == EBUSY, std::string("expected 'Device or resource busy', got: ") + e.what());
     expect(std::string(e.what()).find("98") != std::string::npos,
            std::string("the message must name the line number, but it is: ") + e.what());
+    expect(!is_open(chip_fd), "the request failed, and the chip's descriptor is still open: a UniqueFd would close it");
   }
 }
 
@@ -252,7 +253,7 @@ TEST_CASE("TODO 7: GpioInput asks for pull-up, active-low, both edges and deboun
   const auto has = [&](__u64 flag) { return (flags & flag) != 0; };
   expect(has(GPIO_V2_LINE_FLAG_INPUT), "GPIO_V2_LINE_FLAG_INPUT is missing");
   expect(!has(GPIO_V2_LINE_FLAG_OUTPUT), "a button pin must never be an output");
-  expect(has(GPIO_V2_LINE_FLAG_BIAS_PULL_UP), "the pull-up is missing: an open button would leave the pin floating");
+  expect(has(GPIO_V2_LINE_FLAG_BIAS_PULL_UP), "the pull-up is missing: nothing would hold the pin high while the button is open");
   expect(has(GPIO_V2_LINE_FLAG_ACTIVE_LOW), "ACTIVE_LOW is missing: pressed and released would be swapped");
   expect(has(GPIO_V2_LINE_FLAG_EDGE_RISING), "EDGE_RISING is missing: presses would make no event");
   expect(has(GPIO_V2_LINE_FLAG_EDGE_FALLING), "EDGE_FALLING is missing: releases would make no event");

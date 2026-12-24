@@ -12,7 +12,7 @@ pi@sentinel:~/bench $ nano templog.cpp
 
 The finished program is `m02-systems-cpp/tutorial/templog.cpp`, in case you get lost.
 
-**No Pi within reach?** On any 64-bit Linux PC, use the stand-in sensor from step 5 in place of the real path. The course's built-in simulation, `NK_SIM=1`, starts in module 03.
+**No Pi within reach?** On any 64-bit Linux PC, make a stand-in sensor with `echo 48200 > fake_temp`, and write `"fake_temp"` wherever the code names the real sensor file. The course's built-in simulation, `NK_SIM=1`, starts in module 03.
 
 ## Step 1: A file that closes itself
 
@@ -145,7 +145,7 @@ Installing a header-only library means putting its header where the compiler fin
 $ cp ~/course/code/m02-systems-cpp/demos/repeat.hpp .
 ```
 
-Add `#include "repeat.hpp"` below the other includes. Quotation marks make the compiler look in your own folder first. Then change the `try` block in `main`:
+Add `#include "repeat.hpp"` below the other includes. Quotation marks make the compiler look in your own folder first. Then change the `try` block in `main`, and leave the `catch` below it as it is:
 
 ```cpp
   try {
@@ -164,6 +164,8 @@ Add `using namespace std::chrono_literals;` as the first line of `main`, for the
 1: 48.212 C
 2: 47.725 C
 ```
+
+The number in front is `i`, the number of the call. `repeat` counts from 1.
 
 **Why.** `repeat` does the timing and your lambda does the work. Neither knows the inside of the other. The brackets are empty because the lambda needs nothing from `main`: `kSensor` is a constant outside every function, and those need no capture.
 
@@ -213,7 +215,9 @@ class Recorder {
 };
 ```
 
-And the final `main`. Delete the constant `kSensor`; the path is now an argument with a default value.
+The recorder no longer prints the number of the call. A log needs a time, so each line now starts with the milliseconds since the start. We do not use the date, because the Pi's date may be wrong after power-up. In the file, the second column is the sensor's own whole number, in thousandths of a degree.
+
+Now the final `main`. Delete the constant `kSensor`; the path is now an argument with a default value.
 
 ```cpp
 int main(int argc, char** argv) {
@@ -270,6 +274,8 @@ make_unique<OpenFile>(...)    a new object on the heap
   -> parameter of Recorder    owned for a moment
   -> log_(std::move(log))     owned by the recorder
 ```
+
+Why the detour over the heap? `OpenFile` has no move functions, so the object itself cannot travel. The `unique_ptr` that points to it can.
 
 There are two moves, and both are necessary. Inside the constructor `log` has a name, and C++ takes nothing from an object with a name unless you allow it. (The one exception you know from lesson 3: a local variable in a `return`.)
 
@@ -328,13 +334,13 @@ The log is descriptor 3. The sensor cannot be opened, an exception is thrown, an
 
 **Goal:** look at the running logger from outside, on the real sensor.
 
-Start a longer run in the first terminal: `./templog 60 log.csv`. In the second one, ask the kernel which files the process has open. `pgrep` prints the process number of a program by name:
+Start a longer run in the first terminal: `./templog 60 log.csv`. In the second one, ask the kernel which files the process has open. `pgrep` prints the process number of a program by name, and the shell puts the output of `$(…)` into the command:
 
 ```text
 pi@sentinel:~ $ ls -l /proc/$(pgrep templog)/fd
 ```
 
-Expected on the Pi: descriptors 0, 1 and 2 lead to your terminal, and 3 leads to `/home/pi/bench/log.csv`. The sensor is almost never in the list. It is open for a fraction of a millisecond, once a second. Repeat the command a few times during the run: the list does not grow. That is the picture of a program that can run for months.
+Expected on the Pi: descriptors 0, 1 and 2 lead to your terminal, and 3 leads to `/home/pi/bench/log.csv`. The sensor is almost never in the list. `read_text` opens it anew for every reading, so it is open for a fraction of a millisecond, once a second. Repeat the command a few times during the run: the list does not grow. That is the picture of a program that can run for months.
 
 > **Pi 4B limit:** Each line in the log is a write to the microSD card, and cards wear out with writing. One short line a second for a minute is no problem. For a device that runs for years it is one, and module 20 deals with it.
 

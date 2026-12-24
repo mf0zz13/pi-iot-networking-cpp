@@ -28,7 +28,7 @@ pi@sentinel:~ $ sudo poweroff
 
 Your SSH session ends. Wait until the green light on the board has stopped blinking, then unplug the USB-C cable. Now the red light is off as well.
 
-## Step 2: Know the five pins
+## Step 2: Know the four pins
 
 You use one end of the header, the end next to the microSD card. **Pin 1 is in the corner, in the inner row.** The odd numbers run along the inner row, the even numbers along the edge of the board.
 
@@ -48,7 +48,7 @@ You use one end of the header, the end next to the microSD card. **Pin 1 is in t
 
 Leave everything from module 03 where it is. You don't move a single wire.
 
-1. Press the breakout into a free area of the breadboard, as far from the Pi as you can. Each of its pins must be in a **different** numbered row. If two pins share a row, they are connected.
+1. Press the breakout into the breadboard. In module 03 the right half, columns f to j, stayed empty from row 1 to row 23, and the gap separates it from the LEDs. Put the breakout's row of pins into column g, for example in rows 8 to 13. Each pin must be in a **different** row. If two pins share a row, they are connected. The wires then go into the same rows, in column j or in any free hole that the board does not cover.
 2. Connect the wires in this order:
 
 | Order | From the breakout | To the Pi | Why in this order |
@@ -59,11 +59,11 @@ Leave everything from module 03 where it is. You don't move a single wire.
 | 4 | `V+` or `VCC` | pin 1 (3V3) | power last, when everything else is right |
 
 3. Leave `ALT` free. Leave `ADD0` free too, if your board connects it to GND, as most do. If your board's description says that it does not, run a short wire from `ADD0` to `GND` on the breadboard.
-4. Check it from the other side. Put a finger on each wire at the Pi and say the pin number, then follow it to the breakout and read the label.
+4. Check it from the other side. Put a finger on each wire at the Pi and say the pin number, then follow it to the breakout and read the label. Nine wires now leave the Pi, from pins 1, 3, 5, 9, 11, 13, 14, 15 and 16. **Pins 2 and 4 are empty.**
 
 The ground rail from module 03 goes to pin 14, and the sensor's ground goes to pin 9. Both are the same ground inside the Pi.
 
-Why so far from the Pi? The processor heats the board and the air around it. The sensor measures its own temperature, so a sensor beside the Pi reports the Pi.
+Lay the breadboard as far from the Pi as the wires allow. The processor heats the board and the air around it. The sensor measures its own temperature, so a sensor beside the Pi reports the Pi.
 
 Now plug the power back in, wait a minute, and log in again.
 
@@ -127,7 +127,7 @@ If the shell cannot find the command, use its full path, `/usr/sbin/i2cdetect`.
 | What you see | Side | What to check |
 |---|---|---|
 | `/dev/i2c-1`: No such file or directory | Pi | Step 4 again, then `sudo reboot` |
-| Permission denied | Pi | `groups` must list `i2c`. If not: `sudo usermod -aG i2c pi`, log out, log in |
+| Permission denied | Pi | `groups` must list `i2c`. If not: `sudo usermod -aG i2c $USER`, log out, log in |
 | Only `--` everywhere | chip | V+ on pin 1? GND on pin 9? SDA and SCL swapped? Pins of the breakout soldered to its board? |
 | `49`, `4a` or `4b`, no `48` | chip | `ADD0` is not on GND. Connect it to `GND`: the course expects `48` |
 | `48` comes and goes | chip | A loose wire, or a breakout that only sits loosely on its pins |

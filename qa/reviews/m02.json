@@ -1,0 +1,14 @@
+{"module":"02","verdict":"ready after fixes",
+ "scores":{"correct":4,"builds_on_previous":5,"clarity":4,"lab":5},
+ "fixed":[
+  "Quiz: all 12 questions replaced, because the blind score was 12/12. The course questions now turn on tutorial and library decisions (log line format, handover to the Recorder, open descriptors, numbering of calls)",
+  "Lesson 1: says what ulimit is",
+  "Lesson 3: names the two orders for replacing what an object owns, the step the student found hardest in the lab; more exact on what std::vector does with noexcept moves; 'never write new or delete' softened",
+  "Lesson 5: says which -I folders CMake passes and which header wins; 'cannot be used' limited to local variables; states the call numbering and return value of pace::repeat; ambiguous check-yourself question 3 rewritten",
+  "Tutorial: explains why the output changes from call number to milliseconds between steps 3 and 4, what the log columns hold, and why the log travels by unique_ptr; $(...) explained; the stand-in sensor note pointed to the wrong step",
+  "Lab: hint for TODO 6 names release(); hint for TODO 4 points to lesson 3; the two test counts and the passing check.sh output are shown"],
+ "left_open":[
+  "Not run on a real Pi: sensor readings and the /proc listing were not checked; everything ran on x86-64 Ubuntu with GCC 13 and GCC 14",
+  "The new quiz has not been blind-tested yet",
+  "Per REVIEW.md, student reports about module 01 terms (ssize_t, from_chars, AddressSanitizer, strace) were not acted on: module 01 teaches them"],
+ "depends_on_ok":true}

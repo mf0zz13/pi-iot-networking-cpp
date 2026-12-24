@@ -18,7 +18,7 @@ Everything is in `~/course/code/m06-how-networks-work/lab/starter/`:
 Two parts of the header are given:
 
 - `Cidr::to_string()`.
-- `auto operator<=>(const Ipv4Addr&) const = default;` This one line asks the compiler to write `==`, `<`, `>` and the others. Addresses then sort as numbers.
+- `auto operator<=>(const Ipv4Addr&) const = default;` This one line asks the compiler to write `==`, `<`, `>` and the other comparisons, by comparing `value`. Addresses then sort as numbers. You do not need to know more about `<=>` for this course.
 
 Values are in **host order**: `192.168.1.10` is the number `0xC0A8010A`. No byte order is involved until an address goes into a packet.
 
@@ -82,7 +82,20 @@ pi@sentinel:~ $ cd ~/course/code
 $ ./check.sh 06
 ```
 
-At the beginning all 11 tests fail, and each names the TODO it waits for. When all pass, run the memory checkers too. They also report forbidden shifts:
+At the beginning the count is `0/11 passed`, and each failure names the TODO it waits for:
+
+```text
+  FAIL  TODO 1: take_number uses up the digits and leaves the rest
+        unexpected exception: TODO 1: take_number
+```
+
+Later a failure shows the line in `lab/tests/test_ipv4.cpp`, what your code returned, and what was expected. You are done when the last line is:
+
+```text
+11/11 passed
+```
+
+Then run the memory checkers too. They also report forbidden shifts:
 
 ```text
 $ SAN=1 ./check.sh 06
@@ -90,7 +103,7 @@ $ SAN=1 ./check.sh 06
 
 ## On the bench
 
-Your header now runs on the real Pi. First the calculator, with the address and prefix that `ip -br addr` shows:
+Your header now runs on the real Pi. `check.sh` has also built the two programs, in a folder of its own under `build`. First the calculator, with the address and prefix that `ip -br addr` shows:
 
 ```text
 $ cd ~/course/code/build/m06-how-networks-work-starter-OFF
@@ -102,7 +115,7 @@ hosts      254
 203.0.113.10 is outside
 ```
 
-Then the map. The kernel's neighbour table knows only the machines the Pi has recently spoken to, so say hello to everyone first. `--hosts` prints every host address, one per line. `xargs` starts one `ping` for each line, at most 16 at the same time:
+Then the map. The kernel's neighbour table knows only the machines the Pi has recently spoken to, so say hello to everyone first. `--hosts` prints every host address, one per line. `xargs` starts one `ping` for each line and puts the line where `{}` stands. `-P 16` allows 16 at the same time:
 
 ```text
 $ ./lab_lanmap 192.168.1.0/24 --hosts | \

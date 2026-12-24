@@ -63,6 +63,11 @@ Step 1 looks harmless, but one natural way to write it is wrong:
 
 In mathematics these are the same. In C++, `std::size_t` has a largest value, and one step past it is 0 again, like the counter wheels in lesson 3. If a sender can choose a gigantic `length`, the sum wraps round to a small number and the check says "fine". The subtraction is safe because `position` is never larger than `size`: your own code moves it, never the sender.
 
+Two near misses are worth knowing:
+
+- `size - length < position` looks like the safe form, but here the subtraction itself goes below zero and wraps when `length` is too large.
+- `length >= size - position` never reads too far, but it refuses a field that ends exactly at the end of the message. That field fits.
+
 ## See it in C++
 
 ```cpp
@@ -120,7 +125,7 @@ int main() {
 
 The lines that matter:
 
-- **`message.subspan(position, length)`** gives a view of a part of the span. It copies nothing and **checks nothing**. The `if` above it is the only protection.
+- **`message.subspan(position, length)`** gives a view of a part of the span: start at `position`, take `length` elements. It is like `span.first(n)` from module 02, but it can start anywhere. It copies nothing and **checks nothing**. The `if` above it is the only protection.
 - **`const std::size_t length = message[position];`** comes after the first check. Even the length byte itself might be missing.
 - **`std::string(text.begin(), text.end())`** copies the bytes into text, so the result stays valid when the message is gone.
 - **The error is an exception.** A damaged message is not the reader's fault, and there is no sensible value to return. The caller decides whether to log it, ignore it or stop talking to that sender.

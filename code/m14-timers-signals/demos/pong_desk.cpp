@@ -1,5 +1,5 @@
-// The other end for still_there: answers every SNP Ping with a Pong. One visitor at a time.
-//   pong_desk [PORT [BIND_ADDRESS]]        default: 5000 on 127.0.0.1
+// The other end for still_there: answers every Ping frame with a Pong. One visitor at a time.
+//   pong_desk [PORT [BIND_ADDRESS]]        default: 5140 on 127.0.0.1
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -23,7 +23,7 @@ void serve(int fd) {
 }
 
 int main(int argc, char** argv) {
-  const auto port = static_cast<std::uint16_t>(argc > 1 ? std::stoi(argv[1]) : 5000);
+  const auto port = static_cast<std::uint16_t>(argc > 1 ? std::stoi(argv[1]) : 5140);
   const nk::UniqueFd listener = nk::tcp_listen(port, argc > 2 ? argv[2] : "127.0.0.1");
   std::cout << "waiting on port " << port << std::endl;
   while (true) {

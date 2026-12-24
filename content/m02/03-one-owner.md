@@ -38,7 +38,7 @@ ScratchFile& operator=(ScratchFile&& other) noexcept;  // move assignment
 
 > **Key term — std::move:** moves nothing. It is a cast that says "you may take the content of this one". The taking happens in the move constructor or move assignment that receives it.
 
-`noexcept` promises that the function never throws. Moving should only hand things over, so it can keep that promise. `std::vector` relies on it when it has to move its elements to a larger block.
+`noexcept` promises that the function never throws. Moving should only hand things over, so it can keep that promise. `std::vector` looks for it when it needs a larger block: elements that can be copied are moved only if their move makes this promise.
 
 ## What "moved-from" means
 
@@ -85,7 +85,7 @@ int main() {
 }
 ```
 
-`std::unique_ptr<int>`, from `<memory>`, is the standard library's own single owner, for one object on the heap. `std::make_unique<int>(48200)` creates the object. `*second` reaches it, `if (first)` asks whether there is one, and the destructor frees it. It cannot be copied, only moved. In modern C++ you never need to write `new` or `delete`.
+`std::unique_ptr<int>`, from `<memory>`, is the standard library's own single owner, for one object on the heap. `std::make_unique<int>(48200)` creates the object. `*second` reaches it, `if (first)` asks whether there is one, and the destructor frees it. It cannot be copied, only moved. In modern C++ you hardly ever write `new` or `delete` yourself.
 
 When would you want one object on the heap? When it may or may not exist, when it must outlive the function that creates it, or when its exact type is only known at run time. Module 03 uses that last case.
 
@@ -172,6 +172,7 @@ int main() {
 - Move assignment has more to do. This object may already own a file. It must finish with that one first, or the file is never deleted.
 - `if (this != &other)` handles an object moved into itself. `this` is the address of the current object. Without the check, `remove()` would delete the file we are trying to keep.
 - `return *this;` returns the object itself, as every assignment operator does.
+- There are two ways to replace what an object owns. This class finishes with the old thing and then stores the new one. With `std::exchange` you can turn that round: store the new value, keep the old one in a local variable, then look at both and decide whether the old one must be released. The second order suits numbers such as descriptors, because the two may turn out to be equal.
 - In `make_scratch` there is no `std::move` at `return file;`. The compiler knows that a returned local is about to disappear, and hands it over by itself.
 
 ## Run it

@@ -1,0 +1,14 @@
+{"module":"04","verdict":"ready after fixes",
+ "scores":{"correct":5,"builds_on_previous":4,"clarity":4,"lab":4},
+ "fixed":[
+  "Quiz: 10 of 12 questions rewritten (LEDs for value 6 and text(\"hi\") kept, because the blind test missed both). Distractors are now real alternatives: other bit layouts, tenths and 1/16 degree units, xxd and od offset widths, wrapping and off-by-one bounds checks",
+  "Lesson 1: warns that std::stoul with base 0 reads 010 as octal; gpioset is linked to module 03",
+  "Lesson 2: says when a field read without a mask is still right",
+  "Lesson 4: names alignment before the lab walkthrough uses the word; packed structs still miss short messages even with one compiler",
+  "Lesson 5: explains subspan through module 02's span.first(n); adds two bounds checks that look right and are not",
+  "Tutorial: states that it uses netkit's finished gpio.hpp; no longer re-teaches getenv from module 03; step 5 says how to recognise the bug when the numbers differ; adds the seven-byte case and why the check is != and not <",
+  "Lab: bench commands use build/m04 like modules 01-03, so they no longer depend on check.sh's build path; NK_SIM note added; passing sample with the 13/13 line; expected pass count after each TODO (1, 2, 4, 6, 8, 10, 13), measured"],
+ "left_open":[
+  "Not run on a real Pi: LEDs, gpioset with several pins, and GCC 14. The char_sign demo and the wrong versions were run as aarch64 builds under qemu",
+  "The new quiz has not been blind-tested; the lead re-runs that. The 4 concept questions are general knowledge, so a small model may still get most of them"],
+ "depends_on_ok":true}

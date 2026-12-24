@@ -1,0 +1,43 @@
+{
+ "number": "12",
+ "slug": "threads",
+ "title": "Threads, races and queues",
+ "part": "Part 3 — Doing many things at once",
+ "hours": 3.5,
+ "summary": "Put several threads to work on one breadboard, so that a silent client no longer freezes your device. Find data races and deadlocks with tools, and build a queue and a thread pool that you will understand line by line.",
+ "outcomes": [
+  "you can start threads with std::jthread and say when they end",
+  "you can explain a data race, find one with ThreadSanitizer and repair it with a mutex or an atomic",
+  "you can let a thread sleep until there is work, using a condition variable",
+  "you can recognise a deadlock in gdb and avoid it by keeping locks short",
+  "you can measure what a thread costs on your Pi and choose between a thread per client and a pool",
+  "you can build a blocking queue and a thread pool and shut both down in an orderly way"
+ ],
+ "assumes": [
+  "strace, gdb, AddressSanitizer (module 01)",
+  "RAII, moves, std::optional, lambdas and std::function, std::chrono (module 02)",
+  "LEDs, button and poll() on one descriptor (module 03)",
+  "Sensor and open_bench() (module 05)",
+  "send_all, recv_some, timeouts (module 07)",
+  "tcp_listen, tcp_accept, backlog, the slow-client problem (module 08)",
+  "LineDecoder (module 09)"
+ ],
+ "introduces": [
+  "threads and joining", "std::jthread and std::thread", "thread per client", "data races", "ThreadSanitizer",
+  "std::mutex and std::lock_guard", "std::atomic for one flag or counter", "std::unique_lock",
+  "condition variables, spurious wakeups, notify_one and notify_all", "producer and consumer", "bounded queues and closing them",
+  "deadlock, lock order and std::scoped_lock", "thread apply all backtrace in gdb", "cost of a thread, waiting versus calculating jobs",
+  "thread pools", "release() to pass a descriptor through std::function"
+ ],
+ "builds": ["nk/blocking_queue.hpp", "nk/thread_pool.hpp", "crew_server (a program)"],
+ "lessons": [
+  {"file": "01-a-second-worker.md", "title": "One clerk is not enough: starting a second thread", "minutes": 22, "demo": "code/m12-threads/demos/slow_client.cpp"},
+  {"file": "02-data-races.md", "title": "Wrong by a hundred thousand: data races, mutexes and atomics", "minutes": 24, "demo": "code/m12-threads/demos/lost_visitors.cpp"},
+  {"file": "03-waiting-for-work.md", "title": "Wake me when there is work: condition variables", "minutes": 20, "demo": "code/m12-threads/demos/mailbox.cpp"},
+  {"file": "04-deadlock.md", "title": "Everybody waits: deadlock", "minutes": 18, "demo": "code/m12-threads/demos/deadlock.cpp"},
+  {"file": "05-cost-and-pools.md", "title": "What a thread costs, and why four can be better than forty", "minutes": 20, "demo": "code/m12-threads/demos/thread_cost.cpp"}
+ ],
+ "tutorial": {"title": "The bench crew", "minutes": 40},
+ "lab": {"title": "A queue, a crew and a server that shrugs off silence", "minutes": 60},
+ "review": {"minutes": 18}
+}

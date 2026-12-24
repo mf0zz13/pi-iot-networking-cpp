@@ -88,8 +88,9 @@ inline void run_trial(std::function<void(Trial&)> body) {
               << std::endl;
     std::_Exit(1);
   });
-  // Kept for ever if the test fails: threads that are stuck still use it.
-  static std::vector<std::shared_ptr<Trial>> given_up;
+  // Kept for ever if the test fails, because threads that are stuck still use it. Never deleted
+  // on purpose: destroying a Trial waits for its threads.
+  static auto& given_up = *new std::vector<std::shared_ptr<Trial>>;
   auto trial = std::make_shared<Trial>();
   std::thread([trial, body = std::move(body)] { trial->run(body); }).detach();
 

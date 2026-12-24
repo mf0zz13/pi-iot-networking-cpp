@@ -116,7 +116,7 @@ std::uint32_t mask() const {
         test_ipv4.cpp:89: (Cidr{Ipv4Addr{0}, zero}.mask()) was 4294967295, expected 0
 ```
 
-The processor shifted by 0 instead of 32, and the mask for "everything" became the mask for "exactly one address". Three more tests fail with it, because `parse`, `contains` and `broadcast` use the mask. When several tests go red together, repair the one with the lowest number first.
+The mask for "everything" became the mask for "exactly one address". Do not count on that result either. In lesson 3 the same shift gave all zeros when the compiler knew the 0 in advance. That is why the test hides its 0 in a `volatile` variable: the compiler must then read it at run time and cannot work out the shift early. Three more tests fail with it, because `parse`, `contains` and `broadcast` use the mask. When several tests go red together, repair the one with the lowest number first.
 
 With `SAN=1` the checker names the line and the reason:
 
@@ -162,7 +162,7 @@ bool contains(Ipv4Addr address) const {
 Ipv4Addr broadcast() const { return Ipv4Addr{network.value | ~mask()}; }
 ```
 
-`contains` is the decision from lesson 3. After `parse` the network has no host bits, so masking it again looks unnecessary. But `Cidr` is a plain struct, and a program can build `Cidr{address, 24}` itself. One more AND makes that safe, and it costs nothing you could measure.
+`contains` is the decision from lesson 3. After `parse` the network has no host bits, so masking it again looks unnecessary. But `Cidr` is a plain struct, and a program can build `Cidr{address, 24}` itself. Such a `Cidr` keeps its host bits, and `to_string` prints them. One more AND makes that safe, and it costs nothing you could measure.
 
 The brackets around each `&` are required. Without them, C++ would do the `==` first. The compiler warns about it with `-Wall`.
 

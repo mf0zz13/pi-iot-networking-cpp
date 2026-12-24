@@ -130,7 +130,7 @@ The lines that matter:
 - **The loop in `to_binary`** walks the places 128, 64, … 1. "Does it fit? Then subtract" is the same step you did by hand.
 - **`std::hex`** changes how the stream *prints* whole numbers. The number does not change. The setting stays on until `std::dec` switches it back, which is why `show` starts with `std::dec`.
 - **`std::setw(2)` with `std::setfill('0')`** gives the leading zero, so that 5 appears as `05`. A byte written with one digit is easy to misread in a long list.
-- **`std::stoul(text, nullptr, 0)`** reads a number from text. The last argument is the base, and 0 means "look for `0x`".
+- **`std::stoul(text, nullptr, 0)`** reads a number from text. The last argument is the base, and 0 means "decide from the text": `0x2c` is hex, `44` is decimal. One trap comes with it. A leading zero without the `x` means base 8, so `010` is read as 8. Always type the `0x`.
 
 > **Common mistake:** Printing a `std::uint8_t` directly. In C++ it is a kind of `unsigned char`, so `std::cout << b` with the value 65 prints the letter `A`, not `65`. Write `int{b}` to print the number. The demos in this module do this everywhere.
 
@@ -168,7 +168,7 @@ decimal   hex    binary
      56   0x38   0011 1000
 ```
 
-> **On the bench:** Show 5 on the LEDs from module 03 without writing a program: `gpioset -c gpiochip0 17=1 27=0 22=1`. Red and green light up, 4 + 1. Press Ctrl-C to let go of the pins. Then show 3 and 6. Your user `pi` is in the `gpio` group, so no `sudo` is needed.
+> **On the bench:** Show 5 on the LEDs from module 03 without writing a program. You know `gpioset` from module 03, and it takes several pins at once: `gpioset -c gpiochip0 17=1 27=0 22=1`. Red and green light up, 4 + 1. Press Ctrl-C to let go of the pins. Then show 3 and 6. Your user `pi` is in the `gpio` group, so no `sudo` is needed.
 
 ## Check yourself
 

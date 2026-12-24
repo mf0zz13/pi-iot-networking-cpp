@@ -76,9 +76,7 @@ Every line ends with `\r\n`, two bytes. The habit comes from the days of telepri
 | `POST` | process this | usually | no, it may act twice |
 | `DELETE` | remove something | no | yes |
 
-The last column matters on a bad network. In module 10 you learned that a lost answer looks exactly like a lost request. If you repeat "set the red LED to on", the result is the same. If you repeat "toggle the LED", you are back where you started.
-
-> **Key term — idempotent:** an operation is idempotent if doing it twice has the same effect as doing it once. A client may repeat an idempotent request when it is not sure that the first one arrived.
+The last column matters on a bad network. In module 10 you learned that a lost answer looks exactly like a lost request, and that a request is **idempotent** if carrying it out twice has the same effect as once. HTTP builds that idea into its methods. A client may repeat a `PUT` when it is not sure that the first one arrived. "Red is on" can be put twice. "Toggle red" cannot, and belongs to `POST` at best.
 
 The status code is for the program, and the phrase behind it is for you. The first digit tells most of the story:
 

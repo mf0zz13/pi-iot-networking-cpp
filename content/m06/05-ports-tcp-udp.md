@@ -11,7 +11,7 @@ The IP address brings you to the building. The **port** is the number on the doo
 | 22 | SSH, your login to the Pi | module 01 |
 | 53 | DNS, names to addresses | module 11 |
 | 443 | HTTPS, encrypted web | module 16 |
-| 8883 | MQTT over TLS, Sentinel's connection | module 17 |
+| 8883 | MQTT over TLS, Sentinel's encrypted connection | module 17 |
 
 Ports below 1024 are for well-known services, and a program normally needs administrator rights to listen there. We use numbers such as 9000.
 
@@ -62,19 +62,30 @@ Connection to 192.168.1.50 9000 port [tcp/*] succeeded!
 Window 1 prints `temp=21.50`. Window 2 shows what it took:
 
 ```text
-IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 0     agree
-IP 192.168.1.50.9000 > 192.168.1.50.41356: tcp 0     agree
-IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 0     agree
-IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 11    THE READING
-IP 192.168.1.50.9000 > 192.168.1.50.41356: tcp 0     "got it"
-IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 0     goodbye
-IP 192.168.1.50.9000 > 192.168.1.50.41356: tcp 0     goodbye
-IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 0     "got it"
+IP 192.168.1.50.36830 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.9000 > 192.168.1.50.36830: tcp 0
+IP 192.168.1.50.36830 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.36830 > 192.168.1.50.9000: tcp 11
+IP 192.168.1.50.9000 > 192.168.1.50.36830: tcp 0
+IP 192.168.1.50.36830 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.9000 > 192.168.1.50.36830: tcp 0
+IP 192.168.1.50.36830 > 192.168.1.50.9000: tcp 0
 ```
 
-The notes on the right are ours. The number after `tcp` counts the application bytes, so only one frame of eight carries data. The first three are the **three-way handshake**. On a slow line, the handshake is the time you wait before anything happens. That is why a device keeps one connection open and does not start a new one for each reading.
+That is the whole output. tcpdump does not say what each line is for, so here is our explanation:
 
-Now UDP. Listen with `nc -u -l 9000`, and send. `-u` chooses UDP, and `-q0` ends nc when its input ends:
+| Line | Sent by | Meaning |
+|---|---|---|
+| 1, 2, 3 | sender, listener, sender | both sides agree to talk |
+| 4 | sender | the reading |
+| 5 | listener | "got it" |
+| 6 | sender | goodbye |
+| 7 | listener | "got it", and goodbye from this side too |
+| 8 | sender | "got it" |
+
+The number after `tcp` counts the application bytes, so only one frame of eight carries data. The first three are the **three-way handshake**. On a slow line, the handshake is the time you wait before anything happens. That is why a device keeps one connection open and does not start a new one for each reading.
+
+Now UDP. Stop the listener and start it again as `nc -u -l 9000`. Then send. `-u` chooses UDP. UDP has no "hang up", so `-N` does not help here; `-q0` ends nc as soon as its input ends. (`-q` was added by Debian. The `nc` on a Mac does not have it, so send from the Pi.)
 
 ```text
 $ echo temp=21.50 | nc -u -q0 192.168.1.50 9000
@@ -87,6 +98,8 @@ IP 192.168.1.50.42121 > 192.168.1.50.9000: UDP, length 11
 ```
 
 One frame against eight. Stop the listener with Ctrl-C and send again. `nc` reports nothing at all, although nobody received the reading. That is UDP.
+
+> **Common mistake:** Leaving `nc -u -l` running and sending twice. The second reading does not appear. The listener ties itself to the first sender, address and port, and every new `nc` sends from a new port. The network is fine. Restart the listener before each test. In module 10 you write a listener that hears everybody.
 
 ## What errors tell you
 

@@ -39,7 +39,7 @@ Read the last column but one with care. People say "packet" for everything, and 
 
 The reading goes down the layers on your Pi and gains a header at each step. On the server it goes up and loses them again. In between are routers. A router removes the link header, looks at the internet header, and puts the packet into a **new** frame for the next stretch of cable.
 
-So the packet lives for the whole journey. A frame lives for one hop.
+Each such stretch, from one device to the next, is called a **hop**. So the packet lives for the whole journey, and a frame lives for one hop.
 
 > **Common mistake:** Learning the layers as a list for an exam. Use them as a checklist for a broken connection instead. Is there a link? Do I have an IP address? Can I reach the router? Does a program listen on that port? You will check in this order in every later module.
 
@@ -47,7 +47,7 @@ You will also meet a model with seven layers. It splits the same work into more 
 
 ## Why split the work?
 
-Your Pi has Ethernet and Wi-Fi. They are different hardware with different rules. Your C++ code will not contain a single line about either, because only the link layer changes. In the same way, the router in your hallway carries temperature readings, films and games, and has no idea which is which.
+Your Pi has **Ethernet**, the network cable, and Wi-Fi, a radio. They are different hardware with different rules. Your C++ code will not contain a single line about either, because only the link layer changes. In the same way, the router in your hallway carries temperature readings, films and games, and has no idea which is which.
 
 > **Pi 4B limit:** The board has exactly one Ethernet connector and one Wi-Fi radio. Because of the layers, a device program can use either without a change. That is why Sentinel, your final project, asks for a server's address and never for "the cable".
 

@@ -50,7 +50,7 @@ Three prefixes break the pattern:
 
 A longer prefix means a **smaller** network. /24 has 254 hosts, /16 has 65,534.
 
-> **Common mistake:** Building the mask with `~0u << (32 - prefix)` and forgetting /0. The shift is then 32, on a type with 32 bits. C++ calls that **undefined behaviour**: the standard promises nothing. On your Pi and on most PCs the processor uses only the low 5 bits of the shift count, so it shifts by 0, and you get a mask of all ones instead of all zeros. Handle /0 as a separate case. The same problem hits `1u << 32` when you count the addresses of a /0; count in 64 bits.
+> **Common mistake:** Building the mask with `~0u << (32 - prefix)` and forgetting /0. The shift is then 32, on a type with 32 bits. C++ calls that **undefined behaviour**: the language promises no result at all, on any processor. We compiled that line with GCC for the Pi's processor. With the prefix known only at run time, the mask came out as all ones instead of all zeros. With a constant 0 in the code and `-O2`, it came out as all zeros, which looks right. So one good test run proves nothing. Handle /0 as a separate case. The same problem hits `1u << 32` when you count the addresses of a /0; count in 64 bits.
 
 ## Private addresses
 

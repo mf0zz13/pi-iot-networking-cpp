@@ -2,9 +2,11 @@
 // The breadboard as an API for programs. No password, no encryption: home network only.
 //   bench_api [bind-address] [port] [name]        default: 127.0.0.1 8080 sentinel
 //   GET /api/status                               all LEDs, the temperature, the name
-//   PUT /api/leds/red     {"on":true}             red, yellow or green
+//   GET /api/leds/red                             one LED: red, yellow or green
+//   PUT /api/leds/red     {"on":true}             switch it
 #include <sys/epoll.h>
 
+#include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
@@ -12,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "nk/bench.hpp"
@@ -19,6 +22,7 @@
 #include "nk/event_loop.hpp"
 #include "nk/http.hpp"
 #include "nk/json.hpp"
+#include "nk/nonblocking.hpp"
 #include "nk/signals.hpp"
 #include "nk/tcp_server.hpp"
 #include "nk/timer.hpp"
@@ -68,7 +72,9 @@ class BenchApi {
                                  : colour == "green"  ? bench_.green.get()
                                                       : nullptr;
       if (led == nullptr) return problem(404, "no led called " + colour);
-      if (request.method != "PUT") return wrong_method("PUT");
+      const auto state = [&] { return nk::JsonObject().add("led", colour).add("on", led->get()); };
+      if (request.method == "GET") return json_answer(200, state());
+      if (request.method != "PUT") return wrong_method("GET, PUT");
       try {
         const auto wanted = nk::parse_flat_json(request.body);
         const auto on = wanted.find("on");
@@ -79,7 +85,7 @@ class BenchApi {
       } catch (const nk::ParseError& e) {
         return problem(400, e.what());
       }
-      return json_answer(200, nk::JsonObject().add("led", colour).add("on", led->get()));
+      return json_answer(200, state());
     }
     return problem(404, "nothing at " + request.target);
   }
@@ -106,6 +112,7 @@ class ApiServer {
  public:
   ApiServer(nk::EventLoop& loop, nk::UniqueFd listener, BenchApi& api)
       : loop_(loop), listener_(std::move(listener)), api_(api) {
+    nk::set_nonblocking(listener_.get());
     loop_.add(listener_.get(), EPOLLIN, [this](std::uint32_t) { welcome(); });
     loop_.add(timer_.fd(), EPOLLIN, [this](std::uint32_t) {
       timer_.acknowledge();
@@ -117,14 +124,18 @@ class ApiServer {
 
  private:
   void welcome() {
-    nk::Accepted accepted = nk::tcp_accept(listener_.get());
-    if (visitors_.size() >= max_visitors) return;
-    const int fd = accepted.fd.get();
-    auto connection = nk::Connection::create(
-        loop_, std::move(accepted.fd),
-        [this](nk::Connection& c, nk::ByteView data) { receive(c, data); },
-        [this](nk::Connection& c) { visitors_.erase(c.fd()); });
-    visitors_.emplace(fd, Visitor{std::move(connection), Clock::now()});
+    try {
+      nk::Accepted accepted = nk::tcp_accept(listener_.get());
+      if (visitors_.size() >= max_visitors) return;   // full: `accepted` closes itself
+      const int fd = accepted.fd.get();
+      auto connection = nk::Connection::create(
+          loop_, std::move(accepted.fd),
+          [this](nk::Connection& c, nk::ByteView data) { receive(c, data); },
+          [this](nk::Connection& c) { visitors_.erase(c.fd()); });
+      visitors_.emplace(fd, Visitor{std::move(connection), Clock::now()});
+    } catch (const std::system_error& problem) {
+      if (problem.code().value() != EAGAIN) throw;   // EAGAIN: the visitor left before we looked
+    }
   }
 
   void receive(nk::Connection& connection, nk::ByteView data) {

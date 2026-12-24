@@ -1,0 +1,55 @@
+{
+ "number": "03",
+ "slug": "gpio",
+ "title": "Breadboard I: LEDs and a button through /dev/gpiochip0",
+ "part": "Part 1 — The bench",
+ "hours": 4,
+ "summary": "Wire three LEDs and a push button to the Pi safely, drive them by asking the kernel directly, and put them behind two interfaces so that every later program can be tested without touching the board.",
+ "outcomes": [
+  "you can work out the current through an LED and check it against the Pi 4B's limits of 8 mA per pin and 50 mA in total",
+  "you can wire the course circuit in a safe order and find a wiring fault step by step",
+  "you can request a GPIO line with ioctl, switch it, and explain who owns it",
+  "you can read a button with a pull-up, active-low logic and debouncing, and wait for it with poll",
+  "you can hide hardware behind an interface and test the logic with fakes"
+ ],
+ "assumes": [
+  "file descriptors, open, read, write, errno (module 01)",
+  "strace, CMake builds and check.sh (module 01)",
+  "RAII, move assignment, UniqueFd and throw_errno (module 02)",
+  "std::optional, std::string_view, std::unique_ptr, std::chrono (module 02)",
+  "fixed-width integers and header-only libraries (module 02)"
+ ],
+ "introduces": [
+  "voltage, current, resistance, GND",
+  "Ohm's law and the LED resistor",
+  "breadboard layout",
+  "GPIO numbers and header pin numbers",
+  "current limits of the Pi 4B, drive strength",
+  "gpioset, gpioinfo, gpiomon",
+  "character devices",
+  "ioctl",
+  "the GPIO v2 interface: chips, lines, requests, flags, attributes, bits and mask",
+  "pull-up resistors and floating inputs",
+  "active-low signals",
+  "edges and edge events",
+  "poll on one descriptor",
+  "contact bounce and debouncing",
+  "virtual functions, interfaces, override, virtual destructors",
+  "fakes for testing hardware code",
+  "pipe2, and EAGAIN on a full pipe",
+  "environment variables and NK_SIM"
+ ],
+ "builds": [
+  "nk/gpio.hpp"
+ ],
+ "lessons": [
+  {"file": "01-electricity-for-one-led.md", "title": "Just enough electricity to light one LED safely", "minutes": 22, "demo": "code/m03-gpio/demos/led_budget.cpp"},
+  {"file": "02-wiring-the-board.md", "title": "Wire the board: three LEDs and a button", "minutes": 40, "demo": "code/m03-gpio/demos/led_walk.cpp"},
+  {"file": "03-asking-for-a-pin.md", "title": "Asking the kernel for a pin: ioctl and /dev/gpiochip0", "minutes": 22, "demo": "code/m03-gpio/demos/blink.cpp"},
+  {"file": "04-listening-to-a-button.md", "title": "Listening to a button: pull-ups, edges and poll", "minutes": 25, "demo": "code/m03-gpio/demos/button_events.cpp"},
+  {"file": "05-fake-pins.md", "title": "A button nobody has to press: interfaces and fakes", "minutes": 25, "demo": "code/m03-gpio/demos/toggle.cpp"}
+ ],
+ "tutorial": {"title": "A traffic light with a button for pedestrians", "minutes": 40},
+ "lab": {"title": "nk/gpio.hpp, the board behind two interfaces", "minutes": 60},
+ "review": {"minutes": 20}
+}

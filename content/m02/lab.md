@@ -81,7 +81,7 @@ That is what <code>std::exchange</code> does in one step. See the end of <code>d
 </details>
 
 <details><summary>TODO 4: in which order?</summary>
-Remember the old number, store the new one, then decide whether the old one has to be closed.
+Lesson 3 names two orders for replacing what an object owns. Take the second: remember the old number, store the new one, then decide whether the old one has to be closed.
 </details>
 
 <details><summary>TODO 4: when is the old one closed?</summary>
@@ -93,7 +93,7 @@ Yes. Ending an object's life means: close if you own something. One of your func
 </details>
 
 <details><summary>TODO 6: the source still holds the number</summary>
-Copying <code>other.fd_</code> is not enough, and neither is <code>std::move</code>: an int has nothing to hand over. You have a function that returns the number <em>and</em> empties the object. Call it on <code>other</code>.
+Copying <code>other.fd_</code> is not enough, and neither is <code>std::move</code>: an int has nothing to hand over. Your <code>release()</code> from TODO 3 returns the number <em>and</em> empties the object. Call it on <code>other</code>.
 </details>
 
 <details><summary>TODO 7: where do I start?</summary>
@@ -107,11 +107,21 @@ pi@sentinel:~/course/code $ ./check.sh 02
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 02
 ```
 
-The test program brings its own `close`, which also writes down each call. So a failure can tell you exactly what happened:
+The second program, `test_unique_fd`, brings its own `close`, which also writes down each call. So a failure can tell you exactly what happened. The descriptor's number may differ:
 
 ```text
   FAIL  TODO 5: the descriptor is closed at the end of the scope
         descriptor 11 was not closed at the end of the scope (a leak)
+```
+
+This module has two test programs, so there are two counts, 4 + 15 checks. The lab is finished when both commands end like this:
+
+```text
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.01 sec
+4/4 passed
+15/15 passed
 ```
 
 ## On the bench

@@ -1,0 +1,345 @@
+# Tutorial: a traffic light with a button
+
+You are going to build a street crossing. The light shows green for the cars, then yellow, then red so that people can cross. A pedestrian can press the button to shorten the green. It is a small program with a real question in it: which presses count?
+
+You need the Pi with the circuit from lesson 2, exactly as it is. There is nothing new to wire.
+
+> **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), button on GPIO23 (pin 16), ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
+
+**No breadboard yet?** Put `NK_SIM=1` in front of the command, as in `NK_SIM=1 ~/crossing`. The program then uses the fakes, prints `[red] ON` in place of light, and presses its own button.
+
+The program uses the finished `nk/gpio.hpp` from `netkit/include`. You will write that header yourself in the lab, so please don't read its code yet. All you need is lesson 5: `OutputPin`, `InputPin`, and the four classes behind them.
+
+Work in your own file, `~/crossing.cpp`. If you get lost, the finished version is `m03-gpio/tutorial/crossing.cpp`. Compile with the same command every time:
+
+```text
+pi@sentinel:~/course/code $ g++ -std=c++20 -Wall -Wextra -Wpedantic -g \
+    -Inetkit/include ~/crossing.cpp -o ~/crossing
+```
+
+## Step 1: Three lights, real or pretended
+
+**Goal.** Open the three LEDs behind the interface, and switch one on.
+
+```cpp
+#include <poll.h>
+#include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <thread>
+
+#include "nk/gpio.hpp"
+
+using namespace std::chrono_literals;
+using std::chrono::milliseconds;
+using std::chrono::steady_clock;
+
+struct Lights {
+  std::unique_ptr<nk::OutputPin> red, yellow, green;
+};
+
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
+
+std::unique_ptr<nk::OutputPin> open_led(unsigned line, const std::string& name) {
+  if (simulated()) return std::make_unique<nk::FakeOutput>(name, true);
+  return std::make_unique<nk::GpioOutput>(line);
+}
+
+int main() {
+  try {
+    Lights lights{open_led(17, "red"), open_led(27, "yellow"), open_led(22, "green")};
+    lights.green->set(true);
+    std::this_thread::sleep_for(2s);
+    lights.green->set(false);
+  } catch (const std::exception& e) {
+    std::cerr << "crossing: " << e.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
+```
+
+**Run it.** The green LED is on for two seconds. With `NK_SIM=1`:
+
+```text
+[green] ON
+[green] off
+```
+
+**Why.** `std::getenv` reads an **environment variable**, a named text that the shell passes to a program. `NK_SIM=1` in front of a command sets one for that command only. The function returns a null pointer if there is none, so we check that first.
+
+`open_led` is the only place that knows whether the pins are real. It returns a `unique_ptr` to the *interface*. The rest of the program can't tell the difference, and shouldn't.
+
+## Step 2: One light at a time
+
+**Goal.** A function that shows one colour and makes sure that the others are off. Put it above `main`:
+
+```cpp
+// Never more than one LED at a time: everything off first, then the one we want.
+void show(Lights& lights, nk::OutputPin& wanted) {
+  for (nk::OutputPin* led : {lights.red.get(), lights.yellow.get(), lights.green.get()}) {
+    if (led != &wanted) led->set(false);
+  }
+  wanted.set(true);
+}
+```
+
+In `main`, replace the three lines with `lights.green`:
+
+```cpp
+    show(lights, *lights.green);
+    std::this_thread::sleep_for(1s);
+    show(lights, *lights.yellow);
+    std::this_thread::sleep_for(1s);
+    show(lights, *lights.red);
+    std::this_thread::sleep_for(1s);
+    lights.red->set(false);
+```
+
+**Run it.** Green, yellow, red, one second each, then dark.
+
+**Why.** `show` goes through the three pointers and switches off all but the wanted one, and only then switches that one on. The order is a choice. Off first means that two lights are never on together, not even for a moment. At a crossing, red and green together would be dangerous. On our board it also means that the pins never deliver more than one LED's 4 mA at a time. The budget would allow all three, but a rule you can keep for free is worth keeping.
+
+## Step 3: Wait for a press, but not for ever
+
+**Goal.** Wait until the button goes down, or until a time limit has passed. Add below `show`:
+
+```cpp
+// Waits until the button goes down, or until `limit` has passed.
+bool wait_for_press(nk::InputPin& button, milliseconds limit) {
+  const auto deadline = steady_clock::now() + limit;
+  for (;;) {
+    while (const auto event = button.read_event()) {
+      if (event->pressed) return true;
+    }
+    const auto left = std::chrono::ceil<milliseconds>(deadline - steady_clock::now());
+    if (left <= 0ms) return false;
+    pollfd waiter{button.fd(), POLLIN, 0};
+    if (poll(&waiter, 1, static_cast<int>(left.count())) < 0) nk::throw_errno("poll");
+  }
+}
+```
+
+To try it, put these lines at the end of the `try` block:
+
+```cpp
+    if (!simulated()) {
+      nk::GpioInput button(23);
+      std::cout << "press within 5 seconds" << std::endl;
+      std::cout << (wait_for_press(button, 5s) ? "pressed" : "nobody came") << "\n";
+    }
+```
+
+**Run it** three times. First press at once. Then don't press at all. The third time, press and hold the button while the lights are still running, and let go after the message has appeared. Expected on the Pi: `pressed` at once, then `nobody came` after five seconds, and `nobody came` again.
+
+**Why.** The third try shows why the function needs a loop. Letting go is an edge too, so it wakes `poll`. If we returned `true` whenever `poll` reports something, letting go would count as a press. So we fetch the events, look at each one, and go back to waiting.
+
+But waiting how long? Not five seconds again. That is why there is a `deadline`, a fixed point in time, and the rest is worked out anew in each turn. `ceil` rounds up to whole milliseconds. Rounding down would give 0 at the end, and the loop would spin without sleeping for the last fraction of a millisecond.
+
+Remove the test lines again.
+
+## Step 4: One round, and the press that came too late
+
+**Goal.** Put the parts together. First the times, below `Lights`:
+
+```cpp
+struct Times {
+  milliseconds min_green, more_green, yellow, red;
+};
+```
+
+Then, below `wait_for_press`:
+
+```cpp
+void forget_old_presses(nk::InputPin& button) {
+  while (button.read_event()) {
+  }
+}
+
+// One round: green, yellow, red. Returns true if a pedestrian cut the green short.
+bool one_round(Lights& lights, nk::InputPin& button, const Times& times) {
+  show(lights, *lights.green);
+  std::this_thread::sleep_for(times.min_green);
+  const bool asked = wait_for_press(button, times.more_green);
+  show(lights, *lights.yellow);
+  std::this_thread::sleep_for(times.yellow);
+  show(lights, *lights.red);
+  std::this_thread::sleep_for(times.red);
+  forget_old_presses(button);  // whoever pressed during red has crossed already
+  return asked;
+}
+```
+
+**Run it.** Compile only; there should be no warnings. You run it in the next step, once there is a button to pass in.
+
+**Why.** Follow a press through a round:
+
+```text
+ | green, 3 s   | green, up to 5 s | yellow   | red      |
+ | sleeping     | wait_for_press   | sleeping | sleeping |
+   press here:    press here:        press here:
+   waits in the   ends green         forgotten at
+   queue, ends    at once            the end of red
+   green after
+   3 s
+```
+
+During the first three seconds the program sleeps. The press isn't lost: the kernel puts it into its queue, and `wait_for_press` finds it at once. That is what we want. Cars get at least three seconds, and the pedestrian's wish is remembered.
+
+The same queue also works against us. Somebody presses during red, crosses, and is gone. Without `forget_old_presses`, that old press would cut the next green short, for nobody. A queue remembers everything. Which of it still matters is for you to decide.
+
+## Step 5: Run the crossing
+
+**Goal.** Four rounds with the real button. Add `run` above `main`:
+
+```cpp
+void run() {
+  Lights lights{open_led(17, "red"), open_led(27, "yellow"), open_led(22, "green")};
+  std::unique_ptr<nk::InputPin> button;
+  nk::FakeInput* pretend = nullptr;  // only in simulation: a button we can press from here
+  if (simulated()) {
+    auto fake = std::make_unique<nk::FakeInput>();
+    pretend = fake.get();
+    button = std::move(fake);
+  } else {
+    button = std::make_unique<nk::GpioInput>(23);
+  }
+
+  const Times times{3s, 5s, 1s, 3s};
+  for (int round = 1; round <= 4; ++round) {
+    if (pretend != nullptr && round == 2) {
+      pretend->press();
+      pretend->release();
+    }
+    const auto start = steady_clock::now();
+    const bool asked = one_round(lights, *button, times);
+    const auto took = std::chrono::round<std::chrono::seconds>(steady_clock::now() - start);
+    std::cout << "round " << round << ": " << took.count() << " s"
+              << (asked ? ", a pedestrian pressed" : "") << std::endl;
+  }
+  lights.red->set(false);
+}
+```
+
+In `main`, the `try` block shrinks to one line, `run();`.
+
+**Run it.** With `NK_SIM=1`, the program presses the button before round 2. This is real output, with the LED lines left out:
+
+```text
+pi@sentinel:~/course/code $ NK_SIM=1 ~/crossing 2>/dev/null
+round 1: 12 s
+round 2: 7 s, a pedestrian pressed
+round 3: 12 s
+round 4: 12 s
+```
+
+`2>/dev/null` throws away standard error, where the fakes print. On the breadboard, press the button in different phases. A press during green ends it, but never before three seconds are over. A press during red changes nothing.
+
+**Why.** `pretend` is a second, borrowed pointer to the fake button. The `unique_ptr` called `button` is the owner. We need the borrowed one because `InputPin` has no `press()`: the interface contains only what a real button can do as well.
+
+The program ends after four rounds, and the last line switches off the red LED. If you stop it earlier with Ctrl-C, that line never runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0` helps. In module 14 you will learn to tidy up after Ctrl-C.
+
+> **Pi 4B limit:** The phases are measured in seconds, and nobody notices if one takes a few milliseconds more. We chose these times knowing that Linux is not real-time. A program that needed a pulse of exactly 20 microseconds would need another design.
+
+## Step 6: A test that presses at the right moment
+
+**Goal.** Check all of this in a fraction of a second, without a finger. The difficult case is the press *during red*. `one_round` is busy at that time, so who should press?
+
+The red LED. It is behind an interface, so we can put anything there, even an LED with a plan:
+
+```cpp
+// A fake with a plan: the moment this LED goes on, somebody presses the button.
+class PresserLed : public nk::FakeOutput {
+ public:
+  explicit PresserLed(nk::FakeInput& button) : button_(button) {}
+  void set(bool on) override {
+    nk::FakeOutput::set(on);
+    if (on) {
+      button_.press();
+      button_.release();
+    }
+  }
+
+ private:
+  nk::FakeInput& button_;
+};
+```
+
+And the test itself, with very short times:
+
+```cpp
+bool expect(bool ok, const std::string& what) {
+  std::cout << (ok ? "  ok    " : "  FAIL  ") << what << "\n";
+  return ok;
+}
+
+bool test_logic() {
+  const Times quick{5ms, 40ms, 5ms, 5ms};
+  bool ok = true;
+  {
+    nk::FakeInput button;
+    Lights lights{std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>(),
+                  std::make_unique<nk::FakeOutput>()};
+    ok &= expect(!one_round(lights, button, quick), "nobody presses: green runs its full time");
+    ok &= expect(lights.red->get() && !lights.yellow->get() && !lights.green->get(),
+                 "a round ends with red alone");
+  }
+  {
+    nk::FakeInput button;
+    Lights lights{std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>(),
+                  std::make_unique<PresserLed>(button)};
+    ok &= expect(one_round(lights, button, quick), "a press during green cuts it short");
+  }
+  {
+    nk::FakeInput button;
+    Lights lights{std::make_unique<PresserLed>(button), std::make_unique<nk::FakeOutput>(),
+                  std::make_unique<nk::FakeOutput>()};
+    one_round(lights, button, quick);
+    ok &= expect(!one_round(lights, button, quick), "a press during red does not cut the next green");
+  }
+  return ok;
+}
+```
+
+Last, `main` gets its final form:
+
+```cpp
+int main(int argc, char** argv) {
+  try {
+    if (argc > 1 && std::string_view(argv[1]) == "test") return test_logic() ? 0 : 1;
+    run();
+  } catch (const std::exception& e) {
+    std::cerr << "crossing: " << e.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
+```
+
+**Run it.**
+
+```text
+pi@sentinel:~/course/code $ ~/crossing test
+  ok    nobody presses: green runs its full time
+  ok    a round ends with red alone
+  ok    a press during green cuts it short
+  ok    a press during red does not cut the next green
+```
+
+Now delete the line `forget_old_presses(button);` and run the test again. The last check fails. Put the line back.
+
+**Why.** `PresserLed` inherits everything from `FakeOutput` and changes one thing: when it goes on, it presses the button. `one_round` calls `set(true)` on something it believes to be a red LED. That is what the interface is for. And because the times are a parameter, the test needs milliseconds where the street needs seconds.
+
+## What you built
+
+- A program whose logic never mentions a pin, and runs on the board, in simulation and in a test.
+- A wait with a deadline that ignores the wrong events.
+- A conscious decision about old events in a queue. You will meet that question again with every network connection.
+
+In the lab, you open the box you have been using all the time, and write `nk/gpio.hpp` yourself.

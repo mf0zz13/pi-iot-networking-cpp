@@ -54,7 +54,7 @@ A field in the middle of a byte needs both: **shift it down, then mask it.**
   retries      0000 0001     01
 ```
 
-To see that the mask is needed, look at the middle line. The alarm bit came down as well.
+To see that the mask is needed, look at the middle line. The alarm bit came down as well, and without the mask you would read 17 retries. The result is right without a mask only when every bit above the field is 0, and you can't count on that.
 
 **On paper.** On your sheet, decode byte 3, `8d`: alarm, retries, lamps. Then decode the status byte `b2` the same way. The answers are in question 1 below.
 

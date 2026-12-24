@@ -46,7 +46,7 @@ The **heap** is memory you ask for while the program runs. It stays yours until 
 
 You have used the heap already without noticing. A `std::vector` is a small object on the stack that owns a block of heap memory. When the vector's life ends, it gives the block back. Copy the vector, and the copy gets its own block. Keep that pattern in mind: *a small object that owns something elsewhere*. We are about to build one whose "elsewhere" is the kernel.
 
-> **Pi 4B limit:** The stack is small. `ulimit -s` prints its limit in units of 1024 bytes: 8192, so 8 MB. A local `char buffer[4096]` is fine. A local array of 10 million bytes crashes the program, even though the Pi has gigabytes of memory. Large buffers belong in a `std::vector`.
+> **Pi 4B limit:** The stack is small. `ulimit` is a command built into the shell that shows the limits of your programs. `ulimit -s` prints the one for the stack, in units of 1024 bytes: 8192, so 8 MB. A local `char buffer[4096]` is fine. A local array of 10 million bytes crashes the program, even though the Pi has gigabytes of memory. Large buffers belong in a `std::vector`.
 
 ## Lifetime
 

@@ -1,5 +1,6 @@
 // Lab 12 — the LED server again, now with a crew: a slow client keeps one worker busy, not all.
-//   lab_crew_server [port] [bind-address] [workers] [idle-seconds]    default: 5121 127.0.0.1 4 30
+//   lab_crew_server [port] [bind-address] [workers] [idle-seconds]
+//   default:         5121   127.0.0.1      4         30
 #include <chrono>
 #include <cstdint>
 #include <iostream>

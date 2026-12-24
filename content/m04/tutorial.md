@@ -31,7 +31,7 @@ pi@sentinel:~/course/code $ g++ -std=c++20 -Wall -Wextra -Wpedantic -g \
     -Inetkit/include ~/my_report.cpp -o ~/my_report
 ```
 
-`-Inetkit/include` lets the program find `nk/gpio.hpp`, which you wrote in module 03.
+`-Inetkit/include` lets the program find the finished `nk/gpio.hpp`, the header you wrote in module 03.
 
 ## Step 1: Hex text becomes bytes
 
@@ -237,7 +237,7 @@ Expected on the Pi: the terminal prints this, and the LEDs count along.
 
 (The right-hand column describes the LEDs. The program doesn't print it.) Green changes at every step, yellow at every second one, and red once. Each place changes half as often as the one to its right.
 
-**Why.** `open_led` returns the abstract `OutputPin` from module 03, so `Lamps` doesn't know whether the pins are real. `std::getenv` reads an environment variable, such as the `NK_SIM=1` that you put before a command. It returns a null pointer if there is none, so test for that before you use the text.
+**Why.** `open_led` is the function from your traffic light in module 03. It returns the abstract `OutputPin`, so `Lamps` doesn't know whether the pins are real.
 
 `Lamps` is RAII from module 02: when it goes out of scope, the breadboard goes dark. Module 03 warned that a pin's state after the program ends is not guaranteed. The destructor therefore switches the LEDs off while the program still owns the pins.
 
@@ -323,7 +323,9 @@ alarm no, retries 11, lamps 4
 temperature 12.80 C
 ```
 
-Your last two lines will probably show other numbers. This output is from my run, and it is alarming. The temperature was never sent, yet the program reports a believable 12.80 °C. The code read memory behind the data and called it weather.
+Your last two lines will probably show other numbers, and they may change from run to run. You have seen the bug if there is **no error message**, and an alarm, a temperature and lamps from bytes that you never sent.
+
+This output is from my run, and it is alarming. The temperature was never sent, yet the program reports a believable 12.80 °C. The code read memory behind the data and called it weather.
 
 Ask AddressSanitizer from module 01 for its opinion. Compile again with `-fsanitize=address,undefined` added, and run the same command:
 
@@ -351,7 +353,9 @@ pi@sentinel:~/course/code $ ~/my_report 07 01 2c
 error: a report has 6 bytes, this has 3
 ```
 
-**Why.** A wrong value that looks right is worse than an error. This format has a fixed size, so one comparison is enough. A message with a name in it has no fixed size, and then you need a check at every field. That is the problem `ByteReader` solves in the lab.
+Send one byte too many as well, `07 01 2c 8d ff 38 00`. The program lists all seven bytes, because `print_bytes` runs before `decode`. Then it refuses the report: `a report has 6 bytes, this has 7`.
+
+**Why.** A wrong value that looks right is worse than an error. This format has a fixed size, so one comparison is enough. It is `!=` and not `<`, because a report that is too long is damaged too, and decoding its first six bytes would hide that. A message with a name in it has no fixed size, and then you need a check at every field. That is the problem `ByteReader` solves in the lab.
 
 ## Step 6: Answer in bytes
 
@@ -399,7 +403,7 @@ next report:
   byte 5   38   0011 1000
 ```
 
-Byte 2 went up by one, and the alarm and the retries are gone from byte 3. The lamps are still 5.
+(The first listing is left out here.) Byte 2 went up by one, and the alarm and the retries are gone from byte 3. The lamps are still 5.
 
 **Why.** `encode` is `decode` backwards: mask, shift up, combine. The temperature is turned into its unsigned pattern first, and then cut into two bytes.
 

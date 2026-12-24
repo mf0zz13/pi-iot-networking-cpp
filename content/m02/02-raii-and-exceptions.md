@@ -191,7 +191,7 @@ When a process ends, the kernel closes its descriptors. That saves short program
 >
 > In C# a caller can forget `using`. In C++ there is nothing to write, so there is nothing to forget.
 
-> **On the bench:** Watch it from outside: `strace -e trace=openat,close ./build/m02/guard`. In the first half, each `openat` of `"/tmp"` is followed directly by the next `openat`. In the second half, it is followed by a `close` with the same number.
+> **On the bench:** Watch it from outside with `strace`, as in module 01: `strace -e trace=openat,close ./build/m02/guard`. In the first half, each `openat` of `"/tmp"` is followed directly by the next `openat`. In the second half, it is followed by a `close` with the same number.
 
 ## Check yourself
 

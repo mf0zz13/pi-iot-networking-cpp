@@ -4,7 +4,7 @@
 
 ## A router is a post office
 
-A **router** is a machine with interfaces in two or more networks, which passes packets from one to the other. Your home router has one foot in your home and one in your provider's network. It works like a post office. It reads the destination, picks the next post office in the right direction, and sends the packet on. No router knows the whole route. Each knows only the next step, called the next **hop**.
+A **router** is a machine with interfaces in two or more networks, which passes packets from one to the other. Your home router has one foot in your home and one in your provider's network. It works like a post office. It reads the destination, picks the next post office in the right direction, and sends the packet on. No router knows the whole route. Each knows only the next hop.
 
 > **Key term — Default gateway:** the router to which a machine sends everything that is not for its own network.
 
@@ -16,7 +16,7 @@ default via 192.168.1.1 dev eth0
 192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.50
 ```
 
-Read the second line first: "192.168.1.0/24 is on `eth0`; deliver directly". The first line says: "everything else goes via 192.168.1.1". That is the near-or-far decision from lesson 3, as the kernel stores it.
+Read the second line first: "192.168.1.0/24 is on `eth0`; deliver directly". The first line says: "everything else goes via 192.168.1.1". That is the near-or-far decision from lesson 3, as the kernel stores it. Your Pi prints a few more words on each line, such as `proto dhcp` and `metric 100`. The metric matters only when there are two default routes: the lower number wins.
 
 ## The first hop, exactly
 
@@ -151,7 +151,7 @@ The lines that matter:
 
 - `std::istringstream` treats one line as a small input stream, and `>>` splits it at the spaces.
 - A destination of `00000000` is the default route.
-- `std::from_chars(…, 16)` turns hex text into a number. It returns where it stopped and an error code; module 01 used it for decimal numbers. We accept the text only if all of it was used.
+- `std::from_chars(…, 16)` turns hex text into a number; module 01 used it for decimal numbers. It returns a small struct with two members: where it stopped, and an error code. `const auto [stopped_at, error] = …` gives each member a name of its own. This is called a **structured binding**. Until now you wrote `result.ptr` and `result.ec` for the same two values. We accept the text only if all of it was used.
 - `address_text` takes the lowest byte **first**. For an ordinary number, as in lesson 3, the first part is the highest byte. If you print an address and it comes out backwards, look here.
 
 ## Run it

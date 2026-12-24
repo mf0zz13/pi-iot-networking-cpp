@@ -8,7 +8,7 @@ An obvious idea is a part whose voltage rises with the temperature. Such parts e
 
 > **Pi 4B limit:** The Pi 4B has no analog inputs. A pin reads "low" or "high" and nothing in between, so it cannot measure 1.7 volts. Whatever measures the room must hand the Pi a finished number.
 
-That is what the **TMP102** does. It is a chip the size of a grain of rice that measures its own temperature, turns it into a 12-bit number, and waits until somebody asks. You bought it on a small **breakout board**: a carrier with pins that fit a breadboard.
+That is what the **TMP102** does. It is a chip smaller than a grain of rice that measures its own temperature, turns it into a 12-bit number, and waits until somebody asks. It comes on a small **breakout board**, a carrier with pins that fit a breadboard.
 
 The asking happens over **I2C** (say "eye-squared-see" or "eye-two-see").
 
@@ -34,13 +34,14 @@ Now the electrical trick. Two chips must never fight over a wire, one pushing it
 You know that resistor. It is the pull-up from module 03, the one that holds the button's pin high until you press. On this bus every chip is a button.
 
 ```text
- 3.3 V ----+--------+
-          [R]      [R]      pull-ups
-           |        |
- SDA ------+--------|---------+------  ...
- SCL ---------------+-----+---|------  ...
-           |        |     |   |
-        [  Raspberry Pi  ][  TMP102  ]
+ 3.3 V --+--------+
+        [R]      [R]          pull-ups
+         |        |
+ SDA ----+--------|----+--------+------
+                  |    |        |
+ SCL -------------+----|--+-----|--+---
+                       |  |     |  |
+                      [ Pi ]  [TMP102]
 
  all let go        -> wire is high  -> 1
  anyone pulls low  -> wire is low   -> 0

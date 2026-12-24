@@ -24,7 +24,7 @@ multiple definition of `answer()'; ... first defined here
 
 > **Coming from C#:** A C++ namespace looks the same, and `using` can shorten names as well. Never write `using namespace …` in a header, though. An include is a paste, so you would force it on everyone who includes the file. In a `.cpp` file, inside a function, it is a matter of taste.
 
-netkit's headers live in a folder `nk`, and a program writes `#include "nk/unique_fd.hpp"`. The compiler must know where the folder `nk` is. The flag `-I` adds a place to search: `g++ -I path/to/include …`. The course's CMake files pass it for you.
+netkit's headers live in a folder `nk`, and a program writes `#include "nk/unique_fd.hpp"`. The compiler must know where the folder `nk` is. The flag `-I` adds a place to search: `g++ -I path/to/include …`. The course's CMake files pass the folders for you. First comes the `include` folder of the lab you are working on, such as `m02-systems-cpp/lab/starter/include`. After it comes `netkit/include`, which holds finished copies of all headers. The first match wins, so a lab always uses *your* version of the header it is about.
 
 ## A function as a value
 
@@ -36,7 +36,7 @@ netkit's headers live in a folder `nk`, and a program writes `#include "nk/uniqu
    captures   parameters     body
 ```
 
-> **Key term — capture:** the variables a lambda takes along from its surroundings. `fd` copies the value, now. `&written` refers to the original variable. Whatever is not in the brackets cannot be used.
+> **Key term — capture:** the variables a lambda takes along from its surroundings. `fd` copies the value, now. `&written` refers to the original variable. A local variable that is not in the brackets cannot be used.
 
 What you learned about ownership applies here without change:
 
@@ -126,8 +126,8 @@ int main() {
 }
 ```
 
-- `repeat` knows nothing about descriptors or sensors. It knows a pace and a job.
-- `sleep_until(due)` waits for a moment instead of a length of time. If the job takes 30 ms, the pause is 170 ms. With `sleep_for(interval)`, those 30 ms would be added every time, and a log with one line per second would drift.
+- `repeat` knows nothing about descriptors or sensors. It knows a pace and a job. It hands the job the number of the call, starting at 1, and returns how many calls it made. A call that answered `false` is counted.
+- `sleep_until(due)` waits for a moment instead of a length of time. If the job takes 30 ms, the pause is 170 ms, and call 4 still starts 600 ms after call 1. With `sleep_for(interval)`, those 30 ms would be added every time, and a log with one line per second would drift.
 - `sleep_until` comes from `<thread>`, a header you will meet properly in module 12. Here it only puts our program to sleep.
 - `[fd, &written]`: the lambda takes a copy of the number and a reference to the counter. Both live in `main`, and `main` is still running when the lambda is called.
 - `return i < 4;` stops after four calls although five were allowed. The job talks back through its return value.
@@ -159,9 +159,9 @@ Four calls have three pauses between them, so 600 ms. Yours may show 601 or 602:
 
 <details><summary>Answer</summary>The first. One second converts to 1000 milliseconds. A bare <code>1000</code> has no unit, so the compiler refuses it.</details>
 
-3. `[&x]` or `[x]`: which one may the lambda safely outlive `x` with?
+3. `int x = 5;` is a local variable of a function. The function stores a lambda in a `std::function` and returns it. Must the lambda capture `[x]` or `[&x]`?
 
-<details><summary>Answer</summary><code>[x]</code>, because it has its own copy. But if <code>x</code> is a descriptor number, the copy may outlive the open file. Copying a number is still not owning.</details>
+<details><summary>Answer</summary><code>[x]</code>. The lambda then carries its own 5. With <code>[&amp;x]</code> it would refer to a variable that ended when the function returned.</details>
 
 ## Recap
 

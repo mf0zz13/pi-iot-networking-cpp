@@ -48,7 +48,7 @@ A byte from `0x20` to `0x7E` is shown as its character, and every other byte as 
 
 ## Suggested path
 
-Run the tests after every TODO. Each test names its TODO.
+Run the tests after every TODO. Each test names its TODO. In this order, the last line of the test output goes from `0/13 passed` to 1, 2, 4, 6, 8, 10 and finally `13/13 passed`.
 
 1. **On paper first.** Encode node 7, report 300, status `05`, −2.00 °C, name `porch` with its length in front.
 2. **TODO 1 to 3**, the writer. The test for the chained calls passes after TODO 3.
@@ -98,7 +98,16 @@ pi@sentinel:~/course/code $ ./check.sh 04
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 04
 ```
 
-The second command runs the same tests with the memory checkers on.
+The second command runs the same tests with the memory checkers on. You are done when both end like this:
+
+```text
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+13/13 passed
+```
+
+`ctest` counts test programs, and there is one. The last line counts the checks inside it.
 
 This is what you see if `u16` writes the low byte first:
 
@@ -109,12 +118,13 @@ This is what you see if `u16` writes the low byte first:
 
 ## On the bench
 
-`check.sh` also built the program `lab_report`. It uses GPIO 17, 27 and 22 like the tutorial, and needs no `sudo`. Write a report into a file, and look at the file with a tool that has never heard of your header:
+The program `lab_report` is `report.cpp` built with *your* header. It uses GPIO 17, 27 and 22 like the tutorial, and needs no `sudo`. (Without the breadboard, put `NK_SIM=1` in front of `./build/m04/lab_report`.) Build it, write a report into a file, and look at the file with a tool that has never heard of your header:
 
 ```text
-pi@sentinel:~/course/code $ cd build/m04-bytes-starter-OFF
-pi@sentinel:…/m04-bytes-starter-OFF $ ./lab_report encode 7 300 5 -200 porch > /tmp/report.bin
-pi@sentinel:…/m04-bytes-starter-OFF $ od -A x -t x1z /tmp/report.bin
+pi@sentinel:~/course/code $ cmake -S m04-bytes -B build/m04
+pi@sentinel:~/course/code $ cmake --build build/m04 -j2
+pi@sentinel:~/course/code $ ./build/m04/lab_report encode 7 300 5 -200 porch > /tmp/report.bin
+pi@sentinel:~/course/code $ od -A x -t x1z /tmp/report.bin
 000000 07 01 2c 05 ff 38 05 70 6f 72 63 68              >..,..8.porch<
 00000c
 ```
@@ -122,7 +132,7 @@ pi@sentinel:…/m04-bytes-starter-OFF $ od -A x -t x1z /tmp/report.bin
 Compare that with your paper. Then decode it, and watch red and green:
 
 ```text
-pi@sentinel:…/m04-bytes-starter-OFF $ ./lab_report decode < /tmp/report.bin
+pi@sentinel:~/course/code $ ./build/m04/lab_report decode < /tmp/report.bin
 0000  07 01 2c 05 ff 38 05 70  6f 72 63 68              |..,..8.porch|
 node 7 (porch), report 300, lamps 5, -2.00 C
 ```
@@ -130,7 +140,7 @@ node 7 (porch), report 300, lamps 5, -2.00 C
 Last, cut the message off and see your `ParseError` at work. `head -c 9` passes on only the first 9 bytes:
 
 ```text
-pi@sentinel:…/m04-bytes-starter-OFF $ head -c 9 /tmp/report.bin | ./lab_report decode
+pi@sentinel:~/course/code $ head -c 9 /tmp/report.bin | ./build/m04/lab_report decode
 0000  07 01 2c 05 ff 38 05 70  6f                       |..,..8.po|
 bad report: message ends too early
 ```

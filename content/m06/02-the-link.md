@@ -111,6 +111,7 @@ int main() {
 
 The lines that matter:
 
+- `std::ifstream` is a file that you read like `std::cin`. For a small text file it is more convenient than `open` and `read` from module 01, and its destructor closes the file.
 - `std::filesystem::directory_iterator` walks through the entries of a folder. Each entry in `/sys/class/net` is one interface, so we need no list of names in the program.
 - `dir / "address"` joins two parts of a path with a `/`. `filename()` is the last part.
 - `if (!std::getline(in, value)) return "?";` checks the **read**. The file `carrier` exists even for an interface that is switched off, and opening it works. Reading it then fails. A program that checks only the open would go on with an empty string.
@@ -129,7 +130,7 @@ eth0      dc:a6:32:4b:07:1e  up       1        10000
 lo        00:00:00:00:00:00  unknown  1        ?
 ```
 
-This is the practice network: `wlan0` is switched off, and the software cable claims 10000. On the Pi, expect `1000` for `eth0` with a good cable and a modern router. `100` often means a damaged cable. Wi-Fi shows `?`, because its speed changes all the time and the kernel gives no single value here.
+This is the practice network: `wlan0` is switched off, and the software cable claims 10000. On the Pi, expect `1000` for `eth0` with a good cable and a modern router. `100` often means a damaged cable. Wi-Fi shows `?`, because its speed changes all the time and the kernel gives no single value here. With the cable out, `eth0` may show `-1`, the kernel's way to say "unknown".
 
 The command line has the same information. `ip -br link` prints one short line per interface.
 

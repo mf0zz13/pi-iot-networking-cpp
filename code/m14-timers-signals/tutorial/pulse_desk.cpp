@@ -1,5 +1,5 @@
-// The desk that knows which nodes are alive. Nodes send an SNP Ping about once a second.
-//   pulse_desk [PORT [BIND_ADDRESS]]        default: 5000 on 127.0.0.1
+// The desk that knows which nodes are alive. Nodes send a Ping frame about once a second.
+//   pulse_desk [PORT [BIND_ADDRESS]]        default: 5140 on 127.0.0.1
 //
 // green   every node was heard from in the last 2.5 seconds
 // yellow  at least one node is late
@@ -8,6 +8,7 @@
 #include <sys/timerfd.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <chrono>
 #include <csignal>
 #include <cstdint>
@@ -16,6 +17,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -30,11 +32,12 @@ using Clock = std::chrono::steady_clock;
 
 constexpr auto kLate = 2500ms;   // both limits lie between two ticks, never on one
 constexpr auto kLost = 5500ms;
+constexpr std::size_t kMaxNodes = 100;
 
 struct Node {
   std::shared_ptr<nk::Connection> connection;
   std::string name;
-  Clock::time_point last_heard = Clock::now();
+  Clock::time_point last_heard;
   nk::FrameDecoder decoder;
 };
 
@@ -74,32 +77,39 @@ int run(std::uint16_t port, const std::string& address) {
     loop.stop();
   });
 
+  const auto on_data = [&](nk::Connection& connection, nk::ByteView data) {
+    Node& node = nodes.at(connection.fd());
+    try {
+      node.decoder.feed(data);
+      while (const auto frame = node.decoder.next()) {
+        node.last_heard = Clock::now();   // any whole frame is a sign of life
+        if (frame->type == nk::MsgType::Ping) {
+          connection.send(nk::encode_frame({nk::MsgType::Pong, frame->payload}));
+        }
+      }
+    } catch (const nk::ParseError& problem) {
+      std::cout << node.name << " talks nonsense: " << problem.what() << std::endl;
+      connection.close();
+    }
+  };
+  const auto on_close = [&](nk::Connection& connection) {
+    std::cout << nodes.at(connection.fd()).name << " is gone" << std::endl;
+    nodes.erase(connection.fd());
+  };
+
+  nk::set_nonblocking(listener.get());
   loop.add(listener.get(), EPOLLIN, [&](std::uint32_t) {
-    nk::Accepted visitor = nk::tcp_accept(listener.get());
-    Node& node = nodes[visitor.fd.get()];
-    node.name = visitor.peer.to_string();
-    node.connection = nk::Connection::create(
-        loop, std::move(visitor.fd),
-        [&](nk::Connection& connection, nk::ByteView data) {
-          Node& sender = nodes.at(connection.fd());
-          try {
-            sender.decoder.feed(data);
-            while (const auto frame = sender.decoder.next()) {
-              sender.last_heard = Clock::now();
-              if (frame->type == nk::MsgType::Ping) {
-                connection.send(nk::encode_frame({nk::MsgType::Pong, frame->payload}));
-              }
-            }
-          } catch (const nk::ParseError& problem) {
-            std::cout << sender.name << " talks nonsense: " << problem.what() << std::endl;
-            connection.close();
-          }
-        },
-        [&](nk::Connection& connection) {
-          std::cout << nodes.at(connection.fd()).name << " is gone" << std::endl;
-          nodes.erase(connection.fd());
-        });
-    std::cout << node.name << " is here" << std::endl;
+    try {
+      nk::Accepted visitor = nk::tcp_accept(listener.get());
+      if (nodes.size() >= kMaxNodes) return;   // `visitor` goes out of scope: closed
+      const auto connection =
+          nk::Connection::create(loop, std::move(visitor.fd), on_data, on_close);
+      const std::string name = visitor.peer.to_string();
+      nodes.emplace(connection->fd(), Node{connection, name, Clock::now(), {}});
+      std::cout << name << " is here" << std::endl;
+    } catch (const std::system_error& problem) {
+      if (problem.code().value() != EAGAIN) throw;   // the visitor left before we looked
+    }
   });
 
   const nk::UniqueFd timer = every_second();
@@ -135,14 +145,16 @@ int run(std::uint16_t port, const std::string& address) {
   std::cout << "desk open on port " << nk::local_port(listener.get()) << std::endl;
   loop.run();
 
-  for (const auto& led : {bench.red.get(), bench.yellow.get(), bench.green.get()}) led->set(false);
+  bench.red->set(false);
+  bench.yellow->set(false);
+  bench.green->set(false);
   std::cout << "desk closed, LEDs off" << std::endl;
   return 0;
 }
 
 int main(int argc, char** argv) {
   try {
-    return run(static_cast<std::uint16_t>(argc > 1 ? std::stoi(argv[1]) : 5000),
+    return run(static_cast<std::uint16_t>(argc > 1 ? std::stoi(argv[1]) : 5140),
                argc > 2 ? argv[2] : "127.0.0.1");
   } catch (const std::exception& problem) {
     std::cerr << "pulse_desk: " << problem.what() << "\n";

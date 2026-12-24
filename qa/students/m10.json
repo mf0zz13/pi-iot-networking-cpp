@@ -1,0 +1,93 @@
+{
+ "quiz": {
+  "module": "10",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "27/27",
+  "test_runs": 2,
+  "learned": [
+   "A UDP receiver gets one whole datagram per recvfrom, and bytes that do not fit the buffer are gone, not held for the next call.",
+   "Sequence numbers in a receiver show gaps, late arrivals and repeats, but never a lost last message, so silence is not proof of delivery.",
+   "Discovery works by asking a multicast group, answering the sender's address, using an id to match answers, and collecting until one deadline passes."
+  ],
+  "confusing": [
+   {
+    "where": "tutorial.md, Step 3 (main)",
+    "what": "The condition `mode == \"ring\" && argc != 3 && argc <= 5` rejects `./doorbell ring ADDRESS`, although the usage line says ADDRESS alone is allowed. The text never mentions this."
+   },
+   {
+    "where": "tutorial.md, Step 6 (What you should see / Why)",
+    "what": "The text says 'This run had two' missed rings, but the listed output shows rings 1 to 8 with no 'missed' lines. I could not tell which one is right."
+   },
+   {
+    "where": "lab.md, Requirement 8/11 and TODO 8 in discovery.hpp",
+    "what": "The protocol says a service port of 0 means 'offers no service', but TODO 8 does not say whether find_devices should skip such answers. I added them, as the TODO text literally says."
+   },
+   {
+    "where": "read/01-one-call-one-message.md, opening paragraph",
+    "what": "'Trust nothing that you can try out' does not say what to do. I could not tell what it means."
+   },
+   {
+    "where": "lab.md, On the bench (last step)",
+    "what": "Refers to build/m09/lab_snp_node, which is not in my pack. I could not run that step."
+   }
+  ],
+  "undefined_terms": [
+   "std::random_device (tutorial Step 3 and lab finder.cpp, used with no explanation)",
+   "Ipv4Addr::parse (used in discovery.hpp and udp.hpp; the lab text does not say what it returns)",
+   "EAGAIN after poll() reported readable (named only in a TODO comment, never explained in a lesson)"
+  ],
+  "needed_but_not_taught": [
+   "Why recvfrom can return EAGAIN even after poll() said POLLIN (a datagram can be discarded in between). Lesson 03 introduced MSG_DONTWAIT but not this case. I followed the TODO 3 comment without understanding the reason.",
+   "Whether a finder should skip answers with service port 0 (see confusing).",
+   "Lesson 04 uses plain poll() and recvfrom() with no MSG_DONTWAIT, while TODO 3 needs MSG_DONTWAIT plus a deadline recalculated on EINTR. The jump between them is not explained."
+  ],
+  "errors_found": [
+   "tutorial.md Step 3: the argc check rejects `ring ADDRESS` (see confusing). The usage message says it is allowed.",
+   "tutorial.md Step 6: the text says 'This run had two' missed rings, but the output shows none.",
+   "Module 10 builds with no warnings, and every demo and tutorial program compiled. I did not run the tutorial or demo binaries, so their output claims are unverified by me."
+  ],
+  "hardest_step": "TODO 3, udp_receive: getting the deadline, the poll() rounding, EINTR and EAGAIN to work together with MSG_DONTWAIT. The hints explain the deadline and the zero timeout, but not why EAGAIN can happen after poll(). Passing the tests took one attempt once I wrote it out."
+ },
+ "baseline": {
+  "module": "10",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   10
+  ]
+ },
+ "lab_verified": true
+}

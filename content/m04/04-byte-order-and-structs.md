@@ -161,7 +161,7 @@ the bytes we want:  07 01 2c 8d ff 38
 
 Put the last two lines under each other and count the problems:
 
-1. **The size is wrong.** It is 8, not 6. The compiler wants a 16-bit number to start at an even position, so it leaves a gap after each single byte. These gaps are called **padding**. Another compiler or CPU may use different ones.
+1. **The size is wrong.** It is 8, not 6. The compiler wants a 16-bit number to start at an even position, so it leaves a gap after each single byte. Such a rule about allowed positions is called **alignment**. The gaps are called **padding**. Another compiler or CPU may use different ones.
 2. **The byte order is wrong.** `2c 01` and `38 ff` lie the way the CPU likes them.
 3. **It leaks.** The two `ee` bytes are whatever was in that memory before. In a real program, that could be part of a password, and you would be sending it to strangers.
 
@@ -174,7 +174,7 @@ Going the other way is no better. Pointing a `Report*` at bytes from the network
 | Gaps | contain old memory | none |
 | Short message | reads past the end | you can check every step |
 
-You may see code with a "packed" attribute, which removes the padding. It does not fix the byte order or the missing length check.
+You may see code with a "packed" attribute, which removes the padding. It does not fix the byte order or the missing length check, even if both ends were built by the same compiler.
 
 You may also meet functions called `htons` and `ntohs`, "host to network" and back. They swap a number if the CPU needs it. Module 07 uses them where the operating system asks for them. For our own messages, shifts are enough.
 

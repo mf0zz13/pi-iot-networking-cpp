@@ -1,0 +1,88 @@
+{
+ "number": "05",
+ "slug": "i2c-sensor",
+ "title": "Breadboard II: reading a real sensor over I2C",
+ "part": "Part 1 — The bench",
+ "hours": 4,
+ "summary": "Add a TMP102 temperature sensor to the breadboard with four wires, talk to it over I2C from C++, and put the whole bench behind one function, open_bench().",
+ "outcomes": [
+  "you can wire an I2C sensor to a Pi 4B safely, and find it on the bus with i2cdetect",
+  "you can tell a problem on the Pi's side from a problem on the breadboard",
+  "you can take what you need from a datasheet: voltage, address, registers, bit layout and timing",
+  "you can read and write a chip's registers from C++ in one I2C transaction",
+  "you can decode a signed 12-bit temperature, and test it for a cold that your room never has",
+  "you can write programs that work with a real, a fallback or a simulated sensor without a change"
+ ],
+ "assumes": [
+  "reading /sys files, std::from_chars, errno, check.sh (module 01)",
+  "UniqueFd, throw_errno, std::unique_ptr, std::span, std::chrono (module 02)",
+  "the LED and button circuit, pull-ups, ioctl, OutputPin and InputPin, fakes for testing (module 03)",
+  "Bytes, ByteView, ByteReader, ByteWriter, ParseError, sign_extend, hexdump (module 04)"
+ ],
+ "introduces": [
+  "the I2C bus: SDA, SCL, start, stop, ACK and NACK",
+  "7-bit addresses and the direction bit",
+  "open-drain wires and bus pull-ups",
+  "wiring the TMP102 to pins 1, 3, 5 and 9",
+  "enabling I2C, /dev/i2c-1 and the i2c group",
+  "i2cdetect and i2ctransfer",
+  "registers",
+  "reading a datasheet with five questions",
+  "combined transactions with I2C_RDWR and i2c_msg",
+  "TMP102 12-bit decoding",
+  "std::map",
+  "resolution and accuracy",
+  "Reading and Unix time",
+  "the Sensor interface: Tmp102, CpuTempSensor, SimulatedSensor",
+  "averaging and its limits",
+  "hysteresis",
+  "open_bench() and the CPU temperature fallback"
+ ],
+ "builds": [
+  "nk/i2c.hpp",
+  "nk/sensor.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-two-wires-many-chips.md",
+   "title": "Two wires, many chips: the I2C bus",
+   "minutes": 22,
+   "demo": "code/m05-i2c-sensor/demos/address_byte.cpp"
+  },
+  {
+   "file": "02-wire-it-and-find-it.md",
+   "title": "Wire the TMP102 and find it on the bus",
+   "minutes": 38,
+   "demo": "code/m05-i2c-sensor/demos/bus_check.cpp"
+  },
+  {
+   "file": "03-registers-and-transactions.md",
+   "title": "Ask the right question: registers, datasheets and transactions",
+   "minutes": 22,
+   "demo": "code/m05-i2c-sensor/demos/raw_registers.cpp"
+  },
+  {
+   "file": "04-two-bytes-to-degrees.md",
+   "title": "Two bytes to degrees: decoding the TMP102",
+   "minutes": 20,
+   "demo": "code/m05-i2c-sensor/demos/pretend_chip.cpp"
+  },
+  {
+   "file": "05-one-sensor-interface.md",
+   "title": "Any sensor will do: one interface, three sensors, one bench",
+   "minutes": 23,
+   "demo": "code/m05-i2c-sensor/demos/sample.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "An LED thermometer",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "nk/i2c.hpp and nk/sensor.hpp: the code behind the bench",
+  "minutes": 55
+ },
+ "review": {
+  "minutes": 20
+ }
+}

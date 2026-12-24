@@ -37,7 +37,8 @@
   "TCP and UDP (concept), three-way handshake",
   "ip, ping, nc, ss, tcpdump, Wireshark",
   "/sys/class/net, /proc/net/route, /proc/net/tcp, /proc/net/arp",
-  "std::filesystem::directory_iterator, std::istringstream for columns"
+  "std::filesystem::directory_iterator, std::istringstream for columns",
+  "structured bindings"
  ],
  "builds": [
   "nk/ipv4.hpp"

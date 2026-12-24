@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "An LED is connected in line with a resistor. What is the resistor's job?",
+  "options": [
+   "It turns the pin's 3.3 V into the exact voltage that the LED asks for",
+   "It limits the current, because an LED does not limit its own",
+   "It protects the LED against being connected the wrong way round",
+   "It stores a little energy so that the LED does not flicker"
+  ],
+  "answer": 1,
+  "explain": "An LED takes a nearly fixed voltage, and above it the current shoots up. The resistor gets the remaining voltage, and Ohm's law then fixes the current. That protects the LED and the pin."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "Why does a button between a pin and GND need a pull-up?",
+  "options": [
+   "Without it, the current through the pressed button would be too large",
+   "Without it, the kernel could not send events for the pin",
+   "It removes the bouncing of the contacts when the button is pressed",
+   "Without it, nothing holds the pin high while the button is open"
+  ],
+  "answer": 3,
+  "explain": "Pressing connects the pin to 0 V. Released, the wire leads nowhere, and something has to pull the pin to 3.3 V. Bouncing is a separate matter, solved by debouncing."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "`poll` watches one descriptor for POLLIN with a timeout of 10,000 ms and returns 0. What does that mean?",
+  "options": [
+   "Ten seconds passed and there was nothing to read",
+   "Something is there, and the next read returns 0 bytes",
+   "The descriptor was closed by the kernel",
+   "An error happened, and errno says which one"
+  ],
+  "answer": 0,
+  "explain": "0 means that the time ran out. A value above 0 means that a descriptor is ready, and -1 means an error."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "What is the main reason to let program logic use an interface such as `OutputPin&` and not `GpioOutput` directly?",
+  "options": [
+   "Calls through an interface are faster than direct system calls",
+   "The kernel accepts only objects that have virtual functions",
+   "The same logic can run with a real pin or with a fake in a test",
+   "It makes the program work with any GPIO number without a request"
+  ],
+  "answer": 2,
+  "explain": "The logic knows only the promises of the interface. What is behind it can be exchanged without touching the logic, so a test can use a fake."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "A red LED (drop 2.0 V) is connected to a 3.3 V pin of a Pi 4B with a 130 Ω resistor. How does that fit our per-pin design limit?",
+  "options": [
+   "About 4 mA: comfortably inside the limit of 8 mA",
+   "About 25 mA: over the limit for one pin, inside the total",
+   "About 1 mA: allowed, but the LED will be very dim",
+   "About 10 mA: over the limit of 8 mA for one pin"
+  ],
+  "answer": 3,
+  "explain": "(3.3 - 2.0) V / 130 Ω = 0.010 A = 10 mA. The design limit for one pin of a Pi 4B is 8 mA. The 16 mA quoted in many places is for older Pis."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "A program runs `gpio_v2_line_values values{}; values.bits = 1;` and then `ioctl(line, GPIO_V2_LINE_SET_VALUES_IOCTL, &values)`. The LED stays dark. Why?",
+  "options": [
+   "bits must hold the GPIO number, here 17, and not 1",
+   "mask is 0, so the call names none of the requested lines",
+   "values{} is wrong: the struct must not be set to zero",
+   "The command belongs to the chip's descriptor, not the line's"
+  ],
+  "answer": 1,
+  "explain": "mask says which lines of the request the call is about. For a request with one line it must be 1. With 0, the call is about no line at all."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "`FakeInput button; button.press(); button.press(); button.release();` How many events does `read_event()` return before it gives `nullopt`?",
+  "options": [
+   "One",
+   "Three",
+   "Two",
+   "None, because nobody called poll first"
+  ],
+  "answer": 2,
+  "explain": "The second press() changes nothing, because the button is down already. No change means no edge. That leaves one press and one release."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "Pressing the button prints `released`, and letting go prints `pressed`. Everything else works. What is the most likely fault?",
+  "options": [
+   "The flag GPIO_V2_LINE_FLAG_ACTIVE_LOW is missing from the request",
+   "The debounce time is given in milliseconds, not microseconds",
+   "The two wires at the button's legs are swapped with each other",
+   "The flag GPIO_V2_LINE_FLAG_EDGE_FALLING is missing from the request"
+  ],
+  "answer": 0,
+  "explain": "Pressed is the low level in our circuit. Without ACTIVE_LOW, going low is a falling edge, which our code reads as released. Swapping the two wires of a button changes nothing."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "Which connection belongs to the course's circuit?",
+  "options": [
+   "Green LED: GPIO22, header pin 15",
+   "Red LED: GPIO11, header pin 17",
+   "Button: GPIO16, header pin 23",
+   "Yellow LED: GPIO13, header pin 27"
+  ],
+  "answer": 0,
+  "explain": "GPIO22 is at header pin 15. The other options have the two numbers swapped: red is GPIO17 at pin 11, the button is GPIO23 at pin 16, yellow is GPIO27 at pin 13."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "Where does the ground rail of our breadboard go, and why there?",
+  "options": [
+   "Header pin 9, because it is the GND pin nearest to pin 1",
+   "Header pin 6, because it is beside the 5 V pins",
+   "Header pin 14, among our signal pins and far from 5 V",
+   "Header pin 17, because it is beside GPIO22 and GPIO23"
+  ],
+  "answer": 2,
+  "explain": "Pin 14 lies between the signal wires and away from the 5 V pins 2 and 4. Pin 9 stays free for the temperature sensor, and pin 17 is 3.3 V, not ground."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "`nk::FakeOutput led(\"red\", true);` then `led.set(false); led.set(true); led.set(true);`. What has it printed, and how long is `history()`?",
+  "options": [
+   "`[red] off`, `[red] ON`, `[red] ON`; three entries",
+   "`[red] ON`; three entries",
+   "`[red] ON`; one entry",
+   "`[red] off`, `[red] ON`; two entries"
+  ],
+  "answer": 1,
+  "explain": "A verbose FakeOutput prints changes only, and it starts switched off, so only the first set(true) prints. history() records every call."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "In the tutorial's crossing, why does `one_round` call `forget_old_presses` after the red phase?",
+  "options": [
+   "To free memory: the kernel's event queue would grow for ever",
+   "So that a button held down is not counted as a second press",
+   "To debounce the button once more, for presses in quick succession",
+   "So that a press made during red does not shorten the next green"
+  ],
+  "answer": 3,
+  "explain": "Whoever pressed during red could cross at once. The event would still be waiting in the queue and would cut the next green short for nobody."
+ }
+]

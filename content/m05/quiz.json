@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "On an I2C bus, what may a chip do with the data wire?",
+  "options": [
+   "Push it high for a 1 and pull it low for a 0",
+   "Pull it low, or let go of it",
+   "Push it high, or let go of it",
+   "Only read it, since the controller drives it"
+  ],
+  "answer": 1,
+  "explain": "Nobody ever pushes the wire high. Pull-up resistors do that when everybody lets go. So two chips can never fight over the wire."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "How does the controller learn that no chip lives at the address it called?",
+  "options": [
+   "The bus sends back an error byte with the value 0xFF",
+   "The clock wire stays low until the controller gives up",
+   "The reserved address 0x00 answers in place of the chip",
+   "The data wire stays high during the ninth clock tick"
+  ],
+  "answer": 3,
+  "explain": "A chip that recognises its address pulls SDA low in the ninth tick (ACK). If nobody does, the pull-up keeps the wire high (NACK)."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "Why are the register number and the read that follows sent as one transaction?",
+  "options": [
+   "No other program can select another register in between",
+   "The chip would otherwise fall asleep between the two messages",
+   "Two transactions would need two different chip addresses",
+   "The kernel refuses transactions that hold a single message"
+  ],
+  "answer": 0,
+  "explain": "The chip remembers which register was named last. In a gap between two transactions, another program could name a different one, and you would read the wrong register without an error."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "A sensor has a resolution of 0.0625 °C and an accuracy of ±0.5 °C. What is it best at?",
+  "options": [
+   "Telling the true temperature to four decimal places",
+   "Agreeing with a second sensor of the same type",
+   "Showing that the temperature has risen by 0.3 °C",
+   "Measuring faster than a sensor with coarser steps"
+  ],
+  "answer": 2,
+  "explain": "Resolution is the smallest step it can show. The error of one sensor changes slowly, so comparisons with itself are good, while the absolute value may be off by half a degree."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "The TMP102 sends the bytes `f8 00`. What is the temperature?",
+  "options": [
+   "248.0 °C",
+   "-8.0 °C",
+   "-128.0 °C",
+   "-0.5 °C"
+  ],
+  "answer": 1,
+  "explain": "0xf800 >> 4 is 0xf80 = 3968. Bit 11 is set, so 3968 - 4096 = -128 steps. Divided by 16 that is -8.0 °C. Without the sign rule you would get 248."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "What is wrong here?\n\nBytes result;\ni2c_msg m{};\nm.addr = 0x48;\nm.flags = I2C_M_RD;\nm.len = 2;\nm.buf = result.data();",
+  "options": [
+   "The address must be shifted left by one bit first",
+   "The flag for reading must be 0, not I2C_M_RD",
+   "The length must also count the register number",
+   "The vector is empty, so there is no room for 2 bytes"
+  ],
+  "answer": 3,
+  "explain": "The kernel writes len bytes to the place buf points to. The vector must already have that size: Bytes result(2)."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "`bus_check` prints \"Transactions: yes\". `i2cdetect -y 1` shows only `--`. What do you do next?",
+  "options": [
+   "Power off, then check the four wires of the sensor",
+   "Run raspi-config again, then restart the Pi",
+   "Add your user to the group i2c, then log in again",
+   "Run i2cdetect with sudo, then compare the results"
+  ],
+  "answer": 0,
+  "explain": "The Pi's side works: the bus exists and may be opened. Nobody answers, so the problem is power, ground, SDA or SCL. Never touch a wire while the Pi has power."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "registers is a `std::map<std::uint8_t, Bytes>` that holds only register 0. What does it hold after this line?\n\nconst std::size_t n = registers[9].size();",
+  "options": [
+   "Only register 0, and the line throws an exception",
+   "Only register 0, and n is 0",
+   "Register 0, and an empty entry for register 9",
+   "Register 0, and an entry for register 9 with ff"
+  ],
+  "answer": 2,
+  "explain": "Square brackets create a missing entry with an empty value. n is 0, but the map has changed. Use find() when you only want to look."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "Which four header pins does the TMP102 use in this course?",
+  "options": [
+   "Pin 2 for power, 3 and 5 for the bus, 6 for ground",
+   "Pin 1 for power, 3 and 5 for the bus, 9 for ground",
+   "Pin 1 for power, 11 and 13 for the bus, 9 for ground",
+   "Pin 4 for power, 3 and 5 for the bus, 14 for ground"
+  ],
+  "answer": 1,
+  "explain": "3V3 is pin 1, SDA is pin 3, SCL is pin 5 and GND is pin 9. Pins 2 and 4 carry 5 V, which would reach the Pi's pins through the breakout's pull-ups."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "On a real Pi with I2C switched on, no TMP102 is connected. What does `open_bench()` do?",
+  "options": [
+   "It throws std::system_error with the code ENXIO",
+   "It switches to a complete simulated bench",
+   "It leaves bench.temperature as a null pointer",
+   "It keeps the real LEDs and uses the CPU's temperature"
+  ],
+  "answer": 3,
+  "explain": "It reads the TMP102 once. The exception is caught, the reason is printed, and a CpuTempSensor takes over. LEDs and button stay real, and bench.simulated is false."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "A FakeI2cBus has a chip at 0x48 whose register 0 holds `19 80`. What does `read_register(0x48, 0, 4)` return?",
+  "options": [
+   "19 80 ff ff",
+   "19 80 00 00",
+   "19 80",
+   "19 80 19 80"
+  ],
+  "answer": 0,
+  "explain": "It always returns exactly n bytes. Bytes that the chip does not send read as 0xFF, as on a real bus, where pull-ups hold an undriven wire high."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "In the tutorial, red is on (level 2) and the rise falls to 0.89. The limit for level 2 is 1.0. Why does red stay on?",
+  "options": [
+   "The average of four samples is still above 1.0",
+   "The LEDs are only updated every four seconds",
+   "Going down needs a drop of 0.15 below the limit",
+   "A new level needs a press of the button first"
+  ],
+  "answer": 2,
+  "explain": "That is hysteresis: up at 1.00, down only below 0.85. Between the two limits the old level stays, so the LEDs don't flicker."
+ }
+]

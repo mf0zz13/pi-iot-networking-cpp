@@ -1,0 +1,51 @@
+{
+ "number": "13",
+ "slug": "epoll",
+ "title": "One thread, many sockets: epoll and the event loop",
+ "part": "Part 3 — Doing many things at once",
+ "hours": 4.5,
+ "summary": "Serve the breadboard button and any number of network clients from a single thread. You go from poll to epoll, build an event loop, and learn who keeps a connection alive and what to do with a client that reads too slowly.",
+ "outcomes": [
+  "you can switch a descriptor to non-blocking and react correctly to every answer of read and send",
+  "you can write a server for many clients in one thread with epoll",
+  "you can explain level- and edge-triggering, and find the cause of a loop that spins at 100 %",
+  "you can explain why an object can be destroyed while its own function runs, and prevent it with shared_ptr and shared_from_this",
+  "you can buffer output with a limit, so that a slow client harms nobody but itself",
+  "you can put a GPIO button and TCP clients into the same loop"
+ ],
+ "assumes": [
+  "errno, short writes, AddressSanitizer (module 01)",
+  "UniqueFd, unique_ptr, moves, lambdas, std::function (module 02)",
+  "poll() on one descriptor, InputPin and FakeInput, the breadboard circuit (module 03)",
+  "masks and shifts, ByteView, ByteReader (module 04)",
+  "open_bench() (module 05)",
+  "send_all, MSG_NOSIGNAL, EAGAIN after a timeout (module 07)",
+  "tcp_listen, tcp_accept, why one slow client blocks everyone (module 08)",
+  "LineDecoder (module 09)",
+  "thread-per-client, mutexes and what a thread costs (module 12)"
+ ],
+ "introduces": [
+  "poll() with several descriptors",
+  "readiness",
+  "non-blocking descriptors, fcntl, O_NONBLOCK, EAGAIN as a normal answer",
+  "socketpair for experiments",
+  "epoll_create1, epoll_ctl, epoll_wait, EPOLLIN, EPOLLOUT, EPOLLHUP, EPOLLERR",
+  "level-triggered and edge-triggered",
+  "event loops and handlers",
+  "stale events and generation numbers",
+  "std::shared_ptr, std::weak_ptr, enable_shared_from_this, ownership cycles",
+  "output buffering, backpressure, buffer limits",
+  "connection objects and their states"
+ ],
+ "builds": ["nk/nonblocking.hpp", "nk/event_loop.hpp", "nk/connection.hpp"],
+ "lessons": [
+  {"file": "01-reads-that-do-not-wait.md", "title": "Reads that do not wait", "minutes": 22, "demo": "code/m13-epoll/demos/ready_or_not.cpp"},
+  {"file": "02-epoll-by-hand.md", "title": "epoll by hand", "minutes": 26, "demo": "code/m13-epoll/demos/epoll_echo.cpp"},
+  {"file": "03-the-event-loop.md", "title": "The event loop: every descriptor brings its handler", "minutes": 26, "demo": "code/m13-epoll/demos/mini_loop.cpp"},
+  {"file": "04-who-keeps-it-alive.md", "title": "Who keeps the client alive?", "minutes": 26, "demo": "code/m13-epoll/demos/shared_client.cpp"},
+  {"file": "05-output-that-waits.md", "title": "Output that waits its turn", "minutes": 25, "demo": "code/m13-epoll/demos/slow_reader.cpp"}
+ ],
+ "tutorial": {"title": "doorbell, one button and many listeners", "minutes": 45},
+ "lab": {"title": "A loop, a connection and one shared lamp", "minutes": 75},
+ "review": {"minutes": 25}
+}

@@ -65,5 +65,28 @@
   ],
   "hardest_step": "TODO 5 run_command. The error precedence (unknown colour gives 'ERR no such led' even if the last word is also wrong) and the temp reply format had to be taken from the lab table and inferred from a tutorial that prints something different. The rest followed the lessons and hints closely."
  },
+ "baseline": {
+  "module": "08",
+  "score": 10,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   9,
+   10
+  ]
+ },
  "lab_verified": true
 }
