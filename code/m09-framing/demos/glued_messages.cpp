@@ -1,13 +1,18 @@
-// Three sends, but how many receives? TCP carries bytes, not messages.
+// What happens to a device that takes each receive for one command?
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <thread>
 #include <vector>
 
 #include "nk/bytes.hpp"
 #include "nk/tcp.hpp"
 #include "nk/tcp_server.hpp"
+
+bool is_command(const std::string& text) {
+  return text == "red on" || text == "green off" || text == "yellow on";
+}
 
 void send_three_and_receive(std::size_t buffer_size) {
   // Both ends of the conversation live in this one program.
@@ -20,16 +25,20 @@ void send_three_and_receive(std::size_t buffer_size) {
     nk::send_all(sender.get(), nk::as_bytes(message));
   }
   sender.reset();   // close, so that the loop below ends
-  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));   // we are "busy"
 
   std::cout << "receive buffer of " << buffer_size << " bytes:\n";
   std::vector<std::uint8_t> buffer(buffer_size);
+  int obeyed = 0;
   while (true) {
     const std::size_t n = nk::recv_some(receiver.fd.get(), buffer);
     if (n == 0) break;
-    const nk::ByteView piece = nk::ByteView(buffer).first(n);
-    std::cout << "  got " << n << " bytes: [" << nk::to_text(piece) << "]\n";
+    const std::string piece = nk::to_text(nk::ByteView(buffer).first(n));
+    const bool known = is_command(piece);   // the mistake: a piece is not a message
+    if (known) ++obeyed;
+    std::cout << "  [" << piece << "] " << (known ? "obeyed" : "unknown command") << "\n";
   }
+  std::cout << "  3 commands sent, " << obeyed << " obeyed\n";
 }
 
 int main() {

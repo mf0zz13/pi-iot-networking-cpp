@@ -70,13 +70,14 @@ class Device {
       loop_.remove(mqtt_->fd());
       mqtt_->disconnect();
     });
-    leds_off();
+    for (nk::OutputPin* led : {bench_.red.get(), bench_.yellow.get(), bench_.green.get()}) {
+      led->set(false);
+    }
   }
 
  private:
   void connect() {
-    leds_off();
-    bench_.yellow->set(true);
+    show_offline();
     std::cout << "connecting to " << settings_.host << ':' << settings_.port << std::endl;
     try {
       mqtt_ = std::make_unique<nk::MqttClient>(open_stream(), options());
@@ -158,16 +159,16 @@ class Device {
     mqtt_.reset();
     report_.disarm();
     tick_.disarm();
-    leds_off();
-    bench_.yellow->set(true);
+    show_offline();
     const auto delay = backoff_.next();
     std::cout << reason << "\n  next try in " << delay.count() << " ms" << std::endl;
     retry_.arm(delay);
   }
 
-  void leds_off() {
+  // Whoever switched the LEDs on is gone, so what they show is no longer true.
+  void show_offline() {
     bench_.red->set(false);
-    bench_.yellow->set(false);
+    bench_.yellow->set(true);
     bench_.green->set(false);
   }
 

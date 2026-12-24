@@ -95,6 +95,9 @@ TEST_CASE("TODO 9: network and button share one lamp") {
 TEST_CASE("TODO 9: a client that never reads does not hold up the button or the others") {
   Setup s;
   const nk::UniqueFd stuck = s.join("lamp off\n"), ann = s.join("lamp off\n");
+  // A small receive buffer, so that the kernel hides the problem for a shorter time.
+  const int small = 4096;
+  ::setsockopt(stuck.get(), SOL_SOCKET, SO_RCVBUF, &small, sizeof small);
   std::size_t heard = 0;
   int presses = 0;
   while (s.board->clients() == 2 && presses < 1'000'000) {

@@ -73,8 +73,8 @@ class Watchdog {
   std::thread thread_;
 };
 
-// Waits up to 10 seconds, so a slow computer does not matter.
-inline bool readable(int fd, std::chrono::milliseconds limit = 10s) {
+// Waits up to 5 seconds, so a slow computer does not matter.
+inline bool readable(int fd, std::chrono::milliseconds limit = 5s) {
   pollfd waiter{fd, POLLIN, 0};
   return ::poll(&waiter, 1, static_cast<int>(limit.count())) > 0;
 }

@@ -27,7 +27,7 @@ From here on, the course has its own protocol: **SNP**, the Simple Node Protocol
 | magic | u16, always `0x4E4B` | Are we speaking SNP at all? |
 | version | u8, always 1 | Which edition of the rules? |
 | type | u8, 1 to 7 | What kind of message is this? |
-| length | u32 | How many payload bytes follow? |
+| length | u32 | How many payload bytes follow? The 8 header bytes do not count. |
 
 Only the length is needed to find the boundary. The other three are there because of things that go wrong in real life.
 
@@ -39,7 +39,7 @@ Only the length is needed to find the boundary. The other three are there becaus
 
 **Why type?** Telemetry, commands and answers share one connection. The type says how to read the payload, before you look into it.
 
-In C++ the types get names. An `enum class` is a type with a fixed list of named values. The part after the colon says that it is stored in one byte:
+In C++ the types get names. You know `enum class` from module 05: a type with a fixed list of named values. New is the part after the colon. It says that a value is stored in one byte, like the field in the header:
 
 ```cpp
 enum class MsgType : std::uint8_t { Hello = 1, Ack, Telemetry, Command, Ping, Pong, Error };
@@ -77,7 +77,7 @@ What is inside a payload depends on the type. A Telemetry payload has a time, a 
 | 16 | `00 00 54 72` | signed 32 bits | 0x5472 = 21618 thousandths = **21.618** |
 | 20 | `74 65 6d 70 65 72 61 74 75 72 65` | text to the end | `temperature` |
 
-Look at the value again: 5·4096 + 4·256 + 7·16 + 2 = 21618. We send thousandths of a degree as a whole number, so nobody has to agree on how a `double` looks in memory. Negative temperatures use two's complement: −0.5 °C is −500, on the wire `ff ff fe 0c`.
+Look at the value again: 5·4096 + 4·256 + 7·16 + 2 = 21618. We send thousandths of a degree as a whole number, so nobody has to agree on how a `double` looks in memory. Negative temperatures use two's complement (module 04): −0.5 °C is −500, on the wire `ff ff fe 0c`.
 
 The name needs no length of its own. It is the last field, so it ends where the payload ends.
 
@@ -85,7 +85,7 @@ The name needs no length of its own. It is the last field, so it ends where the 
 
 ## See it in C++
 
-The same reading, done by your `ByteReader`. The frame is complete here, which keeps the example short. A frame that arrives in pieces is the subject of lesson 4.
+The same reading, done by your `ByteReader`. As before, `nk::Bytes` owns its bytes, and a `ByteView` only looks at somebody else's. The frame is complete here, which keeps the example short. A frame that arrives in pieces is the subject of lesson 4.
 
 ```cpp
 // One real frame, captured from the node you will finish in the lab, read field by field.
@@ -131,6 +131,7 @@ The lines that matter:
 - Four reads in the order of the table. `ByteReader` advances by itself, so the code has no offsets that could be wrong.
 - Every check comes directly after its read. We do not touch the length before magic and version are fine.
 - `reader.bytes(length)` cuts out the payload, and a **second** `ByteReader` works on that part only. If the payload is shorter than its fields need, `u64()` throws. It cannot read on into the next frame.
+- `nk::sign_extend(…, 32)` turns the unsigned 32 bits into a signed number, so a frost of −0.5 °C does not become four million degrees.
 - `payload.bytes(payload.remaining())` means "everything that is left": the last field.
 
 ## Run it

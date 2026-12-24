@@ -117,8 +117,9 @@ magic |v |t | length=6 | r  e  d     o  n
 
 ## What the page decides, and why
 
+- **The node listens and the hub calls.** In module 07 the Pi called the laptop, and devices on the internet usually do it that way. Here the node is the one that is always on, and the hub is a program that you start on a laptop when you need it. So the hub calls, and whoever calls speaks first. The price: a router with NAT (module 06) keeps out calls from the internet, so this works only inside your own network.
 - **Unknown types are refused.** The length would let us skip them, and some protocols do that so that old programs can live with new messages. We prefer to notice mistakes early. The price: a new type needs version 2.
-- **Rule 6 puts the LEDs into a known state.** The one who switched them on is gone. A device should not keep doing something that nobody controls any more. This is a decision for our three LEDs. A freezer should do the opposite and keep cooling.
+- **Rule 6 puts the LEDs into a known state.** When the connection ends, all three go dark, whatever the last command was. The one who switched them on is gone. A device should not keep doing something that nobody controls any more. This is a decision for our three LEDs. A freezer should do the opposite and keep cooling.
 - **The security paragraph is honest.** Magic and Hello keep out accidents only. Anybody who can reach the port can switch your LEDs. Encryption comes in module 16.
 
 > **Common mistake:** Describing only the good case. Most arguments between two implementations are about the rest: empty payloads, limits, order, and what to do after an error.

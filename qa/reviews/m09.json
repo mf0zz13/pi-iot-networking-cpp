@@ -1,0 +1,29 @@
+{
+ "module": "09",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 4,
+  "builds_on_previous": 3,
+  "clarity": 4,
+  "lab": 4
+ },
+ "fixed": [
+  "Quiz: all 12 questions rewritten or replaced; wrong options are now real alternative designs (length counting the header, skipping unknown types, node calling the hub, erasing in next()); decoder questions checked by running them",
+  "Lesson 1 repeated module 07's experiments; it now starts from them and from module 08's read_line and its cost, and the demo shows a device that obeys 0 of 3 commands; new table of repairs that do not repair",
+  "Lesson 2: the paper-tape picture from module 07 instead of a new one; what a waiting \\r means for the limit, with a worked case",
+  "Lesson 3: enum class is no longer presented as new (modules 01 and 05); length excludes the header; sign_extend, Bytes and ByteView recalled",
+  "Lesson 4: why fewer than 8 bytes are not judged; 200 KiB is now added up; when finished bytes are erased; a second next() throws again",
+  "Lesson 5: why the node listens while module 07's Pi was the caller; all LEDs go dark. The SNP rules, limits and port 7009 are unchanged",
+  "Tutorial step 6: complete final main instead of the brace instruction; step 7: command and real output for the newline guest. Steps 2 to 6 were assembled from the text and compiled without warnings; the result equals blink_node.cpp",
+  "Lab: hostile frame closes the connection with no reply, and the reason is on the node's console; sample od dump with a question; printf, sleep, timeout and od explained; how to read the checkpoints; sample of 22/22 and 6/6",
+  "Starter framing.hpp, TODO 6 comment: the line ending does not count towards the limit",
+  "Walkthrough: failure samples and counts reproduced by building the wrong versions; no change needed"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: LEDs, TMP102 telemetry, commands from a laptop; nc on macOS and Windows not tried",
+  "site/dist still holds the old module text until it is rebuilt",
+  "Module 08 was under review at the same time; links to it rely on read_line reading one byte per recv_some"
+ ],
+ "depends_on_ok": true
+}

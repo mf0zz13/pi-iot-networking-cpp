@@ -22,7 +22,6 @@ json.dump([{k: q[k] for k in ("id", "q", "options")} for q in quiz], open(out / 
 q0 = out.parent / "quiz-only"; q0.mkdir(exist_ok=True); shutil.copy(out / "quiz_questions.json", q0 / f"m{nn}.json")
 for m, h in re.findall(r"^M(\d\d) (nk/\S+\.hpp)", (root / "CONTRACT.md").read_text(), re.M):
     if m < nn: shutil.copy(root / "code/netkit/include" / h, out / "code/netkit/include" / h)
-if nn == "05": shutil.copy(root / "code/netkit/include/nk/bench.hpp", out / "code/netkit/include/nk")
 for d in ("cmake", "testing", "tools"):
     if (root / "code" / d).exists(): shutil.copytree(root / "code" / d, out / "code" / d)
 shutil.copy(root / "code/check.sh", out / "code")

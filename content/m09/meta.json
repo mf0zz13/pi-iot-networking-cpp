@@ -26,7 +26,7 @@
   "framing by delimiter and by length prefix",
   "streaming decoders (feed and next)",
   "magic number, version and type fields",
-  "enum class",
+  "enum class with a fixed size",
   "hostile input and limits",
   "protocol state",
   "protocol documentation",

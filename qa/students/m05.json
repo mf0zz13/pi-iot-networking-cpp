@@ -1,0 +1,95 @@
+{
+ "quiz": {
+  "module": "05",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "20/20",
+  "test_runs": 3,
+  "learned": [
+   "On I2C a chip never pushes the shared wire high. It can only pull it low or let go, and the pull-up resistor makes an idle wire read 1.",
+   "A register read has to be one transaction: the register number is written, a repeated start follows, then the bytes are read. Otherwise another program could change the chip's selected register in between.",
+   "The TMP102 puts 12 temperature bits in the upper part of two bytes. Join them, shift right 4, sign-extend from 12 bits, then divide by 16 to get degrees."
+  ],
+  "confusing": [
+   {
+    "where": "read/02-wire-it-and-find-it.md, Step 3 (wiring)",
+    "what": "It says to put the breakout into columns g and to keep columns f to j empty from row 1 to 23, relying on the module 03 layout. That layout is not in this pack, so I had to take it on trust."
+   },
+   {
+    "where": "read/05-one-sensor-interface.md, 'The bench' and read/tutorial.md intro",
+    "what": "The tutorial says the finished i2c.hpp and sensor.hpp are in netkit/include, while the lab says you write them in lab/starter/include. netkit/include has neither file, so it is unclear which copy counts."
+   },
+   {
+    "where": "read/lab.md, 'On the bench'",
+    "what": "It says to run 'cd build/m05-i2c-sensor-starter-OFF'. That path only holds with the default BUILD_ROOT. With BUILD_ROOT=/tmp/build-student-05, as the instructions say, the folder is elsewhere, and the lab does not mention this."
+   },
+   {
+    "where": "read/04-two-bytes-to-degrees.md, 'Three steps on paper'",
+    "what": "'The line in the middle is the rule from module 04' is vague. I could follow the reasoning only after I worked out the 16-bit width problem myself."
+   }
+  ],
+  "undefined_terms": [
+   "NTP (lesson 05, Pi 4B limit: 'until NTP has set it')",
+   "ByteView (lab.md requirements and starter headers; the alias from nk/bytes.hpp is never explained in the lessons)",
+   "ParseError (lab.md requirements 6 to 8; it is only defined in nk/bytes.hpp)",
+   "std::showpos and std::setprecision (tutorial steps 2 and 3, with no explanation of the manipulators)"
+  ],
+  "needed_but_not_taught": [
+   "That the TMP102 driver's i2c_msg array can be built with aggregate initialisation from message() calls: I worked this out from the hint.",
+   "Whether a Bytes vector converts implicitly to a ByteView (std::span) argument. I found this out by reading nk/bytes.hpp.",
+   "How to set a fixed BUILD_ROOT path in the 'On the bench' commands. The lab text assumes the default build folder.",
+   "Hardware steps (bus_check, i2cdetect, lab_thermo regs with a real TMP102, the tutorial's breathe-on-the-sensor step) were not run: there is no Pi here, so their expected outputs are unverified."
+  ],
+  "errors_found": [
+   "BUILD BREAK, blocks check.sh 05 for every student: netkit/include/nk/bench.hpp includes \"nk/i2c.hpp\" and \"nk/sensor.hpp\", but those files exist only in m05-i2c-sensor/lab/starter/include/nk. The demo sample.cpp and tutorial led_thermometer.cpp are built with only netkit/include on the path, so make fails with 'bench.hpp:13:10: fatal error: nk/i2c.hpp: No such file or directory' (build log: /tmp/build-student-05/m05-i2c-sensor-starter-OFF/build.log). This happened before I had finished the lab and is not caused by student code.",
+   "The tutorial's compile command (g++ -Inetkit/include ~/led_thermometer.cpp) fails for the same reason, and so does 'Run ./check.sh 05 after each step' in lab.md.",
+   "Workaround I used: built only the lab targets (test_i2c, test_sensor, test_bench, lab_thermo) in the same build folder, and compiled the tutorial and demo by hand with an extra -Im05-i2c-sensor/lab/starter/include. Both then built with no warnings, and the simulated output matched the text: sample's last lines and led_thermometer's 'reference 21.51 / 22.25 rise +0.74 level 1'. I did not run levels.cpp, but I checked its table by hand and it matches.",
+   "The lab's expected NK_SIM=1 'regs' output matched: register 0 '15 00' and registers 1 to 3 'ff ff'.",
+   "Lab checks: test_i2c 9/9, test_sensor 9/9, test_bench 2/2 with the default build, and the same totals with SAN=ON. These came from ctest in the build folder, not from check.sh, which failed at build."
+  ],
+  "hardest_step": "Getting check.sh to run at all. It failed at the build step on the demo and tutorial targets, which is a course defect outside lab/starter, so I built the lab targets directly in the same build folder. Once that worked, the TODOs were straightforward with the hints (read_register as two i2c_msg entries, transfer with I2C_RDWR and the EREMOTEIO-to-ENXIO mapping, and decode_tmp102 with sign_extend)."
+ },
+ "baseline": {
+  "module": "05",
+  "score": 9,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   4,
+   10,
+   11
+  ]
+ },
+ "lab_verified": true
+}

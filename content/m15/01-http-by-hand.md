@@ -36,7 +36,7 @@ Content-Length: 18
 Hello from the Pi
 ```
 
-You have just done what a browser does for every page. The connection is still open. Type another request with `GET /again HTTP/1.1`, and you get a second answer. Ctrl-C ends `nc`.
+You have done what a browser does for every page. The connection is still open. Type another request with `GET /again HTTP/1.1`, and you get a second answer. Ctrl-C ends `nc`.
 
 > **Key term — HTTP:** the language of the web. A client sends a **request**, a server sends back one **response**, and both are mostly readable text over TCP. This course uses version 1.1. Newer versions carry the same information in binary form.
 
@@ -204,7 +204,17 @@ You can also stand on the other side. Let `nc` play the server and look at what 
 $ nc -l 127.0.0.1 9000 > got.txt &
 $ curl -m 2 -X PUT -d on http://127.0.0.1:9000/leds/red
 $ cat got.txt
+PUT /leds/red HTTP/1.1
+Host: 127.0.0.1:9000
+User-Agent: curl/8.5.0
+Accept: */*
+Content-Length: 2
+Content-Type: application/x-www-form-urlencoded
+
+on
 ```
+
+The body `on` sits behind the empty line, and `Content-Length` announces its two bytes. The `Content-Type` is curl's guess. Our servers will ignore it.
 
 > **Common mistake:** Using `nc` without `-C`, or writing `"\n"` in your own code. The line then ends with one byte, the server never finds `\r\n\r\n`, and both sides wait for each other. If a request hangs, check the line ends first.
 

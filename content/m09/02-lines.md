@@ -1,10 +1,10 @@
 # Lines: a delimiter, a decoder and a limit
 
-**Where we are.** Lesson 1 showed that receives cut and glue messages, and that a delimiter is one way to mark the end. Now we need a program part that takes pieces of any size and gives back whole messages.
+**Where we are.** Lesson 1 showed that receives cut and glue messages, and that `read_line` from module 08 pays for its safety with one system call per byte. Now we build a program part that takes pieces of any size and gives back whole messages.
 
 ## A sorting table
 
-Picture a table beside the conveyor belt. You put whatever comes off the belt on the table. Then you ask: "Is there a complete message on the table?" If yes, you take it away and ask again. If no, you wait for more.
+Picture a table under the slot where the paper tape comes out. You tear off whatever is there and lay it on the table, joined to what already lies there. Then you ask: "Is there a complete message on the table?" If yes, you take it away and ask again. If no, you wait for more.
 
 The table is the important part. A half message stays on it until the other half arrives. A receiver without a table has nowhere to keep the half, so it loses it.
 
@@ -101,7 +101,7 @@ Walk through `next()`:
 - `length` is the size of the record so far. If there is no `;` yet, the whole buffer is one unfinished record.
 - The limit is checked **before** we decide to wait. More about that in a moment.
 - `substr` copies the record out. `erase` removes the record **and** its delimiter. Forget the `+ 1`, and the leftover `;` turns into an extra empty record.
-- `ParseError` comes from your `nk/bytes.hpp`. It means "data from outside is not what it should be".
+- `ParseError` comes from your `nk/bytes.hpp` (module 04). It means "data from outside is not what it should be".
 
 ## Run it
 
@@ -153,6 +153,8 @@ The two bytes can arrive in different pieces, so look at what may be waiting:
 So the rule is: take the text before `\n`, or everything if there is no `\n` yet. Then remove one `\r` from its end, if there is one. `std::string_view` has the two tools for that: `ends_with('\r')` answers the question, and `remove_suffix(1)` makes the view one character shorter without copying anything.
 
 **What counts towards the limit.** The limit is about the text, not about the ending. With a limit of 6, all four rows of the table are fine. Therefore remove the `\r` first and compare afterwards. If you compare first, `red on\r\n` is refused although `red on\n` is accepted, and only your friends with Windows laptops notice.
+
+An unfinished line gets the same treatment, with one consequence. With a limit of 6, `red on\r` is not an error yet: if `\n` comes next, everything was fine. If `x` comes next, the `\r` was ordinary text after all, the line now has 8 characters, and the decoder refuses it. A `\r` in the middle of a line always stays where it is.
 
 ## Where lines stop being enough
 

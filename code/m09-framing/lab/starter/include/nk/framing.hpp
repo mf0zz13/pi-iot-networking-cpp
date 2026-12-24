@@ -83,9 +83,10 @@ class LineDecoder {
     const std::string_view waiting = std::string_view(buffer_).substr(consumed_);
 
     // TODO 6: find '\n' in waiting. The line is everything before it, or all of waiting if there
-    //         is no '\n' yet. Remove one '\r' from its end, if there is one. Longer than
-    //         max_line_: throw ParseError, finished or not. No '\n' yet: return std::nullopt.
-    //         Otherwise advance consumed_ past the '\n' and return the line.
+    //         is no '\n' yet. Remove one '\r' from its end, if there is one: the line ending does
+    //         not count towards the limit, and a '\r' at the very end may be half of one. Then, if
+    //         the line is longer than max_line_, throw ParseError, finished or not. No '\n' yet:
+    //         return std::nullopt. Otherwise advance consumed_ past the '\n' and return the line.
     (void)waiting;
     throw std::logic_error("TODO 6: decode a line");
   }

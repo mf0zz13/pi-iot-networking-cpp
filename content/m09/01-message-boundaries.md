@@ -1,22 +1,14 @@
 # TCP does not know where your message ends
 
-**Where we are.** In module 07 you learned that TCP delivers a stream of bytes, and in module 08 you built a server that turns bytes from a client into LED changes. One question was left open: when bytes arrive, how does the server know where one command stops and the next one starts?
+**Where we are.** In module 07 you saw in four experiments that a receive returns whatever is there: two commands at once, or half of one. In module 08 your LED server worked anyway, because the lab gave you `read_line`. This lesson opens that black box, shows what it costs, and looks for something better.
 
-## A conveyor belt, not a mailbox
+## The marks you have to make yourself
 
-It is tempting to think of `send_all` as posting a letter. One call, one letter, and the other side opens one letter per `recv_some`.
-
-TCP does not work like that. Think of a conveyor belt between two rooms. You put three things on the belt. Someone in the other room lifts off whatever fits in both hands. They may take all three at once, or one and a half.
-
-The belt keeps its promise. Everything arrives, in order, undamaged. But it carries no marks that say "this was one call of `send_all`". Nobody promised you those marks.
-
-Here the picture has done its job. The precise statement is this:
+Module 07 compared TCP with a paper tape that comes out of a slot in the wall. The tape is complete and in order. It has no marks where one `send_all` ended and the next one began.
 
 > **Key term — message boundary:** the point in a byte stream where one message ends and the next begins. TCP does not transmit boundaries. If your program needs them, your program must put them into the bytes.
 
-## Why the pieces come out differently
-
-Between the two programs sit several buffers. Each one is allowed to join or cut the data.
+The sender knows the boundaries. The receiver needs them. Everything in this module is about getting them across.
 
 ```text
  sender                               receiver
@@ -28,32 +20,28 @@ Between the two programs sit several buffers. Each one is allowed to join or cut
                         and cut      you read     most N
 ```
 
-Four things decide what one `recv_some` returns:
-
-| Cause | Effect |
-|---|---|
-| The sender's kernel packs small sends together | several messages in one receive |
-| A long message does not fit into one segment | one message in several receives |
-| Your program was busy, and data piled up | several messages in one receive |
-| Your buffer is smaller than what is waiting | a message cut in the middle |
-
-None of these is an error. All of them change with network speed, load and luck. That is what makes this bug nasty: a program that ignores boundaries often works on your desk, where the network is fast and quiet, and fails in the field.
+There are three places on the way where data is joined or cut, and none of them asks your program first.
 
 ## See it in C++
 
-This program plays both roles. It connects to itself, sends three commands with three calls, and prints what each receive returns. Then it does the same with a smaller receive buffer.
+What does this do to a device? The program below plays both roles. It connects to itself and sends three commands with three calls. The receiving half makes the classic mistake: it takes every receive for one command.
 
 ```cpp
-// Three sends, but how many receives? TCP carries bytes, not messages.
+// What happens to a device that takes each receive for one command?
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <string>
 #include <thread>
 #include <vector>
 
 #include "nk/bytes.hpp"
 #include "nk/tcp.hpp"
 #include "nk/tcp_server.hpp"
+
+bool is_command(const std::string& text) {
+  return text == "red on" || text == "green off" || text == "yellow on";
+}
 
 void send_three_and_receive(std::size_t buffer_size) {
   // Both ends of the conversation live in this one program.
@@ -66,16 +54,20 @@ void send_three_and_receive(std::size_t buffer_size) {
     nk::send_all(sender.get(), nk::as_bytes(message));
   }
   sender.reset();   // close, so that the loop below ends
-  std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  std::this_thread::sleep_for(std::chrono::milliseconds(100));   // we are "busy"
 
   std::cout << "receive buffer of " << buffer_size << " bytes:\n";
   std::vector<std::uint8_t> buffer(buffer_size);
+  int obeyed = 0;
   while (true) {
     const std::size_t n = nk::recv_some(receiver.fd.get(), buffer);
     if (n == 0) break;
-    const nk::ByteView piece = nk::ByteView(buffer).first(n);
-    std::cout << "  got " << n << " bytes: [" << nk::to_text(piece) << "]\n";
+    const std::string piece = nk::to_text(nk::ByteView(buffer).first(n));
+    const bool known = is_command(piece);   // the mistake: a piece is not a message
+    if (known) ++obeyed;
+    std::cout << "  [" << piece << "] " << (known ? "obeyed" : "unknown command") << "\n";
   }
+  std::cout << "  3 commands sent, " << obeyed << " obeyed\n";
 }
 
 int main() {
@@ -89,7 +81,7 @@ The lines that matter:
 - `nk::tcp_listen(0)` asks for any free port, and `local_port` tells us which one we got. Both are from module 08. The connection is complete as soon as the kernel has it in the backlog, so one program can call `tcp_connect` first and `tcp_accept` afterwards.
 - The `for` loop calls `send_all` three times. Each call sends exactly one command.
 - `sender.reset()` closes the sending side. The receiving loop then ends with 0, the end of the stream.
-- The short sleep lets everything arrive before we look. It makes the output the same on every run. Real programs do not get this courtesy, and must work with any split.
+- The short sleep stands for a device that is busy with something else. It also makes the output the same on every run.
 - `nk::ByteView(buffer).first(n)` is the part of the buffer that is real this time. Never look past `n`.
 
 ## Run it
@@ -101,20 +93,44 @@ pi@sentinel:~/course/code $ cmake -S m09-framing -B build/m09
 pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 pi@sentinel:~/course/code $ ./build/m09/glued_messages
 receive buffer of 64 bytes:
-  got 24 bytes: [red ongreen offyellow on]
+  [red ongreen offyellow on] unknown command
+  3 commands sent, 0 obeyed
 receive buffer of 10 bytes:
-  got 10 bytes: [red ongree]
-  got 10 bytes: [n offyello]
-  got 4 bytes: [w on]
+  [red ongree] unknown command
+  [n offyello] unknown command
+  [w on] unknown command
+  3 commands sent, 0 obeyed
 ```
 
-Three sends became one receive. With the small buffer they became three receives, which is the right number, and every one of them is wrong. Comparing `[red ongree]` with `"red on"` gives "unknown command", and the rest of `green off` turns up in the next piece.
+All 24 bytes arrived, complete and in order, and the device obeyed nothing. In the second half there are three receives for three commands. The number is right, and every piece is wrong.
 
-> **Common mistake:** "Fixing" this with a sleep between the sends. It makes the glued case rarer on your desk. It does nothing about messages that are cut, and it fails as soon as the receiver is busy for longer than the sleep.
+## Repairs that do not repair
+
+Three quick fixes come to mind. Look at each one closely.
+
+| Idea | What it helps | What it leaves broken |
+|---|---|---|
+| Sleep between the sends | glued messages become rarer on your desk | a receiver that is busy for longer than the sleep; cut messages |
+| A bigger receive buffer | fewer cuts at the end of the buffer | glued messages; messages that arrive in parts |
+| Wait for the answer before sending the next message | two messages are never on the way together, so nothing is glued | a message can still arrive in parts |
+
+The third one is a real improvement, and many protocols work like that. But it needs a peer that answers everything. Our device should send temperatures every two seconds without being asked, and it should not have to wait for permission.
+
+> **Common mistake:** Testing one of these on a quiet desk, seeing it work, and moving on. The fault depends on network speed, load and luck. It comes back in the field.
+
+> **Pi 4B limit:** A Pi 4B that also reads a sensor and switches LEDs is sometimes busy for a few milliseconds, or much longer if a program blocks. Network data keeps arriving meanwhile and piles up in the kernel. So glued messages are normal on this device, not rare.
+
+## What read_line did, and its price
+
+`read_line` from the lab of module 08 is a real repair. It reads up to a newline, and the newline is a mark in the stream. Look at how it reads: one byte per `recv_some`. It can never take too much, so it never has to keep anything for later.
+
+The price is one system call per byte. For `led red on` and its newline, that is 11 trips into the kernel. For a command now and then, nobody will notice. For a device that sends and receives all day it is waste, and the trick only works for text.
+
+A better reader takes everything that is there with one call, and sorts it out afterwards. It then sometimes holds half a message, and needs a place to keep it.
 
 ## Four ways to mark the end
 
-Marking boundaries in a stream is called **framing**. One marked message is a **frame**. There are four common ways.
+Marking boundaries in a stream is called **framing**. One marked message is a **frame**. (Module 06 used the same word for a unit on the Ethernet cable. The idea is the same, several layers further down.) There are four common ways.
 
 | Way | How the receiver finds the end | Good for | Weak spot |
 |---|---|---|---|
@@ -127,9 +143,7 @@ In this module you build the last two. Both work with the same idea: collect byt
 
 Why not choose fixed size for our device? Its telemetry has a metric name, and names have different lengths. We would have to reserve room for the longest name anybody will ever use, and send that room every time.
 
-> **Pi 4B limit:** A Pi 4B that also reads a sensor and switches LEDs is sometimes busy for a few milliseconds, or much longer if a program blocks. Network data keeps arriving meanwhile and piles up in the kernel. So glued messages are normal on this device, not rare.
-
-> **On the bench:** Run `strace -e trace=sendto,recvfrom ./build/m09/glued_messages`. Linux uses these two system calls underneath `send` and `recv`. You see three sends, and then receives that do not match them.
+> **On the bench:** Count the system calls yourself: `strace -e trace=recvfrom ./build/m09/glued_messages`. Linux uses `recvfrom` underneath `recv`. The first run needs two calls, one for all the data and one for the 0 at the end. `read_line` would need 24 calls for the same bytes.
 
 ## Check yourself
 
@@ -141,14 +155,14 @@ Why not choose fixed size for our device? Its telemetry has a metric name, and n
 
 <details><summary>Answer</summary>Two of them. Several messages can still arrive glued together, and a message can still arrive in parts, because <code>recv_some</code> returns what is there and does not wait until the buffer is full.</details>
 
-3. Why can the receiver not use "whatever one call returned" as the message, even if the sender waits a second between messages?
+3. A client always waits for an answer before it sends its next command. Which fault can the server no longer see, and which one remains?
 
-<details><summary>Answer</summary>The receiver may itself be late by more than a second, and then finds two messages waiting. A network delay has the same effect.</details>
+<details><summary>Answer</summary>Two commands can no longer arrive glued together, because the second is not sent until the first has been answered. One command can still arrive in several pieces.</details>
 
 ## Recap
 
 - TCP keeps bytes complete and in order. It does not keep message boundaries.
-- One receive can hold several messages, part of one, or both.
+- Sleeping, bigger buffers and waiting for answers do not repair that. Reading one byte per system call does, at a price.
 - Framing puts the boundaries into the bytes. The usual ways are a delimiter and a length prefix.
 
 The next lesson takes the delimiter way, and builds the shape of decoder that you will use for the rest of the course.

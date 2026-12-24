@@ -28,9 +28,11 @@ When you look at the bytes that are waiting, there are four possible situations:
    move past 8 + length
 ```
 
-Two points in this order matter.
+Three points in this order matter.
 
 **Waiting is not an error, and an error is not waiting.** Half a header is normal, so the answer is `nullopt`, and not a single byte may be removed: the next `feed` completes it. A wrong header never becomes right, however long you wait, so the answer is an exception.
+
+**Fewer than 8 bytes are not judged at all.** Suppose 6 bytes wait and already begin with `GE`. We could refuse now. Our decoder says `nullopt` and refuses with the eighth byte. That costs two more bytes of waiting, and it buys one simple rule: a header is either incomplete or checked as a whole. A peer that never sends the eighth byte is a matter of time, not of memory; we come to that below.
 
 **Judge the header before waiting for the payload.** The header is complete after 8 bytes. If the length is 4 billion, those 8 bytes are all you will ever need to say no. If you first wait for the payload, you store what the stranger sends, and the check comes too late.
 
@@ -129,7 +131,13 @@ Now the same attack against a decoder with a limit:
 | 50 such clients | all of it | under 10 MB |
 | Largest frame we send ourselves today | 31 bytes | 31 bytes |
 
-Why under 200 KiB and not 64? The decoder may hold one unfinished frame. A growing vector may reserve twice what it needs. And the finished payload is copied into the `Frame`. A rough upper bound is what you want here. You can multiply it by the number of clients and compare it with the board.
+Why under 200 KiB and not 64? Add it up:
+
+- The decoder may hold one unfinished frame: 64 KiB.
+- A growing vector often reserves twice what it needs: another 64 KiB.
+- The finished payload is copied into the `Frame`: another 64 KiB.
+
+That makes 192 KiB, plus a little for headers and the last receive. Three times the limit, not once. A rough upper bound is what you want here. You can multiply it by the number of clients and compare it with the board.
 
 The limit has a price: nobody can send a file of 1 MB in one frame. They have to cut it into several. For a device that sends 31 bytes every two seconds, 64 KiB is generous. Choose limits this way: far above what honest peers need, far below what the machine can bear.
 
@@ -145,7 +153,7 @@ So a server needs limits outside the decoder, too. You know the tool from module
 
 Could the decoder skip the bad bytes and look for the next `4e 4b`? No. After a wrong header nobody knows where the next frame starts. The two bytes may occur inside a payload, and an attacker could put a false frame exactly there.
 
-So `ParseError` from a frame decoder means one thing: close this connection. An honest client can connect again and starts with a clean stream. Your **server** keeps running; only this one conversation ends.
+So `ParseError` from a frame decoder means one thing: close this connection. Our decoder makes that hard to overlook. The bad header stays at the front, so every further call of `next()` throws again. An honest client can connect again and starts with a clean stream. Your **server** keeps running; only this one conversation ends.
 
 ## Do not move the table for every frame
 
@@ -160,7 +168,7 @@ The course's decoder remembers how far it has read instead:
           handed out already  | still waiting
 ```
 
-`next()` only moves `consumed_` forward. `feed()` erases the finished part once, sets `consumed_` back to 0, and then appends the new data. The result is the same, and the bytes move once per receive.
+`next()` only moves `consumed_` forward and erases nothing. The bytes of a finished frame stay in the buffer until the next `feed()`. That call erases the finished part once, sets `consumed_` back to 0, and then appends the new data. The result is the same, and the bytes move once per receive.
 
 For the same reason, `next()` returns a copy of the payload and not a `ByteView` into the buffer. The next `feed` moves the buffer, and a view would then point at something else.
 

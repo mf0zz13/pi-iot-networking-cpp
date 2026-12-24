@@ -50,7 +50,9 @@ The texts of your exceptions are not tested. Make them useful for you.
 
 ## Suggested path
 
-1. **TODO 1, `encode_frame`.** Try it by hand against the example at the end of the specification. The tests need the encoder almost everywhere, so begin here. Expect 2/22 in `test_framing`.
+Run `./check.sh 09` after every step. While something fails, it prints every check by name, and `test_framing` and `test_session` each end with their own count. The numbers below are those counts.
+
+1. **TODO 1, `encode_frame`.** Compare your bytes with the example at the end of the specification. The tests need the encoder almost everywhere, so begin here. Expect 2/22 in `test_framing`.
 2. **TODO 2, 3 and 4, `FrameDecoder`.** Write them together: no test can use `feed` without `next`. Expect 17/22.
 3. **TODO 5 and 6, `LineDecoder`.** The same idea with text. Expect 22/22.
 4. **TODO 7, `handle`.** Expect 6/6 in `test_session`.
@@ -96,7 +98,15 @@ pi@sentinel:~/course/code $ ./check.sh 09
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 09
 ```
 
-Do both. A forgotten `consumed_ = 0` can read outside the buffer, and the second command says so at once.
+Do both. A forgotten `consumed_ = 0` can read outside the buffer, and the second command, with the memory checkers from module 01, says so at once. The tests need no breadboard. When you are done, the output ends like this:
+
+```text
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.16 sec
+22/22 passed
+6/6 passed
+```
 
 ## On the bench
 
@@ -108,23 +118,41 @@ pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 pi@sentinel:~/course/code $ ./build/m09/lab_snp_node
 ```
 
-In a second session, be the hub. Watch the LEDs, and stop it with Ctrl-C. They go dark:
+In a second session, be the hub. Watch the LEDs, and stop it with Ctrl-C. They go dark, because the node follows rule 6:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m09/lab_snp_hub 127.0.0.1 7009 "red on" "purple on" "green on"
 ```
 
-Now without any C++. `printf` writes the frames and `od` shows the answers in hex. Decode the first two by hand:
+Now without any C++. `printf` writes the frames; `\x02` stands for the byte 0x02, and the letters stand for themselves. `od` from module 04 shows the answers in hex. The `sleep`s keep the connection open for a moment, and `timeout 4` ends `nc` after four seconds. The dump appears only then:
 
 ```text
-$ (printf 'NK\x01\x01\x00\x00\x00\x02me'; sleep 1; printf 'NK\x01\x04\x00\x00\x00\x06red on'; sleep 2) | timeout 4 nc 127.0.0.1 7009 | od -A x -t x1z -v
+$ (printf 'NK\x01\x01\x00\x00\x00\x02me'; sleep 1; printf 'NK\x01\x04\x00\x00\x00\x06red on'; sleep 2) | timeout 4 nc 127.0.0.1 7009 | od -A x -t x1z
+000000 4e 4b 01 01 00 00 00 08 73 65 6e 74 69 6e 65 6c  >NK......sentinel<
+000010 4e 4b 01 03 00 00 00 17 00 00 01 a2 a8 21 41 14  >NK...........!A.<
+000020 00 00 54 72 74 65 6d 70 65 72 61 74 75 72 65 4e  >..TrtemperatureN<
+000030 4b 01 02 00 00 00 00 4e 4b 01 03 00 00 00 17 00  >K......NK.......<
+...
 ```
 
-Then send something hostile and read what the node says about it:
+Your time and temperature differ. Find the first byte of every frame with a pencil. Which frame is the answer to `red on`, and where does it begin?
+
+<details><summary>Answer</summary>The third one, the Ack. Hello has 8 + 8 = 16 bytes and Telemetry 8 + 23 = 31, so the Ack begins at offset 47, which is <code>2f</code>: the last byte of the third row. Its length is 0, so it ends after 8 bytes. If your Pi has no TMP102, the metric is <code>cpu_temperature</code>, four letters longer, and the Ack begins at <code>33</code>.</details>
+
+Then send something hostile, a Telemetry header that announces 4 GiB:
 
 ```text
 $ printf 'NK\x01\x03\xff\xff\xff\xff' | timeout 3 nc 127.0.0.1 7009
 ```
+
+`nc` prints nothing and ends at once. That is correct: after a framing error the node hangs up without an answer. The reason is in the node's own window:
+
+```text
+127.0.0.1:59100 connected
+127.0.0.1:59100 dropped: SNP: payload too large
+```
+
+The text after `dropped:` is whatever you wrote in your `ParseError`.
 
 To command the LEDs from your laptop, start the node with `./build/m09/lab_snp_node 0.0.0.0` and send the two `printf` frames to `sentinel.local`. SNP has no password, so do this in your own network only, and stop the node when you are done.
 

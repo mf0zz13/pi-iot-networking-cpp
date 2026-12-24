@@ -1,0 +1,97 @@
+{
+ "number": "15",
+ "slug": "http-json",
+ "title": "HTTP from scratch: a web server and an API on the Pi",
+ "part": "Part 4 — Speaking the internet's languages",
+ "hours": 4.5,
+ "summary": "Type HTTP by hand, then write the parser and the JSON code that a careful server needs. At the end your phone and curl switch the LEDs on the breadboard.",
+ "outcomes": [
+  "you can write an HTTP request and response by hand and read them with nc and curl",
+  "you can say where any HTTP message ends, and why keep-alive makes that important",
+  "you can write a parser that continues wherever the last piece of data stopped",
+  "you can refuse ambiguous lengths, endless headers and injected line ends",
+  "you can write and read flat JSON without being fooled by a quotation mark",
+  "you can serve a status page and an LED API from your own event loop"
+ ],
+ "assumes": [
+  "std::from_chars, reading loops (module 01)",
+  "std::optional, string_view, exceptions (module 02)",
+  "LEDs, button, abstract pins and virtual functions (module 03)",
+  "hex digits, shifts, signed and unsigned char, ParseError (module 04)",
+  "open_bench() and the sensors (module 05)",
+  "nc, tcpdump, ports (module 06)",
+  "resolve, send_all, recv_some, timeouts (module 07)",
+  "tcp_listen, loopback or all interfaces, SSH tunnel (module 08)",
+  "feed/next decoders, LineDecoder, limits (module 09)",
+  "idempotent requests (module 10)",
+  "EventLoop and Connection (module 13)",
+  "TimerFd, SignalFd, tcp_connect_timeout (module 14)"
+ ],
+ "introduces": [
+  "HTTP/1.1 requests and responses",
+  "methods and status codes",
+  "headers, Host, Content-Length",
+  "curl and nc -C",
+  "URLs and their parts",
+  "keep-alive (HTTP) and Connection: close",
+  "chunked transfer encoding",
+  "state machines for parsing",
+  "incremental parsers",
+  "request smuggling and header injection",
+  "std::map::emplace",
+  "JSON and escaping",
+  "std::to_chars",
+  "reading text with peek, accept and expect",
+  "REST and resources",
+  "POST, redirect 303, GET",
+  "HTML forms (just enough)",
+  "raw string literals"
+ ],
+ "builds": [
+  "nk/http.hpp",
+  "nk/json.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-http-by-hand.md",
+   "title": "An HTTP request, typed by hand",
+   "minutes": 30,
+   "demo": "code/m15-http-json/demos/one_page.cpp"
+  },
+  {
+   "file": "02-where-a-message-ends.md",
+   "title": "URLs, and where a message ends",
+   "minutes": 28,
+   "demo": "code/m15-http-json/demos/fetch.cpp"
+  },
+  {
+   "file": "03-parse-as-it-arrives.md",
+   "title": "A parser that can be interrupted",
+   "minutes": 25,
+   "demo": "code/m15-http-json/demos/parcels.cpp"
+  },
+  {
+   "file": "04-requests-that-lie.md",
+   "title": "Requests that lie",
+   "minutes": 24,
+   "demo": "code/m15-http-json/demos/length_check.cpp"
+  },
+  {
+   "file": "05-json-and-rest.md",
+   "title": "JSON, and an API that explains itself",
+   "minutes": 28,
+   "demo": "code/m15-http-json/demos/list_reader.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "pi_page, your breadboard in a browser",
+  "minutes": 45
+ },
+ "lab": {
+  "title": "http.hpp and json.hpp, a parser that trusts nobody",
+  "minutes": 75
+ },
+ "review": {
+  "minutes": 20
+ }
+}

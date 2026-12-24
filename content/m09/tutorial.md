@@ -286,18 +286,37 @@ void serve(const std::string& address, nk::Bench& bench) {
 }
 ```
 
-And one more branch in `main`. This replaces the `}` that closes the `play` branch; the last `}` of `main` stays:
+`main` gets two more branches, `serve` and an answer to a wrong word. This is the complete and final `main`; replace the old one with it:
 
 ```cpp
+int main(int argc, char** argv) {
+  const std::string mode = argc > 1 ? argv[1] : "example";
+  if (mode == "example") {
+    std::cout << nk::hexdump(encode_pattern(chase));
+    return 0;
+  }
+  nk::Bench bench = nk::open_bench();
+  if (mode == "play") {
+    PatternDecoder decoder;
+    int fed = 0;
+    for (const std::uint8_t byte : encode_pattern(chase)) {
+      decoder.feed(nk::ByteView(&byte, 1));
+      ++fed;
+      if (const auto pattern = decoder.next()) {
+        std::cout << "complete after " << fed << " bytes" << std::endl;
+        play(*pattern, bench);
+      }
+    }
   } else if (mode == "serve") {
     serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
   } else {
     std::cerr << "usage: blink_node example | play | serve [address]\n";
     return 2;
   }
+}
 ```
 
-Start `./blink_node serve` in the first session. In the second session, send the five bytes from step 1. `printf` turns `\x02` into the byte 0x02. `nc -N` closes the connection after sending:
+Build it with the same command as in step 2. Start `./blink_node serve` in the first session. In the second session, send the five bytes from step 1. `printf` turns `\x02` into the byte 0x02. `nc -N` closes the connection after sending:
 
 ```text
 pi@sentinel:~ $ printf '\x02\x01\x0a\x04\x0a' | nc -N 127.0.0.1 7010
@@ -352,7 +371,19 @@ client connected
 client dropped: count must be 1 to 16
 ```
 
-The `h` is 0x68 = 104, and 104 steps are too many. Good. But now send a line break first: `printf '\n\x01\x02'`. A newline is 0x0a, so this is the start of a valid frame with 10 steps. The server waits for the rest and has no idea that it is talking to somebody confused. **That** is what a magic number is for, and why SNP spends two bytes on it.
+The `h` is 0x68 = 104, and 104 steps are too many. Good. Now a different stranger, whose three bytes begin with a line break:
+
+```text
+pi@sentinel:~ $ printf '\n\x01\x02' | nc -N 127.0.0.1 7010
+```
+
+```text
+client connected
+  3 bytes arrived
+client finished
+```
+
+No complaint. A newline is 0x0a, so for the decoder this is the start of a good frame with 10 steps. Ten steps are 20 bytes, 2 are here, and it waits for 18 more. Only the hang-up of `nc` ended the wait. Leave out `-N`, and the client occupies the server for 30 seconds. **That** is what a magic number is for, and why SNP spends two bytes on it.
 
 To play patterns from your laptop, start `./blink_node serve 0.0.0.0` and send to `sentinel.local` instead of `127.0.0.1`. Do this in your home network only, and stop the server with Ctrl-C afterwards: anybody who can reach the port can use it. (On macOS, leave out `-N`. On Windows, use a second SSH session.)
 

@@ -17,7 +17,7 @@ static struct BadDay {
   bool poll_interrupted = false;     // signals keep coming: no poll() lasts longer than 20 ms
   int poll_error = 0;                // not 0: poll() fails with this errno value
   bool connect_interrupted = false;  // a connect() that is in progress reports EINTR
-  std::vector<std::string> homes;    // the addresses of the name "many-homes"
+  std::vector<std::string> homes{};  // the addresses of the name "many-homes"
 } bad_day;
 
 extern "C" int poll(pollfd* fds, nfds_t count, int timeout) {
@@ -137,7 +137,9 @@ TEST_CASE("TODO 6: any other failure of poll() is a system_error") {
 TEST_CASE("TODO 7: connect_until returns 0 when somebody listens") {
   const auto listener = nk::tcp_listen(0);
   const auto fd = new_socket();
-  CHECK_EQ(nk::detail::connect_until(fd.get(), loopback(nk::local_port(listener.get())), Clock::now() + 10s), 0);
+  const int result = nk::detail::connect_until(fd.get(), loopback(nk::local_port(listener.get())), Clock::now() + 10s);
+  require(result != EINPROGRESS, "returned EINPROGRESS. That is no failure: the kernel is still working on it, so wait");
+  CHECK_EQ(result, 0);
 }
 
 TEST_CASE("TODO 7: a closed port gives ECONNREFUSED, long before the deadline") {
@@ -205,8 +207,11 @@ TEST_CASE("TODO 8: a name with a strange, a closed and a good address: the good 
 
 TEST_CASE("TODO 8: a silent first address does not use up the time of the second") {
   const ManyHomes homes({"127.0.0.2", "127.0.0.1"}, true);
-  const auto problem = problem_of([&] { nk::tcp_connect_timeout("many-homes", homes.port, 2s); });
-  require(problem.code == 0, "the second address works, but it never got its share of the 2 seconds: " + problem.message);
+  const auto start = Clock::now();
+  const auto problem = problem_of([&] { nk::tcp_connect_timeout("many-homes", homes.port, 6s); });
+  const auto waited = Clock::now() - start;
+  require(problem.code == 0, "the second address works, but connecting failed: " + problem.message);
+  require(waited < 5500ms, "two addresses and 6 seconds: the silent first one may use 3 of them, but it used " + ms(waited));
 }
 
 TEST_CASE("TODO 8: the limit is for all addresses together, not for each") {

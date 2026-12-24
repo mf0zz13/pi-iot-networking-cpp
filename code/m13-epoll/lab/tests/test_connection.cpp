@@ -165,7 +165,7 @@ TEST_CASE("TODO 8: new data queues behind old data, and an empty queue leaves th
   while (got.size() < 7'000'000 - queued) got += receive(tcp.client.get());
   c->send(nk::as_bytes(all.substr(7'000'000)));
   for (int turn = 0; turn < 5000 && got.size() < text.size(); ++turn) {
-    loop.run_once(100ms);
+    loop.run_once(1ms);
     got += receive(tcp.client.get());
   }
   require(got.size() <= text.size(), "the client got more than was sent: erase from output_ what was taken");

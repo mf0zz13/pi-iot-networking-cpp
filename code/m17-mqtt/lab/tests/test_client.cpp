@@ -124,23 +124,24 @@ TEST_CASE("TODO 7b: a second PUBACK for the same id is ignored") {
   CHECK_EQ(calls, 1);
 }
 
+// In all of these the keep-alive time is 2 seconds, so 1.1 seconds is a little more than half.
 TEST_CASE("TODO 8: tick is quiet at first, then sends one ping after half the keep-alive") {
-  Fake fake(options("t", 1s));
+  Fake fake(options("t", 2s));
   fake.connect();
   fake.client->tick();
   require(fake.silent(), "tick() sent something although there was traffic a moment ago");
-  std::this_thread::sleep_for(550ms);
+  std::this_thread::sleep_for(1100ms);
   fake.client->tick();
-  same_bytes("after 550 ms of silence", fake.hear(2), kPingreq);
+  same_bytes("after 1.1 seconds of silence", fake.hear(2), kPingreq);
   fake.client->tick();
   require(fake.silent(), "a second ping, although the first one still waits for its answer");
 }
 
 TEST_CASE("TODO 8: an answered ping is followed by the next one") {
-  Fake fake(options("t", 1s));
+  Fake fake(options("t", 2s));
   fake.connect();
   for (int round = 0; round < 2; ++round) {
-    std::this_thread::sleep_for(550ms);
+    std::this_thread::sleep_for(1100ms);
     fake.client->tick();
     same_bytes("ping " + std::to_string(round + 1), fake.hear(2), kPingreq);
     fake.say(kPingresp);
@@ -149,27 +150,27 @@ TEST_CASE("TODO 8: an answered ping is followed by the next one") {
 }
 
 TEST_CASE("TODO 8: a broker that does not answer is given up") {
-  Fake fake(options("t", 1s));
+  Fake fake(options("t", 2s));
   fake.connect();
-  std::this_thread::sleep_for(550ms);
+  std::this_thread::sleep_for(1100ms);
   fake.client->tick();
-  std::this_thread::sleep_for(550ms);
+  std::this_thread::sleep_for(1100ms);
   CHECK_THROWS(fake.client->tick(), std::runtime_error);
 }
 
 TEST_CASE("TODO 8: a client that was busy does not blame the broker") {
-  Fake fake(options("t", 1s));
+  Fake fake(options("t", 2s));
   fake.connect();
   int messages = 0;
   fake.client->on_message([&](const MqttMessage&) { ++messages; });
-  std::this_thread::sleep_for(550ms);
+  std::this_thread::sleep_for(1100ms);
   fake.client->tick();
   // The answer comes at once, behind a long message. But we do not look for a while.
   Bytes long_message{0x30, 0xA3, 0x9C, 0x01, 0, 1, 't'};   // 3 + 20,000 bytes
   long_message.insert(long_message.end(), 20'000, 'x');
   fake.say(long_message);
   fake.say(kPingresp);
-  std::this_thread::sleep_for(550ms);
+  std::this_thread::sleep_for(1100ms);
   try {
     fake.client->tick();
   } catch (const std::runtime_error& e) {

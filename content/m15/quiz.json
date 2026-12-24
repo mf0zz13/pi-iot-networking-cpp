@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "In a chunked response, a line contains only the text 10. What does the receiver do next?",
+  "options": [
+   "It reads 10 bytes of the body, then a line end",
+   "It reads 16 bytes of the body, then a line end",
+   "It reads 10 further chunks, then the empty line",
+   "It waits until 10 KiB of the body are buffered"
+  ],
+  "answer": 1,
+  "explain": "Chunk sizes are written in hexadecimal, and 10 in hexadecimal is 16. After the data comes a line end, then the next size."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "std::stoul is given the header value \"-1\". What happens?",
+  "options": [
+   "It throws std::out_of_range, because the type is unsigned",
+   "It throws std::invalid_argument at the minus sign",
+   "It returns the largest unsigned long, without an error",
+   "It returns 1 and leaves the minus sign unread"
+  ],
+  "answer": 2,
+  "explain": "std::stoul accepts a sign and wraps the value round. That is why a length from outside is read with std::from_chars, which refuses the minus sign for an unsigned type."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "A complete set of headers has arrived, with neither Content-Length nor Transfer-Encoding. How long is the body?",
+  "options": [
+   "A request has none; a 200 lasts until the close",
+   "It is empty in both directions, so the message is over",
+   "It lasts until the connection closes, in both directions",
+   "Unknown, so the receiver must refuse it with an error"
+  ],
+  "answer": 0,
+  "explain": "The same situation means different things in the two directions. That is why choose_body() is a virtual function with two versions."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "Why does an incremental parser take half a body out of its buffer at once, but leave half a line in it?",
+  "options": [
+   "Bodies are binary, and a text buffer cannot hold them for long",
+   "A line may still be corrected by a later segment",
+   "Body bytes are only counted; half a line is useless",
+   "The kernel reuses the memory of a body between reads"
+  ],
+  "answer": 2,
+  "explain": "Body bytes can be stored as they come, as long as the parser knows how many are missing. A header line can only be interpreted when it is whole."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "HttpRequestParser gets \"GET / HTTP/1.1\\r\\nHost: pi\\r\\nhost: pi\\r\\n\\r\\n\". What does next() do?",
+  "options": [
+   "It throws ParseError, because Host may appear only once",
+   "It returns a request whose Host header is \"pi, pi\"",
+   "It returns a request with two separate Host entries",
+   "It returns a request whose Host header is \"pi\""
+  ],
+  "answer": 3,
+  "explain": "Names ignore upper and lower case, so this is a repeated Host. The same value again changes nothing. A different value would be refused, and other headers would become a list."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "What does parse_flat_json(R\"({\"level\":1.50})\").at(\"level\") give?",
+  "options": [
+   "The text 1.50",
+   "The text 1.5",
+   "The double 1.5",
+   "A ParseError"
+  ],
+  "answer": 0,
+  "explain": "All values come back as text, and numbers exactly as they were written. The caller decides whether it wants an int or a double."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "serialize() gets a response with the header X-Name and the value \"a\\r\\nX-Admin: 1\". What happens?",
+  "options": [
+   "It throws nk::ParseError, as for every bad header",
+   "It throws std::invalid_argument",
+   "It replaces the line end with a space and goes on",
+   "It writes the value with \\r\\n escaped as in JSON"
+  ],
+  "answer": 1,
+  "explain": "A line end in a header that we are about to send is a mistake in our own program, not bad input. ParseError is reserved for data from outside."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "The parser has received \"PUT /a HTTP/1.1\\r\\nContent-Length: 2000000\\r\\n\\r\\n\" and not one byte of the body. What does next() do?",
+  "options": [
+   "It returns nullopt until 2,000,000 bytes have arrived",
+   "It returns nullopt, and throws after 1 MiB of body",
+   "It returns the request with its body cut to 1 MiB",
+   "It throws ParseError without waiting for the body"
+  ],
+  "answer": 3,
+  "explain": "The limit is checked when the length is known. A body above 1 MiB is refused before any of it has been stored."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "pi_page already has 32 visitors, and one more connects. What happens to the newcomer?",
+  "options": [
+   "It gets 503 Service Unavailable and is then closed",
+   "It stays in the backlog until another visitor leaves",
+   "It is accepted and closed without an answer",
+   "It replaces the visitor that has been silent longest"
+  ],
+  "answer": 2,
+  "explain": "welcome() accepts the connection and returns when the map is full. The local Accepted object closes the descriptor by itself."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "What does pi_page answer when POST /leds/red/on has worked?",
+  "options": [
+   "200 OK, with the new state of the LED as JSON",
+   "303 See Other, with the header Location: /",
+   "204 No Content, so that the browser stays put",
+   "302 Found, with the header Location: /leds/red"
+  ],
+  "answer": 1,
+  "explain": "The browser is told to fetch the page again, so it shows the new state, and a reload does not send the POST a second time."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "You connect to pi_page with nc and type nothing. How long does the connection last?",
+  "options": [
+   "About 10 seconds",
+   "About 5 seconds",
+   "About 30 seconds",
+   "About 60 seconds"
+  ],
+  "answer": 0,
+  "explain": "max_wait is 10 seconds, and a timer looks once a second for visitors that have exceeded it. The 5 seconds belong to the automatic reload of the page."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "How many bytes may the start line and all headers of one message have together in our HttpRequestParser?",
+  "options": [
+   "4 KiB, as in LineDecoder",
+   "8 KiB, as in many servers",
+   "64 KiB, as in SNP frames",
+   "16 KiB, for all lines"
+  ],
+  "answer": 3,
+  "explain": "kMaxHead is 16 * 1024. line_bytes_ adds up all lines, so that many short headers are limited as well as one long line."
+ }
+]
