@@ -14,7 +14,7 @@ TEST_CASE("cut, and the door stays shut for a while: nothing is missing") {
   s.proxy.order("clear");
   s.sentinel.shows("green");
   s.readings(4);
-  s.judge(6);
+  s.judge(5);                               // 2 + 4, and one of them may be a repetition
 }
 
 TEST_CASE("damaged bytes: TLS notices, and no wrong reading ever arrives") {

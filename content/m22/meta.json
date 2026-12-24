@@ -1,0 +1,85 @@
+{
+ "number": "22",
+ "slug": "capstone-build",
+ "title": "Sentinel, part 1: build the device",
+ "part": "Part 6 — Building and shipping the device",
+ "hours": 8,
+ "summary": "Put everything together: one program on one event loop that measures, survives outages, reports over TLS, obeys commands, shows a status page, can be found in the network and runs as a service. You build it in eight milestones, and it runs after each of them.",
+ "outcomes": [
+  "you can turn a wish into requirements that a stranger can test",
+  "you can divide a program into parts by what each of them has to know",
+  "you can plan milestones so that the program runs from the first hour on",
+  "you can find a mistake that sits between two parts, with the log, ss, strace and the memory checker",
+  "you can work out how long one event loop may stand still, and set watchdog and stop times to match",
+  "you can build, install and accept a complete IoT device on a Pi 4B"
+ ],
+ "assumes": [
+  "breadboard circuit and open_bench() (modules 03 and 05)",
+  "AddressSanitizer and strace (module 01)",
+  "discovery protocol (module 10)",
+  "event loop and Connection (module 13)",
+  "timers, signals, backoff, connect with a limit (module 14)",
+  "HTTP parser, status codes, flat JSON (module 15)",
+  "TLS with a private CA, clock at boot (module 16)",
+  "MQTT client, topic table, locked mosquitto (module 17)",
+  "settings, state machine, spool, dating of readings (module 20)",
+  "systemd unit, sd_notify, watchdog, releases and rollback (module 21)"
+ ],
+ "introduces": [
+  "requirements and acceptance",
+  "dividing a program by knowledge",
+  "rules for resources that two parts want",
+  "a time budget for one event loop",
+  "walking skeletons, stand-ins and milestones",
+  "searching for faults in an assembled program",
+  "deferring work to the next turn of the loop",
+  "systemd drop-in files",
+  "RES_OPTIONS"
+ ],
+ "builds": [
+  "sentinel (program)"
+ ],
+ "lessons": [
+  {
+   "file": "01-what-must-it-do.md",
+   "title": "What must it do?",
+   "minutes": 20,
+   "demo": "code/m22-capstone-build/demos/numbers.cpp"
+  },
+  {
+   "file": "02-one-loop-many-parts.md",
+   "title": "One loop, many parts",
+   "minutes": 22,
+   "demo": "code/m22-capstone-build/demos/loop_stall.cpp"
+  },
+  {
+   "file": "03-always-a-running-device.md",
+   "title": "Always a running device",
+   "minutes": 18,
+   "demo": "code/m22-capstone-build/demos/skeleton.cpp"
+  },
+  {
+   "file": "04-when-the-whole-is-ill.md",
+   "title": "When the whole is ill",
+   "minutes": 25,
+   "demo": "code/m22-capstone-build/demos/inside_out.cpp"
+  },
+  {
+   "file": "05-is-it-finished.md",
+   "title": "Is it finished?",
+   "minutes": 22,
+   "demo": "code/m22-capstone-build/demos/witness.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "First light",
+  "minutes": 50
+ },
+ "lab": {
+  "title": "The device, in seven milestones",
+  "minutes": 280
+ },
+ "review": {
+  "minutes": 40
+ }
+}

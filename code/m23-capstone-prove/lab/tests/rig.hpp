@@ -456,9 +456,11 @@ inline Pairs with_tls(Pairs pairs) {
   return pairs;
 }
 
-inline std::unique_ptr<nk::Stream> tls_stream(const Broker& broker) {
+inline std::unique_ptr<nk::Stream> tls_stream(std::uint16_t port) {
   static const nk::TlsContext context = nk::TlsContext::client(certificates() + "/ca.pem");
-  return nk::TlsStream::connect(context, nk::tcp_connect("127.0.0.1", broker.port()), "localhost");
+  nk::UniqueFd fd = nk::tcp_connect("127.0.0.1", port);
+  nk::set_io_timeout(fd.get(), 10s);
+  return nk::TlsStream::connect(context, std::move(fd), "localhost");
 }
 
 // Your proxy, as a program of its own.
@@ -470,6 +472,23 @@ class Chaos {
     port_ = static_cast<std::uint16_t>(std::stoi(line_with(words).substr(words.size())));
   }
   std::uint16_t port() const { return port_; }
+
+  // Before a whole device walks through the proxy, a small client tries whether it holds.
+  void try_out(bool tls) const {
+    try {
+      std::unique_ptr<nk::Stream> stream;
+      if (tls) stream = tls_stream(port_);
+      else stream = std::make_unique<nk::TcpStream>(nk::tcp_connect("127.0.0.1", port_));
+      nk::MqttOptions options;
+      options.client_id = "trial";
+      nk::MqttClient client(std::move(stream), options);
+      client.connect(10s);
+      client.disconnect();
+    } catch (const std::exception& problem) {
+      throw nktest::Failure{std::string("a client cannot talk to the broker through chaos_proxy: ") +
+                            problem.what() + "\n        Get test_proxy to pass first."};
+    }
+  }
 
   // Gives an order, and waits until the proxy has confirmed it.
   void order(const std::string& text) {
@@ -531,7 +550,8 @@ struct Scene {
   TempDir dir;
   Broker broker{0, with_certificate()};
   Chaos proxy{broker.port()};
-  Watcher watcher{tls_stream(broker)};
+  bool carries = (proxy.try_out(true), true);
+  Watcher watcher{tls_stream(broker.port())};
   Sentinel sentinel{dir, behind(proxy.port())};
   Curve curve;
   std::size_t next = 0;

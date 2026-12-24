@@ -34,6 +34,7 @@ TEST_CASE("an update that was damaged on the way is refused; the good one costs 
   // The device is working.
   const Broker broker;
   Chaos line(broker.port());
+  line.try_out(false);
   Watcher watcher(broker);
   Curve curve;
   std::size_t next = 0;

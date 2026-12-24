@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "The real uplink does not exist yet, and its stand-in send() must return something. Which answer fits a walking skeleton?",
+  "options": [
+   "true, so that the parts behind it get something to do",
+   "an exception, so that nobody can forget the missing part",
+   "false, so that the readings stay where they are",
+   "nothing: the call should be left out until the part exists"
+  ],
+  "answer": 2,
+  "explain": "A stand-in returns the harmless answer. \"Not delivered\" loses nothing, while \"true\" throws readings away. Forgetting is prevented by the TODO line in the log."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A sensor service of Type=notify measures, saves and reports to a broker. When should it send READY=1?",
+  "options": [
+   "before the first attempt to connect, once its settings and parts are good",
+   "after the broker has accepted the connection for the first time",
+   "after the first reading has been confirmed by the broker",
+   "at the very start of main(), before the settings are read"
+  ],
+  "answer": 0,
+  "explain": "READY means \"I do my job\", and measuring is the job. If it waited for the broker, a broken router would look like a broken release, and the rollback would replace a good program."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "mosquitto_sub ran through a ten-second stop of the broker and then shows a hole of five readings. The status page of the device says waiting 0, dropped 0. Where did they go?",
+  "options": [
+   "The client library never repeats a QoS 1 message, so they were lost in the outage",
+   "The full spool had to give up its oldest readings during the outage",
+   "The broker does not hand on readings that are older than the connection",
+   "The device delivered them before mosquitto_sub had connected again"
+  ],
+  "answer": 3,
+  "explain": "The device came back faster than the subscriber. The broker confirmed the readings, and nobody was listening at that moment. Suspect the instrument, too."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "SIGTERM arrives while the device is online. What does say_goodbye() do first, after telling systemd?",
+  "options": [
+   "publish the status offline",
+   "save the readings to the card",
+   "send DISCONNECT to the broker",
+   "switch off the timers for measuring"
+  ],
+  "answer": 1,
+  "explain": "First what cannot be repeated: the readings. If the broker is slow and systemd loses patience, the will still says offline, but lost readings would be gone."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "An Outbox has room for 2 records on the card. add(\"a\"), add(\"b\"), save(false), sent(5), add(\"c\"), save(false). What does acknowledged(5) return, and what is size() after it?",
+  "options": [
+   "true and 1",
+   "true and 2",
+   "false and 1",
+   "false and 2"
+  ],
+  "answer": 3,
+  "explain": "The second save() has to drop \"a\", which was on its way, so the mark is taken away. The late confirmation belongs to nothing and removes nothing: \"b\" and \"c\" still wait."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "The device is online. The commands \"red on\" and \"green off\" arrive. Then the broker stops for a minute and comes back. Which LEDs are on at the end?",
+  "options": [
+   "only red",
+   "red and green",
+   "only green",
+   "none of them"
+  ],
+  "answer": 2,
+  "explain": "The state sets all three LEDs at every change. After the return the state is Online, and that means green alone. The commands are history."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "The log of a device shows delays of 0.9 s and 1.7 s. Then it is online for 12 seconds and loses the connection. In which range is the next delay?",
+  "options": [
+   "0.5 to 1 s",
+   "2 to 4 s",
+   "1 to 2 s",
+   "4 to 8 s"
+  ],
+  "answer": 1,
+  "explain": "The backoff is reset only after 30 seconds online (kStable). 12 seconds are not enough, so this is the third delay: between 2 and 4 seconds."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "The device is online. Somebody publishes {\"cmd\":\"led\",\"led\":\"red\",\"on\":true} with the retain flag. What happens now, and after the next reconnect?",
+  "options": [
+   "obeyed now, refused after the reconnect",
+   "refused now, refused after the reconnect",
+   "obeyed now, obeyed again after the reconnect",
+   "refused now, obeyed after the reconnect"
+  ],
+  "answer": 0,
+  "explain": "The broker sets the flag only for messages that it had stored before we subscribed. The fresh command arrives without it. After the reconnect the stored copy comes with the flag, and obey() refuses it."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "In connect(), TCP and TLS together have taken 4.6 seconds. How long does Sentinel wait for CONNACK at most?",
+  "options": [
+   "1 second",
+   "0.4 seconds",
+   "5 seconds",
+   "2 seconds"
+  ],
+  "answer": 0,
+  "explain": "All steps share 5 seconds, but each step gets at least 1 second (kAtLeast). Otherwise an attempt on a slow line could never succeed."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "The settings say broker = 192.168.1.20 and tls = false. What does Sentinel do?",
+  "options": [
+   "It connects without a password and refuses commands",
+   "It connects and writes a warning to the log",
+   "It goes to Fault before it connects to anything",
+   "It ignores the setting and connects with TLS"
+  ],
+  "answer": 2,
+  "explain": "read_settings() throws: without TLS only localhost or 127.0.0.1 is allowed. The device shows the red LED and gives the reason in the log."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "How does Sentinel find out that the clock of the Pi has been set?",
+  "options": [
+   "It asks the kernel with adjtimex(), as in module 20",
+   "It looks for a file that systemd-timesyncd creates",
+   "It waits until a TLS handshake has succeeded",
+   "It checks that the year is not before the build date"
+  ],
+  "answer": 1,
+  "explain": "adjtimex() can also set the clock, so the system call filter of our service kills a program that uses it. The file /run/systemd/timesync/synchronized answers the same question."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "A client sends PUT /nowhere to the status page of Sentinel. Which status code does it get?",
+  "options": [
+   "400",
+   "403",
+   "405",
+   "404"
+  ],
+  "answer": 3,
+  "explain": "First \"does it exist?\", then \"may you do that?\". 405 is only for the two targets that exist, / and /api/status."
+ }
+]

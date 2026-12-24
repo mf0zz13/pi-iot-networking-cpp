@@ -155,7 +155,7 @@ Then the piece from lesson 4:
   }
 ```
 
-**The wrong version** destroys at once: `hang_up(); handlers_.lost(reason);`. Shorter, and it passes. We ran it: `./check.sh 22` was green, 5/5 in the outage group. With `SAN=1` the same code failed in the test `the connection breaks while the device is busy with an acknowledgement`. The device had read a PUBACK, sent the next reading from inside the client, failed, and destroyed that client. Everything after that ran in freed memory. If you skipped `SAN=1` during the lab, this is the reason to do it now.
+**The wrong version** destroys at once: `hang_up(); handlers_.lost(reason);`. Shorter, and it passes. We ran the outage group with it: 5/5. Built with the memory checker, as `SAN=1` does, the same code failed in the test `the connection breaks while the device is busy with an acknowledgement`. The device had read a PUBACK, sent the next reading from inside the client, failed, and destroyed that client. Everything after that ran in freed memory. If you skipped `SAN=1` during the lab, this is the reason to do it now.
 
 The last piece is in the device:
 

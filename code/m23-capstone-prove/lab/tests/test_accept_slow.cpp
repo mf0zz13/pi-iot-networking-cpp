@@ -21,7 +21,7 @@ TEST_CASE("a stalled line: the device notices, saves, comes back, and nothing is
   s.proxy.order("clear");
   s.sentinel.shows("green");
   s.readings(4);
-  s.judge(5);
+  s.judge(5);                               // 2 + 4, and one of them may be a repetition
 }
 
 TEST_MAIN()

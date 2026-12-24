@@ -78,7 +78,7 @@ Green! Watch `mosquitto_sub -t 'sentinel/+/status' -v` in a second window. Then 
 14. `acknowledged(id)` tells the outbox. If it was a reading, `delivered_` grows by one, and the next reading goes out.
 15. So at most one reading is on its way, and an outage neither loses a reading nor changes the order.
 
-**Test:** 1/4 after 4a, 4/4 after 4b.
+**Test:** 1/5 after 4a, 5/5 after 4b.
 
 **On the bench:** Stop the broker for two minutes. Start `mosquitto_sub -t 'sentinel/#' -v` in the moment after you start the broker again. How many readings arrive in the first second of green?
 
@@ -86,7 +86,7 @@ Green! Watch `mosquitto_sub -t 'sentinel/+/status' -v` in a second window. Then 
 
 **Requirements**
 
-16. A message with the retain flag is refused.
+16. A message with the retain flag is refused. As in module 17, the broker sets that flag only when it hands out a message that it had stored before we subscribed. A command that arrives while we are online never has it, even if the sender stored it. It is obeyed now, and refused after the next reconnect.
 17. `{"cmd":"report"}` measures at once. The log says `command: report`.
 18. Everything else goes to `apply_command`. The log says `command: ` and its answer, for example `command: red on`.
 19. Whatever is wrong with a command, the log says `command refused: ` and the reason. No LED changes, and the connection stays.
