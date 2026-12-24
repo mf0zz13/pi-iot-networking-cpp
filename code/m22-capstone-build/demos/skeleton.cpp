@@ -41,7 +41,7 @@ int main() {
   for (int round = 1; round <= 3; ++round) {
     outbox.add(std::to_string(sensor.read().value));
     while (!outbox.waiting.empty() && uplink.send(outbox.waiting.front())) outbox.waiting.pop_front();
-    std::cout << "round " << round << ": " << outbox.waiting.size() << " waiting, page says \""
-              << page.text(outbox.waiting.size()) << "\"\n";
+    const std::string text = page.text(outbox.waiting.size());
+    std::cout << "round " << round << ": " << outbox.waiting.size() << " waiting, page: " << text << "\n";
   }
 }

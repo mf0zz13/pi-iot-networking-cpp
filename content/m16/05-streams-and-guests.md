@@ -32,7 +32,7 @@ struct Stream {
 
 ## See it in C++
 
-`demos/sealed_line.cpp` puts the meddler between two `TlsStream`s. He cannot read anymore, so he works with what he has: he flips one bit, or he cuts the line. The demo uses the finished `nk/tls.hpp` from `netkit`. In the lab, you write its security decisions yourself.
+`demos/sealed_line.cpp` puts the meddler between two `TlsStream`s. He cannot read anymore, so he works with what he has: he flips one bit, or he cuts the line. The demos are built with the finished headers in `~/course/code/netkit/include`, and `nk/stream.hpp` and `nk/tls.hpp` are there too. The lab is built with the copies in its own folder, and there you write the security decisions yourself.
 
 ```cpp
 // The meddler again, but this time the line is sealed. He sits between the two sockets, passes
@@ -160,9 +160,11 @@ So TLS has its own goodbye, sent encrypted like everything else. It is called `c
 | goodbye received | `SSL_ERROR_ZERO_RETURN` | returns 0 |
 | line cut without a goodbye | an error | throws `TlsError` |
 | damaged or forged record | an error | throws `TlsError` |
-| socket timeout | `SSL_ERROR_WANT_READ` | throws `EAGAIN`, as in module 07 |
+| timeout while reading | `SSL_ERROR_WANT_READ` | throws `EAGAIN`, as in module 07 |
 
-`SSL_get_error(ssl, result)` translates the result of a failed call into one of these. It looks into the error queue, so the queue must be empty *before* the call. Only a timeout leaves the stream usable. After the other errors, nothing more may be sent, not even a goodbye.
+`SSL_get_error(ssl, result)` translates a failure into one of these. Its second argument is what the failed call returned. For `SSL_read_ex` and `SSL_write_ex` that can only be 0, but `SSL_connect` and `SSL_accept` may also return -1. So keep the result in a variable and pass it on, and you never have to remember which is which. `SSL_get_error` also looks into the error queue, so the queue must be empty *before* the failed call: `ERR_clear_error()` comes first.
+
+Only a timeout while *reading* leaves the stream usable. If `write_all` runs out of time, half a record may already be on its way. Our `TlsStream` then counts as broken, and the next `read_some` throws as well. After the other errors, too, nothing more may be sent, not even a goodbye.
 
 > **Common mistake:** Treating every failed read as "the peer has gone, fine". A cut then looks like a normal end, and the meddler decides which half of the message you act on.
 
@@ -177,7 +179,9 @@ TLS packs data into **records** of up to 16 KiB. A record can be opened only as 
 | twice more, 300 each | 0 | 100 | nothing | true |
 | `read_some(300)` | 0 | 0 | nothing | false |
 
-If you wait in `poll` after the first read, you wait for bytes that you already have. The rule: read until `has_pending()` is false, and only then wait. OpenSSL knows the number of waiting bytes: `SSL_pending(ssl)`.
+If you wait in `poll` after the first read, you wait for bytes that you already have. The rule: read until `has_pending()` is false, and only then wait.
+
+A read never joins two records. If a second one has arrived in the meantime, it stays in the socket until the first is used up, and `poll` does see it. OpenSSL knows the number of bytes that wait inside it: `SSL_pending(ssl)`.
 
 ## Guests with a passport
 
@@ -196,17 +200,18 @@ For the server it is a matter of trusting an authority and asking. The call is t
 |---|---|
 | none (the default) | is not asked |
 | `SSL_VERIFY_PEER` | is asked, and let in without one |
+| `SSL_VERIFY_FAIL_IF_NO_PEER_CERT` alone | is not asked: without the other flag, this one does nothing |
 | `SSL_VERIFY_PEER \| SSL_VERIFY_FAIL_IF_NO_PEER_CERT` | is refused |
 
-The middle row is a trap. A client with a *bad* certificate is refused, so a quick test looks fine. A client with *none* walks in.
+The second row is a trap. A client with a *bad* certificate is refused, so a quick test looks fine. A client with *none* walks in.
 
 After the handshake, the server can read the client's name from the verified certificate. `peer_common_name()` returns it, for example `sentinel-01`. Knowing who somebody is does not yet decide what they may do. The first is authentication, the second is authorisation, and the second is your program's job.
 
 One surprise in TLS 1.3: the client is finished with the handshake before the server has judged the client's certificate. So `connect` succeeds, and the refusal arrives with the first `read_some`. Don't show the green LED until the server has said something.
 
-> **On the bench:** Let OpenSSL's own tools show the difference. In `/tmp/certs`, start `openssl s_server -accept 4433 -www -cert server.pem -key server.key -CAfile ca.pem -Verify 1`. The capital `V` makes the certificate a duty. Then run `curl --cacert ca.pem https://localhost:4433/` with and without `--cert client.pem --key client.key`.
+> **On the bench:** Let OpenSSL's own tools show the difference. In `/tmp/certs`, start `openssl s_server -accept 4433 -www -cert server.pem -key server.key -CAfile ca.pem -Verify 1 -verify_return_error`. The capital `V` makes the certificate a duty. Then run `curl --cacert ca.pem https://localhost:4433/` with and without `--cert client.pem --key client.key`. Do not leave out `-verify_return_error`. `s_server` is a tool for experiments: without that option it asks for a certificate, but it lets in one from a foreign authority and only reports the error in its own window.
 
-> **Pi 4B limit:** The client's private key lies on an SD card that anybody can take out of the Pi. So give each device its own certificate. If one is stolen, you replace that one, and not the secret of the whole house.
+> **Pi 4B limit:** The client's private key lies on an SD card that anybody can take out of the Pi. So give each device its own certificate. If one is stolen, you replace that one, and not the secret of the whole house. But the stolen certificate stays genuine until its last day, and issuing a new one does not change that. Your server also has to refuse its name from now on. So give each new certificate a new name, and don't make them valid for ten years.
 
 ## Check yourself
 

@@ -1,0 +1,104 @@
+{
+ "quiz": {
+  "module": "21",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "29/29 (test_log_notify 9/9, test_ota 11/11, test_updater 9/9; normal build and SAN=1 build both green)",
+  "test_runs": 2,
+  "learned": [
+   "A unit with Type=notify and WatchdogSec= makes systemd wait for READY=1 before a start counts as done, and kill a hung process once the watchdog limit passes. The program must send WATCHDOG=1 from its event loop at half that limit.",
+   "An update is checked before it is trusted: the signature is verified over the raw bytes of the manifest before the manifest is parsed, and the program's SHA-256 must match the hash inside the signed manifest. Versions are compared as numbers and against the highest version ever run, so a rolled-back release cannot be reinstalled.",
+   "A release is switched by creating a symbolic link under a temporary name and renaming it over the old one. Previous is moved before current, so a power cut at any point still leaves a runnable release, and a rollback just points current back at previous."
+  ],
+  "confusing": [
+   {
+    "where": "read/tutorial.md, Step 1 (and Step 3, which adds nk/sd_notify.hpp)",
+    "what": "The program includes \"nk/log.hpp\" and says to compile with -I ~/course/code/netkit/include. That header is not in netkit/include: log.hpp, sd_notify.hpp and ota.hpp exist only as lab starter files, and the lab comes after the tutorial. I checked: g++ fails with 'nk/log.hpp: No such file or directory'. The tutorial needs a note that log.hpp comes from the lab, or the lab must come first."
+   },
+   {
+    "where": "read/02-prove-you-are-alive.md, 'See it in C++' and 'Run it'",
+    "what": "It runs ./build/m21/alive and tiny_systemd 2 ./build/m21/alive, and never says where alive.cpp is. The file is in code/demos-to-read/, which CMake does not build (it only globs demos/, tutorial/ and lab/). After a normal build there is no alive binary, so the run commands fail."
+   },
+   {
+    "where": "read/04-is-it-really-ours.md, 'See it in C++' and 'Run it'",
+    "what": "The text says demos/signed_note.cpp, but the file is in code/demos-to-read/. The run uses $B/signed_note with B=build/m21, and no such binary is built, so the demo cannot be run as written."
+   },
+   {
+    "where": "read/tutorial.md, final 'What you built' paragraph",
+    "what": "It says the finished program is in m21-shipping/tutorial/mini_sentinel.cpp. The tutorial/ folder in the pack is empty, and the only copy is in demos-to-read/ with different includes. The reader cannot find the file the text names."
+   },
+   {
+    "where": "read/lab.md, 'On the bench'",
+    "what": "It installs build/m21/lab_updater, but check.sh builds into $BUILD_ROOT/m21-shipping-starter-OFF/, so that path does not exist after ./check.sh. The lesson 1 cmake example uses build/m21, so the two build locations are never reconciled."
+   },
+   {
+    "where": "read/05-switch-and-go-back.md, 'The way back' and the StartLimit section",
+    "what": "The text says a release that never sends READY=1 is given up after TimeoutStartSec=30 each time, and that three tries take almost 100 seconds. The unit snippet in that section does not include TimeoutStartSec=; the value appears only in units/sentinel-update.service and units/sentinel.service, so the number has no matching line in the text."
+   }
+  ],
+  "undefined_terms": [
+   "ExecCondition=, ExecStartPost= (including the '+' prefix that runs a line as root), Type=oneshot, EnvironmentFile=, ReadWritePaths=, StartLimitBurst= (in the unit files of the lab, never explained as directives)",
+   "TimeoutStartSec= (named in lesson 5 without a definition)",
+   "EVP_Digest, EVP_MD_CTX_new, EVP_MD_CTX_free (used in TODO 4 and 5; lesson 4 names only EVP_DigestVerifyInit and EVP_DigestVerify)",
+   "STDERR_FILENO (used in TODO 1; lesson 1 says 'descriptor 2')",
+   "syncfs (lesson 5 says what it does, but not its signature or that it is a Linux call taking a descriptor)"
+  ],
+  "needed_but_not_taught": [
+   "The one-shot EVP_Digest() call for SHA-256, and the EVP_MD_CTX lifecycle for verification. Lesson 4 shows only the verify calls, so TODO 4 had to be worked out from the hint.",
+   "The formatting of a byte as two lowercase hex digits with snprintf and %02x, and why the buffer needs room for the terminating zero.",
+   "What the unit directives in units/ do beyond the ones lessons 1-3 explain (ExecStartPost with +, ReadWritePaths, Type=oneshot, EnvironmentFile). The lab asks us to install these units without explaining them.",
+   "That log() must use one write() per line so lines from two processes do not split. The lesson says only 'write a line to descriptor 2'."
+  ],
+  "errors_found": [
+   "read/tutorial.md Step 1: compile command with -I netkit/include fails, because nk/log.hpp is not in netkit/include (verified with g++ -fsyntax-only).",
+   "read/02-prove-you-are-alive.md: ./build/m21/alive and ./build/m21/tiny_systemd 2 ./build/m21/alive. alive.cpp is in code/demos-to-read/ and is never built, so the binary does not exist.",
+   "read/04-is-it-really-ours.md: 'demos/signed_note.cpp' is not in demos/ (it is in code/demos-to-read/), and $B/signed_note is never built.",
+   "read/tutorial.md final paragraph: m21-shipping/tutorial/mini_sentinel.cpp does not exist; the tutorial/ folder is empty.",
+   "read/lab.md 'On the bench': build/m21/lab_updater does not match the path check.sh writes to, so the copy step cannot be run after ./check.sh."
+  ],
+  "hardest_step": "TODO 2 (sd_notify): getting the sockaddr_un length right for the '@' abstract-name case, and remembering that the first byte becomes '\\0' while the length counts exactly the name. The hints made it solvable, but the lessons alone did not show the offsetof arithmetic. TODO 5 and TODO 9 were straightforward once the hints were read."
+ },
+ "baseline": {
+  "module": "21",
+  "score": 9,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    1,
+    4
+   ]
+  },
+  "wrong": [
+   9,
+   10,
+   12
+  ]
+ },
+ "lab_verified": true
+}

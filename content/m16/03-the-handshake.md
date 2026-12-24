@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
     // 1. The context: rules that all our connections share.
     const std::unique_ptr<SSL_CTX, Free> context(::SSL_CTX_new(::TLS_client_method()));
     if (!context) fail("SSL_CTX_new");
-    ::SSL_CTX_set_min_proto_version(context.get(), TLS1_2_VERSION);
+    if (::SSL_CTX_set_min_proto_version(context.get(), TLS1_2_VERSION) != 1) fail("TLS version");
     const int trusted = argc == 4
                             ? ::SSL_CTX_load_verify_locations(context.get(), argv[3], nullptr)
                             : ::SSL_CTX_set_default_verify_paths(context.get());
@@ -146,7 +146,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-Five calls carry the security. If any one is missing, the program still works, and that is the dangerous part:
+Five calls carry the security. Only the second one makes itself felt when it is missing. Without any of the others, the program still connects to a good server, and that is the dangerous part:
 
 | Call | Without it |
 |---|---|
@@ -158,7 +158,26 @@ Five calls carry the security. If any one is missing, the program still works, a
 
 The third and the fourth are different questions. "Is this passport genuine?" and "Is this the person I came to meet?" A thief can own a domain and get a perfectly genuine certificate for it. Only the name check tells him apart from your server.
 
-Some notes on the rest:
+## Names that need care
+
+`SSL_set1_host` takes the host name as text, and some texts have a meaning that you would not guess:
+
+| You pass | OpenSSL checks |
+|---|---|
+| `sentinel.local` | the `DNS:` entries of the SAN |
+| `192.168.1.20` | the `IP:` entries, and only those |
+| an empty name | **nothing. Every name is accepted** |
+| `.example.com` | any name that ends in `.example.com` |
+
+The call returns 1 in all four cases. The third row is the worst one. A device whose configuration has lost its host name would trust every certificate from the right authority. So refuse such names yourself, before you call OpenSSL.
+
+In the lab you meet two more calls:
+
+- `X509_VERIFY_PARAM_set1_ip_asc(SSL_get0_param(ssl), "192.168.1.20")` says directly "I expect this address". `SSL_get0_param` returns the session's list of things to check. An address must not be sent as SNI. The standard allows only names there.
+- `SSL_set_hostflags(ssl, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS)` makes the name check stricter. A `*` in a certificate must then stand for a whole part, as in `*.example.com`. Odd forms such as `sen*.example.com` no longer count. Like `SSL_CTX_set_verify`, it returns `void`, so there is nothing to compare with 1.
+
+## The rest of the program
+
 
 - **`fail` empties the error queue.** OpenSSL does not use `errno` for its own errors. It puts them into a queue, sometimes several for one failure. If an old one stays behind, the next call may be blamed for it. That is why `ERR_clear_error()` stands before `SSL_connect`.
 - **`SSL_get_verify_result`** gives the verdict on the certificate. The queue would only say `certificate verify failed`, and you want to know why.
@@ -184,7 +203,7 @@ TLSv1.3, TLS_AES_256_GCM_SHA384, handshake 3.42978 ms
 HTTP/1.0 200 ok
 ```
 
-This run was on a PC. The handshake takes longer on the Pi, and across the internet the network's delay is added. That is a reason to keep one connection open instead of making a new one for each reading. Module 17 does exactly that.
+This run was on a PC. The handshake takes longer on the Pi, and across the internet the network's delay is added. That is a reason to keep one connection open instead of making a new one for each reading.
 
 Now leave out the CA file, so that the client asks the system's authorities:
 

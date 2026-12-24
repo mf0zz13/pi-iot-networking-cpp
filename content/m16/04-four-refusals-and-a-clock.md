@@ -217,6 +217,8 @@ int main(int argc, char** argv) {
 
 `adjtimex` is the system call that time services use to steer the clock. With `modes = 0` it only reports, and any user may call it. We measure our own patience with `steady_clock`, the monotonic clock from module 14. The wall clock is the one that is about to jump.
 
+Note what the kernel does *not* know: whether the time is right. When any program sets the clock directly, as `date -s` does, the kernel puts its estimate back to 16 seconds. Only a time service brings it down again. So a clock that you set by hand counts as not set, even if you hit the exact second.
+
 This run was in a test machine that has no time service, so the answer stays no:
 
 ```text
@@ -234,6 +236,8 @@ clock is set:     Thu Dec 24 12:51:00 2026
 $ timedatectl show -p NTPSynchronized
 NTPSynchronized=yes
 ```
+
+Both answers come from the same number in the kernel.
 
 > **On the bench:** Cause the problem on purpose. This needs `sudo`, and it is safe: the last command repairs everything. While the time service is off, the wrong date stays.
 

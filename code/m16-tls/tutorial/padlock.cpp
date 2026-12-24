@@ -82,9 +82,11 @@ nk::HttpResponse get_page(const Session& session, const std::string& host) {
   std::array<std::uint8_t, 4096> buffer;
   while (true) {
     if (const auto response = parser.next()) return *response;
-    if (::SSL_read_ex(session.get(), buffer.data(), buffer.size(), &count) == 1) {
+    ::ERR_clear_error();   // SSL_get_error also looks at the queue: begin with an empty one
+    const int result = ::SSL_read_ex(session.get(), buffer.data(), buffer.size(), &count);
+    if (result == 1) {
       parser.feed(nk::ByteView(buffer).first(count));
-    } else if (::SSL_get_error(session.get(), 0) == SSL_ERROR_ZERO_RETURN) {
+    } else if (::SSL_get_error(session.get(), result) == SSL_ERROR_ZERO_RETURN) {
       parser.finish();   // a real goodbye. This parser throws if a part is missing.
       if (const auto response = parser.next()) return *response;
       throw nk::ParseError("no answer");

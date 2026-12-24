@@ -117,7 +117,7 @@ When something is missing or strange, a secure program should end up closed. You
     }
 ```
 
-An IP address and a name stand in different fields of the certificate, so there are two branches. The names of the calls are ugly, but the decision is simple: *this* session must end at *this* host.
+An IP address and a name stand in different entries of the certificate, so there are two branches. `SSL_set_hostflags` is the one call without a check, because it returns `void`. The names of the calls are ugly, but the decision is simple: *this* session must end at *this* host.
 
 **Wrong version 1:** only the SNI line. It contains the host name, so it looks like a check. It is a request to the server, and a meddler does not care about requests:
 
@@ -179,7 +179,7 @@ The meddler could now decide where your message ends.
 
 **Wrong version 3:** the message without the verdict. The connection is refused correctly, but with `certificate verify failed` for all four reasons. Think of the Pi with the wrong clock. `certificate is not yet valid` sends you to `timedatectl`. The general text sends you to the server, where everything is fine.
 
-The two cases between yours were given. `WANT_READ` with `EAGAIN` is the timeout of module 07, and it is the only failure after which the stream still works. `SSL_ERROR_SYSCALL` is an error of the socket itself, so `errno` has the reason.
+The two cases between yours were given. `WANT_READ` with `EAGAIN` is the timeout of module 07. After a timeout in `read_some`, the stream still works. `write_all` is stricter: its `catch` block sets `usable_` to false even then, because half a record may already be out. `SSL_ERROR_SYSCALL` is an error of the socket itself, so `errno` has the reason.
 
 ## TODO 7: has_pending
 
@@ -227,4 +227,4 @@ Three lines in `led_vault.cpp` are worth a look.
 
 - **Module 17** writes MQTT on top of `Stream`. It is tested over plain TCP and then used over TLS, without changing a line. It also needs `has_pending`: a broker likes to send several messages at once.
 - **Module 21** uses signatures again, this time for software updates. The device then checks a file in the same way as it checks a server here.
-- **Module 22** connects Sentinel through `TlsStream`. With a certificate of its own for each device, a stolen one can be locked out alone.
+- **Module 22** connects Sentinel through `TlsStream`. Each device has a certificate of its own, so you can lock out a stolen one alone: refuse its name, because the certificate itself stays genuine until it expires.

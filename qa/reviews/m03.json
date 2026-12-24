@@ -1,0 +1,27 @@
+{
+ "module": "03",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 4,
+  "builds_on_previous": 5,
+  "clarity": 4,
+  "lab": 4
+ },
+ "fixed": [
+  "HARDWARE, lesson 1: resistors were to be sorted by 'orange-orange rings', which also fits 33 ohm (39 mA into an 8 mA pin). Added a ring table for 330, 33 and 3300 ohm with four and five rings, and a Safety callout: count the rings first",
+  "HARDWARE, lesson 2: checklist now tests the third ring, and that signal wires sit in rows 1, 8, 15 and not in the LED rows (5, 12, 19), where they would bypass the resistor",
+  "HARDWARE, lesson 2: gpioset is introduced here, but the warning never to drive GPIO23 came only in lesson 4. Safety callout added beside gpioset; also what to do if an LED shines at power-on",
+  "Lesson 1, check 3: the answer said the resistor limits the current when both LED legs share a row. In our layout the loop is open (0 mA); if row 5 were grounded it would be 10 mA, over the limit. Corrected, with the matching callout",
+  "Lesson 3: names gpio_v2_line_config, shows request.config = config, __u32/__u64, and how to read a line back with bits & 1 (the lab needed these)",
+  "Lesson 4: EINTR reminder, attr fields, forgotten num_attrs is silently ignored, clearer fault table with power-off reminder",
+  "Lesson 5: explains FakeOutput's two constructor arguments (verbose is not the first state); lessons 2 and 5 say the demos build with netkit's finished header",
+  "Tutorial: explains std::chrono::round. Lab: what to do on BUILD FAILED",
+  "Quiz: 9 of 12 rewritten. The three questions the blind test missed are kept (FakeInput event count, FakeOutput printing, ground pin); the ground pin one has new options"
+ ],
+ "left_open": [
+  "Nothing was run on a real Pi: LEDs, button, bounce times, gpioset/gpioinfo/gpiomon output and led_walk, blink, button_events, toggle real, lab_bench_check on real pins",
+  "Resistor ring colours and libgpiod 2.x options (-t 0, -b, -l, -p) are from knowledge, not checked against an outside source",
+  "The new quiz has not been blind-tested; the lead re-runs that"
+ ],
+ "depends_on_ok": true
+}

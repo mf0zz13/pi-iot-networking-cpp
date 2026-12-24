@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     // 1. The context: rules that all our connections share.
     const std::unique_ptr<SSL_CTX, Free> context(::SSL_CTX_new(::TLS_client_method()));
     if (!context) fail("SSL_CTX_new");
-    ::SSL_CTX_set_min_proto_version(context.get(), TLS1_2_VERSION);
+    if (::SSL_CTX_set_min_proto_version(context.get(), TLS1_2_VERSION) != 1) fail("TLS version");
     const int trusted = argc == 4
                             ? ::SSL_CTX_load_verify_locations(context.get(), argv[3], nullptr)
                             : ::SSL_CTX_set_default_verify_paths(context.get());

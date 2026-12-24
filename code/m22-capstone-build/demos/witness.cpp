@@ -1,10 +1,10 @@
 // Watches a device from the outside, through its status page, and judges what it has seen.
 //   witness HOST PORT SECONDS
 // Prints a line whenever something changes that a person should know. Exit code 0 = no complaint.
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <iostream>
-#include <map>
 #include <string>
 #include <thread>
 

@@ -154,7 +154,8 @@ class TlsStream : public Stream {
     //           "sen*.example":
     //             ::SSL_set_hostflags(ssl, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
     //           And for names only, SNI: SSL_set_tlsext_host_name(). An address must not be sent.
-    //         All three calls return 1 for success. Otherwise: detail::throw_tls_error("...").
+    //         SSL_set_hostflags() returns nothing. The other three calls return 1 for success.
+    //         Otherwise: detail::throw_tls_error("...").
     (void)ssl;   // delete this line
     throw std::logic_error("TODO 5: say who we expect");
     stream->handshake(::SSL_connect, "TLS connect to " + hostname);
@@ -282,6 +283,7 @@ class TlsStream : public Stream {
           //           X509_V_OK, the certificate was not the problem: throw_tls_error(what).
           //           Otherwise add the reason, because the red LED needs an explanation:
           //           what + ": " + X509_verify_cert_error_string(verdict).
+          //         throw_tls_error() adds the error queue by itself, and it never returns.
           throw std::logic_error("TODO 6: " + what + " failed");
         }
       }

@@ -2,119 +2,119 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "Somebody records your TLS 1.3 traffic today and steals the private key of the server's certificate next year. What can they read of the recording?",
-  "options": [
-   "All of it, because that key encrypted the session key",
-   "Only what the client sent, not the server's answers",
-   "None of the data that was exchanged",
-   "Only the handshake, including the session key"
-  ],
-  "answer": 2,
-  "explain": "The shared key came from fresh key pairs that were thrown away. The certificate's key was only used to sign the handshake."
- },
- {
-  "id": 2,
-  "kind": "concept",
-  "q": "A Pi 4B was off for two months. In that time the server's old certificate expired, and a thief stole its key. The Pi starts without a time server in reach, and the thief shows it the old certificate. What does a correct TLS client do?",
+  "q": "A Pi 4B was off for two months. In that time the server's old certificate expired, and a thief got hold of its key. The Pi starts without a time server in reach. Its TLS client checks certificates at once, and the thief shows it the old one. What does the client do?",
   "options": [
    "It accepts the certificate and connects",
    "It refuses: certificate has expired",
    "It refuses: certificate is not yet valid",
-   "It refuses: the key was reported stolen"
+   "It refuses: no trusted time available"
   ],
   "answer": 0,
-  "explain": "The clock starts at the last saved time, two months ago. On that date the certificate was still valid. This is why you wait for the clock before you check."
+  "explain": "The clock starts at the last saved time, two months ago. On that date the certificate was still valid. This is why a program must wait for the clock before it checks."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "You experiment with openssl s_server and give it -CAfile ca.pem -Verify 1, but no other option about checking. A client shows a certificate from a foreign authority. What happens?",
+  "options": [
+   "The client is refused, and the server ends",
+   "The client is refused, and the server goes on",
+   "The client is let in, and the error appears in the server's window",
+   "The client is let in, and nothing reports the error"
+  ],
+  "answer": 2,
+  "explain": "-Verify 1 insists on a certificate, but s_server is a tool for experiments and only reports a bad one. -verify_return_error makes it refuse."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "You connect to a server with TLS 1.3, and it demands a client certificate that you do not have. When does your client find out?",
+  "q": "A public server has a good certificate but forgets to send the intermediate one. Which reason does an OpenSSL client such as first_tls report?",
   "options": [
-   "While SSL_connect is running, which then fails",
-   "When it loads the authorities into the context",
-   "At its first write, which fails with EPIPE",
-   "At its first read after the handshake"
+   "unable to verify the first certificate",
+   "unable to get local issuer certificate",
+   "self-signed certificate in certificate chain",
+   "certificate signature failure"
   ],
-  "answer": 3,
-  "explain": "In TLS 1.3 the client has finished its part before the server judges the certificate. SSL_connect succeeds, and the refusal arrives with the first read."
+  "answer": 1,
+  "explain": "The client cannot find the authority that signed the server's certificate. For it, that is the same situation as an unknown authority, so the message is the same too."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "A server's context uses SSL_VERIFY_PEER and trusts your CA. No other verify flag is set. Which client gets in, although it should not?",
+  "q": "A program calls SSL_set1_host(ssl, \".example.com\"). The server's certificate comes from a trusted authority and was issued to camera.example.com. What happens?",
   "options": [
-   "One whose certificate has expired",
-   "One that shows no certificate",
-   "One whose certificate is from another CA",
-   "One that shows a certificate for servers"
+   "SSL_set1_host returns 0, because this is not a host name",
+   "The handshake fails with \"hostname mismatch\"",
+   "Only a certificate for *.example.com would be accepted",
+   "The handshake succeeds"
   ],
-  "answer": 1,
-  "explain": "SSL_VERIFY_PEER only asks for a certificate and judges the one it gets. SSL_VERIFY_FAIL_IF_NO_PEER_CERT is needed to refuse a client that has none."
+  "answer": 3,
+  "explain": "For OpenSSL, a leading dot means \"any name that ends like this\". That is why connect() in the lab refuses such a name itself."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "One TLS record with 1000 bytes arrives. You call read_some with a buffer of 400 bytes, twice. What do poll() on the socket and has_pending() say now?",
+  "q": "Two TLS records have arrived: one with 1000 bytes, then one with 50. You call read_some three times with a buffer of 400 bytes. What does the third call return, and what do poll() on the socket and has_pending() say after it?",
   "options": [
-   "poll: nothing, has_pending: true",
-   "poll: readable, has_pending: true",
-   "poll: readable, has_pending: false",
-   "poll: nothing, has_pending: false"
+   "250; poll: nothing; has_pending: false",
+   "200; poll: nothing; has_pending: true",
+   "200; poll: readable; has_pending: false",
+   "200; poll: readable; has_pending: true"
   ],
-  "answer": 0,
-  "explain": "OpenSSL took the whole record from the socket at the first read. 200 decrypted bytes are left inside OpenSSL, where poll cannot see them."
+  "answer": 2,
+  "explain": "400 + 400 + 200 uses up the first record. A read never joins two records. The second one is still in the socket, unopened, so poll sees it and OpenSSL holds nothing."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "A client contains this line and nothing else that looks at the result:\n\nif (!SSL_connect(ssl)) throw TlsError(\"refused\");\n\nThe server's certificate is refused, and SSL_connect returns -1. What happens?",
+  "q": "You issue a certificate with -addext \"subjectAltName=DNS:192.168.1.20\". A client that trusts your CA expects 192.168.1.20 and connects to that address. What happens?",
   "options": [
-   "The exception is thrown, as intended",
-   "OpenSSL ends the program with SIGPIPE",
-   "The program goes on as if it were connected",
-   "SSL_connect tries again until it gets 0"
+   "It is refused: IP address mismatch",
+   "It is refused: hostname mismatch",
+   "It connects, because the texts are equal",
+   "It connects, but only without SNI"
   ],
-  "answer": 2,
-  "explain": "-1 counts as true in C++, so !(-1) is false and nothing is thrown. Compare with 1, the only value that means success."
+  "answer": 0,
+  "explain": "OpenSSL recognises an address and compares it only with the IP entries of the SAN. There are none. The entry had to be IP:192.168.1.20."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "A client has loaded your CA, set SSL_VERIFY_PEER and called SSL_set_tlsext_host_name(ssl, \"sentinel.local\"). There is no other call with a host name. A server answers with a certificate that your CA issued to \"camera.local\". What happens?",
+  "q": "On the Pi you run sudo timedatectl set-ntp false. Then you set the clock with sudo date -s, and you hit the exact second. What does clock_ready report right after that?",
   "options": [
-   "It fails with \"hostname mismatch\"",
-   "It fails with \"unable to get local issuer certificate\"",
-   "It succeeds only if the server ignores SNI",
-   "The handshake succeeds"
+   "clock is set, exit code 0",
+   "clock is NOT set, exit code 1",
+   "clock is set, exit code 1",
+   "clock is NOT set, exit code 2"
   ],
-  "answer": 3,
-  "explain": "SNI is a wish that the client sends to the server; it checks nothing. Without SSL_set1_host, any certificate from the trusted authority is good enough."
+  "answer": 1,
+  "explain": "Whoever sets the clock directly puts the kernel's error estimate back to 16 seconds. Only a time service brings it down. The kernel cannot know that you were right."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "This function is meant to receive a list of orders over TLS, using our Stream:\n\nwhile (true) {\n  try { n = stream.read_some(buffer); }\n  catch (const std::runtime_error&) { n = 0; }\n  if (n == 0) return orders;\n  append(orders, buffer, n);\n}\n\nWhat can an attacker on the path achieve?",
+  "q": "A server contains this line and no other call about checking clients:\n\nSSL_CTX_set_verify(ctx, SSL_VERIFY_FAIL_IF_NO_PEER_CERT, nullptr);\n\nIts context trusts your CA. A client without a certificate connects. What happens?",
   "options": [
-   "Add an order of their own to the list",
-   "Make it act on a shortened list",
-   "Swap two of the orders in the list",
-   "Read the orders, but not change them"
+   "It is refused during the handshake",
+   "It is refused at its first read",
+   "It is let in after the server asked in vain",
+   "It is let in, and the server never asked"
   ],
-  "answer": 1,
-  "explain": "A cut line makes read_some throw, but the catch turns that into a normal end. The orders received so far are returned as if they were complete."
+  "answer": 3,
+  "explain": "Without SSL_VERIFY_PEER the second flag does nothing, so the server does not ask for a certificate at all. You need both flags."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "In step 2 of the tutorial, padlock loads the practice CA and sets SSL_VERIFY_PEER. You run it as padlock localhost 4433 against the server with wronghost.pem. What does it print?",
+  "q": "write_all on our TlsStream fails with EAGAIN, because the time limit of the socket ran out. The program catches this and calls read_some. What does read_some do?",
   "options": [
-   "REFUSED localhost: hostname mismatch",
-   "localhost: TLSv1.3, TLS_AES_256_GCM_SHA384",
-   "REFUSED localhost: unable to get local issuer certificate",
-   "padlock: SNI: connection lost"
+   "It waits for data as usual, because a timeout breaks nothing",
+   "It throws TlsError: the connection is broken",
+   "It returns 0, as it does after a goodbye",
+   "It first sends the rest of the data, then it reads"
   ],
   "answer": 1,
-  "explain": "At that point the program does not yet say whom it expects. It connects to the wrong server. Step 3 adds the name check."
+  "explain": "Half a record may already be out, so TlsStream counts as broken after any failed write. Only a timeout while reading leaves it usable."
  },
  {
   "id": 10,

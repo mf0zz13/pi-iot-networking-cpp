@@ -21,9 +21,9 @@
  ],
  "introduces": [
   "threat model", "man in the middle", "hash functions (SHA-256, sha256sum)", "symmetric encryption (concept)",
-  "public and private keys, key agreement (concept)", "signatures", "certificates, SAN and common name", "PEM",
+  "public and private keys, key agreement (concept)", "signatures", "certificates, SAN, wildcards and common name", "PEM",
   "certificate authorities, roots and chains", "making a private CA with the openssl tool", "custom deleters for C APIs",
-  "OpenSSL: SSL_CTX, SSL, the error queue", "the TLS 1.3 handshake", "SNI", "hostname verification", "cipher suites",
+  "OpenSSL: SSL_CTX, SSL, the error queue, SSL_get_error", "the TLS 1.3 handshake", "SNI", "hostname verification", "cipher suites",
   "the Pi's missing battery-backed clock and TLS", "NTP, timedatectl, adjtimex", "Stream abstraction",
   "TLS records and SSL_pending", "close_notify and truncation", "mutual TLS", "authentication vs authorisation"
  ],
@@ -31,9 +31,9 @@
  "lessons": [
   {"file": "01-somebody-in-the-middle.md", "title": "Somebody in the middle", "minutes": 22, "demo": "code/m16-tls/demos/meddler.cpp"},
   {"file": "02-whose-key-is-it.md", "title": "Whose key is it? Certificates and authorities", "minutes": 28, "demo": "code/m16-tls/demos/mini_ca.cpp"},
-  {"file": "03-the-handshake.md", "title": "The handshake, in C++", "minutes": 26, "demo": "code/m16-tls/demos/first_tls.cpp"},
+  {"file": "03-the-handshake.md", "title": "The handshake, in C++", "minutes": 28, "demo": "code/m16-tls/demos/first_tls.cpp"},
   {"file": "04-four-refusals-and-a-clock.md", "title": "Four refusals and a clock", "minutes": 26, "demo": "code/m16-tls/demos/judge.cpp"},
-  {"file": "05-streams-and-guests.md", "title": "After the handshake: streams, goodbyes and guests", "minutes": 26, "demo": "code/m16-tls/demos/sealed_line.cpp"}
+  {"file": "05-streams-and-guests.md", "title": "After the handshake: streams, goodbyes and guests", "minutes": 28, "demo": "code/m16-tls/demos/sealed_line.cpp"}
  ],
  "tutorial": {"title": "padlock, a light for \"really you\"", "minutes": 45},
  "lab": {"title": "stream.hpp and tls.hpp, a lock that cannot be left open", "minutes": 60},

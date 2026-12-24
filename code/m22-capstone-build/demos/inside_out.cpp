@@ -16,13 +16,14 @@
 class Line {
  public:
   Line(nk::EventLoop& loop, std::function<void(const std::string&)> lost, bool later)
-      : lost_(std::move(lost)), later_(later) {
-    loop.add(report_.fd(), EPOLLIN, [this](std::uint32_t) {
+      : loop_(loop), lost_(std::move(lost)), later_(later) {
+    loop_.add(report_.fd(), EPOLLIN, [this](std::uint32_t) {
       report_.acknowledge();
       const auto lost = lost_;                 // it may destroy us, and lost_ with us
       lost(reason_);
     });
   }
+  ~Line() { loop_.remove(report_.fd()); }
 
   // Handles three packets. The second one is damaged.
   void receive() {
@@ -42,6 +43,7 @@ class Line {
     else lost_(reason);
   }
 
+  nk::EventLoop& loop_;
   std::function<void(const std::string&)> lost_;
   nk::TimerFd report_;
   std::string reason_;

@@ -16,6 +16,8 @@ In `m16-tls/lab/starter/`:
 
 Useful things in `tls.hpp` that are given: `detail::throw_tls_error(text)` empties the error queue into a `TlsError`. `detail::is_ip_address(host)` tells an address from a name. `trust(ca_file)`, at the end of `TlsContext`, loads authorities.
 
+Two pieces of the given code go beyond the lessons, and you need not change them. `sigaction` in the constructor asks whether the program has already made its own choice about `SIGPIPE`; if not, the next line ignores the signal, as in `first_tls`. The session name in `require_client_certificate` is explained in the comment next to it.
+
 An unfinished TODO throws. It never connects without its check: a half-built lock stays shut.
 
 ## Requirements
@@ -75,7 +77,7 @@ Loading authorities is one thing, insisting on them is another. Look at the tabl
 
 <details><summary>TODO 5: two branches</summary>
 
-`if (detail::is_ip_address(hostname))` has one call. The `else` branch has three: the flags, the name check, SNI. The first parameter of `X509_VERIFY_PARAM_set1_ip_asc` is `::SSL_get0_param(ssl)`. All of them want `hostname.c_str()`.
+`if (detail::is_ip_address(hostname))` has one call. The `else` branch has three: the flags, the name check, SNI. Lesson 3 has a section about them, "Names that need care". The first parameter of `X509_VERIFY_PARAM_set1_ip_asc` is `::SSL_get0_param(ssl)`. `SSL_set_hostflags` returns nothing. The other three want `hostname.c_str()` and return 1 for success.
 </details>
 
 <details><summary>TODO 6: the goodbye</summary>
@@ -85,7 +87,7 @@ Read the comment above `run`. It says which value stands for "the peer has close
 
 <details><summary>TODO 6: the default branch</summary>
 
-Three steps: set `usable_`, fetch the verdict (a `long`), then one of two calls of `detail::throw_tls_error`. That function never returns. Build the text with `what + ": " + …`.
+Three steps: set `usable_`, fetch the verdict (a `long`), then one of two calls of `detail::throw_tls_error`. That function never returns, so whatever comes after it does not run. Build the text with `what + ": " + …`. You need not add the error queue: `throw_tls_error` appends it in both cases.
 </details>
 
 <details><summary>TODO 8: a client without a certificate still gets in</summary>
@@ -104,7 +106,7 @@ The tests make their own certificates in a temporary directory and delete them a
 
 ## On the bench
 
-`led_vault` is the LED server of module 08 for a dangerous world. It obeys `green on`, `green off`, `yellow on`, `yellow off` and `temp`. The red LED belongs to the server: it means that the last visitor was refused.
+`led_vault` is the LED server of module 08 for a dangerous world. It obeys `green on`, `green off`, `yellow on`, `yellow off` and `temp`. To anything else it answers `ERR unknown command` and keeps listening. The red LED belongs to the server: it means that the last visitor was refused.
 
 Use the authority from lesson 2, and give yourself a client certificate:
 

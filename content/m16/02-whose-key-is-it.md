@@ -118,7 +118,8 @@ Look at the C++ first, because you will need the pattern in every program of thi
 
 - OpenSSL is a C library. It hands out raw pointers, and each type has its own free function: `EVP_PKEY_free`, `EVP_MD_CTX_free`. You are back in the world before module 02.
 - `struct Free` is a **custom deleter**. A `unique_ptr` normally calls `delete`. If you give it a second type, it calls an object of that type instead. Which `operator()` runs depends on the pointer's type. After that, no return and no exception can leak an OpenSSL object.
-- `EVP_` functions return 1 for success. Not 0, and not "anything true": some return negative numbers for errors. So compare with 1, always.
+- `EVP_EC_gen("P-256")` makes an elliptic-curve key pair. P-256 is the name of the curve, a common choice: the keys are short, and the Pi creates one in an instant.
+- OpenSSL functions that can fail return 1 for success. Not 0, and not "anything true": some return negative numbers for errors. So compare with 1. (Two exceptions: functions that create an object return a pointer, and a few that only store a setting return nothing, `void`. If you compare a `void` call with 1, the compiler refuses.)
 - `EVP_DigestSign` is called twice. The first call, with `nullptr`, only asks how much room the signature can need.
 
 And now the idea:
@@ -160,6 +161,10 @@ The real format is called X.509, and it holds more than one sentence:
 | CA: true or false | may its owner sign further certificates? |
 | extended key usage | for servers, for clients, or both? |
 | signature | did the issuer really say all this? |
+
+Names and addresses are different entries in the SAN: `DNS:sentinel.local`, but `IP:192.168.1.20`. An address that somebody wrote as `DNS:192.168.1.20` fits nobody.
+
+A name may begin with a wildcard. `DNS:*.example.com` fits `www.example.com` and `mail.example.com`, but not `a.b.example.com`: the star stands for one part between dots.
 
 The **common name** (CN) in the subject is older than the SAN. Today, clients check the SAN for host names. We use the CN only for reading and for logs.
 

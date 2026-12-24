@@ -1,0 +1,34 @@
+{
+ "number": "20",
+ "slug": "device-architecture",
+ "title": "Software that survives the field",
+ "part": "Part 6 — Building and shipping the device",
+ "hours": 4,
+ "summary": "Give a device settings, an identity and one clear state, and build a spool that keeps its readings through network outages, crashes and power cuts without wearing out the SD card.",
+ "outcomes": [
+  "you can keep everything that differs between devices in a settings file, and refuse a wrong one at the start",
+  "you can describe a device as a state machine and show its state on three LEDs",
+  "you can say where your bytes are after write, fsync and rename, and replace a file atomically",
+  "you can store records so that a crash damages at most the last one, and repair the file at the start",
+  "you can work out how long an SD card lasts at a given rate of writing, and design for it"
+ ],
+ "assumes": ["files, errno and strace (module 01)", "RAII and string_view (module 02)", "ByteReader and ByteWriter (module 04)", "Reading and open_bench (module 05)", "framing (module 09)", "event loop (module 13)", "timers, signals, steady clock and backoff (module 14)", "NTP and the clock at boot (module 16)", "MQTT, PUBACK and the Sentinel topic table (module 17)"],
+ "introduces": [
+  "configuration files, defaults and strict errors", "device identity and the Pi's serial number", "explicit state machines: state, event, effect",
+  "Fault and Backoff as different states", "the page cache", "fsync", "atomic replacement with a temporary file and rename", "fsync of a directory",
+  "trying out a power cut with a loop-mounted image", "append-only files and torn records", "CRC-32", "ftruncate", "store and forward, spools",
+  "at-least-once from sensor to broker, recognising duplicates", "dating readings that were taken before the clock was set",
+  "SD card wear, write cost per record and the wear budget", "/sys/dev/block write counters", "compaction"
+ ],
+ "builds": ["nk/config.hpp", "nk/state_machine.hpp", "nk/spool.hpp"],
+ "lessons": [
+  {"file": "01-one-program-many-devices.md", "title": "One program, many devices: settings and identity", "minutes": 18, "demo": "code/m20-device-architecture/demos/who_am_i.cpp"},
+  {"file": "02-one-value-for-the-state.md", "title": "One value for the state", "minutes": 18, "demo": "code/m20-device-architecture/demos/hold_to_reset.cpp"},
+  {"file": "03-written-is-not-saved.md", "title": "Written is not saved: fsync and rename", "minutes": 22, "demo": "code/m20-device-architecture/demos/save_settings.cpp"},
+  {"file": "04-records-that-survive.md", "title": "Records that survive: append only, with a checksum", "minutes": 20, "demo": "code/m20-device-architecture/demos/torn_log.cpp"},
+  {"file": "05-a-budget-for-the-card.md", "title": "Store, forward, and a budget for the card", "minutes": 25, "demo": "code/m20-device-architecture/demos/wear_meter.cpp"}
+ ],
+ "tutorial": {"title": "blackbox, a recorder that you may kill", "minutes": 45},
+ "lab": {"title": "Settings, a state machine and a spool", "minutes": 75},
+ "review": {"minutes": 20}
+}
