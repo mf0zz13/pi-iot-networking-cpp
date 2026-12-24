@@ -1,0 +1,87 @@
+{
+ "quiz": {
+  "module": "12",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "19/19 checks: test_blocking_queue 8/8, test_crew_server 5/5, test_thread_pool 6/6 (starter build; same with SAN=1; TSan ctest also all passed)",
+  "test_runs": 2,
+  "learned": [
+   "Threads share one address space but each has its own stack, so shared data needs a mutex or atomic, and a silent client only blocks its own thread.",
+   "A condition variable lets a thread sleep without spinning; wait() takes a predicate because wakeups can be spurious or stolen, so the thread must check again after waking.",
+   "A thread pool with a bounded queue lets the programmer, not the clients, set the thread count; shutdown closes the queue first so sleeping workers leave pop(), then joins them."
+  ],
+  "confusing": [
+   {
+    "where": "read/02-data-races.md, 'Run it' / lesson text on volatile (and read/05-cost-and-pools.md, crew_sizes)",
+    "what": "Lesson 2 says volatile 'does nothing for threads' and warns against it; lesson 5 then uses volatile on purpose so the compiler does not delete the calculation. The lessons never explain volatile as a compiler barrier, so it looks contradictory."
+   },
+   {
+    "where": "read/lab.md, 'Hints', TODO 5",
+    "what": "'What happens to the elements when you clear() a vector?' does not say that the jthread destructor joins its thread, so I had to recall lesson 1 to see the answer."
+   },
+   {
+    "where": "read/lab.md, TODO 9 and read/05-cost-and-pools.md",
+    "what": "'If the pool refuses the job, close the connection yourself and return.' return ends serve_forever and so the whole server. The lessons never say what a refused job means in practice (it only happens after shutdown), so I could not tell whether return or continue is intended."
+   },
+   {
+    "where": "read/04-deadlock.md, 'Run it' (gdb backtrace)",
+    "what": "The line starts with '(gdb) | thread apply all backtrace | grep'. The text calls the leading | a pipe, but the lesson does not explain gdb's pipe syntax, and the reader has to guess that it is gdb's own feature."
+   }
+  ],
+  "undefined_terms": [
+   "setarch -R (read/02-data-races.md, Pi limit note): used as a fix without saying what it does or that it disables address randomisation (ASLR).",
+   "ps -T and pgrep (read/lab.md, On the bench): used to count threads without explanation.",
+   "std::thread::hardware_concurrency() (read/05-cost-and-pools.md, crew_sizes demo): printed as 'cores' with no explanation.",
+   "throw; (rethrow inside catch) in read/lab.md, TODO 7 hint: named but not taught."
+  ],
+  "needed_but_not_taught": [
+   "What happens to a class's members when its constructor throws (ThreadPool, TODO 7). The destructor of the object does not run, but member destructors do, so the jthreads join. That is why the queue must be closed first, or the join would wait forever. The hint says to close it, but no lesson explains why.",
+   "gdb 'thread apply all backtrace' for listing every thread's stack (read/04-deadlock.md); module 01 only covered basic gdb.",
+   "Why volatile stops the compiler from removing a loop whose result is unused (read/05-cost-and-pools.md)."
+  ],
+  "errors_found": [
+   "No wrong output found in the lab run: check.sh (starter), check.sh with SAN=1 and the TSan ctest all passed.",
+   "Not verified: the tutorial file bench_crew.cpp was never compiled or run (no breadboard here, and it is outside the lab tests). The lab hint 'Expect 5/8 queue tests' was not checked. The ps -T thread count and the 4.4-second timing were not reproduced."
+  ],
+  "hardest_step": "TODO 7, the ThreadPool constructor: I had to work out from the hint, without a lesson, that a throw during construction skips ~ThreadPool, so the close in the catch block is what lets the already-started workers leave."
+ },
+ "baseline": {
+  "module": "12",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "lab_verified": true
+}

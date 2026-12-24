@@ -188,14 +188,22 @@ TEST_CASE("TODO 6: a Pi whose clock is wrong refuses good certificates, and says
                  "the client believes it is 2025, and the certificate starts later");
 }
 
-TEST_CASE("TODO 4: names that would weaken the check are refused") {
+TEST_CASE("TODO 4: names that would weaken the check are refused, before anything is sent") {
   const auto client = TlsContext::client(cert("ca.pem"));
-  const auto server = server_with("server");
-  const std::string reason = "bad host name";
-  expect_refusal(meet(client, server, ""), reason, "the host name was empty");
-  expect_refusal(meet(client, server, ".localhost"), reason, "the host name began with a dot");
-  expect_refusal(meet(client, server, std::string("localhost\0.evil", 15)), reason,
-                 "the host name contained a hidden zero byte");
+  const auto refuse = [&client](const std::string& host, const std::string& story) {
+    Sockets sockets;
+    ::shutdown(sockets.server.get(), SHUT_WR);   // nobody would answer a handshake
+    Pair pair;
+    try {
+      pair.client = TlsStream::connect(client, std::move(sockets.client), host);
+    } catch (const std::runtime_error& problem) {
+      pair.client_error = problem.what();
+    }
+    expect_refusal(pair, "bad host name", story);
+  };
+  refuse("", "the host name was empty");
+  refuse(".localhost", "the host name began with a dot");
+  refuse(std::string("localhost\0.evil", 15), "the host name contained a hidden zero byte");
 }
 
 TEST_CASE("TODO 6: a goodbye is 0, again and again") {

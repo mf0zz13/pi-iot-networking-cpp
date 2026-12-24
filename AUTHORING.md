@@ -76,3 +76,5 @@ Walk through the solution TODO by TODO: the code, the reasoning, a wrong version
 
 ## Your final report (under 150 words)
 Files written, word count, check.sh results for starter/solution/SAN, any canonical header fix, anything you couldn't verify without a Pi.
+
+**No web tools.** Do not call WebFetch or WebSearch: each asks the course owner for permission and stops the build. Work from the repo, man pages and what you know; list anything that should be checked against an outside source in your report.

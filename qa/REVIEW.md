@@ -18,3 +18,5 @@ Write `qa/reviews/mNN.json`:
  "fixed":["…"],"left_open":["…"],"depends_on_ok":true}
 ```
 Scores describe the module as you FOUND it, before your fixes. Reply in under 120 words.
+
+**No web tools.** Do not call WebFetch or WebSearch: each asks the course owner for permission and stops the build. Work from the repo, man pages and what you know; list anything that should be checked against an outside source in your report.
