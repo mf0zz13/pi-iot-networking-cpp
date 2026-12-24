@@ -1,6 +1,6 @@
 // Tests for discovery.hpp (TODO 5 to 8). The finder is tested against made-up answers.
-#include <atomic>
 #include <chrono>
+#include <stop_token>
 #include <string>
 #include <thread>
 
@@ -176,36 +176,31 @@ TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
   expect_count(lan.find(1, 200ms), 100);
 }
 
+// A jthread stops and joins by itself at the end of the test, also when the test fails.
 TEST_CASE("TODO 8: two lost questions do no harm") {
   Lan lan;
-  std::thread device([&lan] {
-    for (int number = 1; number <= 3; ++number) {
-      const auto question = nk::udp_receive(lan.network.get(), 5s);
-      if (!question) return;
-      if (number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
+  const std::jthread device([&lan](std::stop_token stop) {
+    int number = 0;
+    while (!stop.stop_requested()) {
+      const auto question = nk::udp_receive(lan.network.get(), 20ms);
+      if (question && ++number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
     }
   });
-  const auto found = lan.find(3, 400ms);
-  device.join();
-  expect_count(found, 1);
+  expect_count(lan.find(3, 400ms), 1);
 }
 
 TEST_CASE("TODO 8: a flood of datagrams cannot hold the finder") {
   Lan lan;
-  std::atomic<bool> stop = false;
-  std::thread flood([&] {
+  const std::jthread flood([&lan](std::stop_token stop) {
     const auto give_up = Clock::now() + 5s;
-    while (!stop && Clock::now() < give_up) {
+    while (!stop.stop_requested() && Clock::now() < give_up) {
       lan.deliver(nk::as_bytes("rubbish"));
       std::this_thread::sleep_for(1ms);
     }
   });
   const auto start = Clock::now();
   lan.find(2, 100ms);
-  const auto waited = Clock::now() - start;
-  stop = true;
-  flood.join();
-  if (waited > 2s) {
+  if (Clock::now() - start > 2s) {
     throw nktest::Failure{"2 rounds of 100 ms took more than 2 s. Use one end time per round, and "
                           "calculate the rest of the time again before every udp_receive"};
   }

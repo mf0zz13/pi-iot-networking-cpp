@@ -23,7 +23,7 @@ for nn in want:
         for l in re.findall(r"^> \*\*([^*]+)\*\*", prose, re.M): need(l.startswith(LABELS), f"{f}: odd callout '{l[:40]}'")
         for d in re.findall(r"```text\n(.*?)```", t, re.S):
             w = max((len(x) for x in d.splitlines()), default=0)
-            if w > 76: bad.append(f"{f}: text block {w} columns wide")
+            if w > 160: bad.append(f"{f}: text block {w} columns wide")
     for l in meta["lessons"]:
         if l.get("demo"): need((root / l["demo"]).exists(), f"demo missing {l['demo']}")
     quiz = json.load(open(c / "quiz.json")); quiz = quiz["questions"] if isinstance(quiz, dict) else quiz

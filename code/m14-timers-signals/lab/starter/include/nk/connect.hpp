@@ -10,6 +10,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -32,11 +33,11 @@ inline bool wait_ready(int fd, short events, Clock::time_point deadline) {
     // Round up. Rounding 0.4 ms down to 0 would turn the last bit of waiting into a busy loop.
     const auto left = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
     const auto wait_ms = std::clamp<std::chrono::milliseconds::rep>(left.count(), 0, 3'600'000);
-    pollfd entry{fd, events, 0};
-    const int count = ::poll(&entry, 1, static_cast<int>(wait_ms));
-    if (count > 0) return true;    // also for an error: the next read or write will report it
-    if (count < 0 && errno != EINTR) throw_errno("poll");
-    if (count == 0 && Clock::now() >= deadline) return false;
+    // TODO 6: poll fd for `events`, at most wait_ms milliseconds, and look at the result:
+    //         more than 0: return true. Less than 0: go round again for EINTR, throw_errno for
+    //         anything else. 0: return false if the deadline has passed, else go round again.
+    throw std::logic_error("TODO 6: wait_ready, descriptor " + std::to_string(fd) + ", events " +
+                           std::to_string(events) + ", " + std::to_string(wait_ms) + " ms left");
   }
 }
 
@@ -47,16 +48,11 @@ inline void set_blocking(int fd) {
 
 // Returns 0 if the non-blocking socket got connected before the deadline, otherwise an errno.
 inline int connect_until(int fd, const SocketAddress& address, Clock::time_point deadline) {
-  if (::connect(fd, address.data(), address.length) == 0) return 0;
-  // EINPROGRESS: the kernel has started the TCP handshake and works on it in the background.
-  // After EINTR it does exactly the same.
-  if (errno != EINPROGRESS && errno != EINTR) return errno;
-  if (!wait_ready(fd, POLLOUT, deadline)) return ETIMEDOUT;
-  // "Writable" only says that the attempt is over. SO_ERROR says how it ended.
-  int error = 0;
-  socklen_t size = sizeof error;
-  if (::getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &size) < 0) return errno;
-  return error;
+  // TODO 7: start connect(). EINPROGRESS and EINTR both mean that the kernel works on it in the
+  //         background; any other failure is the result. Then wait with wait_ready() until the
+  //         socket is writable (too late: ETIMEDOUT), and ask SO_ERROR how the attempt ended.
+  throw std::logic_error("TODO 7: connect_until, descriptor " + std::to_string(fd) + " to " + address.to_string() +
+                         (deadline > Clock::now() ? "" : ", too late"));
 }
 
 }  // namespace detail
@@ -73,18 +69,14 @@ inline UniqueFd tcp_connect_timeout(const std::string& host, std::uint16_t port,
   for (std::size_t i = 0; i < addresses.size(); ++i) {
     // Give every address a fair share of the time that is left. Otherwise a broken IPv6 route
     // uses up everything before the IPv4 address, which works, gets its turn.
-    const auto now = detail::Clock::now();
-    const auto share = (deadline - now) / static_cast<int>(addresses.size() - i);
-    UniqueFd fd(::socket(addresses[i].family(), SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0));
-    if (!fd) {
-      last_error = errno;
-      continue;
-    }
-    last_error = detail::connect_until(fd.get(), addresses[i], now + share);
-    if (last_error == 0) {
-      detail::set_blocking(fd.get());
-      return fd;
-    }
+    // TODO 8: a) share = the time left until the deadline / the number of addresses not tried yet.
+    //         b) Create a socket of this address's family: SOCK_STREAM, SOCK_CLOEXEC and
+    //            SOCK_NONBLOCK. If that fails, remember errno in last_error and try the next one.
+    //         c) connect_until(), with now + share as its deadline. Keep the answer in last_error.
+    //         d) If it is 0, make the socket blocking again with detail::set_blocking() and
+    //            return it.
+    throw std::logic_error("TODO 8: tcp_connect_timeout to " + addresses[i].to_string() +
+                           (deadline > detail::Clock::now() ? "" : ", too late"));
   }
   errno = last_error;
   throw_errno("connect to " + host + ':' + std::to_string(port));
@@ -98,10 +90,11 @@ inline void enable_keepalive(int fd, int idle_s = 30, int interval_s = 10, int c
   const auto set = [fd](int level, int option, int value, const char* name) {
     if (::setsockopt(fd, level, option, &value, sizeof value) < 0) throw_errno(name);
   };
-  set(IPPROTO_TCP, TCP_KEEPIDLE, idle_s, "TCP_KEEPIDLE");
-  set(IPPROTO_TCP, TCP_KEEPINTVL, interval_s, "TCP_KEEPINTVL");
-  set(IPPROTO_TCP, TCP_KEEPCNT, count, "TCP_KEEPCNT");
-  set(SOL_SOCKET, SO_KEEPALIVE, 1, "SO_KEEPALIVE");
+  // TODO 9: four calls of set(): the three numbers on level IPPROTO_TCP, and SO_KEEPALIVE = 1 on
+  //         level SOL_SOCKET, which switches keepalive on. The last argument is the option's name.
+  static_cast<void>(set);   // delete this line and the next one
+  throw std::logic_error("TODO 9: enable_keepalive " + std::to_string(idle_s) + "/" +
+                         std::to_string(interval_s) + "/" + std::to_string(count));
 }
 
 }  // namespace nk

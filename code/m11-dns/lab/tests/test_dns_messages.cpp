@@ -125,6 +125,9 @@ TEST_CASE("TODO 2: labels and names that are too long, or cut off") {
               "0x41 is neither a length up to 63 nor a pointer");
   refuse_name(ByteWriter().u8(0x80).text(std::string(200, 'a')).u8(0).take(), 0,
               "0x80 is neither a length up to 63 nor a pointer");
+  // Offset 0 holds a good name. Whoever takes 0x40 or 0x80 for a pointer jumps there and is content.
+  refuse_name(ByteWriter().u8(1).text("a").u8(0).u16(0x8000).take(), 3, "a pointer has BOTH top bits set, 0x80 has one");
+  refuse_name(ByteWriter().u8(1).text("a").u8(0).u16(0x4000).take(), 3, "a pointer has BOTH top bits set, 0x40 has one");
   refuse_name(ByteWriter().u8(5).text("abc").take(), 0, "the message ends inside a label");
   refuse_name(ByteWriter().u8(3).text("abc").take(), 0, "the message ends without the final 0");
 

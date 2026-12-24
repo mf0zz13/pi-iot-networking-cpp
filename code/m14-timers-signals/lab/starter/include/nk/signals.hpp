@@ -7,6 +7,7 @@
 #include <csignal>
 #include <initializer_list>
 #include <optional>
+#include <stdexcept>
 
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
@@ -27,17 +28,13 @@ class SignalFd {
     for (const int signal : signals) {
       if (sigaddset(&wanted, signal) < 0) throw_errno("sigaddset");
     }
-    // The pthread functions return the error code instead of setting errno.
-    errno = ::pthread_sigmask(SIG_BLOCK, &wanted, &previous_);
-    if (errno != 0) throw_errno("pthread_sigmask");
-
-    fd_.reset(::signalfd(-1, &wanted, SFD_NONBLOCK | SFD_CLOEXEC));
-    if (!fd_) {
-      const int error = errno;
-      restore();   // a constructor that throws gets no destructor call, so clean up here
-      errno = error;
-      throw_errno("signalfd");
-    }
+    // TODO 3: a) Block the wanted signals with pthread_sigmask, and let it store the old mask in
+    //            previous_. It returns the error code instead of setting errno.
+    //         b) Create the signalfd, non-blocking and close-on-exec, and give it to fd_.
+    //         c) If b) fails, put the old mask back with restore() before you throw. A
+    //            constructor that throws gets no destructor call. The exception must carry the
+    //            errno of signalfd.
+    throw std::logic_error("TODO 3: SignalFd constructor");
   }
 
   // Signals that arrived but were never read get their normal effect now.
@@ -51,12 +48,10 @@ class SignalFd {
 
   // The number of the next signal (SIGINT, SIGTERM, ...), or nullopt if none is waiting.
   std::optional<int> read_signal() {
-    signalfd_siginfo info{};
-    while (::read(fd_.get(), &info, sizeof info) < 0) {
-      if (errno == EAGAIN) return std::nullopt;
-      if (errno != EINTR) throw_errno("read signalfd");
-    }
-    return static_cast<int>(info.ssi_signo);
+    // TODO 4: read one signalfd_siginfo and return its ssi_signo as an int.
+    //         EAGAIN: no signal is waiting, return std::nullopt. EINTR: read again.
+    //         Anything else: throw_errno.
+    throw std::logic_error("TODO 4: SignalFd::read_signal");
   }
 
  private:

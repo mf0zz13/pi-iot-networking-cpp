@@ -112,8 +112,8 @@ class Lifeline {
   void wait_for_retry(const std::string& reason) {
     show(true, true, false);
     const auto delay = backoff_.next();
-    std::cout << reason << "; attempt " << backoff_.attempts() + 1 << " in " << delay.count()
-              << " ms" << std::endl;
+    std::cout << reason << "\n  failure " << backoff_.attempts() << ", next try in "
+              << delay.count() << " ms" << std::endl;
     retry_.arm(delay);
   }
 

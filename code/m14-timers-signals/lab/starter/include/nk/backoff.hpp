@@ -24,15 +24,12 @@ class Backoff {
 
   // The delay to use now. Call it once per failure.
   std::chrono::milliseconds next() {
-    std::chrono::milliseconds ceiling = base_;
-    // Doubling step by step, and stopping at max, cannot overflow. base * 2^attempts could.
-    for (unsigned i = 0; i < attempts_ && ceiling < max_; ++i) {
-      ceiling = ceiling > max_ / 2 ? max_ : ceiling * 2;
-    }
-    ++attempts_;
-    std::uniform_int_distribution<std::chrono::milliseconds::rep> pick(ceiling.count() / 2,
-                                                                       ceiling.count());
-    return std::chrono::milliseconds(pick(random_));
+    // TODO 5: a) ceiling = base_, doubled once for every earlier attempt, but never above max_.
+    //            It must not overflow, however large attempts_ and max_ are.
+    //         b) Count this attempt.
+    //         c) Return a random time from ceiling / 2 to ceiling, both included, drawn with
+    //            random_.
+    throw std::logic_error("TODO 5: Backoff::next");
   }
 
   // Call it after a success, so that the next failure starts from `base` again.

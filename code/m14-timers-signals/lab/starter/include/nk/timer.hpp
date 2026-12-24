@@ -6,6 +6,8 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
+#include <stdexcept>
+#include <string>
 
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
@@ -24,12 +26,11 @@ class TimerFd {
   // that is already running replaces the old setting.
   void arm(std::chrono::milliseconds initial,
            std::chrono::milliseconds interval = std::chrono::milliseconds(0)) {
-    itimerspec spec{};
-    spec.it_value = to_timespec(initial);
-    spec.it_interval = to_timespec(interval);
-    // For the kernel an initial time of zero means "disarm". Our callers mean "at once".
-    if (initial.count() == 0) spec.it_value.tv_nsec = 1;
-    set(spec);
+    // TODO 1: fill an itimerspec with to_timespec() and hand it to set(), both below.
+    //         Careful: for the kernel an initial time of zero means "disarm". Our callers mean
+    //         "at once", so arm(0ms) must fire immediately.
+    throw std::logic_error("TODO 1: TimerFd::arm, " + std::to_string(initial.count()) + " ms, then every " +
+                           std::to_string(interval.count()) + " ms");
   }
 
   void disarm() { set(itimerspec{}); }
@@ -41,12 +42,10 @@ class TimerFd {
   // than 1 means that we were late. Until it is called the fd stays readable, and a
   // level-triggered loop would spin. Returns 0 if the timer has not fired.
   std::uint64_t acknowledge() {
-    std::uint64_t expirations = 0;
-    while (::read(fd_.get(), &expirations, sizeof expirations) < 0) {
-      if (errno == EAGAIN) return 0;
-      if (errno != EINTR) throw_errno("read timerfd");
-    }
-    return expirations;
+    // TODO 2: read the 8-byte counter from the descriptor and return it.
+    //         EAGAIN: the timer has not fired, return 0. EINTR: read again.
+    //         Anything else: throw_errno.
+    throw std::logic_error("TODO 2: TimerFd::acknowledge");
   }
 
  private:
