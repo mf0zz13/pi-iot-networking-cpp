@@ -1,0 +1,24 @@
+{
+ "module": "08",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 4, "builds_on_previous": 5, "clarity": 4, "lab": 4},
+ "fixed": [
+  "Lessons 2 and 3 told the student to reuse port 5050 for each run; our runs then hit 'Address already in use' because the demos close first. Each run now has its own port, lesson 2 says why it can happen, lesson 4 picks it up",
+  "Lesson 4: the claim that an old connection without SO_REUSEADDR still blocks a restart is now shown with real output",
+  "Lesson 3: a bind address filters the dialled address, not the cable (checked with two virtual interfaces); lesson 2: why setting the address length only once stays hidden with IPv4",
+  "Lesson 5: the 14.5 s figure did not match our run with five lines three seconds apart; replaced by the measured 11.7 s",
+  "Tutorial: doubled sentence removed; says that the button is asked only on arrival, and when the red LED goes off",
+  "Lab: PEER log lines specified, OutputPin::get() and the temp format in the hints, seconds to milliseconds, capital letters and 'led red' made exact, no ERR reply for an endless line, sample of the test result",
+  "Tests: a hanging tcp_accept or serve_client is reported after 10 s with a reason (before: ctest timeout without results); swapped port bytes are named by the first test",
+  "Walkthrough: ECONNABORTED paragraph rewritten from an experiment; failure samples reproduced with 14 wrong versions",
+  "Quiz: all 12 questions rewritten; the runnable claims were checked by running them"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: LEDs, button, TMP102, laptop access, SSH tunnel, Windows telnet",
+  "Run on x86-64 Ubuntu with GCC 13, not on Debian 13 with GCC 14",
+  "No test covers ECONNABORTED, or tcp_accept placed inside the try of serve_forever; the walkthrough says so",
+  "Module 07 was under review at the same time; read_line still reads one byte per recv_some, as module 09 expects"
+ ],
+ "depends_on_ok": true
+}

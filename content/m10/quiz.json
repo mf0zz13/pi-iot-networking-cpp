@@ -2,157 +2,157 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "A program calls sendto three times. What can one recvfrom on the other side return?",
+  "q": "A Pi has the address 192.168.1.50. A program joins 239.255.42.42 and binds its socket to 192.168.1.50, port 7060. Which datagrams for port 7060 does this socket receive?",
   "options": [
-   "All three messages glued together",
-   "Exactly one of the messages, or its beginning",
-   "One and a half messages, depending on timing",
-   "A piece of any size, as with recv on TCP"
+   "Those to 192.168.1.50 and those to the group",
+   "Those to the group, but no others",
+   "Those to 192.168.1.50, but no others",
+   "Those to 192.168.1.50, the group and 192.168.1.255"
   ],
-  "answer": 1,
-  "explain": "A datagram is delivered on its own. One call returns one datagram, cut at the end if the buffer is too small."
+  "answer": 2,
+  "explain": "A bound address is a filter on the destination. A datagram to the group was sent to 239.255.42.42, so the socket never sees it, membership or not. Bind to 0.0.0.0 to hear a group (lesson 5)."
  },
  {
   "id": 2,
   "kind": "concept",
-  "q": "What does it mean when sendto returns without an error?",
+  "q": "tcpdump records with the filter \"port 7050\" while one datagram with 4000 bytes of data goes to port 7050 of another machine on your Ethernet. How many of its frames does the recording show?",
   "options": [
-   "The receiving program has read the datagram",
-   "The other machine has confirmed the datagram",
-   "The network has room for the whole datagram",
-   "The datagram was handed to the kernel, no more"
+   "One",
+   "Two",
+   "Three",
+   "None"
   ],
-  "answer": 3,
-  "explain": "Success only says that it left the program. It can still be lost in a full buffer, on the network or because nobody listens."
+  "answer": 0,
+  "explain": "The datagram travels in three pieces, but only the first one carries the port numbers. The filter hides the other two. Filter by protocol or by address (lesson 2)."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "Why should a datagram stay below about 1472 bytes on an Ethernet network?",
+  "q": "A program looks into its UDP socket only once an hour. A neighbour sends it a numbered reading 100 times a second. What does the program find, and what did the neighbour's sendto report?",
   "options": [
-   "Larger ones are cut, and one lost piece loses all",
-   "recvfrom cannot return more bytes than that",
-   "The kernel refuses to send any larger datagram",
-   "Larger ones are changed into a TCP connection"
+   "The newest readings; sendto reported success every time",
+   "The oldest readings; sendto reported errors once the buffer was full",
+   "The newest readings; sendto reported errors for the ones pushed out",
+   "The oldest readings; sendto reported success every time"
   ],
-  "answer": 0,
-  "explain": "The MTU of 1500 bytes leaves 1472 for data. Bigger datagrams travel in pieces and only survive if every piece arrives. The absolute limit is 65507."
+  "answer": 3,
+  "explain": "A full receive buffer refuses what comes later, so the old data stays and the new data is lost. The sender is never told (the overflow demo in lesson 3)."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "Which request is idempotent, so that repeating it does no harm?",
+  "q": "Two UDP programs on one Pi both set SO_REUSEADDR and bind the same port on 127.0.0.1. Neither bind fails. Ten datagrams are sent to that port. Who receives them?",
   "options": [
-   "Switch the red LED over",
-   "Add one to the ring counter",
-   "Set the green LED to on",
-   "Move the setting one step up"
+   "Both programs get a copy of all ten",
+   "One program gets all ten, the other none",
+   "Each program gets about half of them",
+   "Nobody, until one of the two has ended"
   ],
-  "answer": 2,
-  "explain": "Setting a state gives the same result however often it is carried out. The other three change something each time."
+  "answer": 1,
+  "explain": "On Linux the second program silently takes the port over. That is why udp_bind does not set the option: a port that is taken should be an error (lab, TODO 1)."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "A socket receives the datagrams \"red on\" and \"ok\". The program calls recvfrom twice, each time with room for 4 bytes. What does it get?",
+  "q": "A socket has received three datagrams: \"yellow on\", an empty one, and \"ok\". What does this print?\n\nwhile (const auto d = nk::udp_receive(fd, 0ms, 4)) {\n  std::cout << d->data.size() << \" \";\n}",
   "options": [
-   "\"red \" and \"on\"",
-   "\"red \" and \"ok\"",
-   "\"red \" and \"onok\"",
-   "\"red on\" and \"ok\""
+   "4 4 1 0 2",
+   "4",
+   "4 0 2",
+   "9 0 2"
   ],
-  "answer": 1,
-  "explain": "The first datagram is cut to 4 bytes and its rest is thrown away. The second call returns the next datagram."
+  "answer": 2,
+  "explain": "Each call returns one datagram. The first is cut to 4 bytes and its rest is lost. The empty one is a Datagram of size 0 and not nullopt, so the loop goes on."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "A receiver sees the sequence numbers 0 1 3 2 5 5 and then only silence. Which statement is correct?",
+  "q": "The Counter from lesson 3 receives the numbers 0, 1, 5000 and 2, in this order. What does its summary say?",
   "options": [
-   "4 is missing, 2 was late, 5 was repeated",
-   "2 and 4 are missing, 5 was repeated",
-   "4 is missing, and 5 was surely the last one sent",
-   "Nothing is missing, because six datagrams came"
+   "highest number 2, missing 0",
+   "highest number 5000, missing 4998",
+   "highest number 5000, missing 4997",
+   "highest number 2, missing 1"
   ],
   "answer": 0,
-  "explain": "2 came after 3, so it was late. 4 never came. Whether something was sent after 5, the receiver cannot know."
+  "explain": "5000 is more than max_gap = 1000 beyond the expected number 2, so it is ignored like a stranger's datagram. Then 2 arrives in order. Without the limit, 4997 numbers would be missing."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "while (true) { auto d = udp_receive(fd, 200ms); if (!d) break; if (id_of(*d) == id) return d; } What is wrong with this wait for an answer?",
+  "q": "ask_again asks a thermometer that takes 450 ms for every answer. It waits 200 ms per try, tries at most 4 times, and nothing gets lost. What does it print for question 1?",
   "options": [
-   "It returns answers that belong to other questions",
-   "It stops at the first datagram with a wrong id",
-   "Every wrong datagram starts a new wait of 200 ms",
-   "It misses answers that arrive in under 200 ms"
+   "The temperature, after 1 try",
+   "The temperature, after 3 tries",
+   "The temperature, after 4 tries",
+   "gave up after 4 tries"
   ],
-  "answer": 2,
-  "explain": "There is no fixed end time. Somebody who sends rubbish more often than every 200 ms keeps the loop running for ever."
+  "answer": 1,
+  "explain": "The tries go out at 0, 200 and 400 ms. The answer to the first one comes at 450 ms, during the third try. All tries carry the same id, so it is accepted."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "A program joins 239.255.42.42 but binds its socket to 192.168.1.50. A datagram is sent to the group. What happens?",
+  "q": "The nine bytes 4e 44 01 01 00 00 01 02 00 arrive at a device. What does answer_to return for them?",
   "options": [
-   "recvfrom returns it, since the program is a member",
-   "bind fails, because the group address is taken",
-   "The sender gets the error Permission denied",
-   "It does not arrive, as it was sent to another address"
+   "An Answer with the id 0x102",
+   "An Answer with the id 0x10200",
+   "Nothing: it throws ParseError",
+   "std::nullopt, so nothing is sent"
   ],
   "answer": 3,
-  "explain": "A socket bound to one address only takes datagrams that were sent to it. To hear a group, bind to 0.0.0.0 and join."
+  "explain": "A Question has exactly 8 bytes, and here one follows. parse_discovery throws ParseError, and answer_to catches it and returns nullopt. A stranger's datagram must not stop the device."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "What does nk::udp_receive return when an empty datagram arrives?",
+  "q": "lab_finder asks the group. An Answer with the right id comes from 192.168.1.50, with the name robot and the service port 0. What does find_devices do with it?",
   "options": [
-   "std::nullopt, as after a timeout",
-   "A Datagram whose data has size 0",
-   "An exception, because 0 means closed",
-   "Nothing: it waits for the next datagram"
+   "It skips it, because there is no service to connect to",
+   "It lists robot with the address 192.168.1.50:0",
+   "It lists robot with the port the Answer was sent from",
+   "It treats it as malformed, like a name of length 0"
   ],
   "answer": 1,
-  "explain": "An empty datagram is legal and has a sender. nullopt is reserved for \"nothing came in time\"."
+  "explain": "Port 0 means \"offers no service\", and rule 6 of the protocol says that such a device is listed like any other. You want to know that it exists."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "In our discovery protocol, how does the finder learn the address of the device's service?",
+  "q": "lab_responder is running and you press the button on the breadboard. Where does the Announcement go?",
   "options": [
-   "The sender address of the Answer, port from the message",
-   "Address and port are both fields of the Answer",
-   "The group address, with the port from the message",
-   "The sender address and sender port of the Answer"
+   "To 239.255.42.42, port 7011",
+   "To 239.255.42.42, port 7009",
+   "To 239.255.42.42, port 7012",
+   "To 239.255.42.42, port 7040"
   ],
-  "answer": 0,
-  "explain": "The envelope shows an address that works from here. The device may not know which of its addresses the finder can reach. The service port is in the message."
+  "answer": 2,
+  "explain": "Questions go to port 7011 and Announcements to 7012. The ports are separate so that a listener can run on the same Pi as a device. 7009 is the SNP service, 7040 the doorbell."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "Why does find_devices use the same id in all rounds?",
+  "q": "find_devices gets three Answers with the right id, in this order: sentinel from 192.168.1.50 with port 7009, sentinel from 192.168.1.51 with port 7009, garden from 192.168.1.50 with port 7009. What does it return?",
   "options": [
-   "The responder accepts each id only once",
-   "The id is the serial number of the finder",
-   "A slow answer to round 1 still counts in round 2",
-   "Otherwise a device would be listed three times"
+   "sentinel at .50 and sentinel at .51",
+   "sentinel at .50 and garden at .50",
+   "garden at .50 and sentinel at .51",
+   "all three, in the order they came"
   ],
-  "answer": 2,
-  "explain": "The rounds repeat one question. With a new id each time, late answers would be thrown away. Double entries are avoided by comparing the service address."
+  "answer": 0,
+  "explain": "Service address and port decide what one device is, and the first Answer counts. The name plays no part, so garden at .50 is dropped and the second sentinel is kept."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "In the tutorial, why does each ring carry a random session number?",
+  "q": "The finished doorbell listener has reported rings 1 and 2. The bell is restarted. All copies of its first ring are lost, but its second ring arrives. What does the listener print now?",
   "options": [
-   "It keeps strangers from ringing the bell",
-   "It selects the interface used for sending",
-   "It lets the listener put late rings in order",
-   "The listener notices that the bell has restarted"
+   "\"a bell has started\" and \"ring 2\"",
+   "nothing, because ring 2 is already known",
+   "\"missed 1\" and \"ring 2\"",
+   "\"a bell has started\", \"missed 1\" and \"ring 2\""
   ],
   "answer": 3,
-  "explain": "After a restart the bell counts from 1 again. Without a new session, the listener would take these rings for repeats and stay silent."
+  "explain": "The new session number shows the restart, and RingLog then counts from 0 again. Ring 2 is therefore new, and ring 1 is reported as missed."
  }
 ]

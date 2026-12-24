@@ -68,7 +68,9 @@ accepted.peer.to_string() was (unknown address), expected 127.0.0.1:37386
     if (!fd) throw_errno("accept");
 ```
 
-The test sends a signal to the waiting server and gets `tcp_accept threw "accept: Interrupted system call"`. The case `ECONNABORTED` is in the requirements, but no test covers it. Linux produces it so rarely on loopback that a reliable test is not possible. When code cannot be tested, read it twice.
+The test sends a signal to the waiting server and gets `tcp_accept threw "accept: Interrupted system call"`. **And the opposite:** going round again after *every* error. Then a broken listener keeps the function busy for ever. The test calls `tcp_accept(-1)` and stops you after ten seconds: `Does tcp_accept try again after every error?`
+
+The case `ECONNABORTED` is in the requirements, but no test covers it. We tried: a client that connects and breaks off while it stands in the queue. Our Linux handed us that connection anyway, and the first `recv` then failed with "Connection reset by peer". The manual page allows both, so the code handles both. When code cannot be tested, read it twice.
 
 ## TODO 4: local_port
 
@@ -81,7 +83,11 @@ The test sends a signal to the waiting server and gets `tcp_accept threw "accept
   return address.port();
 ```
 
-It is the same pattern as in `accept4`: offer space, say how much, get it filled. `port()` from module 07 does the byte order. If you read the port field yourself and forgot `ntohs`, the tests cannot connect, because the number is swapped.
+It is the same pattern as in `accept4`: offer space, say how much, get it filled. `port()` from module 07 does the byte order. If you read the port field yourself and forgot `ntohs`, the first test tells you:
+
+```text
+TODO 4: local_port returned 13226, but the port is 43571: think of the byte order
+```
 
 ## TODO 5: run_command
 
@@ -168,7 +174,7 @@ The first one is instructive. The bytes have arrived, and still the client sees 
   }
 ```
 
-The `try` surrounds one visit. Put it around the whole loop, and the first rude client ends the server. The test for that connects a polite client afterwards and gets "Connection refused".
+The `try` surrounds one visit. Put it around the whole loop, and the first rude client ends the server. The test for that connects another client afterwards and gets "Connection refused".
 
 The opposite mistake is to pull `tcp_accept` *into* the `try`. No test catches it, but think it through. If the listener is broken, `tcp_accept` throws at once, the `catch` prints a line, the loop goes round, and it throws again. The server then uses a full core and prints thousands of lines per second. A server that cannot accept should end with a message. In module 21, systemd will restart it.
 

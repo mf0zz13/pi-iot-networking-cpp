@@ -1,0 +1,101 @@
+{
+ "quiz": {
+  "module": "14",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "42/42 checks (5/5 programs: backoff 5/5, connect 15/15, lifeline 2/2, signals 9/9, timer 11/11)",
+  "test_runs": 2,
+  "learned": [
+   "A timerfd is a descriptor that becomes readable when time is up, and it must be read (8-byte count) every time or the loop spins. Its clock should be CLOCK_MONOTONIC, because the Pi's wall clock jumps after NTP sets it; and a first time of zero switches the timer off, so 'at once' needs 1 ns.",
+   "A signal must be blocked with pthread_sigmask before a signalfd can receive it, and the block belongs at the start of main before any thread is created, because threads inherit the mask. The handler then only sets loop.stop() and cleanup runs after loop.run().",
+   "A non-blocking connect returns EINPROGRESS; poll with POLLOUT and a deadline tells you the attempt ended; SO_ERROR says whether it succeeded. Limits are deadlines, rounded up, and time is shared fairly between addresses."
+  ],
+  "confusing": [
+   {
+    "where": "read/05-backoff-and-jitter.md, 'Rule 2' table and 'Check yourself' 1, versus demos/stampede.cpp (doubling(attempt), called with now.number)",
+    "what": "The table says the first failure waits with a ceiling of 1 s, but the demo's first retry after a failure uses doubling(1) = 2 s. The lab's Backoff (first call returns from base) matches the table, not the demo. I could not tell which one is meant."
+   },
+   {
+    "where": "read/05-backoff-and-jitter.md, 'Common mistake' paragraph",
+    "what": "It says a device reaches 31 failures after 'about 20 minutes'; with a 60 s maximum, my count is closer to 25 to 26 minutes. Minor, but the number does not follow from the text shown."
+   },
+   {
+    "where": "read/tutorial.md, Step 3 'Why.'",
+    "what": "It says the on_data handler differs from the module 13 server by 'one line', but it also adds the Node struct, the map, a try/catch for ParseError and the last_heard update. The claim is wrong as written."
+   },
+   {
+    "where": "read/03-connect-with-a-limit.md, 'See it in C++' vs lab.md TODO 7",
+    "what": "The lesson says only EINPROGRESS means 'in progress'. The starter's TODO 7 also treats EINTR from connect() as 'in progress', which the lesson never mentions."
+   },
+   {
+    "where": "read/tutorial.md, Step 6 table and lab.md 'On the bench'",
+    "what": "Several steps need a second machine, a laptop with Python, or the Pi hardware. I could not run them, so the expected outputs in those sections are unverified by me."
+   }
+  ],
+  "undefined_terms": [
+   "std::initializer_list (constructor parameter of SignalFd in signals.hpp; no lesson explains it)",
+   "UniqueFd::reset() (named in the TODO 3 hint; no lesson shows it)",
+   "milliseconds::rep (named in the TODO 5 hint and used as the distribution type; the lessons only mention 'integer type')",
+   "time_point (Clock::time_point in connect.hpp signatures; the lessons say 'deadline' but never name the type)",
+   "ByteView (used in lesson 4's still_there code and lifeline.cpp; not defined in any lesson text)",
+   "POLLERR and POLLHUP for poll() (lab requirement 6 says 'also when poll reports an error'; lesson 13 covers EPOLLERR/EPOLLHUP for epoll only)",
+   "ulimit / the 1,024 descriptor limit (lesson 4 says 'a process on the Pi usually may have 1,024' with no source for the number)",
+   "ssize_t (return type of read, needed for the EAGAIN and EINTR checks in TODO 2, 4 and 6)",
+   "Module 21 (lab.md, 'makes it independent of any window'; a forward reference, not an error)"
+  ],
+  "needed_but_not_taught": [
+   "TODO 5 needs a std::uniform_int_distribution over milliseconds::rep. Lesson 5 only shows uniform_int_distribution(a, b) with plain ints, so the duration type must be guessed from the hint.",
+   "TODO 6 needs poll's int timeout, so wait_ms (a 64-bit rep) must be cast. No lesson says this.",
+   "Connection behaviour when a negative time is passed to timerfd_settime (lab requirement 1: EINVAL). Not taught in lesson 1, although lesson 1 explains the zero case.",
+   "The rule that poll reports POLLERR and POLLHUP even when they were not requested in events (needed for requirement 6).",
+   "The overflow-safe doubling pattern (compare with max/2 before doubling). The lab hint gives it, but no lesson covers it; lesson 5 only warns about base * (1 << failures)."
+  ],
+  "errors_found": [
+   "read/05-backoff-and-jitter.md 'Rule 2' table, 'Check yourself' 1 and demos/stampede.cpp disagree on the first ceiling (1 s in the text, 2 s from doubling(1) in the code). The stampede's 'doubling' schedule is off by one relative to the text.",
+   "read/tutorial.md Step 3 'Except for one line, this is the server from module 13' is not accurate; see the 'confusing' entry.",
+   "Not an error in the code I could check: starter headers, lifeline.cpp and netkit headers compile with no warnings under -Wall -Wextra -Wpedantic, and both normal and SAN=1 test runs pass 5/5 and the counts above."
+  ],
+  "hardest_step": "TODO 5, Backoff::next. The overflow-safe doubling is not in any lesson, and the distribution type had to be inferred from the hint, because lesson 5's uniform_int_distribution example uses plain ints. The off-by-one in the stampede demo also made me unsure which schedule the lab expects, though the lab's own wording settled it."
+ },
+ "baseline": {
+  "module": "14",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   11
+  ]
+ },
+ "lab_verified": true
+}

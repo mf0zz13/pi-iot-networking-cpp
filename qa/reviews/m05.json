@@ -1,0 +1,17 @@
+{"module":"05","verdict":"ready after fixes",
+ "scores":{"correct":5,"builds_on_previous":4,"clarity":4,"lab":4},
+ "fixed":[
+  "Quiz: 9 of 12 questions rewritten (blind score was 9/12). Kept 4, 10 and 11, which the blind test missed. New ones turn on averaging too fast, who acknowledges on a read, separate transactions on a quiet bus, the lost second byte, the 60-step wave, the fake bus behind bench.bus, EREMOTEIO to ENXIO, ADD0, and hysteresis from the tutorial",
+  "Lesson 1: names the term open-drain, which meta.json listed but the lesson never used",
+  "Lesson 2: board picture for the breakout, wires in column f, labels before picture; ADD0 row says why not to change the address in code",
+  "Lesson 3: who acknowledges when the chip sends; a stop does not clear the chosen register; Bytes converts to ByteView",
+  "Lesson 4: rewrote the vague sentence about the module 04 rule and the 16-bit cast; first byte rounds down below zero too",
+  "Lesson 5: explains NTP; says what bench.bus is when I2C is switched off",
+  "Tutorial: explains fixed, setprecision, showpos; says which copy of the headers it uses",
+  "Lab: bench commands use build/m05 like modules 03 and 04, so they no longer depend on BUILD_ROOT; which header copy counts; reminder of Bytes, ByteView, ParseError; measured pass counts after each TODO; the passing result; answers for the alarm-limit stretch goal (75 and 80 C)"],
+ "left_open":[
+  "Not run on a real Pi: wiring, i2cdetect, i2ctransfer, bus_check success, raw_registers, lab_thermo regs and the button step. Built with GCC 13 on x86-64, not GCC 14 or aarch64",
+  "Check against the TMP102 datasheet: 1.4 to 3.6 V supply, 4 V absolute maximum, configuration 60 a0 after power-up, accuracy figures",
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Student report on the build break ignored as instructed (pack problem)"],
+ "depends_on_ok":true}

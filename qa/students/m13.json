@@ -1,0 +1,88 @@
+{
+ "quiz": {
+  "module": "13",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "29/29",
+  "test_runs": 2,
+  "learned": [
+   "A non-blocking socket answers EAGAIN instead of waiting; a send that the kernel only partly takes keeps the rest in an output buffer, flushed on EPOLLOUT, and EPOLLOUT is requested only while something is waiting, or the loop spins.",
+   "The event loop owns connections: the handler registered by create() holds a shared_ptr, so the connection lives until close(); remove the descriptor before closing it, and never destroy an object while its own function is still running.",
+   "When a send would exceed max_buffered, the connection is marked failed and shut down without calling on_close inline; the loop sees EPOLLHUP on its next turn and closes it, so callers walking a map are safe."
+  ],
+  "confusing": [
+   {
+    "where": "read/lab.md, opening 'What you already have' paragraph",
+    "what": "Gives the starter path as ~/course/code/m13-epoll/lab/starter/; the pack holds it at code/m13-epoll/lab/starter. Had to map the path myself."
+   },
+   {
+    "where": "read/04-who-keeps-it-alive.md, 'Shared ownership' section",
+    "what": "'class Client : public std::enable_shared_from_this<Client>' and 'the name in angle brackets is the class itself' is not explained beyond that sentence; why the class names itself as a template argument stays unclear."
+   },
+   {
+    "where": "code/m13-epoll/lab/starter/include/nk/connection.hpp, create() TODO 5",
+    "what": "The lambda calls the private handle() and reads the private interest_ from a static member function. Nothing says that lambdas inside a class have its private access; I had to reason it out."
+   }
+  ],
+  "undefined_terms": [
+   "EPOLL_CLOEXEC and SOCK_CLOEXEC (used throughout lessons 02 and 05, never explained)",
+   "ptrdiff_t (lab TODO 8 hint, tutorial/lab code)",
+   "std::clamp and INT_MAX (given code in event_loop.hpp)",
+   "top, ps -o nlwp, pgrep (lesson 02, tutorial steps 2 and 6)",
+   "vcgencmd measure_temp (lesson 05 bench note)",
+   "Ctrl-Z and fg (tutorial step 5)",
+   "EdgeEvent::timestamp_ns (lab stretch goal)"
+  ],
+  "needed_but_not_taught": [
+   "That a lambda defined in a class member function may use the class's private members (lab TODO 5 depends on it).",
+   "What EPOLL_CLOEXEC does and why the lessons use it.",
+   "File-status flags beyond O_NONBLOCK, such as O_APPEND: quiz question 5 asks what happens to O_APPEND on F_SETFL, and no lesson mentions it.",
+   "Monitoring commands top and pgrep, and vcgencmd, used in the tutorial and bench notes without a lesson on them."
+  ],
+  "errors_found": [
+   "No wrong output found in the lab path: check.sh passed normally and with SAN=1 with no sanitizer report.",
+   "Not verified: I did not run the tutorial programs, the demos or the bench steps (no Pi or breadboard here), so their outputs are unchecked.",
+   "Path mismatch: lab.md and tutorial.md point at ~/course/code/... paths that are not in the pack; tutorial.md also points at a finished doorbell.cpp in the tutorial folder, which I did not open."
+  ],
+  "hardest_step": "Connection TODO 5 and 6 together: knowing what create()'s lambda must capture, and that close() must take its own shared_from_this() before loop_.remove(), then clear output_, call on_close_, and reset fd_. The lab states the order, but the reasons for it were in the lesson prose, not in one place."
+ },
+ "baseline": {
+  "module": "13",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "lab_verified": true
+}

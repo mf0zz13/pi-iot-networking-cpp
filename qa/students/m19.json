@@ -1,0 +1,107 @@
+{
+ "quiz": {
+  "module": "19",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "23/23 checks in 4/4 programs",
+  "test_runs": 3,
+  "learned": [
+   "A router picks the route with the longest prefix that contains the destination, and the order of the table does not matter; a default route only wins when nothing else fits.",
+   "When a router lowers the TTL it adjusts the old header checksum by the difference, new = ~(~old + ~before + after) with carries folded back in, instead of recomputing it, so damage stays visible to the next machine.",
+   "A TUN device gives a program one whole packet per read() and one per write(); decide() must check health, then route, then TTL in that order, and the MAC and NAT tables must bound their memory with an age and a limit."
+  ],
+  "confusing": [
+   {
+    "where": "read/02-which-way-and-how-long.md, 'Lower the TTL, and then?'",
+    "what": "'The TTL is one of the 20 bytes under the header checksum' is unclear about which bytes the checksum covers and whether TTL is one of the 20 header bytes."
+   },
+   {
+    "where": "read/02-which-way-and-how-long.md, 'Lower the TTL, and then?' (the 'adjust' paragraph)",
+    "what": "'In this kind of addition, ~x acts as minus x' is asserted without explaining one's-complement arithmetic. decrement_ttl depends on it, and I could only follow the formula, not the reason."
+   },
+   {
+    "where": "read/lab.md, 'Test it'",
+    "what": "check.sh ends with '5/5 passed' for test_tun even when four checks SKIP without root. The ctest line says Passed. The lab says to look for SKIP, but only by running the test binary directly can you see it."
+   },
+   {
+    "where": "read/tutorial.md, Step 4",
+    "what": "The keyboard-as-button function uses nk::FakeInput and press()/release(), and the class calls loop_.remove(), without saying where these come from or that they are the simulated-bench versions."
+   },
+   {
+    "where": "read/05-the-pi-as-a-router.md, 'Run it on the Pi: the safe order', step 4",
+    "what": "The nmcli commands and what NetworkManager does with ipv4.method shared are given with a single sentence of explanation; I could not tell which parts are required and which are optional."
+   }
+  ],
+  "undefined_terms": [
+   "IFNAMSIZ (lab TODO 1)",
+   "ENAMETOOLONG (lab requirement 1)",
+   "one's complement (lesson 2, 'acts as minus x')",
+   "nmcli, NetworkManager and systemd-run (lesson 5)",
+   "ICMP type 3 'destination net unreachable' (lab forward.hpp comment)",
+   "nk::FakeInput (tutorial step 4)",
+   "std::erase_if (lab TODO 4)"
+  ],
+  "needed_but_not_taught": [
+   "One's-complement addition and why ~x acts as minus x; needed for decrement_ttl",
+   "IFNAMSIZ and the rule that an interface name holds at most 15 characters plus a zero byte",
+   "std::erase_if and std::map::contains (C++20 container helpers)",
+   "The ICMP type 3 code 0 numbering for net unreachable",
+   "nmcli connection add and up with ipv4.method shared, and systemd-run --on-active for the way-back timer",
+   "ByteReader constructed from a std::span<std::uint8_t>"
+  ],
+  "errors_found": [
+   "check.sh's summary line for test_tun reads 'Passed' and '5/5 passed' even when its four privileged checks skip without root; the output alone cannot show the skip.",
+   "read/lab.md, 'Test it' and 'On the bench', gives ./build/m19-pi-router-starter-OFF/... as the path, but check.sh writes binaries to ${BUILD_ROOT:-build}/..., so with BUILD_ROOT set the path differs and the commands as written would not find the binary."
+  ],
+  "hardest_step": "TODO 3, decrement_ttl. The lab hint gives the formula, but lesson 2 explains the checksum rule only through the 0x0100 example, so I had to derive the masking and carry folding from the formula myself. The test that checks the header bytes after the change confirmed it on the first run."
+ },
+ "baseline": {
+  "module": "19",
+  "score": 3,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    1,
+    4
+   ],
+   "applied": [
+    1,
+    4
+   ],
+   "course": [
+    1,
+    4
+   ]
+  },
+  "wrong": [
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   10,
+   11,
+   12
+  ]
+ },
+ "lab_verified": true
+}

@@ -117,7 +117,9 @@ send #2: offered 4469141, accepted 333312
 send #3: offered 4135829, no room for 2 seconds, trying again
 ```
 
-There it is. The first `send` took less than half and reported success. Now type `fg` in terminal A, so that `nc` wakes up and reads:
+There it is. The first `send` took less than half and reported success. Did you notice the pauses? Each of these three calls took two seconds. The first two filled the free space at once, waited for more until the time was over, and then returned **what they had**. A `send` with a timeout gives -1 and `EAGAIN` only if it could not hand over a single byte.
+
+Now type `fg` in terminal A, so that `nc` wakes up and reads:
 
 ```text
 send #4: offered 4135829, accepted 4135829
@@ -241,11 +243,13 @@ still alive, so we can clean up and try again later
 | `ECONNREFUSED` | `connect` | nobody listens on that port | try the next address, or later |
 | `ETIMEDOUT` | mostly `connect` | no answer at all | try later |
 | `EAGAIN` | `recv`, `send` | your timeout is over | your decision |
-| `EINTR` | any waiting call | a signal came in between | call again |
+| `EINTR` | `recv`, `send` | a signal came in between | call again (`connect`: see lesson 4) |
 | `EPIPE` | `send` | the connection is closed | close, connect again |
 | `ECONNRESET` | `recv`, `send` | the other side cut the connection off | close, connect again |
 
 `EPIPE` and `ECONNRESET` mean the same for your program: this connection is over. Which one you get depends on timing, so handle both.
+
+What if you give up in the middle of a message, for example after `EAGAIN`? Then the first part is already in the stream, and nothing can take it back. If you send the whole message again on the same connection, the other side reads half a message followed by a complete one. So close the connection and start again on a new one.
 
 > **On the bench:** A program that dies from `SIGPIPE` cannot switch on the red LED. In step 3 of the tutorial you watch that happen on your breadboard, and in step 4 you repair it.
 

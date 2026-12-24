@@ -179,6 +179,31 @@ The client is where the thinking is:
 
 The server is short, because it keeps no list of clients. It reads a question, answers to the address it came from, and forgets both.
 
+## What the demo leaves out
+
+`wait_for_answer` is short because it treats two rare events badly. A function that others will use has to treat them well:
+
+| Event | What the demo does | What it should do |
+|---|---|---|
+| a signal interrupts `poll` or `recvfrom` (`EINTR`, module 07) | throws | go back to the top of the loop |
+| `poll` said "readable", but the datagram is gone | waits in `recvfrom`, perhaps for ever | go back to the top of the loop |
+
+The first one can only happen in a program that has asked for signals. The demo has not, but your toolbox cannot know who will use it.
+
+The second one sounds impossible. How can a datagram be there, and then not? `poll` only gives you a hint about this moment. It does not reserve anything. The kernel may find afterwards that the datagram was damaged on the way, and throw it away. Or a second program that shares the socket was faster. The manual page `man 2 select` warns of this under BUGS.
+
+The cure is the flag from lesson 3. With `MSG_DONTWAIT`, `recvfrom` returns `EAGAIN` instead of waiting:
+
+```text
+ loop:  time left  -->  poll  -->  recvfrom, MSG_DONTWAIT
+  ^                      |            |
+  |<------- EINTR -------+            +--> a datagram: done
+  |                                   |
+  |<------- EINTR or EAGAIN ----------+
+```
+
+Every arrow back leads to "time left". Because the deadline is fixed, going round again is harmless: each round has less time than the one before. You will write this loop in the lab.
+
 ## Run it
 
 The server first. It uses the TMP102 on your breadboard, or the processor's sensor if there is none:

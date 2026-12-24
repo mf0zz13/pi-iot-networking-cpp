@@ -12,8 +12,9 @@
 
 // Accepts clients for ever and serves them one after the other.
 void serve_forever(int listener, nk::Bench& bench, std::chrono::seconds idle) {
-  // TODO 7: for ever: accept a client, print "PEER connected", serve it with serve_client().
-  //         If serve_client() throws, print "PEER dropped: REASON" and go on with the next one.
+  // TODO 7: for ever: accept a client, print "PEER connected", serve it with serve_client(),
+  //         print "PEER finished". If serve_client() throws, print "PEER dropped: REASON" instead
+  //         and go on with the next one. PEER is the client's address as text.
   //         Think about which calls belong inside the try, and which one does not.
   (void)listener;   // delete these three lines
   (void)bench;

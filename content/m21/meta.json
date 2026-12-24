@@ -1,0 +1,99 @@
+{
+ "number": "21",
+ "slug": "shipping",
+ "title": "Services, watchdogs and signed updates",
+ "part": "Part 6 — Building and shipping the device",
+ "hours": 4,
+ "summary": "Turn the program into a service that starts at boot, recovers from hangs and may touch only what it needs, and build an updater that installs signed releases and goes back when one fails.",
+ "outcomes": [
+  "you can write a systemd unit, follow its log with journalctl and run it as its own user with access to gpio and i2c",
+  "you can report readiness and life to systemd, and explain how the service watchdog and the Pi's hardware watchdog work together",
+  "you can take away every right that a service does not need, and check the result with systemd-analyze",
+  "you can sign a release with Ed25519 and verify it on the device, and say what a signature does not protect against",
+  "you can switch releases in one step, roll back automatically, and refuse old releases",
+  "you can compile a program for the Pi on another machine"
+ ],
+ "assumes": [
+  "file permissions and exit codes (module 01)",
+  "UniqueFd and std::system_error (module 02)",
+  "poll and GPIO (module 03)",
+  "datagram sockets (module 10)",
+  "threads and deadlock (module 12)",
+  "event loops (module 13)",
+  "timers and signals as file descriptors (module 14)",
+  "HTTP and flat JSON (module 15)",
+  "hashes, signatures and OpenSSL (module 16)",
+  "capabilities (module 18)",
+  "namespaces (module 19)",
+  "fsync, rename and the spool (module 20)"
+ ],
+ "introduces": [
+  "systemd units and systemctl",
+  "journald and log levels",
+  "environment variables",
+  "system users and the groups gpio and i2c",
+  "Unix sockets",
+  "sd_notify, READY=1 and WATCHDOG=1",
+  "software watchdog",
+  "hardware watchdog and its 15 second limit",
+  "least privilege",
+  "mount namespaces, DevicePolicy and system call filters",
+  "systemd-analyze verify and security",
+  "code signing with Ed25519",
+  "update manifests",
+  "replay and downgrade attacks",
+  "symbolic links",
+  "A/B releases and atomic switch",
+  "automatic rollback with a start limit",
+  "cross-compiling for aarch64"
+ ],
+ "builds": [
+  "nk/log.hpp",
+  "nk/sd_notify.hpp",
+  "nk/ota.hpp",
+  "updater (program)"
+ ],
+ "lessons": [
+  {
+   "file": "01-a-service.md",
+   "title": "A program that nobody has to start",
+   "minutes": 22,
+   "demo": "code/m21-shipping/demos/log_levels.cpp"
+  },
+  {
+   "file": "02-prove-you-are-alive.md",
+   "title": "Prove that you are alive",
+   "minutes": 25,
+   "demo": "code/m21-shipping/demos/alive.cpp"
+  },
+  {
+   "file": "03-least-privilege.md",
+   "title": "Only what it needs",
+   "minutes": 25,
+   "demo": "code/m21-shipping/demos/what_can_i_touch.cpp"
+  },
+  {
+   "file": "04-is-it-really-ours.md",
+   "title": "Is this update really ours?",
+   "minutes": 30,
+   "demo": "code/m21-shipping/demos/signed_note.cpp"
+  },
+  {
+   "file": "05-switch-and-go-back.md",
+   "title": "Switch in one step, and have a way back",
+   "minutes": 30,
+   "demo": "code/m21-shipping/demos/swap_link.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "A service that comes back",
+  "minutes": 45
+ },
+ "lab": {
+  "title": "An updater that trusts nobody but you",
+  "minutes": 60
+ },
+ "review": {
+  "minutes": 20
+ }
+}

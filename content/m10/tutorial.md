@@ -192,7 +192,7 @@ And the final `main`:
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
   try {
-    if (mode == "ring" && argc != 3 && argc <= 5) {
+    if (mode == "ring" && (argc == 2 || argc == 4 || argc == 5)) {
       const std::string address = argc > 3 ? argv[2] : group;
       const auto port = static_cast<std::uint16_t>(argc > 3 ? std::stoi(argv[3]) : bell_port);
       ring(nk::resolve(address, port, SOCK_DGRAM).front(),
@@ -231,6 +231,10 @@ ring 3
 If you have a second Linux machine, start a listener there. It reports the rings as well, and you did not tell the bell about it.
 
 **Why.** The bell does not join the group. A sender does not have to. The number of rings goes into `main` as `TIMES`; without it, `times` is 0 and the loop ends at once. That case belongs to the button.
+
+Read the usage line with its brackets: `ring [ADDRESS PORT [TIMES]]`. Address and port come together or not at all. So `argc` may be 2 (`ring` alone, to the group), 4 (with address and port) or 5 (with `TIMES` too). 3 would be an address without a port, and you get the usage line.
+
+`std::random_device{}()` makes the session number. The braces create the object from lesson 3, and the round brackets ask it for one number.
 
 ## Step 4: The button
 
@@ -313,7 +317,9 @@ pi@sentinel:~/bench $ ./doorbell ring 127.0.0.1 7030 8
 ```text
 listening on port 7040
 ring 3
+ring 4
 ring 6
+ring 7
 ```
 
 Rings 1, 2, 5 and 8 are gone: half of them. The bell itself reported `sent ring 1` to `sent ring 8`, and no error.
@@ -381,15 +387,15 @@ ring 1
 ring 2
 ring 3
 ring 4
-ring 5
+missed 1
 ring 6
-ring 7
+missed 1
 ring 8
 ```
 
 **Why.**
 
-- With half of the datagrams lost, all three copies are lost in 0.5 × 0.5 × 0.5 = 12.5 % of the cases. So we expect about one missed ring in eight, instead of four. This run had two. Chance does not deal in averages, and eight rings are few.
+- With half of the datagrams lost, all three copies are lost in 0.5 × 0.5 × 0.5 = 12.5 % of the cases. So we expect about one missed ring in eight, instead of four. This run had two, number 5 and number 7: all three copies of each were dropped. Chance does not deal in averages, and eight rings are few.
 - The copies are 60 ms apart. Loss often comes in bursts: a full queue, or a disturbance on the Wi-Fi. Three copies within the same millisecond would be lost together.
 - `missed` tells the truth about what is left. A bell that hides its losses is worse than one that has some.
 - The session deals with a restart. The bell begins again at 1, and without the session the listener would think "I have had 1, 2 and 3 already" and stay silent. The number is random and not the time, since the Pi has no battery for its clock and can start twice with the same time.

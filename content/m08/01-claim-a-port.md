@@ -162,7 +162,7 @@ SYN-SENT 0      1          127.0.0.1:59244    127.0.0.1:5050
 SYN-SENT 0      1          127.0.0.1:59248    127.0.0.1:5050
 ```
 
-For a listening socket, `ss` uses its two numbers in a special way: `Recv-Q` is how many connections are waiting, `Send-Q` is the backlog. Two are waiting although we asked for one, because Linux allows one more than the backlog.
+For a listening socket, `ss` uses its two numbers in a special way: `Recv-Q` is how many connections are waiting, `Send-Q` is the backlog. Two are waiting although we asked for one, because Linux allows one more than the backlog. (Your `ss` may print a last column, `Process`. It is empty here, and this course leaves it out.)
 
 Two clients report success. No C++ code of ours has ever seen them. The other two are in state `SYN-SENT`: they have asked to connect and got no answer. The kernel ignores them while the room is full, and they try again by themselves with growing pauses.
 

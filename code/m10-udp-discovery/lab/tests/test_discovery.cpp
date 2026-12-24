@@ -146,6 +146,13 @@ TEST_CASE("TODO 8: address from the envelope, port and name from the message") {
   expect_count(found, 1);
   CHECK_EQ(found[0].name, "robot");
   CHECK_EQ(found[0].service.to_string(), "127.0.0.2:7009");
+
+  nk::Bytes no_service = answer_bytes;   // service port 0: listed all the same (rule 6 in lab.md)
+  no_service[8] = no_service[9] = 0;
+  lan.deliver(no_service);
+  const auto without = lan.find(1, 100ms);
+  expect_count(without, 1);
+  CHECK_EQ(without[0].service.to_string(), "127.0.0.2:0");
 }
 
 TEST_CASE("TODO 8: ignores what is not an answer to this question") {

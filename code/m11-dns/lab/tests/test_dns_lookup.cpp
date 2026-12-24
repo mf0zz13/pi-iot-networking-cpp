@@ -6,6 +6,7 @@
 #include "nk/dns.hpp"
 #include "nktest.hpp"
 #include "packets.hpp"
+#include "stuck_alarm.hpp"
 
 using namespace std::chrono_literals;
 using nk::Bytes;
@@ -96,7 +97,8 @@ TEST_CASE("TODO 8: a damaged answer to our question is a ParseError") {
     reply[record + 1] = static_cast<std::uint8_t>(record);   // its name points to itself
     nk::udp_send(server, question.from, reply);
   });
-  CHECK_THROWS(nk::dns_lookup("127.0.0.1", "pi.example", DnsType::A, 5s, dns.port()), nk::ParseError);
+  const StuckAlarm alarm;   // without the check of TODO 3, the parser would never return
+  CHECK_THROWS(nk::dns_lookup("127.0.0.1", "pi.example", DnsType::A, 2s, dns.port()), nk::ParseError);
 }
 
 TEST_MAIN()

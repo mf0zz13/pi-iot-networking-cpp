@@ -16,9 +16,11 @@ In `m07-tcp-clients/lab/starter/`:
 
 Three things are given:
 
-- `detail::connect_socket(fd, address)` in `tcp.hpp` calls `connect` and also copes with a signal in the middle. It returns 0, or the `errno` value of the failure.
+- `detail::connect_socket(fd, address)` in `tcp.hpp` calls `connect` and also copes with a signal in the middle, in the way lesson 4 describes (`poll`, then `SO_ERROR`). It returns 0, or the `errno` value of the failure.
 - The line with `std::unique_ptr<addrinfo, …>` in `resolve`. It is a `unique_ptr` that calls `freeaddrinfo` instead of `delete`, so the list is freed on every way out.
-- The check for an empty buffer in `recv_some`. A `recv` with room for 0 bytes returns 0, which would look like "the peer has finished".
+- The check for an empty buffer in `recv_some`. A `recv` with room for 0 bytes returns 0, which would look like "the peer has finished". So the function throws `std::invalid_argument` before it calls `recv`.
+
+`ByteView`, `as_bytes` and `to_text` come from your `bytes.hpp` (module 04), and `open_bench()` from module 05.
 
 ## Requirements
 
@@ -34,7 +36,7 @@ Three things are given:
 5. `tcp_connect(host, port)` tries the addresses from `resolve` in order and returns the first socket that connects.
    - Each socket has the family of its address and is created with `SOCK_CLOEXEC`.
    - Failed attempts leave no descriptor open.
-   - If no address works, it throws a `std::system_error` with the `errno` value of the **last** attempt and the text `connect to HOST:PORT`. Keep that value in a variable of your own. The tests let a successful `close()` change `errno`, which it is allowed to do.
+   - If no address works, it throws a `std::system_error` with the `errno` value of the **last** attempt and the text `connect to HOST:PORT`. Keep that value in a variable of your own (lesson 2, the line about `return errno;`). The tests let a successful `close()` change `errno`, which it is allowed to do.
 6. `set_io_timeout(fd, timeout)` sets `SO_RCVTIMEO` **and** `SO_SNDTIMEO`. 1500 ms means 1 second and 500,000 microseconds. 0 ms switches the timeouts off. If `setsockopt` fails, it throws with `throw_errno`.
 7. `send_all(fd, data)` returns when the kernel has accepted every byte.
    - It continues after a partial send and repeats the call after `EINTR`.
@@ -94,10 +96,21 @@ You are probably collecting until the buffer is full. The word "some" in the nam
 pi@sentinel:~/course/code $ ./check.sh 07
 ```
 
-At the start, 1 test of 32 passes: the check that is given. At the end:
+There are two test programs. `test_address` has 10 checks for TODO 1 to 4, `test_tcp` has 22 for TODO 5 to 8. At the start they report `0/10 passed` and `1/22 passed`; the one that passes is the empty-buffer check that you were given. Every failure names its TODO:
+
+```text
+  FAIL  TODO 1: port() of an IPv4 address (34835 instead of 5000 means: byte order)
+        unexpected exception: TODO 1: SocketAddress::port
+```
+
+At the end:
 
 ```text
 100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.85 sec
+10/10 passed
+22/22 passed
 ```
 
 The tests need no network. They contain a small server, and versions of `send` and `recv` that can have a bad day: accept only 1000 bytes, or report `EINTR` three times. If a call of yours never returns, the test stops after ten seconds and says what to look at.
@@ -106,7 +119,7 @@ Then run it with the memory checkers on: `SAN=1 ./check.sh 07`.
 
 ## On the bench
 
-`check.sh` has also built `lab_ask`. It connects, sends a question, and prints what comes back. Yellow means connecting or waiting, green means data has arrived, red means trouble.
+`check.sh` has also built `lab_ask`, in a folder of its own under `~/course/code/build`. (If you set the variable `BUILD_ROOT`, look there instead of in `build`.) It connects, sends a question, and prints what comes back. Yellow means connecting or waiting, green means data has arrived, red means trouble.
 
 On the laptop, run `nc -l 5050`. On the Pi, with your laptop's address:
 

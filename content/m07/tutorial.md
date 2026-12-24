@@ -191,7 +191,7 @@ Then start `nc -l 5050` on the laptop and run it again:
 connected
 ```
 
-**What you should see:** yellow only flashes, because a local connection is ready in milliseconds. If yellow stays on, nobody is answering at all. Either the address is wrong or the laptop's firewall drops the call silently. Press Ctrl-C and check, or wait about two minutes for "Connection timed out".
+**What you should see:** yellow only flashes, because a local connection is ready in milliseconds. If yellow stays on for about three seconds and then red comes with "No route to host", the address is wrong or the laptop is asleep. If yellow stays on much longer, the laptop's firewall is probably dropping the call silently. Press Ctrl-C and check, or wait about two minutes for "Connection timed out".
 
 **Why:** this is lesson 1, using `Ipv4Addr`. `call` returns a `UniqueFd` by value. The connection moves out to `run`, which then owns it. If `connect` throws, the half-finished socket is closed on the way out.
 

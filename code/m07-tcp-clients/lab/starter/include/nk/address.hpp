@@ -53,7 +53,8 @@ inline std::vector<SocketAddress> resolve(const std::string& host, std::uint16_t
   //         It fails with EAI_SYSTEM: throw_errno("resolve " + host).
   //         It fails with another code: throw std::runtime_error("resolve HOST: REASON"),
   //         where REASON comes from gai_strerror().
-  //         These lines only keep the compiler quiet; delete them.
+  //         The three lines below (two with (void), one with throw) only keep the compiler
+  //         quiet: replace them with your code.
   (void)port;
   (void)socktype;
   if (raw == nullptr) throw std::logic_error("TODO 3: resolve " + host);

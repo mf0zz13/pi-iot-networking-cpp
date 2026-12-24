@@ -179,9 +179,9 @@ temperature 21.0 C
 temperature 21.2 C
 ```
 
-The empty lines are your own Enter key. The empty lines are your own Enter key. After Ctrl-C, window 1 says that the visitor `left`.
+The empty lines are your own Enter key. After Ctrl-C, window 1 says that the visitor `left`.
 
-**Why.** `recv_some` returns 0 when the visitor hangs up, and that ends the loop. We do not look at *what* arrived. Anything counts as "one more reading, please". That is a deliberate shortcut. TCP delivers a stream, so two quick presses of Enter could arrive together and earn a single reading. In the lab you will read whole lines instead.
+**Why.** `recv_some` returns 0 when the visitor hangs up, and that ends the loop. We do not look at *what* arrived. Anything counts as "one more reading, please". That is a deliberate shortcut. TCP delivers a stream, so two presses of Enter that arrive together earn a single reading. In the lab you will read whole lines instead.
 
 ## Step 4: Survive a rude visitor
 
@@ -268,7 +268,7 @@ After `serve_visitor(…)`, inside the `try`, add `bench.red->set(false);`. As t
 
 **Run it.** Send the rude visitor, then a polite one, and watch the LEDs. Then hold the button (GPIO 23) down while you connect.
 
-**What you should see.** Expected on the Pi: green while idle, yellow during a visit, red after the rude visitor until the next good visit. With the button held, `nc` prints `The desk is closed.` and ends. In simulation the rude visitor looks like this:
+**What you should see.** Expected on the Pi: green while idle, yellow during a visit, red after the rude visitor until the next good visit has *ended*. With the button held, `nc` prints `The desk is closed.` and ends. In simulation the rude visitor looks like this:
 
 ```text
 [green] ON
@@ -281,7 +281,7 @@ After `serve_visitor(…)`, inside the `try`, add `bench.red->set(false);`. As t
 [green] ON
 ```
 
-**Why.** The button is a protection that no message from the network can override. Whoever wants to press it must stand in the room. Physical access is a strong form of permission, and many devices use it for exactly that reason.
+**Why.** The program asks the button once, when a visitor arrives. A visitor who is already at the desk keeps getting readings, whatever you do with the button. The button is a protection that no message from the network can override. Whoever wants to press it must stand in the room. Physical access is a strong form of permission, and many devices use it for exactly that reason.
 
 ## Step 6: Let the laptop in
 

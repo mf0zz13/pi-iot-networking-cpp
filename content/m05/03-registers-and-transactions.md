@@ -47,9 +47,11 @@ To read register 0, the Pi has to do two things: *write* the register number and
  chip says:                     17 50
 ```
 
+The answers in the ninth tick change sides here. While the Pi sends, the chip acknowledges. While the chip sends, the Pi does. It acknowledges `17`, which means "go on", and leaves the wire high after `50`, which means "that was enough".
+
 Look at the second line. It begins with another start, but there was no stop before it. This is called a **repeated start**, and it means: I am not finished, the bus is still mine.
 
-That matters more than it seems. The chip remembers which drawer was named last. Suppose your program names drawer 0, stops, and then reads. Between the two, another program on the Pi could name drawer 1. You would then read `60 a0` and believe that it is 96.6 °C outside. **Both messages must travel as one transaction**, and nobody can get in between.
+That matters more than it seems. The chip remembers which drawer was named last. Suppose your program names drawer 0, stops, and then reads. A stop does not make the chip forget, so on a quiet bus you even get the right bytes. But between the two, another program on the Pi could name drawer 1. You would then read `60 a0` and believe that it is 96.6 °C outside. **Both messages must travel as one transaction**, and nobody can get in between.
 
 > **Key term — transaction:** everything from the first start to the stop. The bus belongs to one conversation for that long.
 
@@ -129,7 +131,7 @@ int main(int argc, char** argv) {
 - **`i2c_msg messages[2] = {};`** sets every field to zero. A forgotten field is then 0 and not random.
 - **`I2C_M_RD`** turns the direction round. It is the only difference in kind between the two messages.
 - **`nk::throw_errno`**, your function from module 02, turns the failure into an exception that names the register.
-- **`nk::hexdump(answer)`** shows the bytes as they arrived. An array converts to a `ByteView` by itself. When you talk to a new chip, always look at the raw bytes first and calculate later.
+- **`nk::hexdump(answer)`** shows the bytes as they arrived. An array converts to a `ByteView` by itself, and so does a `Bytes` vector. You can pass either one to a function that wants a `ByteView`. When you talk to a new chip, always look at the raw bytes first and calculate later.
 
 ## Run it
 

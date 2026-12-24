@@ -42,17 +42,18 @@ Write the server half of your TCP library, `nk/tcp_server.hpp`, and use it for a
 | `led` with two more words, but an unknown colour | `ERR no such led` |
 | known colour, but not `on` or `off` | `ERR say on or off` |
 | `temp`, and reading the sensor throws | `ERR sensor failed` |
-| anything else, including an empty line, missing or extra words, and capital letters | `ERR unknown command` |
+| anything else: an empty line, missing or extra words (`led red`), a command in capital letters (`LED red on`) | `ERR unknown command` |
 
-6. Words may be separated by several spaces. `split_words` takes care of that. If both the colour and the last word are wrong, the colour is reported.
+6. Words may be separated by several spaces. `split_words` takes care of that. Colours are in small letters: `Red` is an unknown colour. If both the colour and the last word are wrong, the colour is reported.
 7. A mistake changes no LED and does not end the conversation.
 
 **The server**
 
-8. `serve_client(fd, bench, idle)` first sets `idle` as the socket's timeout. It returns when the client hangs up or has been answered `OK bye`. It throws if the client is silent for `idle`, breaks the connection or sends an endless line. It does not catch these errors.
+8. `serve_client(fd, bench, idle)` first sets `idle` as the socket's timeout. It returns when the client hangs up or has been answered `OK bye`. It throws if the client is silent for `idle`, breaks the connection or sends an endless line. It does not catch these errors, and the client gets no `ERR` for them.
 9. A last line without a line ending is not carried out. (`read_line` already ensures this.)
 10. `serve_forever` serves clients one after the other. A client that makes `serve_client` throw is dropped, and the next one is served.
 11. The LEDs keep their state from one client to the next.
+12. For each client the server prints one line when it arrives, `PEER connected`, and one when it goes: `PEER finished`, or `PEER dropped: REASON` with the text of the exception. `PEER` is the client's address, such as `127.0.0.1:48902`. These lines are for you. The tests do not read them.
 
 ## Suggested path
 
@@ -84,11 +85,19 @@ A <code>UniqueFd</code> cannot be copied, only moved: <code>return {std::move(fd
 </details>
 
 <details><summary>TODO 5: a clear structure</summary>
-Split the line first. Then handle one command per <code>if</code>, and test the number of words together with the first word: <code>if (words.size() == 3 &amp;&amp; words[0] == "led")</code>. The last line of the function returns <code>ERR unknown command</code>. For the temperature, the tutorial's <code>reading_text</code> shows the formatting.
+Split the line first. Then handle one command per <code>if</code>, and test the number of words together with the first word: <code>if (words.size() == 3 &amp;&amp; words[0] == "led")</code>. The last line of the function returns <code>ERR unknown command</code>.
+</details>
+
+<details><summary>TODO 5: status and temp</summary>
+Every <code>OutputPin</code> from module 03 can tell its state: <code>bench.red->get()</code> is <code>true</code> when the LED is on. For the temperature, build the text with an <code>std::ostringstream</code>, <code>std::fixed</code> and <code>std::setprecision(1)</code>, as in the tutorial's <code>reading_text</code>. That function also prints the name of the metric. Here you start with <code>OK</code> and leave the name out.
 </details>
 
 <details><summary>TODO 6: the loop</summary>
 <code>while (const std::optional&lt;std::string&gt; line = read_line(fd))</code> runs as long as there is a line. Inside: make the reply, send it with "\n", and return if it was <code>kGoodbye</code>.
+</details>
+
+<details><summary>TODO 7: idle is in seconds, serve_client wants milliseconds</summary>
+Pass it as it is. <code>std::chrono</code> converts seconds to milliseconds by itself, because nothing can get lost. The other direction would not compile.
 </details>
 
 <details><summary>TODO 7: the server dies after a bad client</summary>
@@ -102,7 +111,18 @@ pi@sentinel:~/course/code $ ./check.sh 08
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 08
 ```
 
-The tests use loopback, free ports and simulated LEDs, so they need no breadboard.
+At the start, all 21 checks fail, and each one names a TODO that it is waiting for. At the end:
+
+```text
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   1.88 sec
+5/5 passed
+9/9 passed
+7/7 passed
+```
+
+The three lines are the server program, the session and the header. The tests use loopback, free ports and simulated LEDs, so they need no breadboard. If `tcp_accept` or `serve_client` never returns, the test stops after ten seconds and says what to look at.
 
 ## On the bench
 

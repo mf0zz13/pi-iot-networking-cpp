@@ -30,7 +30,7 @@ See your own with `ip -br addr`. The addresses will differ, and an interface you
 
 > **Key term — 0.0.0.0:** as a bind address, "every IPv4 address this machine has, now and later". It is not an address you give to a client. Clients need one of the real ones.
 
-> **Pi 4B limit:** The board has exactly one Ethernet and one Wi-Fi interface, and both may be active at once. `0.0.0.0` opens the port on both. Binding to the address of `eth0` offers less: callers must dial that one address. It is still a filter on the *address*, not on the cable, so do not treat it as a wall. It also has a price. Your router may hand out a different address tomorrow, and then `bind()` fails at start-up. That is why a device usually binds `0.0.0.0` and protects the service itself.
+> **Pi 4B limit:** The board has exactly one Ethernet and one Wi-Fi interface, and both may be active at once. `0.0.0.0` opens the port on both. Binding to the address of `eth0` offers less: callers must dial that one address. It is still a filter on the *address*, not on the cable: a caller who comes in over Wi-Fi and dials the address of `eth0` is let in. So do not treat it as a wall. It also has a price. Your router may hand out a different address tomorrow, and then `bind()` fails at start-up. That is why a device usually binds `0.0.0.0` and protects the service itself.
 
 ## What you risk with 0.0.0.0
 
@@ -134,37 +134,39 @@ The lines that matter:
 Start it on loopback and try to reach it through the Pi's network address. Replace `192.168.1.50` with yours, from `hostname -I`:
 
 ```text
-pi@sentinel:~/course/code $ ./build/m08/who_can_knock 127.0.0.1 5050
-listening on 127.0.0.1:5050
+pi@sentinel:~/course/code $ ./build/m08/who_can_knock 127.0.0.1 5051
+listening on 127.0.0.1:5051
 ```
 
 In a second window on the Pi (this output comes from a test machine; the addresses are changed to match the picture):
 
 ```text
-$ nc -v -N 192.168.1.50 5050 </dev/null
-nc: connect to 192.168.1.50 port 5050 (tcp) failed: Connection refused
-$ nc -N 127.0.0.1 5050 </dev/null
-You got in through 127.0.0.1:5050
+$ nc -v -N 192.168.1.50 5051 </dev/null
+nc: connect to 192.168.1.50 port 5051 (tcp) failed: Connection refused
+$ nc -N 127.0.0.1 5051 </dev/null
+You got in through 127.0.0.1:5051
 ```
 
-"Refused" even though both ends are the same machine. The bell is mounted at the loopback door only. Now all doors:
+"Refused" even though both ends are the same machine. The bell is mounted at the loopback door only.
+
+Now all doors, on the next port. The program serves one visitor and ends, and a port that was just used may be blocked for a minute (lesson 4). In the second window, dial `nc -N 192.168.1.50 5052 </dev/null` this time:
 
 ```text
-pi@sentinel:~/course/code $ ./build/m08/who_can_knock 0.0.0.0 5050
-listening on 0.0.0.0:5050
-visitor 192.168.1.50:44976 dialled 192.168.1.50:5050
+pi@sentinel:~/course/code $ ./build/m08/who_can_knock 0.0.0.0 5052
+listening on 0.0.0.0:5052
+visitor 192.168.1.50:35728 dialled 192.168.1.50:5052
 ```
 
 And an address that is not ours:
 
 ```text
-$ ./build/m08/who_can_knock 192.168.1.99 5050
-who_can_knock: bind 192.168.1.99:5050: Cannot assign requested address
+$ ./build/m08/who_can_knock 192.168.1.99 5053
+who_can_knock: bind 192.168.1.99:5053: Cannot assign requested address
 ```
 
 > **Common mistake:** The server runs, `nc` on the Pi works, and the laptop gets "Connection refused". Nine times out of ten the server listens on 127.0.0.1. Check with `ss -ltn`: the `Local Address` column shows `127.0.0.1:5050` or `0.0.0.0:5050`. If the laptop gets *no answer* instead of "refused", look for a wrong address or a firewall.
 
-> **On the bench:** Run the `0.0.0.0` version on the Pi, and call it from your laptop with `nc 192.168.1.50 5050`. The Pi prints your laptop's address. If the Pi uses cable and Wi-Fi together, call both addresses and compare what "dialled" says. Then stop the server.
+> **On the bench:** Run `who_can_knock 0.0.0.0 5054` on the Pi, and call it from your laptop with `nc 192.168.1.50 5054`. The Pi prints your laptop's address, and the program ends. If the Pi uses cable and Wi-Fi together, start it again on port 5055, call the other address, and compare what "dialled" says.
 
 ## Check yourself
 

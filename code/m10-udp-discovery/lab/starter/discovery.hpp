@@ -107,6 +107,7 @@ inline std::vector<FoundDevice> find_devices(int fd, const nk::SocketAddress& to
   //   - ignore whatever does not parse, is not an Answer, or carries another id
   //   - the service is at the SENDER's address (datagram->from) with the port from the message:
   //     see with_port(). Add it, unless it is known() or max_devices are found already
+  //   - port 0 ("offers no service") is no reason to skip a device: list it like the others
   (void)fd, (void)to, (void)id, (void)rounds, (void)wait, (void)known;   // delete this line
   throw std::logic_error("TODO 8: find_devices");
 }

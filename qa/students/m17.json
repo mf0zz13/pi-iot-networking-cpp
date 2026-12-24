@@ -1,0 +1,93 @@
+{
+ "quiz": {
+  "module": "17",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "32/32",
+  "test_runs": 2,
+  "learned": [
+   "An MQTT remaining length is elastic: 7 bits per byte, lowest group first, and the top bit means another byte follows. A decoder must refuse a fifth length byte and check the size limit before the body arrives.",
+   "QoS 1 is at-least-once and works per leg. The PUBACK only proves the broker has the message, so a handler must finish its work before the PUBACK goes out, and commands should name the wanted result instead of saying toggle.",
+   "A retained message is the last known state of a topic, and the last will plus keep-alive pings give a presence signal. The client pings after half the keep-alive time without a reply from the broker, and it reads what has already arrived before it gives up."
+  ],
+  "confusing": [
+   {
+    "where": "read/04-is-it-still-there.md, section Keep-alive, bullet 'Without traffic means in either direction'",
+    "what": "Ambiguous. I first read it as 'silent in both directions', which is what the code does (min of last sent and last received). Read the other way, it says a client that publishes all day never pings, which contradicts the next sentence. Quiz question 7 depends on this reading, so it should say explicitly that the ping is due when no packet has been received for half the keep-alive time, whatever is sent."
+   },
+   {
+    "where": "lab.md, Hints, 'TODO 5: how far does position_ move?'",
+    "what": "The hint says position_ moves by in.position(), but it does not say that in.position() counts from the start of the buffer slice that next() reads (position_), not from the start of the buffer. Needed a moment to see that position_ += in.position() is the right form, and that the old code's position_ += length skips the header."
+   },
+   {
+    "where": "read/02-packets-by-hand.md, CONNECT table and flags section",
+    "what": "QoS, retain, keep-alive and will are used here before lessons 3 and 4 explain them. A one-line forward pointer would help the reader."
+   },
+   {
+    "where": "read/05-sentinel-topics.md, 'Run it: the broker gets a lock'",
+    "what": "The text says 'the ACL file' and 'acl_file' without expanding ACL (access control list) anywhere."
+   }
+  ],
+  "undefined_terms": [
+   "QoS (used in lesson 2 before lesson 3)",
+   "retain flag (used in lesson 2 before lesson 4)",
+   "keep-alive (used in lesson 2 CONNECT table before lesson 4)",
+   "will (used in lesson 2 before lesson 4)",
+   "ACL (lesson 5, never expanded)"
+  ],
+  "needed_but_not_taught": [
+   "DUP flag: quiz question 9 offers 'it sends it again with the DUP flag set'. No lesson mentions the DUP flag, so I could only exclude it by elimination.",
+   "The lifetime rule for ByteWriter::view() (valid until the next write) appears only in a comment in bytes.hpp. The lab uses it in encode_connect and encode_publish.",
+   "Nothing in the lab text explains how process_readable() or the Stream's has_pending() work together. I relied on the comments in the given code."
+  ],
+  "errors_found": [
+   "None found in the material I could check. All 32 lab checks pass, with and without SAN.",
+   "Not verified: the bench steps (no broker or breadboard in this pack), the tutorial build and run, and the demo outputs. I did not run them, so I cannot say whether they match."
+  ],
+  "hardest_step": "TODO 6, topic_matches: the four endings (a '#', two levels that differ, one side out of levels, both ending together) and the case 'a/#' matching 'a'. I got it right on the first try by working through those four cases on paper with the lab hints. TODO 5 (the decoder's rule that position_ moves only after a full packet) was a close second."
+ },
+ "baseline": {
+  "module": "17",
+  "score": 8,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    1,
+    4
+   ]
+  },
+  "wrong": [
+   7,
+   9,
+   11,
+   12
+  ]
+ },
+ "lab_verified": true
+}

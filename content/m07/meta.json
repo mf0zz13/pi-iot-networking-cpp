@@ -22,7 +22,7 @@
  ],
  "introduces": [
   "socket()", "the sockaddr family of structs", "htons/htonl/ntohs/ntohl", "connect()", "getaddrinfo, getnameinfo and gai_strerror",
-  "TCP as a byte stream", "send() and recv()", "end of stream (EOF) on a socket", "SO_RCVTIMEO and SO_SNDTIMEO", "EAGAIN after a timeout", "EINTR",
+  "TCP as a byte stream", "send() and recv()", "end of stream (EOF) on a socket", "SO_RCVTIMEO and SO_SNDTIMEO", "EAGAIN after a timeout", "EINTR", "finishing an interrupted connect: POLLOUT and SO_ERROR",
   "partial sends", "SIGPIPE, EPIPE and MSG_NOSIGNAL"
  ],
  "builds": ["nk/address.hpp", "nk/tcp.hpp"],

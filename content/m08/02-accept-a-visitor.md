@@ -37,6 +37,8 @@ All of these sockets use port 5050 on our side. How does the kernel know which p
 
 The length is used in both directions. You must set it before *every* call. If it still holds 0, the kernel believes you offered no space and writes no address.
 
+Setting it only once, before the loop, is a mistake that hides. After an IPv4 visitor it holds 16, and 16 is enough for the next IPv4 visitor, so nothing goes wrong. It shows when an IPv6 visitor follows: that address needs 28 bytes, and you get the first 16.
+
 We use the Linux version, `accept4()`. It takes one more argument for flags, and we always pass `SOCK_CLOEXEC`. With this flag, a program that your server starts later does not inherit the conversation. Without it, a forgotten copy in the other program would keep the connection open after you closed yours. The flag is not passed on from the listening socket, so you have to ask for it here again.
 
 ### When accept fails
@@ -46,9 +48,9 @@ We use the Linux version, `accept4()`. It takes one more argument for flags, and
 | `EINTR` | a signal, a small notice from the system to your program, interrupted the wait | call again |
 | `ECONNABORTED` | the visitor gave up while standing in the queue | call again |
 | `EMFILE` | your program has too many descriptors open | real trouble: report it |
-| anything else | the listening socket itself is broken | report it |
+| anything else | the listener itself has a problem, or it is not a listener at all | report it |
 
-The first two do not concern the server's health at all. A server that stops because one visitor walked away can be switched off by anybody. Signals get their own lesson in module 14. For now, retry on `EINTR`, as `recv_some()` already does.
+The first two say nothing about the server's health. A server that stops because one visitor walked away can be switched off by anybody. Signals get their own lesson in module 14. For now, retry on `EINTR`, as `recv_some()` already does.
 
 ### The loop
 
@@ -146,7 +148,7 @@ $ nc -N 127.0.0.1 5050 </dev/null
 You are visitor 3, calling from 127.0.0.1:49074
 ```
 
-The first window now shows:
+Lines two to four of the first window are new:
 
 ```text
 listener is descriptor 3, port 5050
@@ -161,7 +163,9 @@ This also explains why closing a descriptor twice is dangerous, as you learned i
 
 The visitors' ports are different each time. Those are ephemeral ports, chosen by the kernel for `nc`.
 
-> **On the bench:** Watch the calls themselves: `strace -e trace=accept4,close ./build/m08/visitor_book`. After each visit you see `close(4)`, and then the next `accept4(3, ` hangs, unfinished, until somebody calls. The finished lines contain `[128 => 16]`. That is the length going in and coming out: 128 bytes offered, 16 used by an IPv4 address.
+The program has ended. If you start it again within a minute, it stops with `bind: Address already in use`. You did nothing wrong. Until lesson 4 explains it, take another port for each new run, as in `./build/m08/visitor_book 5056`.
+
+> **On the bench:** Watch the calls themselves: `strace -e trace=accept4,close ./build/m08/visitor_book 5057`. After each visit you see `close(4)`, and then the next `accept4(3, ` hangs, unfinished, until somebody calls. The finished lines contain `[128 => 16]`. That is the length going in and coming out: 128 bytes offered, 16 used by an IPv4 address.
 
 ## Check yourself
 

@@ -21,7 +21,7 @@ Every socket has options that you change with `setsockopt()`. Two of them limit 
 | `SO_RCVTIMEO` | how long one `recv` waits for the first byte |
 | `SO_SNDTIMEO` | how long one `send` waits for space (lesson 5) |
 
-The value is a `timeval`, an old C struct with two numbers: whole seconds, and the rest in **micro**seconds. 1500 ms is 1 second and 500,000 microseconds. All zeros means "no limit", which is also the default.
+The value is a `timeval`, an old C struct with two numbers: whole seconds, and the rest in **micro**seconds. 1500 ms is 1 second and 500,000 microseconds. All zeros means "no limit", which is also the default. The microsecond part must stay below one million. If you put 1,500,000 into it, `setsockopt` fails with "Numerical argument out of domain" and no limit is set.
 
 You set the option once per socket. From then on it applies to each call separately: every `recv` gets the full time again.
 
@@ -44,9 +44,13 @@ So a `recv` with a timeout has four results that you must tell apart:
 
 ## The other visitor: EINTR
 
-A **signal** is a short notice that the kernel delivers to a running program. Ctrl-C sends one, and so does Ctrl-Z. If a signal arrives while a system call is waiting, the call can be cut short. It returns -1 with `errno` set to `EINTR`, "interrupted". No data was lost and nothing is broken. The right reaction is always the same: make the call again.
+A **signal** is a short notice that the kernel delivers to a running program. Ctrl-C sends one, and so does Ctrl-Z. If a signal arrives while a system call is waiting, the call can be cut short. It returns -1 with `errno` set to `EINTR`, "interrupted". No data was lost and nothing is broken. For `recv` and `send` the right reaction is always the same: make the call again.
 
-You saw this value in the sensor code of module 05. Signals get their own lessons in module 14. Until then you need this one rule.
+Module 01 said that `EINTR` only reaches programs that asked for signals. A socket with a timeout is the exception on Linux: there, pausing and continuing the program is enough. You can try that below.
+
+`connect` needs a different reaction. If a signal cuts it short, the kernel **goes on connecting in the background**, and the standard does not promise that a second `connect` on the same socket works. Instead, you wait with `poll()` from module 03. This time you ask for `POLLOUT` ("tell me when I can write"), which is reported when the attempt is over. Then `getsockopt()` with `SO_ERROR` gives you the result: 0 for connected, otherwise an `errno` value. You don't have to write this. The lab gives you a function that does it.
+
+Signals get their own lessons in module 14.
 
 > **Common mistake:** Treating `EINTR` like any other error. The program runs for weeks, then a harmless signal arrives and it drops a good connection.
 
@@ -179,7 +183,7 @@ after 1535 ms: nothing (Resource temporarily unavailable)
 three silences in a row: giving up
 ```
 
-The wake-up signal cut the first `recv` short. Because the program calls again, nothing else happened.
+The wake-up signal cut the first `recv` short. Because the program calls again, nothing else happened. The interruption did not count as a silence, so there are still three "nothing" lines.
 
 ## How long is long enough?
 
@@ -192,7 +196,7 @@ There is no correct number, only a trade-off:
 
 On a home network an answer takes a few milliseconds, across the internet perhaps 200. A few seconds is a reasonable start for a question that should be answered at once.
 
-One call does not listen to `SO_RCVTIMEO`: `connect`. If the other machine is switched off, it keeps trying for about two minutes. In module 14 you build a `connect` with a limit of its own. For now, know that a client that seems stuck at start-up is probably in there.
+One call does not listen to `SO_RCVTIMEO`: `connect`. If no answer comes at all, for example because a firewall drops your packets, it keeps trying for about two minutes, whatever `SO_RCVTIMEO` says. In module 14 you build a `connect` with a limit of its own. For now, know that a client that seems stuck at start-up is probably in there.
 
 > **On the bench:** A device without a screen has to show waiting somehow. From the tutorial on, yellow means "connecting or waiting for something". A yellow LED that never goes off is a missing timeout that you can see from across the room.
 
@@ -214,6 +218,6 @@ One call does not listen to `SO_RCVTIMEO`: `connect`. If the other machine is sw
 
 - A lost peer is silent, and without a timeout `recv` waits for ever.
 - `SO_RCVTIMEO` limits each `recv`. `EAGAIN` then means "nothing yet", and the connection still works.
-- `EINTR` means "call again". Always.
+- After `EINTR`, call `recv` or `send` again. Only `connect` is different: it continues in the background.
 
 Waiting for data is half of the story. Sending can also stop half-way, and in one case it ends your whole program without a word. That is the next lesson.

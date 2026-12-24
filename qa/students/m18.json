@@ -1,0 +1,100 @@
+{
+ "quiz": {
+  "module": "18",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "19/19",
+  "test_runs": 2,
+  "learned": [
+   "A packet socket (AF_PACKET) gives a copy of each whole frame, so a program can read the Ethernet, IPv4, TCP, UDP and ICMP headers byte by byte, with ByteReader, instead of letting the kernel do it.",
+   "Every length a packet claims (IHL, total length, TCP data offset, UDP length) must be checked before it is used in arithmetic, because an unsigned subtraction wraps round and a stranger controls these numbers.",
+   "The internet checksum is add 16-bit words, fold the carries until none is left, flip the bits; a receiver adds everything including the checksum and expects 0, and the lab's odd-length and many-carry cases show why the fold must loop."
+  ],
+  "confusing": [
+   {
+    "where": "tutorial.md, Step 5: Add three includes",
+    "what": "It says 'Add three includes: <chrono>, nk/bench.hpp and nk/timer.hpp', then 'The other two go after the line that opens the tap', but the 'other two' are the Bench and TimerFd declarations, not includes. I had to work out which lines were meant."
+   },
+   {
+    "where": "tutorial.md, Step 2 table 'ETH_P_ALL vs ETH_P_IP'",
+    "what": "The table says ETH_P_IP means 'only what comes in'. The lesson gives no mechanism for why a protocol choice would drop outgoing frames, so the explanation is not convincing (see errors_found)."
+   },
+   {
+    "where": "lab.md, TODO 9 and test_raw_socket.cpp",
+    "what": "The test checks ntohs(sll_protocol) after getsockname() returns ETH_P_ALL. Nothing in the lab or lessons says that getsockname reports the bound protocol, so the test looked like it needed something extra."
+   },
+   {
+    "where": "quiz_questions.json, question 1",
+    "what": "The answer ('frames that the Pi itself sends out') depends on the tutorial's direction claim, which I did not find justified in the lessons."
+   }
+  ],
+  "undefined_terms": [
+   "std::from_chars return value (a struct with ptr and ec) and the base argument, used in TODO 1 hints before any lesson explains them",
+   "sll_pkttype and PACKET_HOST, used in tutorial Step 4 before the mechanism is explained",
+   "tcpdump -vv, mentioned in lesson 4 without saying what the flag does",
+   "sysctl, first used in lesson 5 as 'the tool for them' with no explanation of what it does"
+  ],
+  "needed_but_not_taught": [
+   "How to read the return value of std::from_chars: check the error code and that the returned pointer is at the end of the two characters. This is needed to pass TODO 1 and is only in a hint.",
+   "Whether getsockname() on a packet socket returns the bound protocol in sll_protocol (test_raw_socket relies on it).",
+   "Whether a protocol-filtered packet socket also receives outgoing frames of that protocol. The tutorial's direction claim needs this."
+  ],
+  "errors_found": [
+   "tutorial.md Step 2 table: 'ETH_P_IP ... Directions: only what comes in'. The text attributes a change of direction to a change of protocol filter. As I understand Linux, the protocol filter selects frame type, not direction, so outgoing IPv4 frames may still be delivered. This is a suspected error from my own background knowledge; I could not check it on hardware, and the lesson does not justify it.",
+   "tutorial.md Step 2 run output (98, 98, 142, 142 bytes for two pings and two 100-byte pings): this matches the 'only incoming' claim only if the claim is right, so the output cannot be used to check it.",
+   "already_know.md: the last paragraph is about image and video scripts, GPUs, numpy and ffmpeg. It is not course content and is not about this module. I ignored it and did not act on it.",
+   "lab.md 'Suggested path' table: I did not verify the intermediate counts (2/17, 3/17, ...) because I ran the tests only twice, with all TODOs already filled in."
+  ],
+  "hardest_step": "TODO 1, MacAddr::parse. The lesson never shows the return value of std::from_chars, so I had to rely on the hint to check the pointer. TODO 8 (describe_frame) needed the body span from payload_length() but was otherwise clear from the requirements table."
+ },
+ "baseline": {
+  "module": "18",
+  "score": 2,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    0,
+    4
+   ],
+   "applied": [
+    1,
+    4
+   ],
+   "course": [
+    1,
+    4
+   ]
+  },
+  "wrong": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "lab_verified": true
+}

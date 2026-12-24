@@ -16,7 +16,7 @@ You need the breadboard from lesson 2 and about 40 minutes. No `sudo`: your user
 
 **No breadboard at hand?** Put `NK_SIM=1` in front of the command, as in the outputs below. The LEDs become lines such as `[red] ON`, and the sensor is a slow wave.
 
-You use the finished headers from `netkit/include` here. Two of them, `i2c.hpp` and `sensor.hpp`, are what you write yourself in the lab. In this tutorial you stand on the other side and *use* them.
+You use the finished headers from `netkit/include` here. Two of them, `i2c.hpp` and `sensor.hpp`, are what you write yourself in the lab, in a folder of their own. Your files there don't affect this tutorial. Today you stand on the other side and *use* these headers.
 
 ## Step 1: One reading per second
 
@@ -122,7 +122,7 @@ reference 21.51
 22.40  rise +0.89
 ```
 
-**Why.** Four samples, 250 ms apart, take one second. So the averaging sets the pace of the loop, and you need no other pause. `std::showpos` prints the plus sign, which makes a rise and a fall easy to tell apart. `average` takes any `Sensor`, so you could test it with a `ScriptedSensor` from lesson 5.
+**Why.** Four samples, 250 ms apart, take one second. So the averaging sets the pace of the loop, and you need no other pause. `std::fixed` with `std::setprecision(2)` gives every number two decimal places. `std::showpos` prints a plus sign in front of positive numbers, which makes a rise and a fall easy to tell apart, and `std::noshowpos` switches that off again. `average` takes any `Sensor`, so you could test it with a `ScriptedSensor` from lesson 5.
 
 On the real sensor the rise now stays within a few hundredths if nobody touches the board. That is the resolution at work.
 

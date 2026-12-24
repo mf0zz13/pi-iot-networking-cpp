@@ -116,7 +116,7 @@ So we build a bad network. `lossy_relay` stands between two programs. It receive
   }
 ```
 
-`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, which is what you want from a test tool. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
+`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, which is what you want from a test tool. If you leave out the seed, the relay takes one from `std::random_device`. That is the standard library's way to ask the system for a number that nobody can predict, and it differs at every start. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
 
 You will use this relay for the rest of the module, with your own programs as well.
 

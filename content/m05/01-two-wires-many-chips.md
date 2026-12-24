@@ -29,7 +29,7 @@ On the bus, the caller is the Pi and the door numbers are **addresses**. Each I2
 
 A bit is a level on SDA. The receiver looks at SDA while SCL is high. While SCL is low, the sender may change SDA for the next bit. So both sides know exactly when a bit is valid, and nobody has to agree on a speed in advance. The Pi's bus runs at 100,000 bits per second unless you change it. That is slow for a computer and plenty for a thermometer.
 
-Now the electrical trick. Two chips must never fight over a wire, one pushing it up to 3.3 V while the other pulls it down to 0 V. That would be a short circuit through both. I2C forbids pushing. **A chip may only pull a wire low, or let go of it.** When everybody lets go, a resistor to 3.3 V brings the wire back up.
+Now the electrical trick. Two chips must never fight over a wire, one pushing it up to 3.3 V while the other pulls it down to 0 V. That would be a short circuit through both. I2C forbids pushing. **A chip may only pull a wire low, or let go of it.** When everybody lets go, a resistor to 3.3 V brings the wire back up. Datasheets call such an output **open-drain**.
 
 You know that resistor. It is the pull-up from module 03, the one that holds the button's pin high until you press. On this bus every chip is a button.
 

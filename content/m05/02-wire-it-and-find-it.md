@@ -48,7 +48,22 @@ You use one end of the header, the end next to the microSD card. **Pin 1 is in t
 
 Leave everything from module 03 where it is. You don't move a single wire.
 
-1. Press the breakout into the breadboard. In module 03 the right half, columns f to j, stayed empty from row 1 to row 23, and the gap separates it from the LEDs. Put the breakout's row of pins into column g, for example in rows 8 to 13. Each pin must be in a **different** row. If two pins share a row, they are connected. The wires then go into the same rows, in column j or in any free hole that the board does not cover.
+1. Press the breakout into the breadboard. In module 03 the right half, columns f to j, stayed empty from row 1 to row 23, and the gap separates it from the LEDs. Put the breakout's row of pins into column g, for example in rows 8 to 13, with the board pointing away from the gap. It then covers columns h to j, and column f stays free for the wires. Each pin must be in a **different** row. If two pins share a row, they are connected.
+
+```text
+         a b c d e     f g h i j
+    8    . . . . .     w P # # #
+    9    . . . . .     w P # # #
+   10    . . . . .     w P # # #
+   11    . . . . .     w P # # #
+   12    . . . . .     . P # # #
+   13    . . . . .     . P # # #
+
+ P  pin of the breakout    #  under its board
+ w  wire to the Pi, in the same row as its pin
+```
+
+   The left half is drawn empty here, but the yellow LED and its resistor from module 03 sit there. The order of the six pins differs from board to board, so your four wires may be in other rows. **Go by the printed labels, not by this picture.**
 2. Connect the wires in this order:
 
 | Order | From the breakout | To the Pi | Why in this order |
@@ -129,7 +144,7 @@ If the shell cannot find the command, use its full path, `/usr/sbin/i2cdetect`.
 | `/dev/i2c-1`: No such file or directory | Pi | Step 4 again, then `sudo reboot` |
 | Permission denied | Pi | `groups` must list `i2c`. If not: `sudo usermod -aG i2c $USER`, log out, log in |
 | Only `--` everywhere | chip | V+ on pin 1? GND on pin 9? SDA and SCL swapped? Pins of the breakout soldered to its board? |
-| `49`, `4a` or `4b`, no `48` | chip | `ADD0` is not on GND. Connect it to `GND`: the course expects `48` |
+| `49`, `4a` or `4b`, no `48` | chip | `ADD0` is not on GND. Power off and connect it to `GND`. Don't change the address in a program instead: `open_bench()` asks only `48` |
 | `48` comes and goes | chip | A loose wire, or a breakout that only sits loosely on its pins |
 | The scan is very slow, or many numbers appear | chip | SDA or SCL is stuck: is it touching ground, or in a row with another pin? |
 | A part feels hot, or the Pi restarts | chip | **Unplug at once.** Look for 5 V on V+, or V+ and GND in one row |

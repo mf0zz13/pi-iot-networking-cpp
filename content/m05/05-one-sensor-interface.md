@@ -38,7 +38,7 @@ Three things can be plugged in:
 
 The processor's temperature has its own metric name on purpose. Otherwise somebody would find "temperature: 52" in a table and call the fire brigade.
 
-> **Pi 4B limit:** The Pi 4B has no battery-backed clock. Straight after power-up `unix_ms` can be wrong, until the Pi has asked the network for the time. The reading is still good, but its date is not. A later module deals with this. For now, remember that the time in a reading is a claim, not a fact.
+> **Pi 4B limit:** The Pi 4B has no battery-backed clock. Straight after power-up `unix_ms` can be wrong, until the Pi has asked the network for the time. (The service it asks is called NTP, the Network Time Protocol. You will see the name in a comment in `sensor.hpp`.) The reading is still good, but its date is not. A later module deals with this. For now, remember that the time in a reading is a claim, not a fact.
 
 ## Where each sensor gets its number
 
@@ -87,6 +87,8 @@ To find out whether the sensor answers, it reads it once. If that throws a `std:
 |---|---|
 | `No TMP102 (open /dev/i2c-1: No such file or directory): using the CPU temperature instead` | I2C is switched off |
 | `No TMP102 (I2C device 72: No such device or address): using the CPU temperature instead` | nobody answered. 72 is `0x48` in decimal |
+
+In the first case there is no bus to put into `bench.bus`. The pointer still isn't null: it gets a `FakeI2cBus` without a single chip. Whoever asks it for a register gets the same exception as on a real bus where nobody answers.
 
 The order of the members matters. C++ destroys them from the last to the first, so the sensor goes before the bus that it borrows.
 

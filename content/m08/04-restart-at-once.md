@@ -1,6 +1,6 @@
 # Restart at once: TIME_WAIT and SO_REUSEADDR
 
-**Where we are.** After lesson 3 your server can be reached from where you choose. Now you change a line, stop the server, start it again, and get "Address already in use", although `ps` shows that nothing is running. This lesson explains who is still using the port, why that is a good idea, and which single option every server should set.
+**Where we are.** After lesson 3 your server can be reached from where you choose. But since lesson 2 you have had to take a new port for every run. Use the old one, and you get "Address already in use", although `ps` shows that nothing is running. This lesson explains who is still using the port, why that is a good idea, and which single option every server should set.
 
 ## The clerk who stays a little longer
 
@@ -52,7 +52,7 @@ The last row is important. The option does not let two servers share a port, so 
 
 The option must be set after `socket()` and before `bind()`. Afterwards it is too late, because `bind()` is the call that does the checking.
 
-There is a detail that surprises people. On Linux, the *old* connection must have belonged to a socket with the option as well. A server that adds `SO_REUSEADDR` today still has to wait a minute after yesterday's version without it. So set it always, from the first version on. It costs nothing.
+There is a detail that surprises people. On Linux, the *old* connection must have belonged to a socket with the option as well. A server that adds `SO_REUSEADDR` today still has to wait a minute after yesterday's version without it. So set it always, from the first version on. It costs nothing. You will see this for yourself under "Run it".
 
 > **Common mistake:** "Solving" the error by changing the port number, or by putting `sleep 60` in a start script. The first breaks every client, and the second keeps your device dead for a minute after each update. A device that restarts itself must be back at once.
 
@@ -172,7 +172,19 @@ with SO_REUSEADDR, port 5062
   second server as well: Address already in use
 ```
 
-Port 5061 is now blocked for the *next run of the program* too. That is exactly the experience from the beginning of this lesson. Wait a minute, and it works again.
+Port 5061 is now blocked for the *next run of the program* too. That is exactly the experience from the beginning of this lesson.
+
+Does it help to add the option now? The demo of lesson 5, `one_at_a_time`, always sets it. Still within the minute, start it on both ports. Leave the second one with Ctrl-C:
+
+```text
+pi@sentinel:~/course/code $ ./build/m08/one_at_a_time 5061
+one_at_a_time: bind: Address already in use
+pi@sentinel:~/course/code $ ./build/m08/one_at_a_time 5062
+echo server on 127.0.0.1:5062
+^C
+```
+
+The new program is the same in both cases. The difference is the old connection. On 5062 it belonged to a server with the option, on 5061 it did not. Wait a minute, and 5061 works again.
 
 > **On the bench:** Repeat the `ss` command every ten seconds or so: `watch -n 10 "ss -tan state time-wait"`. Leave it with Ctrl-C when the entries have gone. The Pi's green LED is not involved here, but the reason to care is: from module 21 on, the device restarts itself after a crash or an update, and nobody is there to wait a minute and try again.
 

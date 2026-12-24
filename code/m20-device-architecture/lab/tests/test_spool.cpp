@@ -1,6 +1,7 @@
 // Tests for nk/spool.hpp (TODO 5 to 9).
 #include "nk/spool.hpp"
 
+#include <sys/syscall.h>
 #include <sys/wait.h>
 
 #include <chrono>
@@ -12,6 +13,21 @@
 
 using nk::Spool;
 namespace fs = std::filesystem;
+
+// A test cannot pull the plug, but it can watch what the headers ask the kernel for. These two
+// functions stand in front of the real ones: they write down the call, then pass it on.
+static std::string calls;
+
+extern "C" int fsync(int fd) {
+  struct stat info{};
+  ::fstat(fd, &info);
+  calls += S_ISDIR(info.st_mode) ? "fsync-directory " : "fsync-file ";
+  return static_cast<int>(::syscall(SYS_fsync, fd));
+}
+extern "C" int rename(const char* from, const char* to) noexcept {
+  calls += "rename ";
+  return static_cast<int>(::syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 0));
+}
 
 namespace {
 
@@ -163,6 +179,15 @@ TEST_CASE("TODO 8: compaction makes a new file, and a leftover .tmp does no harm
   same("append() after the compaction must go to the new file", records_in(path), "aaa,next");
 }
 
+TEST_CASE("TODO 8: the four steps happen, in the right order") {
+  const nktest::TempDir dir;
+  write_file(dir.file("s"), on_card("aaa") + "torn");
+  calls.clear();
+  const Spool spool(dir.file("s"), 10);
+  // The very first one comes from the constructor: the name of a new file must be safe, too.
+  same("calls while a damaged file is opened", calls, "fsync-directory fsync-file rename fsync-directory ");
+}
+
 TEST_CASE("TODO 8: the file never holds more than 2 * max_records") {
   const nktest::TempDir dir;
   Spool spool(dir.file("s"), 3);
@@ -196,7 +221,9 @@ TEST_CASE("TODO 9: sync() rewrites the file only if popped records would come ba
   Spool spool(path, 3);
   for (const char* r : {"a", "b", "c", "d"}) spool.append(r);   // a is dropped, not popped
   const ino_t before = inode(path);
+  calls.clear();
   spool.sync();
+  same("calls made by sync()", calls, "fsync-file ");
   require(inode(path) == before, "nothing was popped, and a restart would load b,c,d anyway. fsync() is enough");
   same("restart", after_restart(path, 3), "b,c,d");
   spool.pop_front();

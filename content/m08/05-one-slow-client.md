@@ -241,7 +241,7 @@ serving 127.0.0.1:50568
 
 - The others still wait up to five seconds. With ten silent clients in front of you, that is fifty.
 - A shorter limit throws out honest people who type slowly.
-- The limit is per `recv()`, not per visit. A client that sends one byte every three seconds never hits it. A test run with five such lines held the next client up for 14.5 seconds, with the five-second limit in place.
+- The limit is per `recv()`, not per visit. A client that sends a little every three seconds never hits it. In a test run, five short lines, three seconds apart, held the next client up for 11.7 seconds, with the five-second limit in place.
 
 > **Common mistake:** Raising the backlog when clients complain about slow answers. A longer queue lets more people wait. It does not make the counter faster.
 

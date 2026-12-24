@@ -1,0 +1,84 @@
+{
+ "quiz": {
+  "module": "16",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   2
+  ]
+ },
+ "report": {
+  "lab_passed": false,
+  "tests_passed": "24/24",
+  "test_runs": 3,
+  "learned": [
+   "A certificate is only a signed sentence: an authority says this name owns this public key, and the client trusts it only because the root was installed before the connection started.",
+   "Certificate checks are separate questions. Signature, dates, issuing authority and name are each checked on their own, and a genuine certificate for the wrong name still passes unless the client asks for the name (SSL_set1_host).",
+   "A cut line must not look like a normal end. TLS's encrypted goodbye (close_notify) is the only real end, so read_some returns 0 only after it, and a cut throws."
+  ],
+  "confusing": [
+   {
+    "where": "lab.md, 'TODO 5' hint and the TODO 5 comment in tls.hpp (connect)",
+    "what": "The comment says all three calls return 1 for success, but SSL_set_hostflags is listed among them. I could not tell from the course text whether it returns a value, so I called it without a check. The lab should say which calls return what."
+   },
+   {
+    "where": "tutorial.md, Step 4 (get_page), the else-if line",
+    "what": "After SSL_read_ex fails, the code calls SSL_get_error(session.get(), 0). Lesson 05 says SSL_get_error takes the result of the failed call, and 0 is not that result. I did not run this step, so I cannot say whether it breaks."
+   },
+   {
+    "where": "lesson 03, 'Run it' section",
+    "what": "'Module 17 does exactly that' is a forward reference to a module I have not read; it reads as if the current lab already does it."
+   },
+   {
+    "where": "lesson 04, 'Has the clock been set?'",
+    "what": "'timedatectl uses the same rule' is stated without showing it, and I had no way to check it from the pack."
+   },
+   {
+    "where": "lesson 05, 'See it in C++' intro and the Stream listing",
+    "what": "It says 'The demo uses the finished nk/tls.hpp from netkit'. There is no tls.hpp or stream.hpp under netkit/include; both are only in lab/starter/include. That sentence is wrong (see errors_found)."
+   }
+  ],
+  "undefined_terms": [
+   "P-256 (elliptic curve named in EVP_EC_gen and openssl genpkey)",
+   "AES-GCM and ChaCha20-Poly1305 (named as ciphers, not explained)",
+   "session resumption and SSL_CTX_set_session_id_context (used in tls.hpp comments)",
+   "X509_VERIFY_PARAM, SSL_get0_param, X509_VERIFY_PARAM_set1_ip_asc (named in the TODO 5 hint without explanation)",
+   "X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS and wildcard names such as 'sen*.example' (TODO 5 comment)",
+   "sigaction and struct sigaction (TlsContext constructor)",
+   "ByteView (used throughout lesson 05 and stream.hpp, never explained in the modules I read)",
+   "SSL_pending as a function name (mentioned only in one sentence)"
+  ],
+  "needed_but_not_taught": [
+   "Return values of OpenSSL calls: which return 1 for success, which return void, and what SSL_get_error needs as its second argument. The lesson states the rule once, but the course never shows a call that is void.",
+   "How a demo or tutorial program finds the lab headers. The demos include nk/stream.hpp and nk/tls.hpp, but the build gives them only netkit/include, and the lab text does not say how the two relate.",
+   "sigaction, and why the constructor reads the current SIGPIPE handler before changing it.",
+   "The socket option or X509 flag that stops partial wildcards, and what 'hostflags' are (TODO 5)."
+  ],
+  "errors_found": [
+   "./check.sh 16 fails at the build step, before any test runs: 'demos/sealed_line.cpp:13:10: fatal error: nk/stream.hpp: No such file or directory'. The demos are compiled with only netkit/include and testing on the include path (cmake/Course.cmake, course_program), while stream.hpp and tls.hpp exist only in m16-tls/lab/starter/include. The same failure happens with SAN=1. I could not fix it inside my pack, so I built the three lab test targets and lab_led_vault directly by name, and the tests pass. The official check still fails.",
+   "lesson 05 says 'The demo uses the finished nk/tls.hpp from netkit.' No such file exists in netkit/include/nk.",
+   "tls.hpp TODO 5 says all three calls return 1 for success, but SSL_set_hostflags is written with no return check. Not verified.",
+   "tutorial.md Step 4 passes 0 to SSL_get_error after SSL_read_ex fails, not the failed call's return value. Not run.",
+   "tutorial.md Step 5 calls ::sleep(3), but the include list in Step 2 does not include <unistd.h>. Not compiled.",
+   "tutorial.md Step 2 says the compiler gives one warning about the unused 'host' parameter. I compiled only the finished tutorial/padlock.cpp, not the step-2 version, so this is unverified.",
+   "Verified and matching the text: judge (all seven verdict lines), mini_ca (four results), meddler (with NK_SIM=1), first_tls against a local openssl s_server (TLSv1.3 line and the 'certificate verify failed' message with no CA file), and clock_ready (not set, exit 1). The handshake time differed from the text (8.9 ms against 3.4 ms), which is expected.",
+   "Running padlock in the tutorial's final form with the clock unset waits on a yellow LED until it is set, as the text says. I stopped it manually, because this sandbox has no time service to set the clock."
+  ],
+  "hardest_step": "TODO 6, the default branch of TlsStream::run in tls.hpp. The hint gives the steps, but it is not clear whether the cert-verdict text should replace or extend the message when the verdict is X509_V_OK, and how usable_ must be set before the throw. I settled it from the test that says the message must not blame the certificate. The first obstacle, though, was the build failure in the demos, which stopped check.sh before any lab test ran."
+ },
+ "lab_verified": true
+}

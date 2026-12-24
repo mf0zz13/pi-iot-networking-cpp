@@ -19,7 +19,7 @@ The count has 12 bits, but bytes come in eights. So the chip sends two bytes and
    sign bit                              - = always 0
 ```
 
-This layout has a pleasant side effect. The four fraction bits sit alone in the second byte, so **the first byte by itself is the temperature in whole degrees** (rounded down). `17` is 23.
+This layout has a pleasant side effect. The four fraction bits sit alone in the second byte, so **the first byte by itself is the temperature in whole degrees**, as a signed 8-bit number, rounded down. `17` is 23. The fraction bits only ever *add* something, below zero too: `f6` alone is −10, and `f6 80` is −10 + 0.5 = −9.5.
 
 ## Three steps on paper
 
@@ -40,7 +40,9 @@ And a freezing one, `f6 00`:
  3. steps / 16          ->  -160 / 16 = -10 C
 ```
 
-The line in the middle is the rule from module 04: if the sign bit is set, subtract 2 to the power of the width. The width is **12**, so you subtract 4096. A cast to `std::int16_t` after the shift would not help. In a 16-bit variable, bit 15 is the sign bit, and after the shift that is 0.
+The extra line, "bit 11 is set", is sign extension from module 04. If the top bit of a number is set, subtract 2 to the power of its width. Our number is **12** bits wide, so its top bit is bit 11, and you subtract 4096.
+
+Can't C++ do this with a cast to `std::int16_t`? Not after the shift. A 16-bit type looks for the sign in bit 15. The shift has moved `0xf600` down to `0x0f60`, and there bit 15 is 0. So the cast sees a positive number and returns 3936.
 
 **On paper.** Decode `19 00`, `00 10` and `ff f0`. The program below has the answers.
 

@@ -1,39 +1,18 @@
 // TODO 1 to 6: building and reading messages. No sockets are used here.
-#include <signal.h>
-#include <unistd.h>
-
-#include <iostream>
+#include <chrono>
 #include <random>
 #include <string>
 
 #include "nk/dns.hpp"
 #include "nktest.hpp"
 #include "packets.hpp"
+#include "stuck_alarm.hpp"
 
 using nk::Bytes;
 using nk::ByteView;
 using nk::ByteWriter;
 using nk::DnsType;
 using nk::ParseError;
-
-// A parser that follows pointers in a circle never returns. While a StuckAlarm exists, the kernel
-// interrupts the program after five seconds, and we can say what happened.
-class StuckAlarm {
- public:
-  StuckAlarm() {
-    std::cout << std::unitbuf;   // show every line at once, also if the program ends abruptly
-    ::signal(SIGALRM, [](int) {
-      const char text[] = "  FAIL  the parser did not finish within 5 seconds: it goes round in circles.\n"
-                          "        Look at the check on compression pointers (TODO 3).\n";
-      const ssize_t ignored = ::write(STDOUT_FILENO, text, sizeof text - 1);
-      ::_exit(ignored > 0 ? 1 : 2);
-    });
-    ::alarm(5);
-  }
-  ~StuckAlarm() { ::alarm(0); }
-  StuckAlarm(const StuckAlarm&) = delete;
-  StuckAlarm& operator=(const StuckAlarm&) = delete;
-};
 
 // Reads one name that starts at `offset`, and checks that the reader stops at `end`.
 std::string name_at(ByteView message, std::size_t offset, std::size_t end) {
@@ -239,7 +218,12 @@ TEST_CASE("TODO 6: cut or damaged answers only ever cause ParseError") {
                  "the message was cut after " + std::to_string(n) + " of " + std::to_string(good.size()) + " bytes");
   }
   std::mt19937 random(42);   // a fixed start value: the same "random" damage in every run
+  const auto start = std::chrono::steady_clock::now();   // normally a few seconds at most, also on a Pi
   for (int round = 0; round < 20'000; ++round) {
+    if (std::chrono::steady_clock::now() - start > std::chrono::seconds(20)) {
+      throw nktest::Failure{"damaged answers keep the parser busy for far too long. Does the main reader jump back "
+                            "with a pointer (TODO 3)? Then the same bytes are read again and again"};
+    }
     Bytes bad = good;
     for (int i = 0; i < 3; ++i) bad[random() % bad.size()] = static_cast<std::uint8_t>(random());
     const StuckAlarm alarm;

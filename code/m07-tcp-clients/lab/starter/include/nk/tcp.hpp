@@ -26,7 +26,7 @@ inline int connect_socket(int fd, const SocketAddress& address) {
   if (errno != EINTR) return errno;
 
   // A signal interrupted the wait, but the kernel goes on connecting in the background.
-  // Calling connect() again would fail with EALREADY, so wait until the socket is writable
+  // Calling connect() again may fail with EALREADY, so wait until the socket is writable
   // and then ask how the attempt ended.
   pollfd waiter{fd, POLLOUT, 0};
   while (::poll(&waiter, 1, -1) < 0) {

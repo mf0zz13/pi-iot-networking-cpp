@@ -7,8 +7,9 @@ Build `nk/udp.hpp`, your UDP toolbox, and on top of it a small discovery protoco
 ## What you already have
 
 - The raw calls from the demos: `sendto`, `recvfrom`, the membership.
+- From module 06 `Ipv4Addr::parse`, which returns `nullopt` for text that is not an address. The starter already calls it for you.
 - From module 07 `resolve` and `SocketAddress`, from module 04 `ByteWriter`, `ByteReader` and `ParseError`.
-- The deadline from `ask_again.cpp` (lesson 4) and the discovery rules from lesson 5.
+- The deadline from `ask_again.cpp` (lesson 4), the loop with `MSG_DONTWAIT` from the same lesson, and the discovery rules from lesson 5.
 - The starter in `m10-udp-discovery/lab/starter/`:
 
 | File | State |
@@ -46,6 +47,7 @@ magic v  k  id          port  n  r  o  b  o  t
 3. A device sends an Announcement, with an id of its own, to the same group, port **7012**. It may be repeated with the same id.
 4. The address of the service is the sender address of the datagram, with the service port.
 5. A datagram that does not follow the format is ignored. It is never answered.
+6. A device with service port 0 answers and announces itself like any other. The finder lists it, with port 0. You want to know that the device exists, even if there is nothing to connect to.
 
 Port 7012 is separate because our `udp_bind` lets only one program have a port. So a listener can run on the same Pi as a device.
 
@@ -66,7 +68,7 @@ Port 7012 is separate because our `udp_bind` lets only one program have a port. 
 8. `answer_to` returns the bytes of the Answer to a Question. For any other datagram it returns `nullopt`, and it never throws because of the datagram.
 9. `find_devices` sends the Question exactly `rounds` times, with the same id, and collects answers for `wait` after each one. It always plays all rounds.
 10. It ignores what does not parse, other kinds and other ids. None of these ends or extends a round.
-11. Two answers with the same service address and port are one device. The first one counts. It returns at most `max_devices` (100).
+11. Two answers with the same service address and port are one device, whatever name they carry. The first one counts. An answer with service port 0 is listed like the others (rule 6). It returns at most `max_devices` (100).
 
 ## Suggested path
 
@@ -87,6 +89,10 @@ Look at <code>wait_for_answer</code> in <code>demos/ask_again.cpp</code>. The de
 
 <details><summary>TODO 3: "never less than 0"</summary>
 <code>poll</code> takes a negative number as "wait for ever". <code>std::max&lt;std::int64_t&gt;(left.count(), 0)</code> prevents that.
+</details>
+
+<details><summary>TODO 3: why MSG_DONTWAIT, when poll said that something is there?</summary>
+Because <code>poll</code> only gives a hint. The table and the drawing in lesson 4, "What the demo leaves out", show the two cases and where each one leads: <code>EINTR</code> and <code>EAGAIN</code> both go back to the top of the loop.
 </details>
 
 <details><summary>TODO 3: how do I get the right size into the result?</summary>
@@ -133,7 +139,21 @@ $ ./build/m10/lab_finder listen
 
 While `listen` runs, **press the button on the breadboard**. One press, one line: `sentinel is at 192.168.1.50:7009`.
 
-Now use what you found. Port 7009 is your SNP node from module 09. Only one program can own the GPIO lines, and the responder has them, so start the node with `NK_SIM=1 ./build/m09/lab_snp_node 0.0.0.0`. Then give `lab_snp_hub` the address that the finder printed. In module 22 all of this becomes one program.
+Now use what you found. Port 7009 is your SNP node from module 09. Only one program can own the GPIO lines, and the responder has them, so the node runs with simulated pins and prints its LEDs. It is the program from your lab in module 09. If `build/m09` is not there any more, the first two lines build it again:
+
+```text
+pi@sentinel:~/course/code $ cmake -S m09-framing -B build/m09
+pi@sentinel:~/course/code $ cmake --build build/m09 -j2
+pi@sentinel:~/course/code $ NK_SIM=1 ./build/m09/lab_snp_node 0.0.0.0
+```
+
+In another session, use the address and port that the finder printed:
+
+```text
+$ ./build/m09/lab_snp_hub 192.168.1.50 7009 "green on"
+```
+
+If you skipped the lab of module 09, leave this step out. In module 22 all of this becomes one program.
 
 Last, look for your Pi through a bad network. Start `lossy_relay 7030 127.0.0.1 7011 40 10 10` and ask it with `lab_finder ask 127.0.0.1 7030`. How often do three rounds fail?
 

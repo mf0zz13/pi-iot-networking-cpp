@@ -27,4 +27,11 @@ for d in ("cmake", "testing", "tools"):
 shutil.copy(root / "code/check.sh", out / "code")
 src = next((root / "code").glob(f"m{nn}-*"))
 shutil.copytree(src, out / "code" / src.name, ignore=shutil.ignore_patterns("solution", "build", "*.o"))
+# demos that use the library piece this module builds cannot compile in the pack: keep them readable, out of the build
+have = {str(h.relative_to(out / "code/netkit/include")) for h in (out / "code/netkit/include").rglob("*.hpp")}
+for sub in ("demos", "tutorial"):
+    for f in list((out / "code" / src.name / sub).glob("*.cpp")):
+        t = f.read_text() + "".join(h.read_text() for h in f.parent.glob("*.hpp"))
+        if set(re.findall(r'#include [<"](nk/[^>"]+)', t)) - have:
+            (out / "code/demos-to-read").mkdir(exist_ok=True); f.rename(out / "code/demos-to-read" / f.name)
 print(out)

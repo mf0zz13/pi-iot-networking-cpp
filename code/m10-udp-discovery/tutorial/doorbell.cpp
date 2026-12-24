@@ -145,7 +145,7 @@ void ring(const nk::SocketAddress& to, std::uint32_t times) {
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "";
   try {
-    if (mode == "ring" && argc != 3 && argc <= 5) {
+    if (mode == "ring" && (argc == 2 || argc == 4 || argc == 5)) {
       const std::string address = argc > 3 ? argv[2] : group;
       const auto port = static_cast<std::uint16_t>(argc > 3 ? std::stoi(argv[3]) : bell_port);
       ring(nk::resolve(address, port, SOCK_DGRAM).front(),

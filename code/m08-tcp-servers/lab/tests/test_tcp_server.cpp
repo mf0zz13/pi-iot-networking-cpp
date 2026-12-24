@@ -9,6 +9,7 @@
 
 #include "nk/tcp.hpp"
 #include "nktest.hpp"
+#include "watchdog.hpp"
 
 #define CHECK_MSG(cond, text) do { if (!(cond)) throw nktest::Failure{NKT_AT text}; } while (0)
 
@@ -21,6 +22,15 @@ TEST_CASE("TODO 1-2, 4: port 0 gives a listening socket with a real port") {
   socklen_t size = sizeof listening;
   ::getsockopt(listener.get(), SOL_SOCKET, SO_ACCEPTCONN, &listening, &size);
   CHECK_MSG(listening == 1, "the socket is bound but not listening: call listen()");
+
+  // Ask the kernel ourselves and compare, so that swapped bytes show up here and not as a
+  // "Connection refused" somewhere else.
+  nk::SocketAddress real;
+  real.length = sizeof real.storage;
+  ::getsockname(listener.get(), reinterpret_cast<sockaddr*>(&real.storage), &real.length);
+  CHECK_MSG(nk::local_port(listener.get()) == real.port(),
+            "TODO 4: local_port returned " + std::to_string(nk::local_port(listener.get())) +
+                ", but the port is " + std::to_string(real.port()) + ": think of the byte order");
 }
 
 TEST_CASE("TODO 1-2: the default address is loopback only, and others are respected") {
@@ -36,6 +46,7 @@ TEST_CASE("TODO 1-2: the default address is loopback only, and others are respec
 }
 
 TEST_CASE("TODO 3: tcp_accept returns the conversation and tells who called") {
+  const Watchdog watchdog("Does tcp_accept return as soon as accept4() has a client?");
   const nk::UniqueFd listener = nk::tcp_listen(0);
   const nk::UniqueFd client = nk::tcp_connect("127.0.0.1", nk::local_port(listener.get()));
   const nk::Accepted accepted = nk::tcp_accept(listener.get());
@@ -51,6 +62,7 @@ TEST_CASE("TODO 3: tcp_accept returns the conversation and tells who called") {
 }
 
 TEST_CASE("TODO 1, 3: both sockets are close-on-exec") {
+  const Watchdog watchdog("tcp_accept hangs.");
   const nk::UniqueFd listener = nk::tcp_listen(0);
   const nk::UniqueFd client = nk::tcp_connect("127.0.0.1", nk::local_port(listener.get()));
   const nk::Accepted accepted = nk::tcp_accept(listener.get());
@@ -59,6 +71,7 @@ TEST_CASE("TODO 1, 3: both sockets are close-on-exec") {
 }
 
 TEST_CASE("TODO 1: a server can restart at once on the same port") {
+  const Watchdog watchdog("tcp_accept hangs.");
   const nk::UniqueFd first = nk::tcp_listen(0);
   const std::uint16_t port = nk::local_port(first.get());
   {
@@ -83,6 +96,7 @@ TEST_CASE("TODO 1: a server can restart at once on the same port") {
 extern "C" void ignore_signal(int) {}
 
 TEST_CASE("TODO 3: a signal does not make tcp_accept fail") {
+  const Watchdog watchdog("tcp_accept never saw the client. Is local_port right?");
   const nk::UniqueFd listener = nk::tcp_listen(0);
   const std::uint16_t port = nk::local_port(listener.get());
   struct sigaction action{};
@@ -113,6 +127,7 @@ TEST_CASE("TODO 3: a signal does not make tcp_accept fail") {
 }
 
 TEST_CASE("TODO 1-4: errors become exceptions") {
+  const Watchdog watchdog("Does tcp_accept try again after every error? Only EINTR and ECONNABORTED deserve that.");
   CHECK_THROWS(nk::tcp_accept(-1), std::system_error);
   CHECK_THROWS(nk::local_port(-1), std::system_error);
   CHECK_THROWS(nk::tcp_listen(0, "192.0.2.1"), std::system_error);   // not an address of this machine

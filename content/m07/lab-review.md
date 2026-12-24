@@ -136,7 +136,7 @@ On your Pi, `localhost` is such a name: IPv6 first, then IPv4.
 
 **The subtle part** is `last_error`. Why not use `errno` at the end? Because between the failed `connect` and the `throw`, the destructor of `UniqueFd` calls `close()`. A successful call is allowed to change `errno`. On Linux it rarely does, so the shortcut seems to work. Our test plays an unfriendly kernel that sets it to 0, and the shortcut reports error 0. You saw the principle in module 01: save `errno` immediately, or don't rely on it.
 
-`detail::connect_socket` was given. If a signal interrupts `connect`, the kernel continues to connect in the background, so calling `connect` again would fail. The function waits with `poll`, which you know from the button in module 03, until the attempt is over, and then asks the socket for the result.
+`detail::connect_socket` was given. If a signal interrupts `connect`, the kernel continues to connect in the background. By the standard, a second `connect` during that time fails with `EALREADY`, which is what the comment in the header refers to. Linux is more patient with a socket like ours and waits again, but code should not depend on that. So the function waits with `poll`, as lesson 4 described, until the attempt is over, and then asks the socket for the result with `SO_ERROR`.
 
 ## TODO 6: set_io_timeout
 

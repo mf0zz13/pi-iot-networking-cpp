@@ -7,6 +7,7 @@
 
 #include "nk/tcp_server.hpp"
 #include "nktest.hpp"
+#include "watchdog.hpp"
 
 using namespace std::chrono_literals;
 
@@ -62,6 +63,7 @@ TEST_CASE("TODO 5: mistakes get an ERR and change nothing") {
 // The client says everything at once, then the server gets its turn, then we read the answers.
 // Small texts fit in the kernel's buffers, so this needs neither threads nor a second process.
 std::string conversation(const std::string& client_says) {
+  const Watchdog watchdog("Does serve_client return when read_line() gives nullopt?");
   nk::Bench bench = nk::open_bench();
   const nk::UniqueFd listener = nk::tcp_listen(0);
   const nk::UniqueFd client = nk::tcp_connect("127.0.0.1", nk::local_port(listener.get()));
@@ -94,6 +96,7 @@ TEST_CASE("TODO 6: a half line at the end is not a command") {
 }
 
 TEST_CASE("TODO 6: a silent client makes serve_client throw after the idle time") {
+  const Watchdog watchdog("serve_client must let the timeout's exception pass through.");
   nk::Bench bench = nk::open_bench();
   const nk::UniqueFd listener = nk::tcp_listen(0);
   const nk::UniqueFd client = nk::tcp_connect("127.0.0.1", nk::local_port(listener.get()));

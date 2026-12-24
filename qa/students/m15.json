@@ -1,0 +1,91 @@
+{
+ "quiz": {
+  "module": "15",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "31/31 checks (test_bench_api 2/2, test_http 21/21, test_json 8/8; 3 programs)",
+  "test_runs": 2,
+  "learned": [
+   "A stream parser keeps three things between calls: its state, the results so far, and the bytes not yet used. Each step either consumes input or says not yet, so it does not matter how TCP cut the bytes.",
+   "Only plain digits count as a Content-Length. Refuse any ambiguous length or header, and check the body limit before the bytes arrive, comparing with the room left so the sum cannot overflow.",
+   "Every piece of outside text placed inside JSON must be escaped first (quotes, backslashes, control characters). Read JSON with peek, accept and expect, and check that nothing trails the object."
+  ],
+  "confusing": [
+   {
+    "where": "tutorial.md, Step 2 ('Add two members at the end of the class')",
+    "what": "It says timer_ 'belongs directly below listener_', but at the end of the class visitors_ already sits below listener_. The step also never says whether timer_ goes in the constructor's initializer list, so the placement is unclear."
+   },
+   {
+    "where": "read/04-requests-that-lie.md, 'Lie 4' and the 'const' sentence in 'Lie 3'",
+    "what": "'The const protects only the names it and is_new, not the value inside the map' is hard to follow. It is not clear what 'the value' means or why it matters here."
+   },
+   {
+    "where": "code/check.sh output (not a lesson)",
+    "what": "The final lines '2/2 passed', '21/21 passed', '8/8 passed' have no program names, so it is not obvious which line belongs to test_http and which to test_json."
+   }
+  ],
+  "undefined_terms": [
+   "ParseError: used in lesson 03's code before anything says where it comes from or what it is for.",
+   "find_first_not_of / find_last_not_of: used for trimming in the lab hints and the required solution, never explained in the lessons.",
+   "IgnoreCaseLess and the custom comparator in std::map: the lab's Headers type depends on it, and lesson 04 only says the map 'ignores upper and lower case' without showing how a comparator does that.",
+   "close_after_flush and Connection::send: used in tutorial Step 1 and Step 5, not described in this module (only module 13 'connection objects' is referenced)."
+  ],
+  "needed_but_not_taught": [
+   "Requests always get 'Content-Length: 0' when they have no body (the serializer always writes it, and test_http expects it). Lesson 02 says a request without Content-Length has no body, which contradicts what the lab requires you to write. Nothing in the lessons says the writer adds the header anyway.",
+   "How to trim a string's spaces and tabs at both ends. The lab hint names find_first_not_of and find_last_not_of, but the lessons only cover find, substr and append with a position.",
+   "How a custom comparator (a struct with operator()) makes a std::map ignore case. The lab expects you to use IgnoreCaseLess without any explanation of how it is wired into the map.",
+   "The C++20 starts_with / ends_with string methods, used throughout the lab and tutorial, are not introduced anywhere in this module."
+  ],
+  "errors_found": [
+   "read/02-where-a-message-ends.md, 'Three ways to say that was all': it says only codes 204 and 304 never have a body. The lab's detail::never_has_body (in http.hpp) also treats every 1xx status as bodyless, so the lesson omits a case the code relies on.",
+   "read/03 sample output (parcels): I did not build or run the demos, so I could not check the printed outputs in lessons 01-05 myself. The lesson outputs I did verify by hand: list_reader's error positions match its code, and the lab's expected JSON error text in lab.md ('expected '\"' at position 11') matches the code."
+  ],
+  "hardest_step": "TODO 2, take_line. The hints say to check the size first and to compare the bytes before the '\\n' with '\\r', but the lab does not say what to do with an empty line such as a bare '\\n', where there is no byte in front of the LF to read. I had to add a length == 0 guard before reading buffer_[end - 1], or it would underflow. The rest of the TODOs had enough hints to follow."
+ },
+ "baseline": {
+  "module": "15",
+  "score": 6,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    1,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   4,
+   5,
+   7,
+   8,
+   9,
+   12
+  ]
+ },
+ "lab_verified": true
+}

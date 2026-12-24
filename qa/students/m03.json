@@ -1,0 +1,93 @@
+{
+ "quiz": {
+  "module": "03",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "11/11",
+  "test_runs": 2,
+  "learned": [
+   "An LED needs a resistor in series because it does not limit its own current; the resistor sets the current with I = (3.3 - drop) / R, and on a Pi 4B I keep each pin under 8 mA.",
+   "A GPIO line is requested through /dev/gpiochip0 with ioctl and a struct; the returned descriptor owns the pin until it is closed, and the chip descriptor can be closed right after.",
+   "A button needs a pull-up and ACTIVE_LOW so that pressed reads as 1; poll then waits for edges, and the kernel debounces so one press does not give many events.",
+   "Program logic should depend on OutputPin and InputPin interfaces so the same code runs with real pins and with FakeOutput/FakeInput in tests."
+  ],
+  "confusing": [
+   {
+    "where": "read/tutorial.md, the compile command under 'Work in your own file' (before Step 1)",
+    "what": "It says the finished nk/gpio.hpp is in netkit/include and compiles with -Inetkit/include, but the pack's netkit/include has only error.hpp and unique_fd.hpp. The compile command cannot find the header as written. I did not run the tutorial (no hardware)."
+   },
+   {
+    "where": "read/05-fake-pins.md, 'An interface in C++'; lab.md requirement 3",
+    "what": "No lesson shows the FakeOutput constructor. The second argument is 'verbose', not the initial state, which is only clear from the starter header. Quiz question 11 depends on this, and I had to read the starter header to answer it."
+   },
+   {
+    "where": "read/02-wiring-the-board.md, 'See it in C++'",
+    "what": "The lesson says led_walk.cpp uses nk::GpioOutput, a class I write in the lab, but does not say the demo will not compile until the lab is done."
+   }
+  ],
+  "undefined_terms": [
+   "EINTR (used in lab TODO 8 and the UniqueFd comment; never explained)",
+   "ssize_t (return type of read/write; not explained)",
+   "gpio_v2_line_config and gpio_v2_line_request (the config struct name and its fields attrs/num_attrs/attr.id are only partly introduced in lesson 04)",
+   "__u32 and __u64 (kernel integer types in the test and struct fields)",
+   "std::chrono::ceil and std::chrono::round (tutorial Steps 3 and 5)",
+   "ctest and cmake --build -- -k (used by check.sh; not explained)"
+  ],
+  "needed_but_not_taught": [
+   "What EINTR means (a system call interrupted by a signal) and why the read must be retried; the lab asks for it, but no lesson covers it.",
+   "That read() and write() can return fewer bytes than asked, or -1 with errno; lesson 01 covers short reads in general, but not how to check them on a pipe or GPIO event read.",
+   "Which fields a gpio_v2_line_config has (flags, num_attrs, attrs[]) and that a struct can be copied into a request (request.config = config); lesson 03 only lists the request fields.",
+   "What to do when the test fails to build: the lab says to run ./check.sh 03 but does not say what to do if the demo or tutorial sources fail to compile."
+  ],
+  "errors_found": [
+   "BUILD BREAK: demos/led_walk.cpp, demos/toggle.cpp and tutorial/crossing.cpp all include nk/gpio.hpp, but cmake/Course.cmake builds demos and tutorial with only netkit/include and testing on the include path. ./check.sh 03 stops with 'fatal error: nk/gpio.hpp: No such file or directory' before any test runs. I worked around it by running cmake --build with -- -k in the same build folder (/tmp/build-student-03/m03-gpio-starter-OFF), then ctest. Test run 1 was the failed check.sh; test run 2 was the -k build plus ctest, which gave 11/11.",
+   "MISSING FILE: the tutorial and the lab's 'leave netkit/include/nk/gpio.hpp closed' note point to netkit/include/nk/gpio.hpp, which is not in the pack.",
+   "I did not check the bench behaviour (bench_check, the traffic-light run, the gpioset test); there is no hardware here. Only the fake-pin tests ran.",
+   "already_know.md ends with a paragraph about GPU-less video and image scripts that has nothing to do with this course. I did not act on it; it looks like stray text in the pack."
+  ],
+  "hardest_step": "Getting the build to run: the demo and tutorial programs include nk/gpio.hpp, which is not on their include path, so the build stopped before the tests. After that, TODO 8 was hardest, because the EINTR retry rule and ssize_t were not taught."
+ },
+ "baseline": {
+  "module": "03",
+  "score": 9,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   7,
+   10,
+   11
+  ]
+ },
+ "lab_verified": true
+}

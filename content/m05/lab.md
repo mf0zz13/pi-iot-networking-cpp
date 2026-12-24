@@ -6,7 +6,9 @@ Write the two headers behind `bench.temperature->read()`: a bus that carries reg
 
 ## What you already have
 
-Your files are in `m05-i2c-sensor/lab/starter/include/nk/`.
+Your files are in `m05-i2c-sensor/lab/starter/include/nk/`. The finished `i2c.hpp` and `sensor.hpp` that the tutorial used are in `netkit/include/nk/`. The lab's programs and tests look in your folder first, so your version is the one that counts here.
+
+From module 04 you need `Bytes` (a vector that owns its bytes), `ByteView` (a read-only look at somebody else's bytes; a `Bytes` converts to it by itself) and `ParseError` (the exception for damaged data).
 
 | Given | What it does |
 |---|---|
@@ -34,7 +36,20 @@ In each TODO, delete the `throw` line and the `(void)…` line.
 
 ## Suggested path
 
-Run `./check.sh 05` after each step.
+Run `./check.sh 05` after each step. While tests fail, each of the three test programs prints its own count. In this order you should see:
+
+| After TODO | `test_bench` | `test_i2c` | `test_sensor` |
+|---|---|---|---|
+| 5 | 0/2 | 0/9 | 3/9 |
+| 4 | 0/2 | 3/9 | 3/9 |
+| 6 | 1/2 | 3/9 | 5/9 |
+| 3 | 1/2 | 3/9 | 5/9 |
+| 1 | 1/2 | 6/9 | 5/9 |
+| 2 | 1/2 | 9/9 | 5/9 |
+| 7 | 1/2 | 9/9 | 7/9 |
+| 8 | 2/2 | 9/9 | 9/9 |
+
+TODO 3 changes no count by itself. Only 1 and 2 call it. A program with all its tests green shows `Passed` in the list and no count until the whole lab is done.
 
 1. **TODO 5**, `decode_tmp102`. It depends on nothing else, and you did it on paper.
 2. **TODO 4**, the fake bus.
@@ -91,6 +106,14 @@ pi@sentinel:~/course/code $ ./check.sh 05
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 05
 ```
 
+You are done when both end with these three lines:
+
+```text
+2/2 passed
+9/9 passed
+9/9 passed
+```
+
 The tests replace the C library's `ioctl` with their own, which plays a chip at `0x48` and writes down your messages. This is what you see if you read with two separate transactions:
 
 ```text
@@ -100,11 +123,12 @@ The tests replace the C library's `ioctl` with their own, which plays a chip at 
 
 ## On the bench
 
-The program `lab_thermo` runs on *your* headers. First ask the four registers, without `sudo`:
+The program `lab_thermo` runs on *your* headers. Build it with the module's other programs, then ask the four registers, without `sudo`:
 
 ```text
-pi@sentinel:~/course/code $ cd build/m05-i2c-sensor-starter-OFF
-pi@sentinel:…/m05-i2c-sensor-starter-OFF $ ./lab_thermo regs
+pi@sentinel:~/course/code $ cmake -S m05-i2c-sensor -B build/m05
+pi@sentinel:~/course/code $ cmake --build build/m05 -j2
+pi@sentinel:~/course/code $ ./build/m05/lab_thermo regs
 ```
 
 Expected on the Pi (the first line depends on your room):
@@ -119,15 +143,15 @@ register 3:  0000  50 00                                             |P.|
 If register 1 says `60 a0`, your bus works. Then look at readings, four per second, with the green LED blinking along:
 
 ```text
-pi@sentinel:…/m05-i2c-sensor-starter-OFF $ ./lab_thermo 20
+pi@sentinel:~/course/code $ ./build/m05/lab_thermo 20
 ```
 
-**Without a TMP102**, `regs` ends with `error: I2C device 72: No such device or address`. That is your own exception, from TODO 3. Plain `./lab_thermo 20` prints `cpu_temperature` and works.
+**Without a TMP102**, `regs` ends with `error: I2C device 72: No such device or address`. That is your own exception, from TODO 3. Plain `./build/m05/lab_thermo 20` prints `cpu_temperature` and works.
 
-**Without a Pi**, `NK_SIM=1 ./lab_thermo regs` shows `15 00` in register 0, and `ff ff` in the others, which the pretend chip doesn't have.
+**Without a Pi**, `NK_SIM=1 ./build/m05/lab_thermo regs` shows `15 00` in register 0, and `ff ff` in the others, which the pretend chip doesn't have.
 
 ## Stretch goals
 
-1. Registers 2 and 3 are the alarm limits. They have the same layout as the temperature. Decode them with your pencil.
+1. Registers 2 and 3 are the alarm limits. They have the same layout as the temperature. Decode them with your pencil. After power-up, the lower one is 75 °C and the upper one 80 °C.
 2. Write a `Reading median_of_three(nk::Sensor&)` that takes three readings and returns the one in the middle. Try it on a `ScriptedSensor` with one wild value.
 3. Write a class `FlakySensor` that throws a `std::system_error` on every fifth `read()`. What does your LED thermometer do with it? What *should* a device do?

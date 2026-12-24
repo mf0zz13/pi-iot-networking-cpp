@@ -103,15 +103,15 @@ Read it as three steps in a loop: how much time is left, is something there, tak
 - **One deadline.** It is calculated before the loop. Every way back to the top of the loop finds less time than before.
 - **`std::max(…, 0)`** has two jobs. A negative value would make `poll` wait for ever. And with a timeout of 0, `poll` still looks once, so a datagram that is already waiting is returned.
 - **`received >= 0`**, not `> 0`. An empty datagram is a result.
-- **`MSG_DONTWAIT`** guards against a rare case. `poll` reports a datagram, the kernel then finds its checksum wrong and throws it away. A plain `recvfrom` would now wait without a limit. This way we get `EAGAIN` and go round again. No test can produce this, so if you left it out, you still pass. Put it in.
+- **`MSG_DONTWAIT`** guards against the rare case from lesson 4. `poll` reports a datagram, the kernel then finds it damaged and throws it away. A plain `recvfrom` would now wait without a limit. This way we get `EAGAIN` and go round again. No test can produce this, so if you left it out, you still pass. Put it in.
 
 **Wrong version 1:** the full timeout in every round.
 
 ```cpp
-    const int ready = ::poll(&waiter, 1, static_cast<int>(timeout.count()));
+    const int ready = ::poll(&waiter, 1, static_cast<int>(std::max<std::int64_t>(timeout.count(), 0)));
 ```
 
-It passes ten of eleven tests. Then signals arrive every 20 ms, and each one starts the wait again:
+It passes ten of eleven tests. (Without the `max` it does worse: the test with a timeout of -5 ms waits for ever, and the program stops itself after 25 seconds.) In the eleventh, signals arrive every 20 ms, and each one starts the wait again:
 
 ```text
   FAIL  TODO 3: signals neither end the wait nor make it longer
@@ -286,6 +286,8 @@ inline std::vector<FoundDevice> find_devices(int fd, const nk::SocketAddress& to
 ```
 
 It looks like a lot, but you know every part. The outer loop asks again (lesson 4). The inner loop collects until the end time. The `try` surrounds one datagram.
+
+Two decisions are easy to miss. `known` compares the service address and not the name: two Pis that are both called `sentinel` are two devices. And nothing here looks at a service port of 0. Rule 6 says that such a device is listed too, so it appears as `192.168.1.50:0`. Whoever wants to connect has to check the port first.
 
 **Wrong version 1:** return after the first answer. It finds your one Pi, and later only one of your two. The test sends two different services and expects both.
 

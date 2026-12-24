@@ -1,0 +1,25 @@
+{
+ "module": "10",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 3, "builds_on_previous": 5, "clarity": 4, "lab": 4},
+ "fixed": [
+  "Tutorial step 6: the student was right that text and listing disagree. The text (two missed rings) was correct, the listing was not; it now shows the real run: rings 5 and 7 missed. Step 5 had the same kind of error: rings 3, 4, 6 and 7 arrive, not only 3 and 6",
+  "Tutorial step 3: the argc test was not a bug, because the usage line [ADDRESS PORT [TIMES]] does not allow an address alone. It is now written as argc == 2, 4 or 5 in text and doorbell.cpp, and the text explains it",
+  "Service port 0: new rule 6 in the protocol, requirement 11, the TODO 8 comment, the walkthrough and one more check inside an existing test say that such a device is listed with port 0. The message bytes, ports 7011 and 7012 and the solution code are unchanged",
+  "Lesson 4: new section on EINTR and on EAGAIN after poll reported data, with a drawing of the loop, because TODO 3 needed both; a matching hint in the lab",
+  "Lesson 5: the tcpdump extract came from other datagrams (length 2) than the program output above it; both now come from one run",
+  "Walkthrough TODO 3: wrong version 1 as printed hangs in the -5 ms test instead of passing 10 of 11; corrected, and the hang is mentioned",
+  "std::random_device explained in lesson 3 and the tutorial; Ipv4Addr::parse recalled in the lab; unclear opening sentence in lesson 1 replaced",
+  "Lab, on the bench: build and run commands for the module 09 node and hub, and what to do without them",
+  "Quiz: all 12 questions replaced; answers checked by running them or against the code"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: button, LEDs, TMP102, cable pull, Wi-Fi, nc on macOS and Windows",
+  "Lesson 4 refers to the BUGS section of man 2 select; that page is not installed here, so the reference is from memory",
+  "Module 22 does not exist yet: it must list or skip service port 0 according to rule 6",
+  "SYLLABUS.md says 3 hours, meta.json says 3.5; the minutes add up to 3.6",
+  "site/dist holds the old text until it is rebuilt"
+ ],
+ "depends_on_ok": true
+}

@@ -1,7 +1,7 @@
 # The device program. Install as /etc/systemd/system/sentinel.service
 [Unit]
 Description=Sentinel sensor node
-# Three failed starts within two minutes: stop trying.
+# At most three starts within two minutes, whoever asked for them. After that: stop trying.
 StartLimitIntervalSec=120
 StartLimitBurst=3
 OnFailure=sentinel-rollback.service

@@ -157,8 +157,8 @@ This is a useful error. The machine is there and it answered, but no program is 
 | `connect` says | What happened |
 |---|---|
 | Connection refused | the machine answered: nobody listens on this port |
-| No route to host | nobody on your network has this address |
-| nothing for about two minutes, then "Connection timed out" | no answer at all: wrong address, a firewall, or the machine is off |
+| No route to host, after about three seconds | your own network was asked (ARP, module 06), and nobody has this address, or that machine is off |
+| nothing for about two minutes, then "Connection timed out" | the call went out and no answer came: a firewall drops it, or a machine far away is off |
 
 `strace` shows how short the conversation with the kernel is:
 

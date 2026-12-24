@@ -184,9 +184,9 @@ Two sends, and **both** machines in the practice network print the same:
 
 ```text
 listening on port 7060, member of 239.255.42.42
-192.168.1.50:39300 says:
+192.168.1.50:33474 says:
 0000  68 65 6c 6c 6f 20 62 72  6f 61 64 63 61 73 74     |hello broadcast|
-192.168.1.50:52513 says:
+192.168.1.50:36662 says:
 0000  68 65 6c 6c 6f 20 67 72  6f 75 70                 |hello group|
 ```
 
@@ -195,8 +195,8 @@ The sender knew neither address. The listeners, on the other hand, now know the 
 On the wire, seen with `sudo tcpdump -n -t -e -i eth0 udp port 7060` (shortened):
 
 ```text
-… > 01:00:5e:7f:2a:2a, … 192.168.1.50.43074 > 239.255.42.42.7060: UDP, length 2
-… > ff:ff:ff:ff:ff:ff, … 192.168.1.50.55408 > 192.168.1.255.7060: UDP, length 2
+… > ff:ff:ff:ff:ff:ff, … 192.168.1.50.33474 > 192.168.1.255.7060: UDP, length 15
+… > 01:00:5e:7f:2a:2a, … 192.168.1.50.36662 > 239.255.42.42.7060: UDP, length 11
 ```
 
 `ff:ff:ff:ff:ff:ff` is the MAC address of everybody; you met it with ARP in module 06. A group gets its own MAC address, made from the lower part of the group address, so that a network card can sort it out without waking the processor.

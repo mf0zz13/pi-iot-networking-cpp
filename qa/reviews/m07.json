@@ -1,0 +1,27 @@
+{
+ "module": "07",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 4,
+  "builds_on_previous": 5,
+  "clarity": 4,
+  "lab": 5
+ },
+ "fixed": [
+  "Quiz: all 12 questions replaced. Wrong options are now real expectations (EPIPE on the first send, SO_RCVTIMEO limiting connect, one recv per line) and the course questions turn on tempsend's LEDs and output, to_string of an empty address, and recv_some's empty-buffer check. Answers checked by running code",
+  "Lesson 4: EINTR rule said 'call again, always'. connect is now the exception (kernel goes on in the background; poll with POLLOUT, then SO_ERROR), and the difference from module 01's EINTR statement is explained",
+  "Lessons 1 and 4, tutorial step 2: a switched-off machine on the own network gives No route to host after about 3 seconds, not two minutes of silence (measured)",
+  "Lesson 4: tv_usec of one million or more is refused",
+  "Lesson 5: a send with a timeout returns what it had after the full 2 seconds, EAGAIN only if nothing was accepted; what to do after giving up in mid-message",
+  "Lesson 2: copying errno before UniqueFd closes, needed by lab TODO 5",
+  "Lab: real starting state (0/10 and 1/22), new check.sh output, where the programs are, BUILD_ROOT, the exception for an empty buffer; starter TODO 3 names the lines to replace",
+  "Walkthrough: second connect after EINTR described correctly (EALREADY by the standard, Linux waits again)"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Canonical nk/tcp.hpp line 29 says a second connect() 'would fail with EALREADY'. On Linux 6.18 a blocking socket waited again. 'may fail' would be exact; it needs the same change in netkit, starter and solution, and netkit is not the reviewer's to edit",
+  "Not run on a real Pi: LEDs, sensor, laptop nc on macOS or Windows, time.nist.gov, and localhost with an IPv6 entry (this machine has only the IPv4 line)",
+  "The student's report of proxy messages in a SAN run did not appear here"
+ ],
+ "depends_on_ok": true
+}

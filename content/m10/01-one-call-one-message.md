@@ -36,7 +36,7 @@ The sender is even simpler. It makes a socket and calls `sendto` with the destin
 
 ## See it in C++
 
-Trust nothing that you can try out. This program sends the same three messages through TCP and through UDP and prints what each receive returns. It plays both roles, so there is no second window to manage.
+You don't have to take the table on trust. This program sends the same three messages through TCP and through UDP and prints what each receive returns. It plays both roles, so there is no second window to manage.
 
 ```cpp
 // The same three messages through TCP and through UDP. What does each receive return?

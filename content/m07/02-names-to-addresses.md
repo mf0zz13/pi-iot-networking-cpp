@@ -117,7 +117,7 @@ The lines that matter:
 - `socket(entry.ai_family, ...)`. The family comes from the entry, not from us. An IPv6 address needs an IPv6 socket.
 - `connect(fd.get(), entry.ai_addr, entry.ai_addrlen)`. No cast and no byte order. The entry already contains a finished `sockaddr` and its length.
 - Each attempt makes a **new** socket. After a failed `connect` the old one is not reliable any more, so we throw it away. `UniqueFd` does that on return.
-- `return errno;` happens before `fd` is destroyed. The value is safe before `close()` gets a chance to change it.
+- `return errno;` copies the value before `fd` is destroyed. On return the destructor of `UniqueFd` calls `close()`, and a call that succeeds may change `errno` too. So after a failed `connect`, copy `errno` into a variable of your own while the `UniqueFd` is still alive. If you want to throw it later, put it back first: `errno = saved;`, then `throw_errno(...)`. You need this in the lab.
 - The loop ends at the first success.
 
 ## Run it
