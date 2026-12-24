@@ -1,0 +1,7 @@
+build/
+*.o
+*.pem
+*.key
+*.srl
+__pycache__/
+qa/packs/
