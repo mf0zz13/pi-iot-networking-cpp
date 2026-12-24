@@ -57,3 +57,13 @@ M21 nk/sd_notify.hpp      bool sd_notify(std::string_view state); std::optional<
 M21 nk/ota.hpp            std::string sha256_hex(ByteView); bool verify_ed25519(const std::string& public_key_pem,ByteView data,ByteView signature); struct UpdateManifest{std::string version,sha256,url; static UpdateManifest parse(std::string_view json);}; void activate_release(const std::string& base_dir,const std::string& version); /*atomic symlink swap current→releases/<v>, records previous*/ bool rollback_release(const std::string& base_dir); std::string current_release(const std::string& base_dir);
 
 Tools (not headers): code/tools/mini_broker.py — Python 3 stdlib MQTT 3.1.1 broker for offline tests (QoS 0/1, retained, will, wildcards; `--port 0` prints `PORT <n>` on stdout; optional --cert/--key/--ca for TLS and client certs). code/tools/make_test_certs.sh DIR — openssl CLI: ca.pem, server.pem/key (CN+SAN localhost, 127.0.0.1), client.pem/key, plus wrong-ca.pem, expired.pem/key, wronghost.pem/key.
+
+## Behaviour settled while building the library (the headers are the truth; teach these)
+- Decoders and parsers throw ParseError from next(), not feed(). encode_frame with an oversized payload throws std::length_error. Bad DNS names throw ParseError.
+- udp_bind is IPv4 only and does not set SO_REUSEADDR: one responder per port per machine. join_multicast also selects the outgoing interface. dns_lookup sends once (retry is the caller's job).
+- LinuxI2cBus reports a missing device as ENXIO (it maps EREMOTEIO). CpuTempSensor's metric is "cpu_temperature". Bench::bus is never null.
+- describe_frame throws ParseError on damaged frames. NatTable throws std::runtime_error when ports run out; ports are never reused.
+- Config: duplicate keys are errors; an inline # needs a space before it. DeviceState::Fault leaves only via StopRequested.
+- Spool: pops become permanent at sync(), so after a crash a record may be sent twice (at-least-once). Empty records are refused.
+- verify_ed25519 throws on an unusable key and returns false on a bad signature. A second rollback_release returns false.
+- tests: code/netkit/tests/process.hpp can start helper processes (mini_broker.py and friends); copy what you need into your lab/tests.
