@@ -55,6 +55,12 @@ int main(int argc, char** argv) {
     nk::SignalFd signals({SIGINT, SIGTERM});
     const auto port = static_cast<std::uint16_t>(std::stoi(argv[2]));
     Ledger ledger(std::chrono::seconds(std::stoi(argv[4])));
+    // The file is the memory of the logbook. After a restart it goes on where it was.
+    std::ifstream old(argv[5]);
+    for (std::string line; std::getline(old, line);) {
+      if (const long long time = std::atoll(line.c_str()); time > 0) ledger.note(time);
+    }
+    if (ledger.readings() > 0) std::cout << ledger.readings() << " readings from before" << std::endl;
     std::ofstream file(argv[5], std::ios::app);
     if (!file) throw std::runtime_error(std::string("cannot write ") + argv[5]);
     std::optional<nk::TlsContext> tls;

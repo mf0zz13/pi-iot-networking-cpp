@@ -1,0 +1,18 @@
+# Who may use which topic. Everything that is not listed is forbidden.
+
+# For your eyes: sees everything, changes nothing.
+user watch
+topic read sentinel/#
+
+# For your hand: gives commands, to any device.
+user hub
+topic write sentinel/+/command
+
+# The program that writes down all readings.
+user logbook
+topic read sentinel/+/telemetry
+
+# Every device: only under its own name.
+pattern write sentinel/%u/status
+pattern write sentinel/%u/telemetry
+pattern read sentinel/%u/command

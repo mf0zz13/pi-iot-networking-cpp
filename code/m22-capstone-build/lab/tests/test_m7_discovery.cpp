@@ -31,6 +31,14 @@ TEST_CASE("a question gets an answer: name, id, and the port of the status page"
   CHECK_EQ(answer.name, "bench-7");
   CHECK_EQ(answer.service_port, sentinel.page_port());
   require(!nk::udp_receive(fd.get(), 300ms), "one question, one answer. Rubbish gets none.");
+
+  // The same question to the whole group. There is no broker in this test, and it must work all the same.
+  nk::join_multicast(fd.get(), discovery_group, "127.0.0.1");   // so that it leaves through loopback
+  nk::udp_send(fd.get(), nk::resolve(discovery_group, port, SOCK_DGRAM).front(),
+               encode_discovery({DiscoveryKind::Question, 0xBEEF}));
+  datagram = nk::udp_receive(fd.get(), 5s);
+  if (!datagram) sentinel.complain("no answer to a question that went to the group 239.255.42.42");
+  CHECK_EQ(parse_discovery(datagram->data).id, 0xBEEFu);
 }
 
 TEST_CASE("the button announces the device: three copies with one id, and nobody has to wait") {

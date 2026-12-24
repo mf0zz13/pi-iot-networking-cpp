@@ -109,9 +109,12 @@ class ChaosProxy {
       deliver();
     });
   }
-  // GIVEN.
+  // GIVEN. Whoever is still here gets a polite end.
   ~ChaosProxy() {
-    cut();
+    for (auto& [number, visitor] : visitors_) {
+      visitor.client->close();
+      visitor.server->close();
+    }
     if (door_) loop_.remove(door_.get());
     loop_.remove(timer_.fd());
   }
@@ -130,7 +133,7 @@ class ChaosProxy {
     wake();   // after a stall, there may be a lot to deliver
   }
 
-  // Ends every connection at once, in both directions, with a reset. What waits here is lost.
+  // GIVEN. Ends every connection at once, in both directions, with a reset. What waits here is lost.
   void cut() {
     for (auto& [number, visitor] : visitors_) reset(visitor);
     visitors_.clear();
@@ -197,7 +200,7 @@ class ChaosProxy {
     throw std::logic_error("TODO 4: arrived");
   }
 
-  // Sends every piece whose time has come, ends what has ended, and sets the timer for the rest.
+  // GIVEN. Sends every piece whose time has come, ends what has ended, and sets the timer for the rest.
   void deliver() {
     const auto now = Clock::now();
     std::optional<Clock::time_point> next;

@@ -180,9 +180,11 @@ TEST_CASE("chop: small pieces, one millisecond apart") {
   b.visit();
   b.order("chop 1");
   const auto start = Clock::now();
-  const std::string text(300, 'x');
-  b.client.say(text);
-  b.hears(b.server, text);
+  const std::string half(150, 'x');
+  b.client.say(half);
+  turn(b.loop, 20ms);
+  b.client.say(half);                       // stands behind the first half, not beside it
+  b.hears(b.server, half + half);
   const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
   require(took >= 299, "300 pieces of 1 byte need at least 299 ms, but they took only " + std::to_string(took));
 }

@@ -1,0 +1,17 @@
+# The recorder of the soak test. Install as /etc/systemd/system/soak.service, and remove it when the
+# soak is over. Root, because the kernel shows the descriptors of a process only to its owner and root.
+[Unit]
+Description=Soak recorder for Sentinel
+
+[Service]
+ExecStart=/usr/local/bin/soak sentinel 8080 /var/lib/sentinel/readings.spool 60 /var/lib/soak/soak.csv
+StateDirectory=soak
+Restart=on-failure
+# It only looks. So it may write its own folder and nothing else.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,112 @@
+{
+ "quiz": {
+  "module": "22",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "37/37 checks in 8 groups (5/5, 7/7, 4/4, 5/5, 4/4, 4/4, 2/2, 6/6), with the default build and with SAN=1; bench steps not run",
+  "test_runs": 11,
+  "learned": [
+   "A walking skeleton is a program where every part exists and is wired from day one; a stand-in that returns a harmless answer (not delivered, not connected) keeps data safe while the real part is missing.",
+   "Every state change goes through one function: next_state() decides, one log line records it, show() sets the LEDs, and only then the new state starts its work (connect, measure, goodbye).",
+   "A reading leaves the outbox only after its PUBACK: the card is older than memory, one packet is in flight at a time, a lost connection clears the mark but keeps the reading, and sync() runs only when the card changed."
+  ],
+  "confusing": [
+   {
+    "where": "read/lab.md, Milestone 3, requirement 8",
+    "what": "It says connect() waits for each answer, including the PUBACK of the online publish. The test 'one after the other' in test_m3_uplink.cpp never sends that PUBACK and expects green. I followed the test: online is published and its PUBACK is read later through on_ack, not awaited. Please decide which is right."
+   },
+   {
+    "where": "read/lab.md, Milestone 6, requirement 22",
+    "what": "Every method other than GET on / or /api/status gets 405. web_server.hpp explicitly supports HEAD, and the lab does not say what HEAD should get. I followed the lab's rule without knowing whether HEAD was meant to work."
+   },
+   {
+    "where": "read/lab.md, Milestone 7 'On the bench'",
+    "what": "'./build/m10/lab_finder find' refers to a module 10 binary that is not built anywhere in this pack."
+   },
+   {
+    "where": "read/lab.md, Milestone 8 install steps",
+    "what": "They use ~/mqtt-certs/ca.pem and sentinel.conf, and the sentinel-update user and sentinel-updater command, but no step in the pack creates the certificates or explains the updater. I did not run these steps."
+   },
+   {
+    "where": "read/lab.md 'Test it' versus the on-bench commands",
+    "what": "check.sh builds into BUILD_ROOT/m22-capstone-build-starter-OFF, but the lab's commands use ./build/m22/. A reader who uses check.sh cannot find lab_sentinel at the path the lab names."
+   },
+   {
+    "where": "lab/starter/todo.hpp and the six headers that include it",
+    "what": "The comment says to delete todo.hpp when no call is left, but settings.hpp, outbox.hpp, uplink.hpp, device.hpp and others still include it, and the lab says only to delete the calls. I left the file and its includes in place."
+   },
+   {
+    "where": "read/lab.md, Milestone 2 and 3 'Test' lines",
+    "what": "Intermediate counts (4/7 after 2a, 2/4 after 3a, and so on) are useful, but I ran each group only after all its TODOs, to stay within the test-run budget. I did not check those intermediate counts."
+   }
+  ],
+  "undefined_terms": [
+   "SIGUSR1 as the simulated button: explained only in a comment in sentinel.cpp, never in a lesson or in lab.md.",
+   "mini_broker.py: the broker the tests start (tools/mini_broker.py, via rig.hpp), named in no lesson or lab text.",
+   "kAttemptLimit, kAtLeast, kStable, copies_ and report_loss_: defined only in code comments and not explained where the lab first uses them.",
+   "tick_ (MqttClient::tick): lab.md asks for 'tick_ fires every second' but the lessons never say what tick does."
+  ],
+  "needed_but_not_taught": [
+   "How to wait for a QoS 1 PUBACK with a deadline. MqttClient exposes publish(), unacked() and poll(), and no lesson or lab text shows the pattern. I avoided the problem by not waiting.",
+   "How to create the test certificates for milestone 8 (tools/make_test_certs.sh and ~/mqtt-certs/ca.pem). The pack has the script, but no lesson or lab step says to run it.",
+   "The sentinel-update user, sentinel-updater activate and the /opt/sentinel/releases layout, which the milestone 8 install steps need. Nothing in the pack explains them, and I did not look outside the pack.",
+   "How to test a status page or service on the Pi's real network (bench steps) with no hardware here. The LED, phone, reboot and acceptance steps are untested."
+  ],
+  "errors_found": [
+   "lab.md Milestone 3 requirement 8 contradicts test_m3_uplink 'one after the other': the test expects green without a PUBACK for online. The test passes only if the PUBACK is not awaited.",
+   "lab.md Milestone 7 on-bench step names ./build/m10/lab_finder, which this pack does not build.",
+   "STUDENT.md and the task refer to code/demos-to-read, which does not exist. The demos are at code/m22-capstone-build/demos, and CMake builds them (course_module globs demos/*.cpp), although the task says they are for reading, not building.",
+   "STUDENT.md limits test runs to 6, but the task for this capstone allows 20. I used 11 runs (9 single-group runs, including one re-run of group 3, and 2 full check.sh runs) and followed the task's limit."
+  ],
+  "hardest_step": "Milestone 3, connect() and its failure path. The first full run failed because connect() waited for a PUBACK that the test never sends, and the lab's requirement says to wait for it. I had to pick between the requirement text and the test; I followed the test, and the PUBACK is then read through on_ack. The fail()/report_loss_ handoff was the second hardest part, because it must not destroy the client from inside its own call."
+ },
+ "baseline": {
+  "module": "22",
+  "score": 3,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    2,
+    4
+   ],
+   "applied": [
+    0,
+    4
+   ],
+   "course": [
+    1,
+    4
+   ]
+  },
+  "wrong": [
+   1,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "lab_verified": true
+}

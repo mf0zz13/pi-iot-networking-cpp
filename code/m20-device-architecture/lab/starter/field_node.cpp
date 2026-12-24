@@ -41,7 +41,9 @@ using nk::DeviceState;
 constexpr auto kAnswerLimit = 5s;            // for the TCP connection, the handshake and each answer
 constexpr std::size_t kMaxUndated = 1000;    // readings that wait for the clock
 
-// Module 16: below 16 seconds of estimated error, somebody has set this clock.
+// Module 16: below 16 seconds of estimated error, somebody has set this clock. The bench is the right
+// place for adjtimex(). The service that you write in module 21 is not: this call can also SET the
+// clock, so the service must not make it. Module 22 asks in another way.
 bool clock_is_set() {
   timex state{};
   if (::adjtimex(&state) < 0) nk::throw_errno("adjtimex");
@@ -88,6 +90,7 @@ class FieldNode {
     on_timer(measure_, [this] { measure(); });
     on_timer(save_, [this] { save(); });
     on_timer(tick_, [this] { guarded([this] { mqtt_->tick(); }); });
+    on_timer(lost_, [this] { handle(DeviceEvent::ConnectionLost); });
     loop_.add(bench_.button->fd(), EPOLLIN, [this](std::uint32_t) {
       while (const auto event = bench_.button->read_event()) {
         if (event->pressed && settings_) measure();
@@ -266,21 +269,29 @@ class FieldNode {
     }
   }
 
-  // Runs something that needs the broker. Whatever goes wrong ends this connection.
+  // Runs something that needs the broker. Whatever goes wrong ends this connection, but not here:
+  // we may be inside mqtt_->process_readable(), which has called obey(), which has called us.
+  // Deleting *mqtt_ now would delete an object whose function is still running. So only make a
+  // note, and let a timer with 0 ms report the loss on the next turn of the loop.
   template <class Action>
   void guarded(Action action) {
-    if (!mqtt_) return;
+    if (!mqtt_ || broken_) return;
     try {
       action();
     } catch (const std::exception& problem) {
+      if (broken_) return;   // the first problem is the interesting one
+      broken_ = true;
       std::cout << problem.what() << std::endl;
-      handle(DeviceEvent::ConnectionLost);
+      loop_.remove(mqtt_->fd());
+      lost_.arm(0ms);
     }
   }
 
   void hang_up() {
     if (mqtt_) loop_.remove(mqtt_->fd());
     mqtt_.reset();
+    broken_ = false;
+    lost_.disarm();
     tick_.disarm();
     in_flight_.reset();   // not confirmed, so it will be sent again
   }
@@ -329,8 +340,9 @@ class FieldNode {
   std::optional<std::uint16_t> in_flight_;    // the packet id of the reading we have sent
   std::size_t caught_up_ = 0;
   nk::Backoff backoff_{1s, 60s};
-  nk::TimerFd retry_, measure_, save_, tick_;
+  nk::TimerFd retry_, measure_, save_, tick_, lost_;
   std::unique_ptr<nk::MqttClient> mqtt_;      // null = not connected
+  bool broken_ = false;                       // mqtt_ has failed, and lost_ will report it
 };
 
 int main(int argc, char** argv) {
