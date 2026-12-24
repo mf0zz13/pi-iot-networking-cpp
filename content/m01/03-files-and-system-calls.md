@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-The Pi's processor has a temperature sensor inside. The kernel presents it as a file. It is not on the SD card: when you read it, the kernel asks the sensor and hands you the answer as text.
+The Pi's processor has a temperature sensor inside. The kernel presents it as a file under `/sys`. Nothing in that folder is on the SD card. It is a view into the kernel: when you read this file, the kernel asks the sensor and hands you the answer as text.
 
 ```text
 $ ./build/m01/first_read /sys/class/thermal/thermal_zone0/temp
@@ -149,6 +149,7 @@ exit_group(0)                           = ?
 
 - `open` shows up as `openat`, a newer form that the C library uses for you. `AT_FDCWD` means "relative to the current folder".
 - `std::cerr` ends in `write(2, …)`. Every stream you ever used was built on calls like this.
+- `exit_group` is the last request of every program: "end this process, with exit code 0". It never returns, so strace prints `?` for the answer.
 - The whole file is about 90 lines long. The rest is the program being loaded, before `main` starts. That is why we look at the end.
 
 To see only some calls, name them: `strace -e trace=openat,read,write,close ./build/m01/first_read /tmp/fake_temp`.

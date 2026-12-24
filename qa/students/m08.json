@@ -1,0 +1,69 @@
+{
+ "quiz": {
+  "module": "08",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "21/21 (programs: 5/5, 9/9, 7/7; also passed with SAN=1)",
+  "test_runs": 2,
+  "learned": [
+   "A server has two kinds of socket: one listening socket that never carries data, and one new descriptor from accept4() per conversation.",
+   "The bind address decides who can reach the server: 127.0.0.1 is this machine only, 0.0.0.0 is every address, and SO_REUSEADDR must be set before bind() so a restart works at once.",
+   "An iterative server can serve only one client at a time: the others connect and send, but get no answer, and a timeout only limits the damage."
+  ],
+  "confusing": [
+   {
+    "where": "lab.md, Hints, TODO 5 'a clear structure'",
+    "what": "Says the tutorial's reading_text 'shows the formatting' for temp, but that function prints 'temperature 21.0 C' with the metric name. The lab requires 'OK 21.0 C'. I had to drop the name myself."
+   },
+   {
+    "where": "led_server.cpp TODO 7 vs lab.md Requirements",
+    "what": "The starter comment says to print 'PEER connected' and 'PEER dropped: REASON', but lab.md never specifies these lines. The only spec is in the code comment."
+   },
+   {
+    "where": "lab.md Requirement 8 vs led_session.hpp serve_client",
+    "what": "serve_client takes std::chrono::milliseconds, but serve_forever receives std::chrono::seconds and passes it on. Lab never says the conversion is implicit."
+   },
+   {
+    "where": "lesson 04-restart-at-once.md, 'There is a detail that surprises people'",
+    "what": "Claims that an old connection from a version without SO_REUSEADDR still blocks a restart for a minute. Stated with no demonstration, so I could not check it."
+   }
+  ],
+  "undefined_terms": [
+   "NAT (used in lesson 03 Check yourself question 3 and quiz Q4, never explained)",
+   "the bench (used as a section name 'On the bench' in lessons 04, 05 and the lab, never defined in this module)",
+   "std::span, std::array, std::optional (used in the lab and tutorial code; not explained in this module)",
+   "std::fixed and std::setprecision (used in tutorial step 3 with only a one-line gloss)",
+   "OutputPin::get() (needed for the status command, but never named in the lab or tutorial)"
+  ],
+  "needed_but_not_taught": [
+   "How to read an LED's current state. The status command needs OutputPin::get(), which I only found by reading netkit/include/nk/gpio.hpp.",
+   "The exact formatting rule for 'OK 21.0 C' from the temperature reading, and that the metric name is dropped. Only the tutorial's different output is shown.",
+   "Whether the 'PEER connected' / 'dropped' log lines are required (see confusing)."
+  ],
+  "errors_found": [
+   "tutorial.md, Step 3: the sentence 'The empty lines are your own Enter key.' appears twice in a row.",
+   "lab.md, Hints, TODO 5: the hint points to tutorial reading_text for formatting, but that output includes the metric name, which the lab's 'OK 21.0 C' reply forbids. Misleading, not a code error.",
+   "Code and text otherwise matched: all lesson demos and the tutorial file compiled in the module build. I did not run the demos or the tutorial steps on a Pi, so the expected outputs are unchecked."
+  ],
+  "hardest_step": "TODO 5 run_command. The error precedence (unknown colour gives 'ERR no such led' even if the last word is also wrong) and the temp reply format had to be taken from the lab table and inferred from a tutorial that prints something different. The rest followed the lessons and hints closely."
+ },
+ "lab_verified": true
+}

@@ -28,6 +28,8 @@ Two rules cover it:
 1. Look at `errno` only after the return value said that the call failed.
 2. Copy it into your own variable before calling anything else. Printing or closing can replace the value. Passing `errno` to a function as an `int` argument also makes a copy.
 
+You will also meet `EINTR`, "Interrupted system call", in the manual. It can only happen in a program that has asked Linux to interrupt it with notices. Nothing in this module does, so you don't need to handle it yet. Module 07 does.
+
 > **Common mistake:** Writing `close(fd); std::cerr << std::strerror(errno);` after a failed `read`. If `close` fails too, you report the wrong reason.
 
 ## "Partly yes": short counts
@@ -134,7 +136,20 @@ The first `read` returned 3 of 4096 bytes, and the input had not ended. A progra
 
 Start `./build/m01/count_reads` with no argument and it reads your keyboard. Type a line and press Enter: one short read per line. Press **Ctrl-D** on an empty line to say "no more input", and `read` returns 0.
 
-A short write is harder to catch, so `demos/short_write.cpp` arranges one. It asks the kernel to allow this program files of at most 1000 bytes, as if the disk were nearly full. This is the part that matters; open the file to see the set-up:
+A short write is harder to catch, so `demos/short_write.cpp` arranges one. It first asks the kernel, with a call named `setrlimit`, to allow this program files of at most 1000 bytes, as if the disk were nearly full. That set-up is at the top of the file and is not today's subject. A small helper makes one `write` and prints the answer:
+
+```cpp
+ssize_t write_and_report(int fd, const char* data, std::size_t size) {
+  const ssize_t put = write(fd, data, size);
+  const int error = errno;
+  std::cout << "asked to write " << size << ", write returned " << put;
+  if (put < 0) std::cout << " (" << std::strerror(error) << ")";
+  std::cout << "\n";
+  return put;
+}
+```
+
+`main` opens a file and then offers 600 bytes twice:
 
 ```cpp
   const std::string text(600, 'x');

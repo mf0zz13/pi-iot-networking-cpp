@@ -19,13 +19,13 @@ const nk::Bytes genuine = {
     0xc0, 0x44, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x51, 0x80, 0x00, 0x04,              // 90 additional
     0xac, 0x13, 0x00, 0x03};
 
-// Trusts every pointer, except that it gives up after ten jumps.
+// Trusts every pointer, except that it gives up after six jumps.
 void trace(nk::ByteView message, std::size_t start) {
   std::cout << "name at " << start << ":";
   nk::ByteReader in(message);
   in.bytes(start);
   try {
-    for (int jumps = 0; jumps < 10;) {
+    for (int jumps = 0; jumps < 6;) {
       const std::uint8_t length = in.u8();
       if (length == 0) {
         std::cout << " end\n";

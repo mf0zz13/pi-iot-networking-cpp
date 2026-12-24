@@ -1,0 +1,102 @@
+{
+ "quiz": {
+  "module": "04",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "13/13",
+  "test_runs": 2,
+  "learned": [
+   "A byte is eight bits, and one hex digit is exactly four of them, so a byte is always two hex digits.",
+   "Masks and shifts pull fields out of a packed byte (shift down, then mask), and writing a field means mask then shift up.",
+   "Network data is big-endian and should be built from shifts on values, never by copying a struct's memory; every read must compare the length with what remains."
+  ],
+  "confusing": [
+   {
+    "where": "read/lab.md, section 'On the bench'",
+    "what": "Says to run 'cd build/m04-bytes-starter-OFF', which is only right with the default BUILD_ROOT. With BUILD_ROOT=/tmp/build-student-04 the binaries are in /tmp/build-student-04/m04-bytes-starter-OFF. The section never mentions BUILD_ROOT."
+   },
+   {
+    "where": "read/lab.md, section 'On the bench'",
+    "what": "The decode step opens the GPIO pins with no warning. Without GPIO hardware it prints the decoded lines and then fails with 'open /dev/gpiochip0'. Only the tutorial mentions NK_SIM=1; the lab does not."
+   },
+   {
+    "where": "read/tutorial.md, Step 3 and Step 4",
+    "what": "Lamps uses nk::OutputPin, nk::GpioOutput, nk::FakeOutput and RAII (cited as module 02/03). None of them is explained in this module, and the code depends on them."
+   },
+   {
+    "where": "read/tutorial.md, Step 5",
+    "what": "Asks for -fsanitize=address,undefined and calls AddressSanitizer 'from module 01'. Neither is explained here. The 'probably other numbers' output cannot be matched, so the step cannot be checked."
+   },
+   {
+    "where": "read/05-readers-that-check.md, 'See it in C++'",
+    "what": "Uses std::span and subspan() with no explanation of what they are or why subspan copies nothing; the lab depends on them."
+   }
+  ],
+  "undefined_terms": [
+   "RAII",
+   "nk::OutputPin / nk::GpioOutput / nk::FakeOutput",
+   "gpioset",
+   "AddressSanitizer and -fsanitize flags",
+   "std::span and std::string_view",
+   "constexpr and static constexpr",
+   "std::exchange",
+   "cmake and ctest (commands used in Run it blocks)",
+   "padding and alignment (used before the struct demo explains them)"
+  ],
+  "needed_but_not_taught": [
+   "How std::span::subspan and std::string_view work, and why they do not copy.",
+   "How to build with sanitizers from the command line, without the course's SAN=1 switch.",
+   "The netkit output-pin API (OutputPin, GpioOutput, FakeOutput) and the NK_SIM switch, which the lab's report.cpp also uses.",
+   "How BUILD_ROOT changes where check.sh puts its build output."
+  ],
+  "errors_found": [
+   "read/lab.md 'On the bench': the cd path is wrong when BUILD_ROOT is set, as the student instructions require (see confusing[0]).",
+   "Not verified on this host (x86-64, no GPIO): the aarch64 char_sign listing, the LED output, and the tutorial Step 5 numbers. The tutorial programs were not built or run from ~/my_report; only their arithmetic was checked by hand (for example 09 29 = 23.45 and 03 ff ff 02 09 29 wrapping to sequence 0).",
+   "The lessons' demo outputs matched on this host: show_bits, masks, twos_complement, byte_order, struct_trap and length_lies. char_sign matched the x86-64 PC listing, as expected for this host.",
+   "The STUDENT template shows '9/9' as an example; the real lab reports 13/13. Not a course error."
+  ],
+  "hardest_step": "TODO 7 (hexdump): the gap before cell 8, the three-space empty cells and the text column all have to line up exactly. I passed on the first run without opening any hint, but counting spaces by hand was the fiddliest part."
+ },
+ "baseline": {
+  "module": "04",
+  "score": 10,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   9,
+   11
+  ]
+ },
+ "lab_verified": true
+}

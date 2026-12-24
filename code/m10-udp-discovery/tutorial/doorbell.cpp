@@ -47,25 +47,13 @@ Ring parse_ring(nk::ByteView datagram) {
   return {session, number};
 }
 
-// ---- step 2: sending ---------------------------------------------------------------
+// ---- step 2: listening (RingLog is step 6) -----------------------------------------
 
 nk::UniqueFd open_socket() {
   nk::UniqueFd fd(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!fd) nk::throw_errno("socket");
   return fd;
 }
-
-void send_ring(int fd, const nk::SocketAddress& to, const Ring& ring) {
-  const nk::Bytes data = encode_ring(ring);
-  for (int copy = 0; copy < 3; ++copy) {
-    if (copy > 0) std::this_thread::sleep_for(std::chrono::milliseconds(60));
-    if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
-    }
-  }
-}
-
-// ---- step 3 and 5: listening -------------------------------------------------------
 
 class RingLog {
  public:
@@ -105,6 +93,18 @@ void listen(std::uint16_t port) {
       log.received(parse_ring(nk::ByteView(buffer, static_cast<std::size_t>(n))));
     } catch (const nk::ParseError& problem) {
       std::cout << "ignored a datagram: " << problem.what() << std::endl;
+    }
+  }
+}
+
+// ---- step 3: sending (three copies since step 6) -----------------------------------
+
+void send_ring(int fd, const nk::SocketAddress& to, const Ring& ring) {
+  const nk::Bytes data = encode_ring(ring);
+  for (int copy = 0; copy < 3; ++copy) {
+    if (copy > 0) std::this_thread::sleep_for(std::chrono::milliseconds(60));
+    if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) {
+      nk::throw_errno("send to " + to.to_string());
     }
   }
 }

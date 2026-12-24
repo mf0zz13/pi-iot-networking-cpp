@@ -60,7 +60,7 @@ class Resolver {
       if (!is_inside(name, about)) continue;
       std::cout << "  ask a server for \"" << zone << "\": "
                 << (reply.referral ? "try the servers for " : "the address is ") << reply.value
-                << " (remember for " << reply.ttl.count() << " s)\n";
+                << "\n      (remember for " << reply.ttl.count() << " s)\n";
       return {about, reply};
     }
     throw std::runtime_error(name + " does not exist");

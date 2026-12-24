@@ -1,0 +1,87 @@
+{
+ "quiz": {
+  "module": "02",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "19/19",
+  "test_runs": 3,
+  "learned": [
+   "Copying a descriptor copies only the number, so a second copy can close a file the kernel has already given to someone else; one owner that closes in its destructor prevents this.",
+   "A move hands ownership over and must leave the source empty; for an int like a file descriptor that has to be done by hand, for example with release() or std::exchange.",
+   "std::span and std::string_view only borrow and must not outlive their owner, while std::optional is the right tool when no answer is a normal answer."
+  ],
+  "confusing": [
+   {
+    "where": "read/tutorial.md, Step 3 vs Step 4",
+    "what": "Step 3 prints lines like '1: 48.212 C' but the final program in Step 4 prints 'ms: C' lines. The change is only explained by the expected-output text, so a reader may think one of the programs is wrong."
+   },
+   {
+    "where": "read/05-headers-callbacks-time.md, Check yourself question 3",
+    "what": "'[&x] or [x]: which one may the lambda safely outlive x with?' is ambiguous. The answer [x] is right only for the lambda's own copy, and the note about descriptor numbers then muddies 'safely'."
+   },
+   {
+    "where": "read/lab.md, TODO 6 hint",
+    "what": "'You have a function that returns the number and empties the object' does not name it. The name release() appears only in requirement 3, so the reader has to connect the two."
+   }
+  ],
+  "undefined_terms": [
+   "strace (read/02 'On the bench' and tutorial Step 5, before any introduction)",
+   "pgrep and /proc/$(pid)/fd (tutorial Step 6)",
+   "ulimit (read/01 and read/02)",
+   "ssize_t (used in code in read/02, 04, 05 and the tutorial, never defined)",
+   "AddressSanitizer and 'the sanitizer' (read/04 refers to it as from module 01; the pack does not explain it, and SAN=1 appears only in lab.md)",
+   "std::from_chars and std::errc (read/04 and tutorial Step 2; read/04 says they are known from module 01, which is not in this pack)",
+   "cmake -S ... -B ... (lab.md shows them without explanation)"
+  ],
+  "needed_but_not_taught": [
+   "Where ssize_t comes from and why read() and write() return it instead of int.",
+   "How to install or find strace, pgrep and ulimit on the Pi, if they are missing.",
+   "That check.sh prints two counts (4/4 for test_error and 15/15 for test_unique_fd); the lab table gives only the per-test figures, so the combined 19 is unexplained.",
+   "Which -I path the CMake files add for netkit: the lab says CMake passes the include path, but cmake/Course.cmake points at a netkit/include folder that is not in this pack, and the lab's own headers come from lab/<LAB>/include."
+  ],
+  "errors_found": [
+   "quiz_questions.json, question 8: none of the four options gives the real reason (the temporary std::string dies at the end of the declaration). Option C, 'points at dead memory', is the only one right in outcome, but its reason ('ends with the first line') is wrong. I answered C.",
+   "Demo outputs matched the lessons on an x86-64 Linux box, not the Pi: copies, stale_number, guard, moved_from, scratch_file, borrow, repeat_demo (602 ms, within the stated 601 to 602), templog with a fake sensor file, the strace close order, and the AddressSanitizer use-after-free on dangling_view. The /sys/class/thermal paths do not exist on this box, so Pi-specific sensor values were not checked."
+  ],
+  "hardest_step": "TODO 4, reset(): the rules are spread over the lab's requirements 4 to 7 and the hint about ordering, and it was not obvious that the old value must be stored and closed only if it differs from the new one. It needed the exchange-then-close pattern from lesson 3."
+ },
+ "baseline": {
+  "module": "02",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "lab_verified": true
+}

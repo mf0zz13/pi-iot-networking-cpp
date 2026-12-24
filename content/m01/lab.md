@@ -11,6 +11,8 @@ Write `picat`. It copies files, or its standard input, to standard output. That 
 - From the tutorial: the form of an error message, and saving `errno` before the next call.
 - The starter, `m01-pi-bench/lab/starter/picat.cpp`. It compiles already. The includes, the function signatures and `main` are done, and six TODOs are left.
 
+The starter defines one small type for you: `enum class CopyResult { Ok, InputFailed, OutputFailed };`. It works like an `enum` in C#: a value is exactly one of the three names, and you write it with the type in front, as in `return CopyResult::Ok;`. You compare it with `==`.
+
 An unfinished TODO throws an exception, and `main` turns that into a line such as `picat is not finished: TODO 2: write_all`. When you fill a TODO in, delete its `throw`, and any `(void)…;` lines beside it.
 
 ## Requirements
@@ -54,7 +56,7 @@ The TODO numbers are the order that lets you test earliest. It is not the order 
 5. **TODO 5, `copy_one`:** open, copy, close. Expect 13/14.
 6. **TODO 6, the usage check:** in `run`, before anything is copied. 14/14.
 
-Until TODO 4 is done, every test fails and says so. That is expected.
+Until TODO 4 is done, every test fails and says so. That is expected. Run `./check.sh 01` after TODO 4, 5 and 6, and compare the `N/14 passed` line with the numbers above.
 
 To try it by hand:
 
@@ -102,7 +104,7 @@ pi@sentinel:~/course/code $ ./check.sh 01
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 01
 ```
 
-The first must end with `100% tests passed`. The second runs the same tests with the memory checkers. Do both: a write outside your buffer can slip through the first.
+Each must end with `14/14 passed`. The second runs the same tests with the memory checkers. Do both: a write outside your buffer can slip through the first.
 
 One test plays a trick you cannot easily do by hand. It stops `picat` at each write to standard output and lowers the number of bytes to 1000 at most, so you get real short writes. If only that test fails, look at `write_all`.
 

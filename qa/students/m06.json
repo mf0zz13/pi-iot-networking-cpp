@@ -1,0 +1,109 @@
+{
+ "quiz": {
+  "module": "06",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "11/11",
+  "test_runs": 3,
+  "learned": [
+   "Each layer adds its own header, and a router throws away the frame at every hop and builds a new one, while the IP packet keeps the server's address for the whole trip.",
+   "Deciding near or far is one AND of the address with the mask, and a strict parser must refuse leading zeros and must check for overflow after every digit.",
+   "A port picks the program on a machine; TCP confirms and resends while UDP sends once and forgets, and 'Connection refused' proves that the route and link work."
+  ],
+  "confusing": [
+   {
+    "where": "read/05-ports-tcp-udp.md, 'Send a reading by hand' (tcpdump output block)",
+    "what": "The tcpdump lines end in words like 'agree', 'goodbye' and '\"got it\"'. tcpdump -q does not print those. The lesson says the notes are its own, but the block looks like real output, so I could not tell which parts came from the machine."
+   },
+   {
+    "where": "read/03-addresses-and-subnets.md, 'Common mistake' box about /0",
+    "what": "It says the Pi's processor uses only the low 5 bits of a shift count, so a shift by 32 gives all ones. That is one CPU behaviour, and it is undefined behaviour in C++ anyway. The box presents it as a fact about the Pi 4B, so the reader cannot tell what to expect."
+   },
+   {
+    "where": "read/tutorial.md, Step 5 (main with poll and the button)",
+    "what": "It uses nk::Bench (bench.red->set, bench.button->fd(), read_event(), event->pressed), ::poll with pollfd, and std::system_error. None of these is introduced in module 06, so I had to guess their meaning from the names."
+   },
+   {
+    "where": "read/lab.md, 'Test it'",
+    "what": "The test output says 'unexpected exception: TODO n', but the lab never explains the nktest macros (TEST_CASE, CHECK, CHECK_EQ) or what a failed CHECK prints."
+   },
+   {
+    "where": "read/01-one-reading-four-layers.md, 'The idea' and Recap",
+    "what": "'hop' appears in 'A frame lives for one hop' before anything defines it. Lesson 4 is the first place that defines 'next hop'."
+   }
+  ],
+  "undefined_terms": [
+   "Ethernet",
+   "Wi-Fi",
+   "hop (used in lesson 1, defined only in lesson 4)",
+   "SSH",
+   "MQTT",
+   "TLS",
+   "DNS (only named in a table)",
+   "std::optional and value_or",
+   "std::string_view find and substr (used in the lab hints)",
+   "poll and pollfd",
+   "std::system_error",
+   "nk::Bench API",
+   "xargs -P and -I{} (used in the lanmap command)",
+   "defaulted operator<=> (auto ... = default)",
+   "volatile (used in one test)",
+   "nktest macros TEST_CASE, CHECK, CHECK_EQ, TEST_MAIN"
+  ],
+  "needed_but_not_taught": [
+   "How the nktest macros report failures, so a student can read a failed CHECK without guessing.",
+   "The basic std::optional API (has_value, *, value_or) and the string_view search functions find and substr, which the lab hints rely on.",
+   "What a defaulted C++20 operator<=> does, beyond the one line that the lab already gives.",
+   "The nk::Bench API and the basics of poll for the tutorial's Step 5.",
+   "Where the build output goes when BUILD_ROOT is not set. The lab says ~/course/code/build/..., but the check script defaults to build/ relative to code/ and the lab does not say so."
+  ],
+  "errors_found": [
+   "read/05-ports-tcp-udp.md, 'Send a reading by hand': the command 'nc -u -q0' is given, but read/02-the-link.md installs netcat-openbsd. In netcat-openbsd, -q is not a known option, so the command is probably rejected. NOT RUN; I only inferred this from the install line.",
+   "read/03-addresses-and-subnets.md, 'Reading an address strictly': the output 'PING 010.0.0.1 (8.0.0.1)' is shown as real. NOT VERIFIED; the result depends on the ping version.",
+   "read/03-addresses-and-subnets.md, 'Common mistake' box: the claim that the Pi shifts by 0 for a shift of 32 holds for some 64-bit ARM register forms. I believe 32-bit ARM gives 0 instead. NOT VERIFIED on the Pi.",
+   "Verified as matching the text: peel_frame (77 bytes, 14/20/32 header, temp=21.50), same_network, lab_subnet 192.168.1.50/24 203.0.113.10 (exact output), lab_lanmap --hosts, and link_lights under NK_SIM=1 (exact output for a 3-second run). link_info and default_route differ, as expected on another machine. listening_ports printed the expected format."
+  ],
+  "hardest_step": "TODO 1, take_number: deciding when to remove the digits from the string_view. The rule is to remove them only on success, and the leading-zero check has to come after the loop. The lab states the rule in the TODO text, and the leading-zero rule is repeated in a hint, so I wrote it from those and all tests passed on the first full run."
+ },
+ "baseline": {
+  "module": "06",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   9
+  ]
+ },
+ "lab_verified": true
+}

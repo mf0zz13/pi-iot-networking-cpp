@@ -107,7 +107,7 @@ With the short word `hi`, ASan stayed quiet. It only checks code that runs, with
 
 ## Look around with gdb
 
-ASan says where. `gdb` shows what the variables were. We use the normal build and stop just before the bad line:
+ASan says where. `gdb` shows what the variables were. We use the normal build and stop just before the bad line. gdb also prints a few lines about breakpoints and libraries, which are left out here:
 
 ```text
 pi@sentinel:~/course/code $ echo raspberry > /tmp/word.txt
@@ -145,7 +145,7 @@ you typed: raspberr
 | `continue` | `c` | run on to the next stop |
 | `quit` | `q` | leave |
 
-gdb knows line numbers and names because of `-g`, which the course's CMake files always use. If it asks about "debuginfod", answer `n`. When a program crashes with "Segmentation fault", run it again inside gdb: it stops at the crash, and `backtrace` shows the line.
+gdb knows line numbers and names because of `-g`, which the course's CMake files always use. If it asks about "debuginfod", answer `n`: that is a service for downloading details about the system's own libraries, and you only need your own code. When a program crashes with "Segmentation fault", run it again inside gdb: it stops at the crash, and `backtrace` shows the line.
 
 **The fix** is to have one place more than we ever read: ask `read` for `buffer.size() - 1` bytes. There is always room for the `'\0'` then. Better still, don't add a `'\0'` at all, and carry the length along. The rest of the course does that.
 

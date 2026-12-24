@@ -3,7 +3,7 @@
  "slug": "pi-bench",
  "title": "Your Pi, your toolchain, and how Linux programs talk to the kernel",
  "part": "Part 1 — The bench",
- "hours": 3,
+ "hours": 3.5,
  "summary": "Set up a Raspberry Pi 4B you reach over SSH, learn the terminal and the build tools, and write a program that talks to the Linux kernel directly without losing a byte.",
  "outcomes": [
   "you can set up a Pi 4B without a screen and log in over SSH",

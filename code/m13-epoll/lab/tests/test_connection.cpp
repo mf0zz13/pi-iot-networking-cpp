@@ -143,12 +143,37 @@ TEST_CASE("TODO 8: a large answer arrives complete and in order, then the connec
     loop.run_once(0ms);
     part = receive(tcp.client.get());
     got += part;
+    require(got.size() <= text.size(), "the client got more than was sent: erase from output_ what was taken");
   }
   CHECK_EQ(got.size(), text.size());
   const auto wrong = std::mismatch(got.begin(), got.end(), text.begin()).first - got.begin();
   require(got == text, "the answer is wrong from byte " + std::to_string(wrong) +
                            " on: was something sent twice, or did a later send() overtake?");
   CHECK_EQ(closed, 1);
+}
+
+TEST_CASE("TODO 8: new data queues behind old data, and an empty queue leaves the loop at rest") {
+  nk::EventLoop loop;
+  TcpPair tcp;
+  const std::string text = pattern(8'000'000);
+  const std::string_view all = text;
+  const auto c = Connection::create(loop, std::move(tcp.server), nullptr, nullptr, 10'000'000);
+  c->send(nk::as_bytes(all.substr(0, 7'000'000)));
+  const std::size_t queued = c->buffered();
+  // The client reads all that the kernel holds. Now there is room, but the queue goes first.
+  std::string got;
+  while (got.size() < 7'000'000 - queued) got += receive(tcp.client.get());
+  c->send(nk::as_bytes(all.substr(7'000'000)));
+  for (int turn = 0; turn < 5000 && got.size() < text.size(); ++turn) {
+    loop.run_once(100ms);
+    got += receive(tcp.client.get());
+  }
+  require(got.size() <= text.size(), "the client got more than was sent: erase from output_ what was taken");
+  CHECK_EQ(got.size(), text.size());
+  require(got == text, "all bytes arrived, but in the wrong order: did send() overtake the queue?");
+  settle(loop);
+  CHECK_EQ(c->buffered(), 0u);
+  CHECK(c->open());
 }
 
 TEST_CASE("TODO 8: a client that stops sending still gets its answer") {
@@ -166,6 +191,7 @@ TEST_CASE("TODO 8: a client that stops sending still gets its answer") {
     loop.run_once(0ms);
     loop.run_once(0ms);
     part = receive(tcp.client.get()).size();
+    require(got <= text.size(), "the client got more than was sent: erase from output_ what was taken");
   }
   CHECK_EQ(got, text.size());
   CHECK_EQ(closed, 1);

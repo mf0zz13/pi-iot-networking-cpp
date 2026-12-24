@@ -1,0 +1,18 @@
+{"module":"01","verdict":"ready after fixes",
+ "scores":{"correct":4,"builds_on_previous":5,"clarity":4,"lab":5},
+ "fixed":[
+  "Lesson 1: private-repository paragraph no longer repeats itself; Imager localisation row explains country and Wi-Fi rules; 'Connection refused' row allows for an unfinished first start",
+  "Lesson 2: check.sh samples match its current output, with a passing run; ctest's program count is told apart from the N/14 check count",
+  "Lesson 2: explains the shared Course.cmake, the LAB and SAN switches, the lab_ prefix and where build output goes",
+  "Lesson 3: says what /sys is and what exit_group means",
+  "Lesson 4: shows write_and_report and names setrlimit; short note on EINTR, pointing to module 07",
+  "Lesson 5: says what debuginfod is and that the gdb transcript is trimmed",
+  "Tutorial: cat's buffer in the expected Pi trace is 262144 (coreutils 9.5 and later), not 131072; tmpfs explained, and what an empty findmnt result means",
+  "Lab: explains enum class; intermediate counts tied to the N/14 passed line; pass condition is now 14/14 passed",
+  "Lab review: says where the wrong short-read line sits, so the quoted failure is the one it produces",
+  "meta.json: hours 3 corrected to 3.5, matching the syllabus and the lesson minutes"],
+ "left_open":[
+  "Not run on a real Pi: first boot and SSH, GitHub login, SoC temperature, load test, and the trace with cat's 262144-byte reads",
+  "Demos, tutorial and lab were run on x86-64 Ubuntu with GCC 13, not on aarch64 with GCC 14",
+  "Exact Raspberry Pi Imager menu path to the Lite 64-bit image was not confirmed; the customisation tabs were checked against the official page"],
+ "depends_on_ok":true}

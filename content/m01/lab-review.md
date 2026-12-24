@@ -119,7 +119,7 @@ CopyResult copy_to_stdout(int fd, const std::string& name) {
 
 The three answers of `read` appear in order: negative, zero, positive. The check for negative has to come first, because only then is the conversion to `std::size_t` safe. A -1 turned into an unsigned size becomes a gigantic number.
 
-**A wrong version people write:**
+**A wrong version people write:** this line after the `write_all` call, in place of the check for 0.
 
 ```cpp
     if (got < static_cast<ssize_t>(sizeof buffer)) return CopyResult::Ok;

@@ -1,0 +1,2 @@
+# Quiz before reading
+You are taking quizzes BEFORE reading any course material, to measure what you already know. Read only the files named in your task under /tmp/packs/quiz-only/. Open no other file or folder and use no web. Answer every question from general knowledge; when a question is about this particular course's code and you can't know, give your best guess. Write /tmp/packs/quiz-only/answers-mNN.json per module as {"1": 0, "2": 3, ...} (question id → option index from 0). Do not try to find the right answers.

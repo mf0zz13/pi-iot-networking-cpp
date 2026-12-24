@@ -1,0 +1,98 @@
+{
+ "quiz": {
+  "module": "09",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "28/28 (test_framing 22/22, test_session 6/6; passed with SAN=1 too)",
+  "test_runs": 2,
+  "learned": [
+   "TCP keeps the bytes in order but not the message boundaries, so one receive can hold several messages or half of one; the program has to put the boundaries into the bytes.",
+   "A streaming decoder keeps unfinished bytes and returns nothing until a whole frame is there; the caller must loop on next() until it returns nullopt.",
+   "Judge the 8-byte SNP header (magic, version, type, length against 65536) before waiting for the payload, because a wrong header can never become right, while an incomplete one just needs more bytes.",
+   "The node keeps one conversation state (ready after Hello); framing errors hang up, while an unknown command gets an Error frame and the connection stays open."
+  ],
+  "confusing": [
+   {
+    "where": "tutorial.md, Step 6 (the serve branch of main)",
+    "what": "'This replaces the } that closes the play branch; the last } of main stays' is hard to follow. You must find which brace closes the play branch by counting, and the Step 5 main is itself only a partial version. A complete main at the end of the step, or a diff, would remove the guesswork."
+   },
+   {
+    "where": "lab.md, 'On the bench', hostile input",
+    "what": "It says 'read what the node says about it' for printf 'NK\\x01\\x03\\xff\\xff\\xff\\xff' | nc. The node sends nothing back and closes the connection (the only trace is on the node's console). Lesson 5 says framing errors hang up, so the lab should say 'expect the connection to close with no reply'."
+   },
+   {
+    "where": "lab.md, 'On the bench' and lesson 1 'Run it'",
+    "what": "Commands start from a directory (~/course/code, build/m09) that the pack does not have. I had to work out my own build path, and the -B/./build paths are not explained as relative."
+   },
+   {
+    "where": "lab.md, Requirement 10 and TODO 6 comment",
+    "what": "The rule that the line ending does not count towards max_line for an unfinished line is only in the requirement list, not in the TODO comment in framing.hpp that a student reads while coding. I only got it right because of the requirement."
+   }
+  ],
+  "undefined_terms": [
+   "ByteView / std::span / subspan (used in every lesson's code and in the starter, never explained)",
+   "nk::Bytes (type alias used in lesson 3 code without a definition)",
+   "std::optional and std::nullopt (used as the 'need more data' signal; the meaning is taught, the type is not)",
+   "backlog and segment (lesson 1)",
+   "big-endian as a term (used in lesson 3 with no definition in the lesson)",
+   "two's complement (lesson 3 uses it without a definition; sign_extend is used in code but not explained)",
+   "ctest, cmake -S/-B, SAN=1 / AddressSanitizer ('memory checkers') in the lab",
+   "nk::Bench, open_bench, set_io_timeout, nk::Reading (tutorial and starter code, no explanation of where they come from)",
+   "od -A x -t x1z -v, timeout, printf escape sequences in the shell, and the nc flags other than -N"
+  ],
+  "needed_but_not_taught": [
+   "How to inspect a frame in the shell (od options, why printf needs \\x escapes), which the lab uses without a lesson on it.",
+   "What to do with the hub's output: the hub printed nothing when its output went to a pipe and was stopped by a timeout. The lab never mentions stdout buffering or to run it in a terminal.",
+   "Whether a hostile frame should produce any reply at all; the lab's wording suggests one, the spec says hang up.",
+   "How to test incrementally (the lab suggests 2/22, 17/22, 22/22 checkpoints, but the check only runs the whole test binary, so I could not confirm the checkpoints without running intermediate states)."
+  ],
+  "errors_found": [
+   "lab.md 'On the bench': the hostile printf | nc example expects a reading of the node's answer; the node returns no bytes and closes the connection (observed: od printed nothing). Contradicts lesson 5's framing-error rule as a reader would apply it.",
+   "lab.md 'Suggested path' checkpoints (2/22, 17/22, 22/22, 6/6) are stated but could not be checked by a student who follows the TODO order without running the tests after each step.",
+   "tutorial.md Step 6: the brace instruction is ambiguous ('the } that closes the play branch'); I did not type the steps, so I cannot say whether a typed version compiles. I ran the finished tutorial/blink_node.cpp instead, and its example, play, serve and 'hello' outputs match the text.",
+   "Verified correct: lesson 1 glued_messages, lesson 2 record_decoder, lesson 3 decode_by_hand, lesson 4 trusting_receiver, lesson 5 hub_conversation outputs all match the text exactly; tutorial example, play, serve and 'hello' outputs match. Lesson 3 hand-decoded values (21.618, 23-byte payload, 31-byte frame) are correct."
+  ],
+  "hardest_step": "TODO 6, LineDecoder::next(). Getting the \\r rule right took the most care: remove one \\r before the limit check, but only from a line that is finished or half-finished at the end, and return nothing until the \\n is there. The lesson's table explains the cases, but the rule that the ending does not count is in the requirement list and not beside the TODO."
+ },
+ "baseline": {
+  "module": "09",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   11
+  ]
+ },
+ "lab_verified": true
+}

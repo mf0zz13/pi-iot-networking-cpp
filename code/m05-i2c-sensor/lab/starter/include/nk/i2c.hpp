@@ -1,0 +1,111 @@
+// M05 — talking to chips on the I2C bus.
+#pragma once
+#include <fcntl.h>
+#include <linux/i2c-dev.h>
+#include <linux/i2c.h>
+#include <sys/ioctl.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "nk/bytes.hpp"
+#include "nk/error.hpp"
+#include "nk/unique_fd.hpp"
+
+namespace nk {
+
+// Most I2C chips look like a small table of numbered registers.
+// If no chip answers at `addr`, both functions throw std::system_error with code ENXIO.
+struct I2cBus {
+  virtual ~I2cBus() = default;
+  virtual Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) = 0;
+  virtual void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) = 0;
+};
+
+class LinuxI2cBus : public I2cBus {
+ public:
+  explicit LinuxI2cBus(const std::string& path = "/dev/i2c-1")
+      : fd_(::open(path.c_str(), O_RDWR | O_CLOEXEC)) {
+    if (!fd_) throw_errno("open " + path);
+  }
+
+  Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
+    // TODO 1: make room for n bytes, then send two messages in ONE transaction:
+    //   first  write one byte, the register number `reg`
+    //   then   read n bytes (flag I2C_M_RD) into your buffer
+    // message() below fills in one i2c_msg, and transfer() hands all of them to the kernel.
+    (void)addr, (void)reg, (void)n;   // only silences "unused parameter"; delete it
+    throw std::logic_error("TODO 1: LinuxI2cBus::read_register");
+  }
+
+  void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) override {
+    // TODO 2: send ONE write message: the register number first, then all bytes of `data`.
+    (void)addr, (void)reg, (void)data;
+    throw std::logic_error("TODO 2: LinuxI2cBus::write_register");
+  }
+
+ private:
+  static i2c_msg message(std::uint8_t addr, unsigned flags, std::uint8_t* buffer, std::size_t length) {
+    // The kernel's limit. Without the check, the 16-bit length field would cut a big number.
+    if (length > 8192) throw std::invalid_argument("I2C message too long");
+    i2c_msg m{};
+    m.addr = addr;
+    m.flags = static_cast<std::uint16_t>(flags);
+    m.len = static_cast<std::uint16_t>(length);
+    m.buf = buffer;
+    return m;
+  }
+
+  void transfer(i2c_msg* messages, unsigned count, std::uint8_t addr) {
+    // TODO 3: give all messages to the kernel with one ioctl(…, I2C_RDWR, …).
+    // If it fails, throw with throw_errno("I2C device " + std::to_string(addr)).
+    // "Nobody acknowledged the address" is EREMOTEIO on the Pi and ENXIO on many other
+    // machines. Always report ENXIO, so callers have only one case to handle. Every other
+    // error code stays as it is.
+    (void)messages, (void)count, (void)addr;
+    throw std::logic_error("TODO 3: LinuxI2cBus::transfer");
+  }
+
+  UniqueFd fd_;
+};
+
+// A bus in memory. A device exists as soon as one of its registers has been set.
+class FakeI2cBus : public I2cBus {
+ public:
+  void set_register(std::uint8_t addr, std::uint8_t reg, Bytes value) {
+    devices_[addr][reg] = std::move(value);
+  }
+
+  Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
+    // TODO 4: return exactly n bytes of register `reg`. device(addr) gives you the chip's
+    // registers, and throws ENXIO if there is no such chip.
+    // Pull-up resistors hold an I2C wire at 1 when nobody drives it, so bytes that the chip
+    // does not send arrive as 0xFF: all n bytes if the register was never set, or the missing
+    // ones at the end if it holds fewer than n.
+    (void)addr, (void)reg, (void)n;
+    throw std::logic_error("TODO 4: FakeI2cBus::read_register");
+  }
+
+  void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) override {
+    device(addr)[reg] = Bytes(data.begin(), data.end());
+  }
+
+ private:
+  std::map<std::uint8_t, Bytes>& device(std::uint8_t addr) {
+    const auto found = devices_.find(addr);
+    if (found == devices_.end()) {
+      errno = ENXIO;
+      throw_errno("I2C device " + std::to_string(addr));
+    }
+    return found->second;
+  }
+
+  std::map<std::uint8_t, std::map<std::uint8_t, Bytes>> devices_;   // address → register → value
+};
+
+}  // namespace nk

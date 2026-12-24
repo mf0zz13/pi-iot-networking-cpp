@@ -1,6 +1,6 @@
 // A pocket name server for the bench. It knows one name, sentinel.home.arpa.
-//   green    the last question got an address
-//   red      the last question asked for a name we do not know
+//   green    the last question was about our name
+//   red      the last question was about a name we do not know
 //   yellow   on while a question is being handled
 //   button   while it is held, the server keeps silent
 //

@@ -112,22 +112,46 @@ TRIAL("4 producers and 3 consumers: nothing is lost, nothing comes twice") {
   auto& count = t.make<Counter>(0);
   auto& sum = t.make<Counter>(0);
   auto& producing = t.make<Counter>(kProducers);
+  auto& closing = t.make<Flag>(false);
+  auto& woken_too_early = t.make<Flag>(false);
+  auto& too_full = t.make<Flag>(false);
   t.step("moving 8000 values through a queue with room for 4 (is a wakeup missing?)");
   for (int c = 0; c < 3; ++c) {
     t.thread([&] {
-      while (const auto value = queue.pop()) {
-        ++count;
-        sum += *value;
+      while (true) {
+        const auto value = queue.pop();
+        if (value) {
+          ++count;
+          sum += *value;
+        } else if (closing) {
+          return;
+        } else {
+          woken_too_early = true;   // nullopt from an open queue
+        }
       }
     });
   }
   for (long p = 0; p < kProducers; ++p) {
     t.thread([&, p] {
-      for (long i = 0; i < kEach; ++i) queue.push(static_cast<int>(p * kEach + i));
-      if (--producing == 0) queue.close();   // the last producer switches off the light
+      for (long i = 0; i < kEach; ++i) {
+        queue.push(static_cast<int>(p * kEach + i));
+        if (queue.size() > 4) too_full = true;
+      }
+      if (--producing == 0) {   // the last producer switches off the light
+        closing = true;
+        queue.close();
+      }
     });
   }
   t.join();
+  if (woken_too_early) {
+    throw nktest::Failure{"pop() gave nullopt although the queue was still open: after a wakeup, "
+                          "check again whether there really is a value"};
+  }
+  if (too_full) {
+    throw nktest::Failure{"the queue held more values than its capacity: after a wakeup, check "
+                          "again whether there really is room"};
+  }
   CHECK_EQ(count.load(), kAll);
   CHECK_EQ(sum.load(), kAll * (kAll - 1) / 2);
 }

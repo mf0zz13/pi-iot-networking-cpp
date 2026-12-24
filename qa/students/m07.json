@@ -1,0 +1,102 @@
+{
+ "quiz": {
+  "module": "07",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "32/32",
+  "test_runs": 2,
+  "learned": [
+   "recv() returns whatever bytes are waiting, up to the buffer size, so one recv is not one message and only the total byte count is certain.",
+   "A socket timeout set with SO_RCVTIMEO makes recv() fail with EAGAIN when nothing arrives; the connection is still usable, and EINTR just means call again.",
+   "send() only reports how many bytes the kernel accepted, so loop on the remainder; MSG_NOSIGNAL turns a vanished peer into EPIPE instead of killing the program with SIGPIPE."
+  ],
+  "confusing": [
+   {
+    "where": "read/lab.md, 'Test it' and 'On the bench'",
+    "what": "The bench command hard-codes build/m07-tcp-clients-starter-OFF/lab_ask, but check.sh builds into ${BUILD_ROOT:-build}. With BUILD_ROOT set, as the student procedure requires, that path does not exist. The lab should say where the binary goes."
+   },
+   {
+    "where": "read/lab.md, 'Test it'",
+    "what": "It says 'At the start, 1 test of 32 passes', but check.sh reports two programs (out of 2) with 10/10 and 22/22 checks. I did not measure the starting state, so I could not confirm the 1-of-32 figure. The wording mixes programs and checks."
+   },
+   {
+    "where": "code starter address.hpp, TODO 3",
+    "what": "The comment says 'These lines only keep the compiler quiet; delete them', but the stub also had a line throwing on raw == nullptr. It is unclear which lines are meant. The comment should name them."
+   },
+   {
+    "where": "code starter tcp.hpp, detail::connect_socket",
+    "what": "Given code uses poll(), POLLOUT, SO_ERROR and EALREADY to finish a connect that was interrupted by a signal. Lesson 1 says connect() 'waits' and never mentions EINTR during connect, so this reads as magic."
+   },
+   {
+    "where": "read/04-timeouts.md, 'Run it' (Ctrl-Z example)",
+    "what": "It claims that Ctrl-Z makes recv() return EINTR. I could not check this without a Pi, and the job-control stop may behave differently. The lesson should say what was observed on which kernel."
+   },
+   {
+    "where": "check.sh output during SAN=1 run",
+    "what": "Proxy messages about accounts.google.com and fonts.googleapis.com appeared in the build/test output. Nothing in the lab explains why a local test build would contact those hosts, and the lab says the tests need no network."
+   }
+  ],
+  "undefined_terms": [
+   "ByteView (used in lesson 3 and the lab before it is defined; it is std::span<const uint8_t>, defined only in netkit bytes.hpp)",
+   "std::span and subspan (used in the lab and big_send without explanation)",
+   "EALREADY, POLLOUT, SO_ERROR (in the given connect_socket)",
+   "nk::as_bytes and nk::to_text (used in ask.cpp, never introduced)",
+   "nk::Bench, bench.temperature->read(), nk::Reading, bench.button->pressed() (tutorial step 3, not restated in module 07)",
+   "std::setprecision / std::fixed (tutorial step 3)"
+  ],
+  "needed_but_not_taught": [
+   "Why connect() can return EINTR, and how to finish a connection that a signal interrupted (poll + SO_ERROR).",
+   "std::unique_ptr with a function-pointer deleter (void(*)(addrinfo*)) as used in resolve().",
+   "How to set the restore-errno-after-close habit: lab requires saving errno before UniqueFd closes; lesson 1 only mentions errno being overwritten in passing.",
+   "Where the bench sensor and button APIs come from in module 07 (a one-line reference to module 05 would do).",
+   "How check.sh's BUILD_ROOT changes where the binaries are built, which the bench commands depend on."
+  ],
+  "errors_found": [
+   "lab.md 'On the bench': the path build/m07-tcp-clients-starter-OFF/lab_ask is wrong when BUILD_ROOT is set; the path should be stated relative to BUILD_ROOT.",
+   "lab.md 'Test it': '1 test of 32 passes at the start' is not what check.sh prints (it prints 10/10 and 22/22 across 2 programs). Not verified by me, since I did not run the starter before editing.",
+   "On-bench steps (lab_ask against a Pi, the NIST time server, tutorial LEDs) were not run: no Raspberry Pi or breadboard in this environment. Only the software checks were run."
+  ],
+  "hardest_step": "Lab TODO 5 (tcp_connect): keeping the errno value of the last failed attempt across the fd destructor's close(), then restoring it before throw_errno, while looping over addresses. The lab hint covers it, but it took reasoning about close() side effects that the lessons do not state."
+ },
+ "baseline": {
+  "module": "07",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   11
+  ]
+ },
+ "lab_verified": true
+}

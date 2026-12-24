@@ -139,20 +139,29 @@ add_executable(greet greet.cpp)
 target_compile_options(greet PRIVATE -Wall -Wextra -Wpedantic -g)
 ```
 
-It says: which CMake version you need, the project's name and language, the C++ version, one program and its source file, and that program's flags. Module folders in this course share one such description, so you never write it for a lab. Using it takes two steps:
+It says: which CMake version you need, the project's name and language, the C++ version, one program and its source file, and that program's flags. Using it takes two steps. Try them on this module's folder:
 
 ```text
 pi@sentinel:~/course/code $ cmake -S m01-pi-bench -B build/m01
 pi@sentinel:~/course/code $ cmake --build build/m01 -j2
 ```
 
-The first step reads the folder after `-S` (source) and prepares the folder after `-B` (build). The second compiles whatever has changed since last time. The finished programs are now in `build/m01`: try `./build/m01/greet Ada`. You can delete `build` whenever you like, because everything in it can be made again.
+The first step reads the folder after `-S` (source) and prepares the folder after `-B` (build). The second compiles whatever has changed since last time. The finished programs are now in `~/course/code/build/m01`: try `./build/m01/greet Ada`. You can delete `build` whenever you like, because everything in it can be made again.
+
+If you open `m01-pi-bench/CMakeLists.txt`, you will find something shorter than the example. Its `include(../cmake/Course.cmake)` line pulls in rules that all modules share: the same C++ version and warnings, and one program for every `.cpp` file. So you never write a build file for a lab. The shared rules also have two switches, which you set with `-D` in the first step:
+
+| Switch | Default | Other value |
+|---|---|---|
+| `LAB` | `starter`: build your version of the lab | `-DLAB=solution`: build the reference solution |
+| `SAN` | `OFF` | `-DSAN=ON`: add the memory checkers from lesson 5 |
+
+A lab program gets `lab_` in front of its name. This module's lab is called `picat`, so your version of it is `build/m01/lab_picat`.
 
 > **Pi 4B limit:** The Pi has four cores, but each compiler process needs its own memory, sometimes several hundred megabytes. `-j2` means two at a time. That keeps a 2 GB Pi from running out.
 
 ## check.sh: is my lab finished?
 
-Every lab has a starter with gaps, and tests that say what is missing. `./check.sh 01` builds your code in `m01-pi-bench/lab/starter` and runs those tests. The lab is untouched, so it fails now. Part of the output:
+Every lab has a starter with gaps, and tests that say what is missing. `./check.sh 01` does the two CMake steps for you, in a build folder of its own, and then runs the tests on your code in `m01-pi-bench/lab/starter`. The lab is untouched, so it fails now. Part of the output:
 
 ```text
 pi@sentinel:~/course/code $ ./check.sh 01
@@ -164,9 +173,28 @@ pi@sentinel:~/course/code $ ./check.sh 01
         usage: picat [FILE...]
 ...
 0/14 passed
+...
+0% tests passed, 1 tests failed out of 1
 ```
 
-Each failure names the behaviour, what your program did, and what was expected. If the code does not compile, you get the compiler's errors instead. The other two forms are `./check.sh 01 solution`, which tests the reference solution, and `SAN=1 ./check.sh 01`, which adds the memory checker from lesson 5.
+Each failure names the behaviour, what your program did, and what was expected. If the code does not compile, you get the compiler's errors instead.
+
+The two counts at the end measure different things. The tests are run by **ctest**, a helper that comes with CMake. It counts test *programs*, and this module has one. That program makes 14 checks, and `0/14 passed` is its own count. Follow that number while you work.
+
+When everything passes, the single checks are not listed. This is the reference solution, which you can test at any time:
+
+```text
+pi@sentinel:~/course/code $ ./check.sh 01 solution
+...
+1/1 Test #1: test_picat .......................   Passed    0.06 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.06 sec
+14/14 passed
+```
+
+The third form is `SAN=1 ./check.sh 01`, which tests your code with the memory checkers from lesson 5.
 
 > **On the bench:** Run `./check.sh 01` on the Pi now. A failing test run proves that the compiler, CMake and the course files all work. The breadboard stays in its bag.
 

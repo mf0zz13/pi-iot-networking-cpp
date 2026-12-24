@@ -1,0 +1,93 @@
+{
+ "number": "10",
+ "slug": "udp-discovery",
+ "title": "Datagrams and finding each other",
+ "part": "Part 2 — Talking: sockets and protocols",
+ "hours": 3.5,
+ "summary": "UDP keeps messages apart but promises nothing else. You make it lose, double and shuffle your data on purpose, learn to cope, and then use it for what TCP cannot do: find a Pi whose address nobody knows.",
+ "outcomes": [
+  "you can explain by experiment what UDP keeps and what it gives up compared with TCP",
+  "you can choose a message size that fits into one frame",
+  "you can detect lost, repeated and overtaken datagrams with sequence numbers",
+  "you can write a question and answer over UDP with a deadline, retries and matching ids",
+  "you can reach many machines with broadcast and multicast, on the right interface",
+  "you can specify and build a discovery protocol, so that your Pi is found without typing an address"
+ ],
+ "assumes": [
+  "errno and system calls (module 01)",
+  "UniqueFd, std::optional, std::chrono (module 02)",
+  "the button, poll on one descriptor (module 03)",
+  "ByteWriter, ByteReader, ParseError, hexdump (module 04)",
+  "open_bench (module 05)",
+  "UDP as a concept, broadcast address, MAC addresses, nc and tcpdump (module 06)",
+  "resolve, SocketAddress, EINTR, EAGAIN, byte order of addresses (module 07)",
+  "bind, 0.0.0.0, ephemeral ports, getsockname, SO_REUSEADDR (module 08)",
+  "magic, version, limits, protocol specification, the SNP node on port 7009 (module 09)"
+ ],
+ "introduces": [
+  "UDP sockets (SOCK_DGRAM)",
+  "sendto and recvfrom",
+  "truncated and empty datagrams",
+  "MTU and fragmentation",
+  "EMSGSIZE",
+  "receive buffer overflow",
+  "MSG_DONTWAIT",
+  "loss, duplication and reordering",
+  "sequence numbers",
+  "testing against a lossy relay with a fixed seed",
+  "std::mt19937 and std::random_device",
+  "std::set",
+  "retry with timeout and a fixed deadline",
+  "matching answers by id",
+  "idempotent requests",
+  "broadcast and SO_BROADCAST",
+  "multicast groups, IP_ADD_MEMBERSHIP, IP_MULTICAST_IF",
+  "discovery protocols"
+ ],
+ "builds": [
+  "nk/udp.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-one-call-one-message.md",
+   "title": "One call, one message: UDP sockets",
+   "minutes": 20,
+   "demo": "code/m10-udp-discovery/demos/three_messages.cpp"
+  },
+  {
+   "file": "02-how-big.md",
+   "title": "How big may a datagram be?",
+   "minutes": 15,
+   "demo": "code/m10-udp-discovery/demos/how_big.cpp"
+  },
+  {
+   "file": "03-lost-doubled-overtaken.md",
+   "title": "Lost, doubled, overtaken",
+   "minutes": 25,
+   "demo": "code/m10-udp-discovery/demos/numbered.cpp"
+  },
+  {
+   "file": "04-ask-again.md",
+   "title": "Ask again: timeouts, retries and matching answers",
+   "minutes": 20,
+   "demo": "code/m10-udp-discovery/demos/ask_again.cpp"
+  },
+  {
+   "file": "05-who-is-there.md",
+   "title": "Who is there? Broadcast, multicast and discovery",
+   "minutes": 25,
+   "demo": "code/m10-udp-discovery/demos/to_everyone.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "doorbell, a bell without a cable",
+  "minutes": 35
+ },
+ "lab": {
+  "title": "Find your devices",
+  "minutes": 60
+ },
+ "review": {
+  "minutes": 15
+ }
+}

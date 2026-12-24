@@ -2,7 +2,7 @@
 #pragma once
 #include "nk/bytes.hpp"
 
-// GENUINE: a public resolver's answer to "www.example.com A?", published in "Implement DNS in a
+// GENUINE: a resolver's answer to "www.example.com A?", published in "Implement DNS in a
 // weekend" by Julia Evans (implement-dns.wizardzines.com). You decoded it by hand in lesson 3.
 inline const nk::Bytes example_reply = {
     0x60, 0x56, 0x81, 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x03,

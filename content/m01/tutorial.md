@@ -19,11 +19,11 @@ $ strace -e trace=openat,read cat /sys/class/thermal/thermal_zone0/temp
 
 ```text
 openat(AT_FDCWD, "/sys/class/thermal/thermal_zone0/temp", O_RDONLY) = 3
-read(3, "48212\n", 131072)              = 6
-read(3, "", 131072)                     = 0
+read(3, "48212\n", 262144)              = 6
+read(3, "", 262144)                     = 0
 ```
 
-**Why.** Three facts decide our design. The value is text, not a binary number. It ends with a newline. And it is tiny, so a small buffer will do. Look at `cat`, too: it read a second time and got 0. It does not trust a short read to be the end.
+**Why.** Three facts decide our design. The value is text, not a binary number. It ends with a newline. And it is tiny, so a small buffer will do. (`cat` offers a large one because it is built for large files.) Look at `cat`, too: it read a second time and got 0. It does not trust a short read to be the end.
 
 ## Step 2: Open it, or say why not
 
@@ -263,7 +263,7 @@ cputemp: /dev/full: No space left on device
 
 `append_line` treats a short write as a failure, and says so. For one short log line that is honest and good enough. A program that must deliver every byte has to carry on writing instead.
 
-> **Pi 4B limit:** A microSD card wears out with every write. The log above goes to `/tmp`, which Raspberry Pi OS normally keeps in memory, so it costs the card nothing and is gone after a restart. Check yours with `findmnt /tmp`: `tmpfs` means memory. Module 20 designs a log that survives a restart without wearing out the card.
+> **Pi 4B limit:** A microSD card wears out with every write. The log above goes to `/tmp`, which Raspberry Pi OS normally keeps in memory, so it costs the card nothing and is gone after a restart. Check yours with `findmnt /tmp`. If the line says `tmpfs`, the folder is kept in memory; that is Linux's name for a file system without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card. Module 20 designs a log that survives a restart without wearing out the card.
 
 ## Step 6: A build file, and a last inspection
 

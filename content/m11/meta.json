@@ -1,0 +1,52 @@
+{
+ "number": "11",
+ "slug": "dns",
+ "title": "Speaking DNS from raw bytes",
+ "part": "Part 2 — Talking: sockets and protocols",
+ "hours": 3,
+ "summary": "Decode a genuine DNS answer with a pencil, then write a client that builds questions, reads answers from strangers without falling into their traps, and lights an LED when the internet can be reached.",
+ "outcomes": [
+  "you can explain how a name is found, from the root down to the server that owns it, and what a TTL does",
+  "you can read a DNS question and a DNS answer in a hexdump, byte by byte",
+  "you can follow compression pointers and prove that your parser always comes to an end",
+  "you can decide whether a datagram is really the answer to your question",
+  "you can check names, types and servers with dig",
+  "you can tell silence, 'no such name' and a damaged answer apart, and let a device react to each"
+ ],
+ "assumes": [
+  "string_view, optional, lambdas, steady_clock (module 02)",
+  "LEDs, button and poll() (module 03)",
+  "masks, ByteWriter, ByteReader, ParseError, hexdump, od (module 04)",
+  "open_bench() (module 05)",
+  "ports, UDP, nc, tcpdump, Ipv4Addr (module 06)",
+  "resolve() and SocketAddress (module 07)",
+  "length prefixes, limits and hostile input (module 09)",
+  "udp_socket, udp_bind, udp_send, udp_receive, retry with timeout (module 10)"
+ ],
+ "introduces": [
+  "the DNS tree, zones, delegation and authority",
+  "resolvers and caches",
+  "TTL of a record",
+  "dig",
+  "/etc/resolv.conf",
+  "DNS header, flags and rcode",
+  "labels and name encoding",
+  "question types A, AAAA, CNAME and TXT",
+  "resource records",
+  "compression pointers and pointer loops",
+  "forged answers, unpredictable ids, std::random_device",
+  "waiting until a fixed end time",
+  "std::equal"
+ ],
+ "builds": ["nk/dns.hpp"],
+ "lessons": [
+  {"file": "01-who-knows-the-address.md", "title": "Who knows the address? Names, zones and resolvers", "minutes": 18, "demo": "code/m11-dns/demos/walk_tree.cpp"},
+  {"file": "02-the-question.md", "title": "The question: twelve bytes of header and a name without dots", "minutes": 17, "demo": "code/m11-dns/demos/build_query.cpp"},
+  {"file": "03-the-answer-by-hand.md", "title": "The answer: 49 real bytes and a pencil", "minutes": 25, "demo": "code/m11-dns/demos/decode_reply.cpp"},
+  {"file": "04-pointers-that-lie.md", "title": "Pointers that lie: parsing a message from a stranger", "minutes": 18, "demo": "code/m11-dns/demos/pointer_trace.cpp"},
+  {"file": "05-is-it-really-the-answer.md", "title": "Is it really the answer? Trust, time and tries", "minutes": 18, "demo": "code/m11-dns/demos/who_sent_this.cpp"}
+ ],
+ "tutorial": {"title": "pocket_dns, a name server for your bench", "minutes": 35},
+ "lab": {"title": "nk/dns.hpp, a DNS client that trusts nobody", "minutes": 50},
+ "review": {"minutes": 15}
+}

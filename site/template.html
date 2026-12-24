@@ -35,7 +35,7 @@ code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}code{font-size:.9em;
 .bar{grid-column:2/-1;height:5px;background:var(--field);margin-top:9px}.bar span{display:block;height:100%;background:var(--red)}
 </style>
 <div class="wrap"><section class="two" style="margin-top:40px"><div><h2 style="margin-top:0">How each module works</h2><ol><li>Lessons explain one idea at a time, each with a program you can run.</li><li>The tutorial builds something useful with you, step by step.</li><li>The lab is yours: starter code, exact requirements and automatic tests.</li><li>The walkthrough goes over the solution and the usual mistakes.</li><li>The quiz checks what stayed with you.</li></ol></div>
-<div><h2 style="margin-top:0">What goes on the breadboard</h2><ul><li>Raspberry Pi 4 Model B, microSD card, 5 V / 3 A supply</li><li>Red, yellow and green LED, each with a 330 Ω resistor</li><li>One push button</li><li>One TMP102 temperature breakout (without it, the course uses the Pi’s own CPU temperature)</li><li>Breadboard and jumper wires</li></ul><p>You wire it once, in modules 03 and 05, and never rewire it.</p></div></section>
+<div><h2 style="margin-top:0">What goes on the breadboard</h2><ul><li>Raspberry Pi 4 Model B, microSD card, 5 V / 3 A supply</li><li>Red, yellow and green LED, each with a 330 Ω resistor</li><li>One push button</li><li>One TMP102 temperature breakout (without it, the course uses the Pi’s own CPU temperature)</li><li>Breadboard and jumper wires</li></ul><p>The drawing shows which pin goes where. The order of the pins on your sensor board may differ, so follow the names printed on it. You wire it once, in modules 03 and 05, and never rewire it.</p></div></section>
 <div id="list"></div><section id="tested"></section></div><div class="rails" style="margin-top:48px"></div>
 </main>
 <main id="mod" hidden>
@@ -75,7 +75,7 @@ async function load(n){return cache[n]??=await(await fetch(`modules/m${n}.json`)
 async function show(n,s){
   const m=MODS.find(x=>x.number===n);if(!m)return route('home');
   $('home').hidden=true;$('mod').hidden=false;$('crumb').textContent=`Module ${n}: ${m.title}`;document.title=`${n} ${m.title}`;
-  const items=[...m.steps.map((x,i)=>[i,x[0],x[1],x[2]+' min']),[m.steps.length,'Quiz','12 questions','']],cur=s==='code'?'code':Math.min(Math.max((+s||1)-1,0),m.steps.length);
+  const items=[...m.steps.map((x,i)=>[i,x[0]==='Lesson'?'Lesson '+(i+1):x[0],x[1],x[2]+' min']),[m.steps.length,'Quiz','12 questions','']],cur=s==='code'?'code':Math.min(Math.max((+s||1)-1,0),m.steps.length);
   $('steps').innerHTML=items.map(([i,k,t,d])=>`<a href="#m${n}-${i+1}" class="${done[n+'-'+i]?'done':''}" ${i===cur?'aria-current="page"':''}>${k} <small><em>${esc(t)}${d?' · ':''}</em>${d}</small></a>`).join('')+`<a href="#m${n}-code" ${cur==='code'?'aria-current="page"':''}>Code files<small>starter, solution, tests</small></a>`;
   $('steps').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
   const b=$('body');b.innerHTML='<p class="meta">Loading…</p>';let d;try{d=await load(n)}catch{b.innerHTML='<p>This module did not load. Check your connection and open it again.</p>';return}

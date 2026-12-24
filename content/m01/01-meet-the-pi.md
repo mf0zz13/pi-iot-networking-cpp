@@ -52,10 +52,12 @@ The Pi has no built-in disk. It starts from the microSD card, so you prepare the
 | Setting | Value | Why |
 |---|---|---|
 | Hostname | `sentinel` | the Pi's name on your network |
-| Localisation | your own city and time zone | correct local time |
+| Localisation | your country's capital, then check the time zone | correct local time, and the Wi-Fi rules of your country |
 | User | name `pi`, and a password you choose | your account on the Pi |
 | Wi-Fi | your network name and password | skip it if you use a cable |
 | Remote access | SSH enabled, with password | without it you cannot log in |
+
+   Leave anything else the page offers switched off.
 
 6. Write, confirm, and let the verification finish.
 
@@ -84,7 +86,7 @@ This is the **prompt**. It names the user, the machine and the folder you are in
 | Problem | What to try |
 |---|---|
 | `Could not resolve hostname` | Wait two minutes. Then look up the Pi's address in your router's list of devices, and use `ssh pi@ADDRESS`. |
-| `Connection refused` | Remote access was not enabled. Write the card again. |
+| `Connection refused` | The first start may not be finished; wait two minutes. If it stays, remote access was not enabled. Write the card again. |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after you rewrite the card. On your laptop: `ssh-keygen -R sentinel.local`, then log in again. |
 
 ## Install the tools
@@ -98,7 +100,7 @@ $ sudo apt install -y man-db manpages-dev
 
 `apt` downloads and installs software. `sudo` runs one command as the administrator, called **root** on Linux. It may ask for your password. You need `sudo` here because these commands change the whole system. Compiling and running your own programs does not need it.
 
-Now the course files. They belong in the folder `~/course`, where `~` means your home folder, `/home/pi`. If they are in a private GitHub repository, let GitHub's own tool handle the login. It shows a code to type into the browser on your laptop:
+Now the course files. They belong in the folder `~/course`, where `~` means your home folder, `/home/pi`. They live in a private GitHub repository, so you sign in first, using GitHub's own tool. It shows a code to type into the browser on your laptop:
 
 ```text
 pi@sentinel:~ $ sudo apt install -y gh
@@ -106,7 +108,7 @@ pi@sentinel:~ $ gh auth login
 pi@sentinel:~ $ gh repo clone mf0zz13/pi-iot-networking-cpp ~/course
 ```
 
-The repository is private, so sign in with `gh auth login` first. If you have the files in a folder on your laptop instead, copy them from there. On your laptop: `scp -r course pi@sentinel.local:`
+If you have the files in a folder called `course` on your laptop instead, copy them from there. On your laptop: `scp -r course pi@sentinel.local:`
 
 ## See it in C++
 
