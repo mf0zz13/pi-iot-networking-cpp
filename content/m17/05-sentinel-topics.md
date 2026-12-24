@@ -108,7 +108,7 @@ int main() {
 }
 ```
 
-- `R"(…)"` is a raw string: quotes inside it need no backslash.
+- `R"(…)"` is a raw string, as in module 15: quotes inside it need no backslash.
 - `fields["cmd"]` gives an empty text if the key is missing. That is not `led`, so a missing field and a wrong one end in the same place.
 - `valid_device_id` lists what is allowed. A list of forbidden characters would be forgotten the day somebody finds a new one.
 

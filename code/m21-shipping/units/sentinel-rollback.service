@@ -1,0 +1,21 @@
+# Started by OnFailure= of sentinel.service, after EVERY failure. The condition lets it act only when
+# systemd has given up on restarting.
+[Unit]
+Description=Go back to the previous Sentinel release
+
+[Service]
+Type=oneshot
+User=sentinel-update
+ExecCondition=/usr/bin/systemctl is-failed --quiet sentinel.service
+ExecStart=/usr/local/bin/sentinel-updater rollback /opt/sentinel
+# Without this the start limit would refuse the restart.
+ExecStartPost=+/usr/bin/systemctl reset-failed sentinel.service
+ExecStartPost=+/usr/bin/systemctl --no-block start sentinel.service
+
+ProtectSystem=strict
+ReadWritePaths=/opt/sentinel
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX

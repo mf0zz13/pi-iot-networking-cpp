@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "Somebody records your TLS 1.3 traffic today and steals the private key of the server's certificate next year. What can they read of the recording?",
+  "options": [
+   "All of it, because that key encrypted the session key",
+   "Only what the client sent, not the server's answers",
+   "None of the data that was exchanged",
+   "Only the handshake, including the session key"
+  ],
+  "answer": 2,
+  "explain": "The shared key came from fresh key pairs that were thrown away. The certificate's key was only used to sign the handshake."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A Pi 4B was off for two months. In that time the server's old certificate expired, and a thief stole its key. The Pi starts without a time server in reach, and the thief shows it the old certificate. What does a correct TLS client do?",
+  "options": [
+   "It accepts the certificate and connects",
+   "It refuses: certificate has expired",
+   "It refuses: certificate is not yet valid",
+   "It refuses: the key was reported stolen"
+  ],
+  "answer": 0,
+  "explain": "The clock starts at the last saved time, two months ago. On that date the certificate was still valid. This is why you wait for the clock before you check."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "You connect to a server with TLS 1.3, and it demands a client certificate that you do not have. When does your client find out?",
+  "options": [
+   "While SSL_connect is running, which then fails",
+   "When it loads the authorities into the context",
+   "At its first write, which fails with EPIPE",
+   "At its first read after the handshake"
+  ],
+  "answer": 3,
+  "explain": "In TLS 1.3 the client has finished its part before the server judges the certificate. SSL_connect succeeds, and the refusal arrives with the first read."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "A server's context uses SSL_VERIFY_PEER and trusts your CA. No other verify flag is set. Which client gets in, although it should not?",
+  "options": [
+   "One whose certificate has expired",
+   "One that shows no certificate",
+   "One whose certificate is from another CA",
+   "One that shows a certificate for servers"
+  ],
+  "answer": 1,
+  "explain": "SSL_VERIFY_PEER only asks for a certificate and judges the one it gets. SSL_VERIFY_FAIL_IF_NO_PEER_CERT is needed to refuse a client that has none."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "One TLS record with 1000 bytes arrives. You call read_some with a buffer of 400 bytes, twice. What do poll() on the socket and has_pending() say now?",
+  "options": [
+   "poll: nothing, has_pending: true",
+   "poll: readable, has_pending: true",
+   "poll: readable, has_pending: false",
+   "poll: nothing, has_pending: false"
+  ],
+  "answer": 0,
+  "explain": "OpenSSL took the whole record from the socket at the first read. 200 decrypted bytes are left inside OpenSSL, where poll cannot see them."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "A client contains this line and nothing else that looks at the result:\n\nif (!SSL_connect(ssl)) throw TlsError(\"refused\");\n\nThe server's certificate is refused, and SSL_connect returns -1. What happens?",
+  "options": [
+   "The exception is thrown, as intended",
+   "OpenSSL ends the program with SIGPIPE",
+   "The program goes on as if it were connected",
+   "SSL_connect tries again until it gets 0"
+  ],
+  "answer": 2,
+  "explain": "-1 counts as true in C++, so !(-1) is false and nothing is thrown. Compare with 1, the only value that means success."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "A client has loaded your CA, set SSL_VERIFY_PEER and called SSL_set_tlsext_host_name(ssl, \"sentinel.local\"). There is no other call with a host name. A server answers with a certificate that your CA issued to \"camera.local\". What happens?",
+  "options": [
+   "It fails with \"hostname mismatch\"",
+   "It fails with \"unable to get local issuer certificate\"",
+   "It succeeds only if the server ignores SNI",
+   "The handshake succeeds"
+  ],
+  "answer": 3,
+  "explain": "SNI is a wish that the client sends to the server; it checks nothing. Without SSL_set1_host, any certificate from the trusted authority is good enough."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "This function is meant to receive a list of orders over TLS, using our Stream:\n\nwhile (true) {\n  try { n = stream.read_some(buffer); }\n  catch (const std::runtime_error&) { n = 0; }\n  if (n == 0) return orders;\n  append(orders, buffer, n);\n}\n\nWhat can an attacker on the path achieve?",
+  "options": [
+   "Add an order of their own to the list",
+   "Make it act on a shortened list",
+   "Swap two of the orders in the list",
+   "Read the orders, but not change them"
+  ],
+  "answer": 1,
+  "explain": "A cut line makes read_some throw, but the catch turns that into a normal end. The orders received so far are returned as if they were complete."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "In step 2 of the tutorial, padlock loads the practice CA and sets SSL_VERIFY_PEER. You run it as padlock localhost 4433 against the server with wronghost.pem. What does it print?",
+  "options": [
+   "REFUSED localhost: hostname mismatch",
+   "localhost: TLSv1.3, TLS_AES_256_GCM_SHA384",
+   "REFUSED localhost: unable to get local issuer certificate",
+   "padlock: SNI: connection lost"
+  ],
+  "answer": 1,
+  "explain": "At that point the program does not yet say whom it expects. It connects to the wrong server. Step 3 adds the name check."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "How do clock_ready and padlock decide that the clock can be trusted?",
+  "options": [
+   "The year of the wall clock is at least 2026",
+   "The wall clock and steady_clock agree for 5 seconds",
+   "The clock is later than the start date of the certificate",
+   "The kernel's maximum error is below 16 seconds"
+  ],
+  "answer": 3,
+  "explain": "adjtimex reports the kernel's estimate of the error. Once a time service has set the clock, it is far below 16 seconds. A believable date proves nothing."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "padlock starts right after power-on, and the clock has not been set. What do you see on the breadboard until it is?",
+  "options": [
+   "Red alone",
+   "Red and yellow",
+   "Yellow alone",
+   "No LED at all"
+  ],
+  "answer": 2,
+  "explain": "Yellow means checking or waiting for the clock. Red is for a refused certificate, and red with yellow for \"could not check\"."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "lab_led_vault is running. A visitor with a good certificate sends \"red on\". What happens?",
+  "options": [
+   "It answers \"ERR unknown command\"",
+   "The red LED goes on until \"red off\" arrives",
+   "It answers \"OK red on\", but the LED stays dark",
+   "It hangs up and counts the visitor as refused"
+  ],
+  "answer": 0,
+  "explain": "The red LED belongs to the server and shows that the last visitor was refused. Visitors may switch only green and yellow, and ask for the temperature."
+ }
+]

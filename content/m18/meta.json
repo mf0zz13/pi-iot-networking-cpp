@@ -1,0 +1,91 @@
+{
+ "number": "18",
+ "slug": "packets",
+ "title": "Reading raw packets",
+ "part": "Part 5 — Inside the network",
+ "hours": 3.5,
+ "summary": "Return to the envelopes of module 06 and read every byte that is written on them. You open a tap on your own Pi with one capability instead of root, parse Ethernet, IPv4, TCP, UDP and ICMP, compute the internet checksum, and build a ping and a sniffer.",
+ "outcomes": [
+  "you can receive whole frames in C++ with a packet socket, and you know whose traffic you may capture",
+  "you can give a program one capability with setcap and explain why that is better than sudo",
+  "you can read Ethernet, IPv4, TCP, UDP and ICMP headers from hex",
+  "you can write parsers that refuse every length that lies, and that are not confused by options, fragments or padding",
+  "you can compute and check the internet checksum, and say what it does not detect",
+  "you can build a ping by hand and match its answer",
+  "you can make an LED react to a packet that no normal socket ever sees"
+ ],
+ "assumes": [
+  "system calls, errno, strace (module 01)",
+  "UniqueFd, std::optional, lambdas (module 02)",
+  "the LED and button circuit (module 03)",
+  "masks, shifts, endianness, ByteReader, ByteWriter, ParseError (module 04)",
+  "open_bench() (module 05)",
+  "layers, frames, MAC and IPv4 addresses, ARP, ping, tcpdump, nk::Ipv4Addr (module 06)",
+  "sockaddr, htons, resolve, set_io_timeout (module 07)",
+  "recvfrom, sendto, MTU and fragmentation, sequence numbers, retry with a deadline (module 10)",
+  "EventLoop (module 13)",
+  "TimerFd, SignalFd (module 14)"
+ ],
+ "introduces": [
+  "AF_PACKET sockets, sockaddr_ll, ETH_P_ALL and ETH_P_IP, sll_pkttype",
+  "sniffers, and the legal and ethical limits of capturing",
+  "capabilities, CAP_NET_RAW, setcap and getcap, nosuid",
+  "Ethernet header layout",
+  "IPv4 header layout, options, fragment offset, the ttl field",
+  "padding of short frames",
+  "TCP header layout, seq, ack, window and flags",
+  "UDP header layout",
+  "ICMP header layout, echo and unreachable messages",
+  "the internet checksum, folding, checksum offload",
+  "ICMP sockets: SOCK_DGRAM and SOCK_RAW, SO_TYPE, getsockopt",
+  "sysctl and ping_group_range",
+  "testing a parser with recorded frames"
+ ],
+ "builds": [
+  "nk/packet.hpp",
+  "nk/raw_socket.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-a-copy-of-every-frame.md",
+   "title": "A copy of every frame",
+   "minutes": 20,
+   "demo": "code/m18-packets/demos/frame_tap.cpp"
+  },
+  {
+   "file": "02-the-ipv4-header.md",
+   "title": "The IPv4 header, bit by bit",
+   "minutes": 20,
+   "demo": "code/m18-packets/demos/read_ip_header.cpp"
+  },
+  {
+   "file": "03-tcp-udp-icmp.md",
+   "title": "Inside the packet: TCP, UDP and ICMP",
+   "minutes": 20,
+   "demo": "code/m18-packets/demos/three_envelopes.cpp"
+  },
+  {
+   "file": "04-the-internet-checksum.md",
+   "title": "The checksum: did a bit fall over?",
+   "minutes": 20,
+   "demo": "code/m18-packets/demos/checksum_steps.cpp"
+  },
+  {
+   "file": "05-build-a-ping.md",
+   "title": "Build a ping",
+   "minutes": 20,
+   "demo": "code/m18-packets/demos/one_ping.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "echo_light, a lamp that says \"somebody knocked\"",
+  "minutes": 35
+ },
+ "lab": {
+  "title": "packet.hpp, a name for every frame",
+  "minutes": 55
+ },
+ "review": {
+  "minutes": 20
+ }
+}

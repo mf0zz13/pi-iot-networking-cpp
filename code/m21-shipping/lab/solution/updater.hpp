@@ -130,6 +130,10 @@ inline std::string install_update(const std::string& base_dir, const std::string
 // Given. Goes back one release. The version we leave stays in BASE/highest, so nobody can offer it
 // to us again: a fix must arrive under a new number.
 inline bool undo_update(const std::string& base_dir) {
-  remember_highest(base_dir);
+  try {
+    remember_highest(base_dir);
+  } catch (const std::exception&) {
+    // A full card or a damaged file must not keep us on a release that does not work.
+  }
   return nk::rollback_release(base_dir);
 }

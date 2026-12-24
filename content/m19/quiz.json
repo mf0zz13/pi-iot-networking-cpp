@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "A router receives a packet whose header checksum is wrong. It lowers the TTL and computes a new checksum over the header. What does the next machine see?",
+  "options": [
+   "A packet that looks intact",
+   "A packet with a wrong checksum",
+   "A packet it can repair itself",
+   "A packet with a TTL of 0"
+  ],
+  "answer": 0,
+  "explain": "A newly computed checksum fits whatever is in the header, damage included. Adjusting the old one by the difference keeps the error visible."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A program holds the descriptor of the TUN device tun0. What does write() on it do?",
+  "options": [
+   "It sends a packet to whoever pings tun0's peer",
+   "It queues a packet that the next read() returns",
+   "It puts a packet out on eth0 or wlan0",
+   "It lets the kernel receive a packet through tun0"
+  ],
+  "answer": 3,
+  "explain": "The descriptor is the far end of the cable. What you write arrives in the kernel as if it came from outside. What the kernel sends out through tun0, you get with read()."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "A laptop hangs on the Pi's eth0, and the Pi is an ordinary Wi-Fi client. Why does the Pi not simply act as a switch between the two?",
+  "options": [
+   "wlan0 has no MAC address to switch with",
+   "The access point refuses frames from the laptop's MAC address",
+   "Linux cannot join interfaces of different speed",
+   "The kernel forwards only between two Ethernet ports"
+  ],
+  "answer": 1,
+  "explain": "The access point accepts frames only from the MAC address that logged in, and that is the Pi's. So the Pi routes, and every frame on the air has its own address."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "ip_forward is 0 in the namespace mid, which has 10.1.0.1 and 10.2.0.1. A machine in 10.1.0.0/24 uses it as its gateway and pings 10.2.0.1. What happens?",
+  "options": [
+   "Nothing comes back",
+   "It gets Destination Net Unreachable",
+   "It gets an answer with ttl=63",
+   "It gets an answer with ttl=64"
+  ],
+  "answer": 3,
+  "explain": "10.2.0.1 belongs to mid itself, so the packet has arrived and nothing must be forwarded. No router was passed, so the TTL of the answer is still 64."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "The header checksum of a packet is FF80. A router lowers the TTL by one and adjusts the checksum. What is the new value?",
+  "options": [
+   "0080",
+   "FE80",
+   "0081",
+   "FF7F"
+  ],
+  "answer": 2,
+  "explain": "The sum loses 0x0100, so the checksum gains 0x0100. That gives 0x10080, and the carry comes back in at the bottom: 0x0081."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "A switch with connectors 1 to 4 has just been turned on. Frames arrive: A > B at connector 1, B > A at connector 2, C > B at connector 3. Through which connectors does the third frame leave?",
+  "options": [
+   "1, 2 and 4",
+   "2 only",
+   "1 and 2",
+   "None: C is unknown"
+  ],
+  "answer": 1,
+  "explain": "B was the sender of the second frame, so its place is known. That the sender C is new does not matter for the decision."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "RoutingTable t;\nt.add(10.1.0.0/16, 5);\nt.add(0.0.0.0/0, 9);\nt.add(10.1.0.0/24, 7);\nt.add(10.1.0.0/16, 2);\n\n(Networks are written in short form.) What does t.lookup(10.1.4.4) return?",
+  "options": [
+   "5",
+   "9",
+   "7",
+   "2"
+  ],
+  "answer": 3,
+  "explain": "10.1.4.4 is not in 10.1.0.0/24. The /16 fits and beats the default route. Adding the same network again replaced port 5 by port 2."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "A program reads from a TUN device that was created without IFF_NO_PI. The kernel sends it an ordinary IPv4 ping. What is the first byte that the program gets?",
+  "options": [
+   "00",
+   "45",
+   "08",
+   "40"
+  ],
+  "answer": 0,
+  "explain": "Four bytes come first: 00 00 08 00. Only then comes 45, the start of the IPv4 header. So Ipv4Header::parse would complain about the version."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "In the lab a packet arrives with TTL 1 for an address that no route covers. Its checksum is right. What does decide() return?",
+  "options": [
+   "Expired, with the TTL now 0",
+   "NoRoute, with the packet unchanged",
+   "Expired, with the packet unchanged",
+   "NoRoute, with the TTL now 0"
+  ],
+  "answer": 1,
+  "explain": "decide asks in a fixed order: healthy, route, time to live. The first no ends it, and only Forward changes the packet."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "Your MacTable holds 4096 devices, all heard within the last minute. A device that is not in it sends its first frame. What does learn() do?",
+  "options": [
+   "It replaces the entry that is oldest",
+   "It empties the table and starts again",
+   "It leaves the table as it is",
+   "It throws std::runtime_error"
+  ],
+  "answer": 2,
+  "explain": "Only entries older than max_age are removed, and there are none. The new device is not learned, and frames for it are flooded: slow, but correct. Otherwise invented senders could push out real devices."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "In lesson 2, mid and left sent one ping for 10.9.0.1 back and forth. How often did the recorder on their cable see the packet?",
+  "options": [
+   "63 times",
+   "64 times",
+   "32 times",
+   "127 times"
+  ],
+  "answer": 0,
+  "explain": "The ping started with TTL 64 in right. mid lowered it to 63 before the first crossing, and the last one had TTL 1."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "softwire is unplugged with the button, and a packet arrives at one end. What does the program do?",
+  "options": [
+   "It keeps the packet and carries it after replugging",
+   "It leaves the packet in the kernel's queue",
+   "It has removed both ends from the loop, so it sees nothing",
+   "It reads the packet and throws it away"
+  ],
+  "answer": 3,
+  "explain": "An unread packet would keep the descriptor ready, and the level-triggered loop would spin. So the program always reads first and then loses the packet, as a pulled cable does."
+ }
+]

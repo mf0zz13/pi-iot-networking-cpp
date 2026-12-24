@@ -179,9 +179,9 @@ Look at the two answers again. The first said `ttl=64`, the second `ttl=63`. Som
 
 <details><summary>Answer</summary>No. Ports belong to a network namespace, and the two servers are in different ones.</details>
 
-3. Which commands would you leave out if `own_world` ended up in a namespace that another program already uses?
+3. After `sudo ip netns add left`, somebody runs `sudo ip netns exec left ping 192.168.1.1`, the address of the home router. Why does it fail, although the Pi itself reaches it?
 
-<details><summary>Answer</summary>None: that cannot happen with <code>unshare</code>. It always makes a new, empty one. <code>ip netns exec</code> is the command that enters an existing one.</details>
+<details><summary>Answer</summary>The new room has no interface except a loopback that is switched off, and no routes. The Pi's <code>eth0</code> and <code>wlan0</code> are in another namespace.</details>
 
 ## Recap
 

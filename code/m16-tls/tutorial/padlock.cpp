@@ -1,7 +1,7 @@
 // padlock: is the server at the other end really the one we want? The answer is on the LEDs.
 //   padlock HOST [PORT [CA_FILE]]        default: port 443, the authorities of the system
 //
-// yellow          checking, or waiting until the clock is set
+// yellow          checking, or waiting for the clock
 // green           the server has proved who it is, and it answered
 // red             the certificate was refused: do not trust this server
 // red and yellow  could not check: no network, no answer
@@ -20,7 +20,6 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
-#include <thread>
 
 #include "nk/bench.hpp"
 #include "nk/connect.hpp"
@@ -107,22 +106,9 @@ bool clock_is_set() {
   return state.maxerror < 16'000'000;   // microseconds; see lesson 4
 }
 
-void wait_for_clock() {
-  if (clock_is_set()) return;
-  std::cout << "the clock is not set yet, waiting" << std::endl;
-  const auto start = std::chrono::steady_clock::now();
-  while (!clock_is_set()) {
-    if (std::chrono::steady_clock::now() - start > 60s) {
-      throw std::runtime_error("no time server has set the clock");
-    }
-    std::this_thread::sleep_for(500ms);
-  }
-}
-
 void check(nk::Bench& bench, const std::string& host, std::uint16_t port, const std::string& ca_file) {
   show(bench, false, true, false);
   try {
-    wait_for_clock();
     const Context context = make_context(ca_file);
     const nk::UniqueFd fd = nk::tcp_connect_timeout(host, port, 5s);
     nk::set_io_timeout(fd.get(), 5s);
@@ -153,14 +139,20 @@ int main(int argc, char** argv) {
     const std::string ca_file = argc > 3 ? argv[3] : "";
     nk::SignalFd signals({SIGINT, SIGTERM});
     nk::Bench bench = nk::open_bench();
-    check(bench, host, port, ca_file);
-
     std::array<pollfd, 2> waiting{{{bench.button->fd(), POLLIN, 0}, {signals.fd(), POLLIN, 0}}};
-    while (::poll(waiting.data(), waiting.size(), -1) >= 0) {
+    bool due = true;   // a check is wanted, but may have to wait for the clock
+    if (!clock_is_set()) {
+      std::cout << "the clock is not set yet, waiting" << std::endl;
+      show(bench, false, true, false);
+    }
+    while (true) {
+      if (due && clock_is_set()) {
+        check(bench, host, port, ca_file);
+        due = false;
+      }
+      if (::poll(waiting.data(), waiting.size(), due ? 500 : -1) < 0) nk::throw_errno("poll");
       if (signals.read_signal()) break;
-      bool pressed = false;
-      while (const auto event = bench.button->read_event()) pressed = pressed || event->pressed;
-      if (pressed) check(bench, host, port, ca_file);
+      while (const auto event = bench.button->read_event()) due = due || event->pressed;
     }
     show(bench, false, false, false);
   } catch (const std::exception& problem) {

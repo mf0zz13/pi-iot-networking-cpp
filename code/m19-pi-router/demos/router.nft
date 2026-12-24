@@ -1,0 +1,14 @@
+# The Pi as a router from eth0 (inside) to wlan0 (outside). Load: nft -f router.nft
+# Only packets that pass THROUGH are filtered here. Packets for the Pi itself, such as your SSH
+# session, never come to these two chains.
+table ip pi_router {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    iifname "eth0" oifname "wlan0" accept
+    iifname "wlan0" oifname "eth0" ct state established,related accept
+  }
+  chain postrouting {
+    type nat hook postrouting priority srcnat;
+    oifname "wlan0" masquerade
+  }
+}

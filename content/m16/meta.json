@@ -1,0 +1,41 @@
+{
+ "number": "16",
+ "slug": "tls",
+ "title": "Encrypted and authenticated: TLS",
+ "part": "Part 4 — Speaking the internet's languages",
+ "hours": 4,
+ "summary": "Find out what a plain connection gives away, become your own certificate authority, and write a TLS client and server that refuse the wrong authority, the wrong name and the wrong date. You also teach the Pi to distrust its own clock after power-on.",
+ "outcomes": [
+  "you can write a short threat model and say what TLS protects and what it does not",
+  "you can explain certificates, authorities and chains, and issue certificates for your own devices",
+  "you can write a TLS client in C++ that checks authority, dates and name",
+  "you can tell from the error message whether the authority, the name, the certificate or your clock is wrong",
+  "you can make a server that accepts only clients with a certificate, and use both kinds of connection through one Stream interface"
+ ],
+ "assumes": [
+  "unique_ptr, RAII and exceptions (module 02)", "LEDs, button and open_bench() (modules 03 and 05)",
+  "tcpdump and the path of a packet (module 06)", "recv_some, send_all, timeouts, SIGPIPE (module 07)",
+  "tcp_listen and tcp_accept (module 08)", "LineDecoder (module 09)", "std::jthread and std::atomic (module 12)",
+  "poll in an event loop (module 13)", "SignalFd, tcp_connect_timeout, monotonic vs wall clock (module 14)",
+  "HTTP and HttpResponseParser, curl (module 15)"
+ ],
+ "introduces": [
+  "threat model", "man in the middle", "hash functions (SHA-256, sha256sum)", "symmetric encryption (concept)",
+  "public and private keys, key agreement (concept)", "signatures", "certificates, SAN and common name", "PEM",
+  "certificate authorities, roots and chains", "making a private CA with the openssl tool", "custom deleters for C APIs",
+  "OpenSSL: SSL_CTX, SSL, the error queue", "the TLS 1.3 handshake", "SNI", "hostname verification", "cipher suites",
+  "the Pi's missing battery-backed clock and TLS", "NTP, timedatectl, adjtimex", "Stream abstraction",
+  "TLS records and SSL_pending", "close_notify and truncation", "mutual TLS", "authentication vs authorisation"
+ ],
+ "builds": ["nk/stream.hpp", "nk/tls.hpp"],
+ "lessons": [
+  {"file": "01-somebody-in-the-middle.md", "title": "Somebody in the middle", "minutes": 22, "demo": "code/m16-tls/demos/meddler.cpp"},
+  {"file": "02-whose-key-is-it.md", "title": "Whose key is it? Certificates and authorities", "minutes": 28, "demo": "code/m16-tls/demos/mini_ca.cpp"},
+  {"file": "03-the-handshake.md", "title": "The handshake, in C++", "minutes": 26, "demo": "code/m16-tls/demos/first_tls.cpp"},
+  {"file": "04-four-refusals-and-a-clock.md", "title": "Four refusals and a clock", "minutes": 26, "demo": "code/m16-tls/demos/judge.cpp"},
+  {"file": "05-streams-and-guests.md", "title": "After the handshake: streams, goodbyes and guests", "minutes": 26, "demo": "code/m16-tls/demos/sealed_line.cpp"}
+ ],
+ "tutorial": {"title": "padlock, a light for \"really you\"", "minutes": 45},
+ "lab": {"title": "stream.hpp and tls.hpp, a lock that cannot be left open", "minutes": 60},
+ "review": {"minutes": 18}
+}

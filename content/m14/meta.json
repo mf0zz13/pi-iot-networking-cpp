@@ -1,0 +1,89 @@
+{
+ "number": "14",
+ "slug": "timers-signals",
+ "title": "Time, signals and staying alive",
+ "part": "Part 3 — Doing many things at once",
+ "hours": 3.5,
+ "summary": "Build the parts of a device that nobody is there to restart. Timers and signals join the event loop, connection attempts get a time limit, dead peers are noticed, and the device comes back by itself without flattening the server.",
+ "outcomes": [
+  "you can put timers into the event loop and explain why they must use the monotonic clock",
+  "you can end a program cleanly on Ctrl-C and kill, with its LEDs off",
+  "you can connect with a time limit and find out why an attempt failed",
+  "you can detect a peer that vanished or hangs, with keepalive and with heartbeats",
+  "you can write a reconnect rule with exponential backoff and jitter, and say when to reset it"
+ ],
+ "assumes": [
+  "RAII, UniqueFd, std::chrono, steady_clock and system_clock (module 02)",
+  "poll() on one descriptor, the breadboard circuit, InputPin (module 03)",
+  "open_bench() (module 05)",
+  "connect, EINTR, resolve() (module 07)",
+  "tcp_listen, tcp_accept (module 08)",
+  "SNP frames, FrameDecoder (module 09)",
+  "std::mt19937 (module 10), std::random_device (module 11)",
+  "threads (module 12)",
+  "non-blocking descriptors, EventLoop, Connection, shared_ptr (module 13)"
+ ],
+ "introduces": [
+  "timerfd",
+  "wall clock and monotonic clock, NTP jumps",
+  "SIGINT, SIGTERM, SIGHUP, SIGKILL, kill, Ctrl-Z and fg",
+  "signal masks, pending signals, signalfd",
+  "graceful shutdown",
+  "non-blocking connect, EINPROGRESS, SO_ERROR",
+  "deadlines instead of durations",
+  "half-open connections",
+  "TCP keepalive",
+  "heartbeats",
+  "exponential backoff",
+  "jitter, std::uniform_int_distribution"
+ ],
+ "builds": [
+  "nk/timer.hpp",
+  "nk/signals.hpp",
+  "nk/backoff.hpp",
+  "nk/connect.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-two-clocks.md",
+   "title": "Two clocks, and a timer that is a descriptor",
+   "minutes": 18,
+   "demo": "code/m14-timers-signals/demos/ticker.cpp"
+  },
+  {
+   "file": "02-signals.md",
+   "title": "Signals as events: leaving politely",
+   "minutes": 20,
+   "demo": "code/m14-timers-signals/demos/polite_exit.cpp"
+  },
+  {
+   "file": "03-connect-with-a-limit.md",
+   "title": "Connecting with a time limit",
+   "minutes": 22,
+   "demo": "code/m14-timers-signals/demos/connect_limit.cpp"
+  },
+  {
+   "file": "04-still-there.md",
+   "title": "Is anybody still there? Heartbeats and keepalive",
+   "minutes": 20,
+   "demo": "code/m14-timers-signals/demos/still_there.cpp"
+  },
+  {
+   "file": "05-backoff-and-jitter.md",
+   "title": "Trying again without starting a stampede: backoff and jitter",
+   "minutes": 20,
+   "demo": "code/m14-timers-signals/demos/stampede.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "pulse_desk, the desk that knows who is alive",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "lifeline, a device that nobody has to restart",
+  "minutes": 70
+ },
+ "review": {
+  "minutes": 20
+ }
+}

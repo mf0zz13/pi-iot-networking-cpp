@@ -39,6 +39,7 @@ int main(int argc, char** argv) {
       nk::log(nk::LogLevel::Info, "installed " + version + ", restart the service to run it");
     } else if (command == "activate" && args.size() == 3) {
       parse_version(args[2]);
+      remember_highest(args[1]);  // before as well: this may be a step back
       nk::activate_release(args[1], args[2]);
       remember_highest(args[1]);
       nk::log(nk::LogLevel::Info, "current release is " + args[2]);

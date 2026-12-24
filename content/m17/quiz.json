@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "A phone is already subscribed to a topic. Then a device publishes a message there with the retain flag. What does the flag look like on the phone's copy?",
+  "options": [
+   "It is set, as the device sent it",
+   "It is set only if the phone subscribed with QoS 1",
+   "It is not set",
+   "It is set until the phone has confirmed the message"
+  ],
+  "answer": 2,
+  "explain": "On delivery the flag means 'this comes from the board, it is old news'. Subscribers who were there at the time get the copy without it."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A client publishes with QoS 1 to a topic that mosquitto's access rules forbid to it. The client speaks MQTT 3.1.1. What does it notice?",
+  "options": [
+   "Nothing: it gets a PUBACK as usual",
+   "A PUBACK with the code 'not authorised'",
+   "No PUBACK, however long it waits",
+   "The broker closes the connection"
+  ],
+  "answer": 0,
+  "explain": "Version 3.1.1 has no way to refuse a single message. The broker confirms it and throws it away, so look at the ACL file when a message disappears."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "A SUBSCRIBE packet always begins with the byte 82. What do the lower four bits, the 2, mean?",
+  "options": [
+   "The subscription asks for QoS 1",
+   "A packet id of two bytes follows",
+   "The remaining length needs two bytes",
+   "Nothing: the standard fixes them"
+  ],
+  "answer": 3,
+  "explain": "The wanted QoS stands at the end of the body, behind the filter. The 2 is a fixed value, and a broker hangs up if it is wrong."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "Which filter matches the topic `/pump`?",
+  "options": [
+   "`+`",
+   "`+/+`",
+   "`pump`",
+   "`/+/pump`"
+  ],
+  "answer": 1,
+  "explain": "The leading slash creates an empty first level, so the topic has two levels. `+` stands for exactly one level, and an empty one counts."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "These 11 bytes arrive: `30 09 00 03 61 2f 62 00 07 68 69`. What is the payload? (61 = a, 2f = /, 62 = b, 68 = h, 69 = i)",
+  "options": [
+   "`68 69`",
+   "`07 68 69`",
+   "`62 00 07 68 69`",
+   "`00 07 68 69`"
+  ],
+  "answer": 3,
+  "explain": "30 is a PUBLISH with QoS 0, so there is no packet id. Everything behind the topic a/b is payload, also if it looks like an id. With 32 in front, the payload would be 'hi'."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "The decoder has received `30 ff ff ff ff` and nothing else. What does `next()` do?",
+  "options": [
+   "It throws `ParseError`",
+   "It returns `nullopt`, because the length goes on",
+   "It returns `nullopt`, because the body is missing",
+   "It returns a PUBLISH with an empty body"
+  ],
+  "answer": 0,
+  "explain": "The fourth length byte still says 'more follows', and there is no fifth. More data cannot repair that, so the decoder does not wait."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "Our `MqttClient` has a keep-alive time of 40 s and calls `tick()` every second. It publishes with QoS 0 once a second. At 0 s the last packet from the broker arrives, then the broker freezes. What happens?",
+  "options": [
+   "It never pings, because it sends all the time",
+   "It pings at 20 s and gives up at 40 s",
+   "It pings at 40 s and gives up at 60 s",
+   "It pings at 40 s and gives up at 80 s"
+  ],
+  "answer": 1,
+  "explain": "Half of the time without traffic in EITHER direction is enough for a ping, and nothing has come in since 0 s. The broker gets the other half to answer."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "A decoder ends with `position_ += length;` and should say `position_ += in.position();`. The bytes `40 02 00 07 40 02 00 08` arrive, two PUBACKs. What do two calls of `next()` give?",
+  "options": [
+   "The first packet twice",
+   "An error at the first call",
+   "The first packet, then an error",
+   "The first packet, then `nullopt`"
+  ],
+  "answer": 2,
+  "explain": "The first body was read correctly. But the header's bytes were not counted, so the second call starts two bytes too early and takes `00 07` for a header. There is no packet type 0."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "The connection breaks after our `MqttClient` has sent a QoS 1 PUBLISH and before the PUBACK. What does the client do about this message?",
+  "options": [
+   "It sends it again with the DUP flag set",
+   "It keeps it in memory for the next connect()",
+   "Nothing: its record ends with the connection",
+   "It passes it to on_ack with the id 0"
+  ],
+  "answer": 2,
+  "explain": "One client object lives for one connection. It only keeps books: unacked() and on_ack. Remembering and resending readings is the job of the file in module 20."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "What does `mqtt_device` do directly after the broker's CONNACK, and in which order?",
+  "options": [
+   "Subscribe to commands, then publish `online`",
+   "Publish `online`, then subscribe to commands",
+   "Publish a reading, then publish `online`",
+   "Publish `online`, then send its last will"
+  ],
+  "answer": 0,
+  "explain": "Rule 2 of the topic table: 'online' means 'I am listening'. In the other order, a quick command could arrive before the subscription and be dropped."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "A command has switched the red LED of `mqtt_device` on. Then the broker is restarted. What do the LEDs show while the device waits to reconnect?",
+  "options": [
+   "Red and yellow",
+   "Only yellow",
+   "Only red",
+   "All three off"
+  ],
+  "answer": 1,
+  "explain": "The LEDs belong to the commands only while the device is online. When the connection is lost it switches red and green off, and yellow means 'no broker at the moment'."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "`tick()` is called, and the answer to the last ping is overdue. What does our `tick()` do first?",
+  "options": [
+   "It sends a second PINGREQ",
+   "It throws, so that we reconnect at once",
+   "It waits for the other half of the time",
+   "It reads what has already arrived"
+  ],
+  "answer": 3,
+  "explain": "The PINGRESP may be in the socket already, because our own program was late. tick() reads everything that is waiting, and only then blames the broker."
+ }
+]

@@ -1,0 +1,27 @@
+# Fetches and installs one signed update. Started by hand or by another unit, never enabled.
+# /etc/sentinel/update.env contains one line: MANIFEST_URL=http://…/manifest.json
+[Unit]
+Description=Install a signed Sentinel update
+
+[Service]
+Type=oneshot
+User=sentinel-update
+EnvironmentFile=/etc/sentinel/update.env
+ExecStart=/usr/local/bin/sentinel-updater install /opt/sentinel /etc/sentinel/update-public.pem ${MANIFEST_URL}
+# Only after success. The + runs a line as root: the updater itself may not restart anything.
+# reset-failed clears the count of recent starts, so that the new release gets all of its tries.
+ExecStartPost=+/usr/bin/systemctl reset-failed sentinel.service
+ExecStartPost=+/usr/bin/systemctl --no-block restart sentinel.service
+TimeoutStartSec=120
+
+ProtectSystem=strict
+ReadWritePaths=/opt/sentinel
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

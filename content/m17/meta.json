@@ -1,0 +1,49 @@
+{
+ "number": "17",
+ "slug": "mqtt",
+ "title": "MQTT: the IoT protocol, byte by byte",
+ "part": "Part 4 — Speaking the internet's languages",
+ "hours": 5,
+ "summary": "Your Pi stops talking to one partner and starts talking to a broker. You write an MQTT client from the bytes up, define the topics that Sentinel uses for the rest of the course, and switch LEDs through a mosquitto that demands TLS and a password.",
+ "outcomes": [
+  "you can explain what a broker does, design topics and choose filters with + and #",
+  "you can read and write MQTT 3.1.1 packets byte by byte, including the variable-length size",
+  "you can choose between QoS 0 and 1 and word commands so that a repetition does no harm",
+  "you can show whether a device is online, with a retained status, a last will and keep-alive",
+  "you can run mosquitto on the Pi with TLS, passwords and access rules for each device",
+  "you can build an MQTT client that works over any Stream and inside an event loop"
+ ],
+ "assumes": [
+  "RAII, std::function, std::optional, std::string_view (module 02)",
+  "LEDs, button and open_bench() (modules 03 and 05)",
+  "ByteWriter, ByteReader and ParseError (module 04)",
+  "ports, NAT, ss and nc (module 06)",
+  "TCP as a byte stream, send_all, recv_some, timeouts (module 07)",
+  "loopback and listening addresses (module 08)",
+  "streaming decoders, hostile input, protocol documentation (module 09)",
+  "idempotent requests (module 10)",
+  "EventLoop (module 13)",
+  "TimerFd, SignalFd, Backoff, heartbeats and half-open connections (module 14)",
+  "flat JSON (module 15)",
+  "certificates, a private CA, TlsStream and the Stream interface (module 16)"
+ ],
+ "introduces": [
+  "publish/subscribe and brokers", "topics, levels and filters", "the wildcards + and #", "$SYS topics",
+  "mosquitto, mosquitto_pub and mosquitto_sub", "MQTT 3.1.1 control packets", "variable-length integers",
+  "CONNECT flags and CONNACK codes", "QoS 0 and 1, packet ids, PUBACK", "at-least-once delivery and duplicates",
+  "clean and persistent sessions", "retained messages", "last will", "keep-alive, PINGREQ and PINGRESP",
+  "the Sentinel topic table: status, telemetry, command", "mosquitto listeners, passwords and ACL patterns",
+  "a proxy as a debugging tool", "passwords through the environment"
+ ],
+ "builds": ["nk/mqtt.hpp"],
+ "lessons": [
+  {"file": "01-the-notice-board.md", "title": "The notice board: brokers, topics and wildcards", "minutes": 25, "demo": "code/m17-mqtt/demos/prefix_trap.cpp"},
+  {"file": "02-packets-by-hand.md", "title": "Packets by hand: the MQTT format", "minutes": 30, "demo": "code/m17-mqtt/demos/raw_publish.cpp"},
+  {"file": "03-at-least-once.md", "title": "At least once: QoS, packet ids and doubles", "minutes": 20, "demo": "code/m17-mqtt/demos/lost_ack.cpp"},
+  {"file": "04-is-it-still-there.md", "title": "Is it still there? Retained messages, last will, keep-alive", "minutes": 25, "demo": "code/m17-mqtt/demos/silent_client.cpp"},
+  {"file": "05-sentinel-topics.md", "title": "Sentinel's topics, and a broker with a lock", "minutes": 35, "demo": "code/m17-mqtt/demos/device_topics.cpp"}
+ ],
+ "tutorial": {"title": "mqtt_tap, a window on the wire", "minutes": 45},
+ "lab": {"title": "nk/mqtt.hpp, a client that keeps its promises", "minutes": 90},
+ "review": {"minutes": 25}
+}

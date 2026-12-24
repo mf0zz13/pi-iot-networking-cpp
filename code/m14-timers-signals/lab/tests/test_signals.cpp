@@ -120,6 +120,11 @@ TEST_CASE("TODO 4: any other error is a system_error") {
 }
 
 int main() {
+  // A signal that your code never read becomes active again when its SignalFd disappears. Ignore
+  // it then, or an unfinished read_signal() would end this program before it can print anything.
+  // Signals that are blocked are still kept for the signalfd.
+  std::signal(SIGTERM, SIG_IGN);
+  std::signal(SIGUSR1, SIG_IGN);
   const Watchdog watchdog("Does read_signal() come back when no signal is waiting?");
   return nktest::run_all();
 }
