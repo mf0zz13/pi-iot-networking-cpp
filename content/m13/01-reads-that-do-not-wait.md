@@ -50,7 +50,7 @@ const int flags = ::fcntl(fd, F_GETFL);          // read the flags that are set
 ::fcntl(fd, F_SETFL, flags | O_NONBLOCK);        // write them back with one more
 ```
 
-`F_SETFL` replaces *all* the flags. Leave out the first line and you erase the ones that somebody else set. This is the "set one bit, keep the others" pattern from module 04.
+`F_SETFL` replaces *all* the flags. Leave out the first line and you erase the ones that somebody else set. `O_APPEND` is such a flag: you gave it to `open()` for the log file in module 01. This is the "set one bit, keep the others" pattern from module 04.
 
 You have met `EAGAIN` before. In module 07 it meant "the timeout is over". Here it means "nothing to do now, come back later". It is not a failure. It is the most ordinary answer in this module.
 
@@ -69,7 +69,7 @@ A read now has four answers, and each asks for a different reaction:
 
 ## See it in C++
 
-`demos/ready_or_not.cpp` shows both habits. `socketpair()` is a gift for experiments: it creates two sockets that are already connected to each other, so one small program can play both sides. The button is the `FakeInput` from module 03, so that everybody gets the same output.
+`demos/ready_or_not.cpp` shows both habits. `socketpair()` is a gift for experiments: it creates two sockets that are already connected to each other, so one small program can play both sides. (`SOCK_CLOEXEC` is the flag from module 07: a program that we start does not inherit the descriptor.) The button is the `FakeInput` from module 03, so that everybody gets the same output.
 
 ```cpp
 // One poll() for two descriptors, then the answers of a socket that is not allowed to wait.
@@ -188,7 +188,7 @@ Look at the third part. The second `send()` took 73,088 bytes of 150,000. That i
 
 What do we do with the 76,912 bytes that were not taken? We cannot throw them away, and we must not wait. Keep that question. Lesson 5 answers it.
 
-> **Pi 4B limit:** The kernel stores button events for us too, but only a few: 16 by default for one line, which is eight presses with their releases. When the store is full, old events are lost. A program that is stuck in a blocking read for half a minute can lose presses. A program that never waits in the wrong place empties the store in time.
+> **Pi 4B limit:** The kernel stores button events for us too, but only a few: 16 by default for one line, which is eight presses with their releases. When the store is full, each new event pushes out the oldest one. A program that is stuck in a blocking read for half a minute can lose presses. A program that never waits in the wrong place empties the store in time.
 
 > **On the bench:** Predict first: what does the program do if you remove the line with `F_SETFL`? Try it. Copy the file, compile it, and run it. After `read: 5 bytes` it stands still, for ever. Ctrl-C ends it.
 

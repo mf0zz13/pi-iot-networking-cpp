@@ -26,7 +26,20 @@ These helpers in `nk::detail` do the dull work. Use them:
 | `add_field(body, bytes)` | writes a 2-byte length and the content |
 | `mqtt_packet(type, flags, body)` | puts the fixed header in front of a body, using your TODO 1 |
 
-`as_bytes(text)` from module 04 turns a text into bytes for `add_field`. The checks of topics, filters, QoS and ids in front of the TODOs are given, too.
+`as_bytes(text)` from module 04 turns a text into bytes for `add_field`. A `ByteWriter` lends you its bytes with `body.view()`. The view is valid until the next write, so ask for it last, as the argument of `mqtt_packet`.
+
+`MqttClient` has a few given members that you call in TODO 7 and 8:
+
+| Member | Does |
+|---|---|
+| `write(packet)` | sends a packet and stores the time in `last_sent_` |
+| `readable(deadline)` | is there something to read? Waits until the deadline at most |
+| `process_readable()` | reads what has arrived, without waiting, and calls `handle()` for each whole packet |
+| `next_tick()` | the time at which `tick()` has something to do next |
+
+`readable` first asks the stream's `has_pending()` and only then `poll()`. `process_readable` reads until `has_pending()` is false. You know the reason from module 16, lesson 5: TLS may hold bytes that `poll()` cannot see.
+
+The checks of topics, filters, QoS and ids in front of the TODOs are given, too.
 
 ## Requirements
 
@@ -51,7 +64,7 @@ These helpers in `nk::detail` do the dull work. Use them:
 
 9. Every PUBLISH from the broker goes to the `on_message` handler, if there is one. With QoS 1, a PUBACK with the same id follows after the handler has returned, also if no handler is set. No PUBACK if the handler threw, or if it called `disconnect()`.
 10. A PUBACK removes its id from `unacked_` and calls the `on_ack` handler, if there is one. A PUBACK for an id that is not in `unacked_` is ignored, without a call.
-11. `tick()` sends one PINGREQ when half the keep-alive time has passed without traffic, and no second one while the answer is missing.
+11. `tick()` sends one PINGREQ when half the keep-alive time has passed since the last packet sent or since the last one received, whichever is longer ago. `next_tick()`, which is given, works this out. While the answer is missing, `tick()` sends no second ping.
 12. If the answer is still missing after the other half, `tick()` first reads everything that has already arrived. If the PINGRESP is not among it, `tick()` throws `std::runtime_error`.
 
 ## Suggested path
@@ -95,7 +108,7 @@ Keep a shift that grows by 7: 0, 7, 14, 21. Before each byte, ask two questions 
 </details>
 
 <details><summary>TODO 5: how far does position_ move?</summary>
-By everything <code>in</code> has read, header included: <code>in.position()</code>. Move it only when the whole packet is there. As long as you return <code>nullopt</code>, the next call must begin at the same first byte again.
+By everything <code>in</code> has read, header included. <code>in</code> looks at the rest of the buffer, from <code>position_</code> on, and <code>in.position()</code> counts from there. So add it to the old value: <code>position_ += in.position()</code>. Move it only when the whole packet is there. As long as you return <code>nullopt</code>, the next call must begin at the same first byte again.
 </details>
 
 <details><summary>TODO 6: cutting off one level</summary>

@@ -24,15 +24,15 @@
   "idempotent requests (module 10)",
   "EventLoop (module 13)",
   "TimerFd, SignalFd, Backoff, heartbeats and half-open connections (module 14)",
-  "flat JSON (module 15)",
+  "flat JSON (module 15)", "the Pi's clock at boot, clock_ready (module 16)",
   "certificates, a private CA, TlsStream and the Stream interface (module 16)"
  ],
  "introduces": [
   "publish/subscribe and brokers", "topics, levels and filters", "the wildcards + and #", "$SYS topics",
   "mosquitto, mosquitto_pub and mosquitto_sub", "MQTT 3.1.1 control packets", "variable-length integers",
-  "CONNECT flags and CONNACK codes", "QoS 0 and 1, packet ids, PUBACK", "at-least-once delivery and duplicates",
+  "CONNECT flags and CONNACK codes", "QoS 0 and 1, packet ids, PUBACK", "at-least-once delivery, duplicates and the DUP flag",
   "clean and persistent sessions", "retained messages", "last will", "keep-alive, PINGREQ and PINGRESP",
-  "the Sentinel topic table: status, telemetry, command", "mosquitto listeners, passwords and ACL patterns",
+  "the Sentinel topic table: status, telemetry, command", "mosquitto listeners, passwords and access control lists (ACL)",
   "a proxy as a debugging tool", "passwords through the environment"
  ],
  "builds": ["nk/mqtt.hpp"],

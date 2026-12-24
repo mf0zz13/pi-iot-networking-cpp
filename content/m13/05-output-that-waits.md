@@ -172,57 +172,11 @@ What can a sender do when the pressure rises?
 | throw away old messages | only the newest reading matters |
 | close the connection | the client can connect again, and others must not suffer |
 
-`send_all()` chose the first one by itself: it stood still. `nk::Connection` takes the third. It has a limit, `max_buffered`, and a client that lets more than that pile up is disconnected.
+`send_all()` chose the first one by itself: it stood still. netkit takes the third. Each connection gets a limit, and a client that lets more than that pile up is disconnected. Our `OutBox` has no such limit yet.
 
-How large should the limit be? Do the sum for your board. 100 clients with 1 MiB each are 100 MiB in the worst case. On a Pi with 1 GB that is a tenth of the memory, for people who are not listening. With 64 KiB each it is 6.4 MB. The lab uses 64 KiB. A line of text has about 20 bytes. On top of what the kernel stores, a client must miss more than 3,000 lines before it is dropped.
+How large should the limit be? Do the sum for your board. 100 clients with 1 MiB each are 100 MiB in the worst case. On a Pi with 1 GB that is a tenth of the memory, for people who are not listening. With 64 KiB each it is 6.4 MB. The tutorial and the lab use 64 KiB. A line of text has about 20 bytes. On top of what the kernel stores, a client must miss more than 3,000 lines before it is dropped.
 
-## Meet nk::Connection
-
-Everything from this module comes together in one class: the non-blocking socket, the handler in the loop, the shared ownership and the output buffer.
-
-```cpp
-nk::Connection::create(loop, std::move(fd),
-    [](nk::Connection& c, nk::ByteView data) { c.send(data); },   // on_data
-    [](nk::Connection& c) { /* it has ended */ },                 // on_close
-    64 * 1024);                                                   // max_buffered
-```
-
-That is a complete echo client handler, without the hole of lesson 2. `create()` is a `static` function and the constructor is private. This way there can never be a `Connection` that no `shared_ptr` owns, and `shared_from_this()` always works.
-
-A connection is in one of four states:
-
-```text
- Open     -- close_after_flush() -------------> Flushing
- Open     -- client hung up ------------------> Flushing
- Open     -- send(): client gone or too slow -> Failed
- Open     -- close() -------------------------> Closed
-
- Flushing -- buffer empty --------------------> Closed
- Failed   -- next turn of the loop -----------> Closed
-```
-
-| State | Reads? | Writes? | `open()` |
-|---|---|---|---|
-| Open | yes | yes | true |
-| Flushing | no | only what is waiting | false |
-| Failed | no | no | false |
-| Closed | no | no | false |
-
-**Flushing** exists because of goodbyes. After `bye`, a plain `close()` would throw away what is still in the buffer. `close_after_flush()` sends it first.
-
-**Failed** exists because of a trap that you can work out by now. Picture a message to everybody:
-
-```cpp
-for (auto& [fd, client] : clients) client->send(news);
-```
-
-Client 3 is too slow, and its limit is reached. If `send()` closed the connection right there, `on_close` would run, and `on_close` erases client 3 from `clients`: from the map that the loop is walking over at this moment. That is the sawn-off branch from lesson 4 again, with a map in place of an object.
-
-So `send()` never calls `on_close`. It marks the connection as Failed and calls `shutdown()` on the socket. The socket is then "hung up", epoll reports `EPOLLHUP`, and in its *next turn* the loop closes the connection. By then the walk over the map is over. This is a pattern worth remembering: **do not tear down what others may be using; make a note, and let the loop do it.**
-
-> **Common mistake:** Capturing the connection's own `shared_ptr` in `on_data`. That is the circle from lesson 4. Use the parameter `c`.
-
-> **On the bench:** Run `top` in a second window and start `slow_reader` a few times. Then change the program so that it counts wakeups for 20 seconds with `EPOLLOUT` left on, and watch `vcgencmd measure_temp`.
+> **On the bench:** Run `top` in a second window and start `slow_reader` a few times. Then change the program so that it counts wakeups for 20 seconds with `EPOLLOUT` left on, and read the processor's temperature before and after with `cputemp` from module 01.
 
 ## Check yourself
 
@@ -234,14 +188,14 @@ So `send()` never calls `on_close`. It marks the connection as Failed and calls 
 
 <details><summary>Answer</summary>The last 600 bytes. Keep asking for <code>EPOLLOUT</code>, because something is still waiting.</details>
 
-3. Why does `Connection::send()` return without an error when the client is too slow?
+3. Your Pi sends the temperature to a wall display once a second, and the display falls behind. Which of the three reactions fits? Which one fits if the client is downloading a file?
 
-<details><summary>Answer</summary>The caller may be in the middle of a list of clients. The connection notes the failure, <code>open()</code> becomes false, and <code>on_close</code> follows in the next turn of the loop.</details>
+<details><summary>Answer</summary>For the display, throw away old readings: only the newest one matters. For the file, stop producing: every byte counts, so read the next part from the SD card only when there is room.</details>
 
 ## Recap
 
 - What the kernel does not take now goes into an output buffer, in order, and leaves on `EPOLLOUT`.
 - Ask for `EPOLLOUT` only while something is waiting, or the loop spins.
-- Every buffer needs a limit. netkit closes the connection, and it does so from the loop, never from inside `send()`.
+- Every buffer needs a limit. netkit disconnects the client that exceeds it.
 
-You have all the parts. In the tutorial you put the breadboard button and any number of network visitors into one loop, by hand. In the lab you finish the classes that make this comfortable.
+You have all the parts: the read that does not wait, the loop, the shared ownership and the output buffer. The next lesson puts them into one object, and looks closely at the two moments at which most mistakes happen: the birth and the end.

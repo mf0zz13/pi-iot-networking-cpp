@@ -20,14 +20,17 @@
   "the LED and button circuit (module 03)",
   "masks, shifts, endianness, ByteReader, ByteWriter, ParseError (module 04)",
   "open_bench() (module 05)",
-  "layers, frames, MAC and IPv4 addresses, ARP, ping, tcpdump, nk::Ipv4Addr (module 06)",
+  "layers, frames, MAC and IPv4 addresses, ARP, ping, tcpdump, nk::Ipv4Addr, from_chars with base 16 and structured bindings (module 06)",
   "sockaddr, htons, resolve, set_io_timeout (module 07)",
+  "getsockname (module 08)",
   "recvfrom, sendto, MTU and fragmentation, sequence numbers, retry with a deadline (module 10)",
   "EventLoop (module 13)",
-  "TimerFd, SignalFd (module 14)"
+  "TimerFd, SignalFd, getsockopt (module 14)",
+  "last will and keep-alive (module 17)"
  ],
  "introduces": [
   "AF_PACKET sockets, sockaddr_ll, ETH_P_ALL and ETH_P_IP, sll_pkttype",
+  "why a tap for one type sees only incoming frames",
   "sniffers, and the legal and ethical limits of capturing",
   "capabilities, CAP_NET_RAW, setcap and getcap, nosuid",
   "Ethernet header layout",
@@ -37,7 +40,7 @@
   "UDP header layout",
   "ICMP header layout, echo and unreachable messages",
   "the internet checksum, folding, checksum offload",
-  "ICMP sockets: SOCK_DGRAM and SOCK_RAW, SO_TYPE, getsockopt",
+  "ICMP sockets: SOCK_DGRAM and SOCK_RAW, SO_TYPE",
   "sysctl and ping_group_range",
   "testing a parser with recorded frames"
  ],
@@ -49,7 +52,7 @@
   {
    "file": "01-a-copy-of-every-frame.md",
    "title": "A copy of every frame",
-   "minutes": 20,
+   "minutes": 25,
    "demo": "code/m18-packets/demos/frame_tap.cpp"
   },
   {

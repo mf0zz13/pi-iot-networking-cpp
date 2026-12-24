@@ -1,6 +1,6 @@
 # The notice board: brokers, topics and wildcards
 
-**Where we are.** Since module 09 your Pi can talk to one hub, and since module 16 it can do so through an encrypted `Stream`. But every program so far had to know its partner: an address, a port, and that the partner is running right now. That gets painful with a second device, a logbook and a phone that all want the same temperature. This module removes the partner.
+**Where we are.** In module 09 your Pi learned to talk to one hub, and module 16 gave you a `Stream` that can be encrypted. But every program so far had to know its partner: an address, a port, and that the partner is running right now. That gets painful with a second device, a logbook and a phone that all want the same temperature. This module removes the partner.
 
 ## Pin it to the board
 

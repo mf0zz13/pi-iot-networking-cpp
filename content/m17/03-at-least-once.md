@@ -58,7 +58,7 @@ You receive a command with QoS 1. You must do two things: obey it, and send the 
 | confirm, then obey | the broker thinks it is done; the command is lost |
 | obey, then confirm | the broker has no receipt; it may deliver again |
 
-The first order can lose a message, so it is "at most once" under a wrong name. The second can double it. "At least once" therefore means: **confirm after the work is done**. Our `MqttClient` calls your handler first and sends the PUBACK when the handler returns. If the handler throws, no PUBACK goes out.
+The first order can lose a message, so it is "at most once" under a wrong name. The second can double it, if the broker still knows the message (more on that below). "At least once" therefore means: **confirm after the work is done**. Our `MqttClient` calls your handler first and sends the PUBACK when the handler returns. If the handler throws, no PUBACK goes out.
 
 > **Common mistake:** Sending the PUBACK as soon as the packet has been decoded, because it feels tidy. Every test on your desk will pass. You lose messages only when something goes wrong, and that is what QoS 1 was for.
 
@@ -134,6 +134,13 @@ Both senders wanted the LED off at the end. The first one failed, and every sing
 
 This is easy to get wrong. TCP already repeats lost packets while the connection lives. So inside one connection, MQTT 3.1.1 has no need to send a message twice. The gap opens when the **connection** breaks between PUBLISH and PUBACK. Then somebody has to remember the message and send it on the next connection.
 
+The format has a mark for such a repetition: bit 3 of a PUBLISH's first byte, the value `08`. It is called **DUP**, for duplicate. A first attempt with QoS 1 and no retain flag starts with `32`, a repeated one with `3a`.
+
+- **When is it sent?** The standard demands a repetition in one case only: the client resumes its old session on a new connection, and a QoS 1 message from before has no PUBACK. There is no rule such as "no receipt after five seconds, so send it again".
+- **What does it tell the receiver?** Only that this may not be the first attempt. The first one may have been lost on the way. So never throw a message away because of DUP.
+
+`MqttClient` never sets DUP, and it does not look at it when a message comes in. Commands that survive a repetition need no such mark.
+
 Our `MqttClient` does not do that, on purpose. It lives for one connection, and a Pi can lose its power as easily as its Wi-Fi. A list in memory would be gone. What the client does is keep honest books:
 
 | Member | Tells you |
@@ -146,7 +153,7 @@ In module 20 a file on the SD card remembers readings until `on_ack` reports the
 
 > **Pi 4B limit:** Why not write every reading to the card right away? Because a microSD card wears out with every write. That is why the bookkeeping is separate from the storage. Module 20 decides what is worth a write.
 
-What about the broker's leg? A client that connects without the "clean session" flag leaves its subscriptions behind, and the broker collects QoS 1 messages for it while it is away. We choose a clean session. Imagine a "red on" from three hours ago, delivered the moment the Pi is back. With a clean session the broker forgets an unconfirmed command when the connection ends. The person who sent it can see that the device is offline, and can decide to send it again. The next lesson shows how.
+What about the broker's leg? A client that connects without the "clean session" flag leaves its subscriptions behind, and the broker collects QoS 1 messages for it while it is away. We choose a clean session. Imagine a "red on" from three hours ago, delivered the moment the Pi is back. With a clean session the broker forgets an unconfirmed command when the connection ends. It does not repeat it, not even if the Pi crashed before it could confirm. The person who sent it can see that the device is offline, and can decide to send it again. The next lesson shows how.
 
 > **On the bench:** Watch real receipts. The option `-d` makes the client talk about its packets: `mosquitto_pub -t demo/a -m hello -q 1 -d`. You see `sending PUBLISH (d0, q1, r0, m1, …)`, then `received PUBACK (Mid: 1, …)`. Try it again with `-q 0`. Which line is missing?
 

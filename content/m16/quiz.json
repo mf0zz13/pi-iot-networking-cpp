@@ -19,7 +19,7 @@
   "options": [
    "The client is refused, and the server ends",
    "The client is refused, and the server goes on",
-   "The client is let in, and the error appears in the server's window",
+   "The client is let in, but the server prints the error",
    "The client is let in, and nothing reports the error"
   ],
   "answer": 2,

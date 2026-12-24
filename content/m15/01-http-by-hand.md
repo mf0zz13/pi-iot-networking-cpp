@@ -180,7 +180,7 @@ Host: sentinel\r\n
 ---- 34 bytes
 ```
 
-Now let a real client do the typing. **curl** is a command-line client for HTTP. `-v` shows both sides of the conversation, `>` for sent and `<` for received. Here are those lines; curl prints a few more that start with `*`:
+Now let a real client do the typing. **curl** is a command-line client for HTTP. `-v` shows both sides of the conversation, `>` for sent and `<` for received. Here are those lines; curl prints a few more that start with `*`, and your version number may differ:
 
 ```text
 $ curl -v http://127.0.0.1:8080/

@@ -23,7 +23,7 @@ SNP's telemetry put its values into fixed places. That is compact, but whoever h
 
 Space between the pieces means nothing. A comma after the last item is an error, although many people write one.
 
-The course needs only **flat** objects: one level, no lists. Telemetry and commands fit into that, and a flat object can be read into a `std::map<std::string, std::string>`. For anything deeper, use a finished library in your own projects.
+The course needs only **flat** objects: one level, no lists. Telemetry and commands fit into that, and a flat object can be read into a `std::map<std::string, std::string>`. All values come back as text, and a number exactly as it was written: `1.50` stays `1.50`. The caller decides whether to turn it into an `int` or a `double`. For anything deeper, use a finished library in your own projects.
 
 ## Writing: the quotation mark trap
 

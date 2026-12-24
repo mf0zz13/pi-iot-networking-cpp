@@ -174,7 +174,7 @@ Connection: close
 Hello from the loop
 ```
 
-**Why.** Three places deserve a second look.
+**Why.** `Connection` is your class from module 13. `send` never waits: what the kernel does not take at once stays in the connection's buffer. `close_after_flush` closes as soon as that buffer is empty. Three places deserve a second look.
 
 - **`receive` is a small state machine.** An empty `request_line` means "waiting for the start line". After that, every line is a header until the empty one comes. The headers are read and forgotten.
 - **`return` right after `reply`.** `reply` closes the connection. If everything could be sent at once, `on_close` runs immediately and erases the `Visitor` from the map, together with the `lines` that our loop is reading from. One more round would use memory that no longer exists.
@@ -195,12 +195,19 @@ A timer measures once a second. Add this to the end of the constructor:
     timer_.arm(1s, 1s);
 ```
 
-Add two members at the end of the class. `timer_` belongs directly below `listener_`:
+Add two members, so that the end of the class looks like this:
 
 ```cpp
-  nk::TimerFd timer_;
-  std::optional<double> temperature_;
+  nk::EventLoop& loop_;
+  nk::Bench& bench_;
+  nk::UniqueFd listener_;
+  nk::TimerFd timer_;                    // new
+  std::map<int, Visitor> visitors_;
+  std::optional<double> temperature_;    // new
+};
 ```
+
+The constructor's list with `loop_(loop)` stays as it is. Both new members can start without arguments: a timer that is not armed, and a temperature that is not known yet.
 
 Replace `handle`:
 

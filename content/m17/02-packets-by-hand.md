@@ -73,6 +73,15 @@ Notice that this part is **not** big-endian. Everywhere else in MQTT, a 16-bit n
 
 Texts have their length in front, in two bytes. The text `MQTT` becomes `00 04 4d 51 54 54`.
 
+Four words in the tables below are explained later. For now they are only fields that must be in the right place:
+
+| Word | In one line | Lesson |
+|---|---|---|
+| QoS | quality of service: does the sender want a receipt? 0 is no, 1 is yes | 3 |
+| retain | the broker should keep this message | 4 |
+| will | a message that the broker publishes if the client vanishes | 4 |
+| keep-alive | how long the client may be silent | 4 |
+
 **CONNECT** introduces the client. Some fields are optional, and one byte of flags announces them:
 
 | Field | Size | Present |
@@ -101,7 +110,7 @@ The will belongs to lesson 4. "Clean session" asks the broker to forget what it 
 
 **CONNACK** has a body of two bytes. The second one is the verdict: 0 is yes, 4 is a wrong user name or password, 5 is "not authorised".
 
-**PUBLISH** carries the topic with its length, then a packet id **only if the QoS is 1** (lesson 3), then the payload. The payload has no length of its own. It is everything that is left. Its flags in the first byte are: bit 0 for "retain", bits 1 and 2 for the QoS.
+**PUBLISH** carries the topic with its length, then a packet id **only if the QoS is 1** (lesson 3), then the payload. The payload has no length of its own. It is everything that is left. Its flags in the first byte are: bit 0 for "retain", bits 1 and 2 for the QoS, and bit 3 for "DUP", which marks a repeated message (lesson 3).
 
 **SUBSCRIBE** carries a packet id, the filter with its length, and one byte with the QoS we want.
 

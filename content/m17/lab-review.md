@@ -211,6 +211,8 @@ The question about `connected_` is there for handlers that call `disconnect()`. 
     ping_sent_ = last_sent_;
 ```
 
+The question "is it time?" was given, in `next_tick()`. It takes `std::min(last_sent_, last_received_)`, the older of the two times, and adds half the keep-alive time. That is why a device that only sends still pings.
+
 `readable(Clock::now())` has a deadline that is already over, so it looks and does not wait. The loop asks `ping_sent_` each time, because `process_readable` clears it when the PINGRESP goes by. It asks `connected_`, because one of the messages in front might make a handler disconnect.
 
 **A wrong version people write:** `if (ping_sent_) throw …` without reading first. On your desk it works for weeks. Then the I2C bus hangs for a while, and the device drops a perfectly good connection:

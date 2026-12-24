@@ -146,12 +146,14 @@ class ApiServer {
         visitor.last_request = Clock::now();
         nk::HttpResponse response = api_.handle(*request);
         std::cout << request->method << " " << request->target << " " << response.status << std::endl;
-        if (request->method == "HEAD") response.body.clear();   // HEAD never gets a body
         const auto wish = request->headers.find("Connection");
         const bool last = wish != request->headers.end() &&
                           nk::detail::equals_ignore_case(wish->second, "close");
         if (last) response.headers["Connection"] = "close";
-        connection.send(nk::as_bytes(nk::serialize(response)));
+        std::string bytes = nk::serialize(response);
+        // HEAD: the same headers as for GET, with the true length, but the body stays here.
+        if (request->method == "HEAD") bytes.resize(bytes.size() - response.body.size());
+        connection.send(nk::as_bytes(bytes));
         if (last) return connection.close_after_flush();   // `visitor` may be gone: touch nothing
         if (!connection.open()) return;
       }

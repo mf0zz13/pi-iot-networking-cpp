@@ -109,7 +109,7 @@ class Device {
 
   void say_goodbye() {
     // TODO 1d (tutorial): save, say goodbye to the broker, stop the loop. TODO 8b: tell systemd first.
-    todo("1d: say goodbye");
+    todo("1d: save, then sign off");
     loop_.stop();
   }
 

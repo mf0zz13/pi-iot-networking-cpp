@@ -2,7 +2,7 @@
 
 A 23-module, roughly 90-hour course. It starts at basic C++ and ends with a breadboard device that reads a temperature sensor, talks MQTT over TLS across the internet, obeys remote commands, survives outages and takes signed updates.
 
-**Status: being written.** 
+Read it as a website (link in the project notes) or as Markdown in `content/`. Test results: `qa/RESULTS.md`.
 
 | Where | What |
 |---|---|

@@ -30,8 +30,8 @@ An unfinished TODO throws an exception with its number. When you fill one in, de
 
 **Writing**
 
-1. `serialize` writes the start line (given), one line `Name: value` per header in the order of the map, `Content-Length`, an empty line and the body. All lines end with `\r\n`.
-2. `Content-Length` and `Transfer-Encoding` from the caller's headers are skipped, in any spelling of upper and lower case. If `with_body` is false (for example, status 204), neither `Content-Length` nor the body is written.
+1. `serialize` writes the start line (given), one line `Name: value` per header in the order of the map, then our own `Content-Length`, an empty line and the body. An empty body gets `Content-Length: 0`, in a request as well. All lines end with `\r\n`.
+2. `Content-Length` and `Transfer-Encoding` from the caller's headers are skipped, in any spelling of upper and lower case. If `with_body` is false (the given code passes that for the status codes 1xx, 204 and 304), neither `Content-Length` nor the body is written.
 3. A header name that is not a token, or a value that is not printable, throws `std::invalid_argument`.
 
 **Reading.** Bad input throws `ParseError` from `next()`. The result never depends on how the bytes were cut.
@@ -73,7 +73,7 @@ Then `json.hpp`: TODO 8 gives 3/8 in `test_json`, TODO 9 gives 8/8. After that, 
 </details>
 
 <details><summary>TODO 2: in which order do I check?</summary>
-The order of the letters a) to e). The size comes first, because it must also catch a line that has no end yet. Work out <code>length</code> from <code>end</code> if a <code>'\n'</code> was found, and from <code>buffer_.size()</code> if not. Remember that <code>find</code> counts from 0, not from <code>position_</code>.
+The order of the letters a) to e). The size comes first, because it must also catch a line that has no end yet. Work out <code>length</code> from <code>end</code> if a <code>'\n'</code> was found, and from <code>buffer_.size()</code> if not. Remember that <code>find</code> counts from 0, not from <code>position_</code>. For c), think of a line that is only <code>'\n'</code>: <code>length</code> is 0, and there is no byte in front that belongs to this line. That is an error too, so ask for it before you look at the byte.
 </details>
 
 <details><summary>TODO 3: what does a case look like?</summary>
@@ -85,7 +85,7 @@ Compare <code>ChunkEnd</code> and <code>Trailers</code> further down. They take 
 </details>
 
 <details><summary>TODO 5: is this header new?</summary>
-See <code>emplace</code> in lesson 4. If it is not new, <code>it-&gt;second</code> is the old value, and <code>name</code> decides between the two rules.
+See <code>emplace</code> under "Storing headers" in lesson 4. If it is not new, <code>it-&gt;second</code> is the old value, and <code>name</code> decides between the two rules.
 </details>
 
 <details><summary>TODO 7a: which comparison?</summary>
@@ -106,6 +106,8 @@ With <code>list()</code> from lesson 5. The brackets become braces, and each ite
 pi@sentinel:~/course/code $ ./check.sh 15
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 15
 ```
+
+When everything passes, the last three lines are the counts of `test_bench_api` (2), `test_http` (21) and `test_json` (8), in this order.
 
 If a test runs for 60 seconds and ends with a timeout, one of your states goes round without using anything up.
 

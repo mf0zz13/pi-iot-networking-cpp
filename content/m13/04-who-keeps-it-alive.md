@@ -125,7 +125,7 @@ It creates a *new* counter that starts at one and knows nothing of the map's cou
 
 > **Key term — enable_shared_from_this:** a base class that lets an object find its own counter. After `class Client : public std::enable_shared_from_this<Client>`, a member function may call `shared_from_this()` and gets one more share.
 
-The name in angle brackets is the class itself. It looks odd, but it is only how the base class learns which type to hand out.
+Why does the class name itself in the angle brackets? The base class is a template, like `std::vector<int>`: the brackets tell it which type to work with. `shared_from_this()` has to return a `shared_ptr<Client>`, and a base class cannot know who inherits from it. So `Client` tells it. Write `public`, too. Without it the base class never learns about the counter.
 
 One condition: a `shared_ptr` must already own the object. In the constructor there is none yet, and `shared_from_this()` throws `std::bad_weak_ptr`. The same happens if the object sits on the stack.
 
@@ -242,7 +242,7 @@ If you want to remember an object without keeping it alive, there is a third poi
 
 > **Key term — std::weak_ptr:** it looks at a shared object without counting as an owner. `expired()` says whether the object is gone. `lock()` returns a `shared_ptr`, or an empty one if it is too late.
 
-In the demo, `watcher` is one. The lab's tests use it to check that your connections really disappear.
+In the demo, `watcher` is one. Lesson 6 and the lab's tests use it to check that connections really disappear.
 
 > **Pi 4B limit:** A share costs a few bytes and a counter, which is nothing compared with a network packet. A leak is what costs. With 1 or 2 GB of memory and months without a restart, one lost connection object with a full 64 KiB buffer per minute eats 90 MB a day.
 

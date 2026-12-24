@@ -114,13 +114,35 @@ The defence is to refuse everything ambiguous:
 
 Other headers may be repeated. The standard says that this is the same as one header with a list, so `A: 1` and `A: 2` become `A: 1, 2`.
 
-For storing headers, the lab uses `Headers`, a `std::map` that ignores upper and lower case. One function of `std::map` does "store it if it is new" in a single step:
+## Storing headers
+
+`Content-Length` and `content-length` must land in the same place, or the check for two lengths is easily fooled. A `std::map` keeps its keys in order, and for that it only ever asks one question: does `a` come before `b`? If neither comes before the other, the map takes them for the same key. You may supply the question yourself, as a third type. It is a struct with an `operator()`, which means that its objects can be called like a function:
+
+```cpp
+struct ShorterFirst {
+  bool operator()(const std::string& a, const std::string& b) const { return a.size() < b.size(); }
+};
+std::map<std::string, int, ShorterFirst> by_length;   // "red" and "off" are the same key here
+```
+
+The lab's type `Headers` is such a map. Its question, `IgnoreCaseLess`, is given. It compares the names letter by letter, each turned into lower case first. So `headers.find("content-length")` finds the header in any spelling.
+
+A value may have spaces and tabs around it that do not count. Two functions of `std::string` find where the real text begins and ends:
+
+| Call, with `text` = `"  on "` | Result |
+|---|---|
+| `text.find_first_not_of(" \t")` | 2, the first character that is neither a space nor a tab |
+| `text.find_last_not_of(" \t")` | 3, the last one |
+
+From the first to the last are `last - first + 1` characters. If there is nothing but space, both return `std::string::npos`. `find_first_not_of` also takes a start position, like `find`.
+
+One function of `std::map` does "store it if it is new" in a single step:
 
 ```cpp
 const auto [it, is_new] = headers.emplace(name, value);
 ```
 
-`is_new` says whether the entry was added. If it was not, nothing changed, and `it->second` is the value that was there before. You can compare it, or append to it. The `const` protects only the names `it` and `is_new`, not the value inside the map.
+`is_new` says whether the entry was added. If it was not, nothing changed, and `it->second` is the value that was there before. You can compare it, or change it in place: `it->second += ", 2"` changes the text inside the map. The `const` does not forbid that. It only stops you from making `it` point to another entry.
 
 ## Lie 4: the one your own server tells
 

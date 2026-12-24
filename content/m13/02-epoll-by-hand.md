@@ -16,6 +16,8 @@ It is like ringing a newsagent every morning and reading out all the papers you 
 | `epoll_ctl(epoll, OP, fd, &event)` | change one entry |
 | `epoll_wait(epoll, ready, max, ms)` | sleep until something is ready, and get *only* the ready ones |
 
+`EPOLL_CLOEXEC` is an old friend with a new prefix: like `O_CLOEXEC` in module 03, it keeps the descriptor away from programs that we start.
+
 `OP` is `EPOLL_CTL_ADD`, `EPOLL_CTL_MOD` (change what we wait for) or `EPOLL_CTL_DEL`. The timeout works as in `poll()`: -1 waits for ever, 0 only looks.
 
 An entry is an `epoll_event`. It has two parts:
@@ -171,7 +173,7 @@ Walk through one turn:
 - `epoll_wait()` with -1 is the only place where the program sleeps.
 - It fills `ready` with up to 16 reports. If 40 clients are ready, the other 24 come in the next turns. Nothing is lost, because we are level-triggered.
 - `fd == listener.get()`: somebody is at the door. `tcp_accept()` from module 08 takes one visitor. If more are waiting, the listener is still ready and is reported again.
-- **The listener is non-blocking too.** A visitor can knock and run away before we get to `accept()`. A blocking `accept()` would then wait for the next one, and everybody else with it. Non-blocking, `tcp_accept()` throws `EAGAIN`, and we carry on.
+- **The listener is non-blocking too.** A visitor can knock and run away before we get to `accept()`. A blocking `accept()` would then wait for the next one, and everybody else with it. On a non-blocking listener, `tcp_accept()` throws a `system_error` with the code `EAGAIN` when nobody is there. We catch that one and carry on.
 - `clients` is a `std::map`, a table from a key to a value. The key is the descriptor number, and the value is its owner. `clients.erase(fd)` destroys the `UniqueFd`, and that closes the socket.
 - When the last copy of a descriptor is closed, the kernel takes it off the epoll list by itself. That is convenient here. Lesson 3 shows why we will soon prefer to say it explicitly.
 
@@ -201,7 +203,7 @@ While it runs, ask the system about the process. `nlwp` is its number of threads
 ```text
 $ ps -o nlwp,pcpu,rss,cmd -C epoll_echo
 NLWP %CPU   RSS CMD
-   1  0.0  3872 ./epoll_echo
+   1  0.0  3872 ./build/m13/epoll_echo
 ```
 
 One thread, no processor time, under 4 MB.

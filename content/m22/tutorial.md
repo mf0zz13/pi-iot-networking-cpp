@@ -140,7 +140,7 @@ Booting --StopRequested--> Stopping
 [red] off
 [yellow] off
 [green] off
-TODO 1d: say goodbye
+TODO 1d: save, then sign off
 goodbye
 ```
 

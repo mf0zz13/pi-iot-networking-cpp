@@ -20,7 +20,7 @@ scheme     host       port   path and query  fragment
 | path and query | becomes the target in the request line. If it is missing: `/` |
 | fragment | keeps it. It is a note for the browser and is never sent |
 
-Cut from left to right and each cut is easy. Up to `://` it is the scheme. Then up to the first `/` it is host and port. The rest is the target. One trap: `http://good.example@evil.example/` goes to `evil.example`, because everything before an `@` is a user name. The library in the lab refuses such URLs.
+Cut from left to right and each cut is easy. Up to `://` it is the scheme. Then up to the first `/` or `?` it is host and port. The rest is the target, and if it does not begin with `/`, one is put in front. One trap: `http://good.example@evil.example/` goes to `evil.example`, because everything before an `@` is a user name. The library in the lab refuses such URLs.
 
 ## Three ways to say "that was all"
 
@@ -46,7 +46,27 @@ a\r\n
 
 You will meet chunks whenever you fetch something from a large site. Decoding them is part of the lab's library, and that part is given.
 
-A message without any of these signs is treated differently in each direction. A **request** without `Content-Length` has no body. A **response** without it goes on until the connection closes, except for the codes 204 and 304, which never have a body.
+A message with neither header is treated differently in each direction:
+
+| You are reading | Neither `Content-Length` nor chunks means |
+|---|---|
+| a request | no body: it is over at the empty line |
+| a response | the body goes on until the connection closes |
+
+Some responses never have a body, whatever their headers say: all codes from 100 to 199, then 204 and 304, and every answer to a `HEAD` request. The 1xx codes are interim messages such as `100 Continue`. They mean "still working on it", and the real answer follows on the same connection.
+
+## Reading is one rule, writing is another
+
+The table is for the reader, who has to cope with what others leave out. The writer should leave nothing to guess. So `serialize` in the lab writes a `Content-Length` into every request and into every response that may have a body, even when the body is empty:
+
+```text
+GET /api/status HTTP/1.1\r\n
+Host: sentinel\r\n
+Content-Length: 0\r\n
+\r\n
+```
+
+In a response, that `0` is essential. An empty `200 OK` without it would tell the client to wait until the connection closes. In a `GET` request it is not needed, and curl leaves it out. Our library writes it anyway: one rule without exceptions, and the reader comes to the same result, a body of 0 bytes. Only the responses that never have a body get no `Content-Length` from us.
 
 ## Why not hang up after every answer?
 
@@ -188,7 +208,7 @@ int main(int argc, char** argv) {
 
 The parts that matter:
 
-- `split_url` makes the cuts from the table. `std::from_chars` checks that the port is a number to its last character, and a `std::uint16_t` cannot hold more than 65535, so a larger port is refused as well.
+- `split_url` makes the cuts from the table, but only at a `/`. `Url::parse` in the lab also handles a `?` directly behind the host. `std::from_chars` checks that the port is a number to its last character, and a `std::uint16_t` cannot hold more than 65535, so a larger port is refused as well.
 - The `Host` header repeats the host from the URL. By the time the request arrives, the server has seen only an IP address.
 - `receive_counted` does its job in two stages. First it reads until the empty line. Only then can it look up the length. Then it reads until `head + 4 + length` bytes are there. The `4` is the `\r\n\r\n` itself.
 - The timeouts from modules 07 and 14 protect the program from a server that says nothing.
@@ -255,7 +275,7 @@ Try a real site as well, `http://example.com/` with `close`. Its headers and its
 ## Recap
 
 - A URL is cut from left to right: scheme, host, port, target. The host also goes into the `Host` header.
-- A body ends by count, by chunks, or when the connection closes. Counting is the normal case.
+- A body ends by count, by chunks, or when the connection closes. We always write the count, even if it is 0.
 - HTTP/1.1 connections stay open. Read by length, not until the end of the stream.
 
 `fetch` searches the whole text again after every piece, and it trusts one exact spelling. That is fine for a demo. A server with 32 visitors needs a parser that takes what has arrived, remembers where it was, and carries on later.

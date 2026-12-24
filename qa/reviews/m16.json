@@ -1,0 +1,29 @@
+{
+ "module": "16",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 4,
+  "builds_on_previous": 4,
+  "clarity": 4,
+  "lab": 4
+ },
+ "fixed": [
+  "Lesson 5: the bench command for s_server lacked -verify_return_error. Run here, -Verify 1 alone let in a client certificate from a foreign authority; with the option it is refused. The text explains why",
+  "Lesson 5 and walkthrough: said that a timeout always leaves the stream usable. True for reading only; after a timeout in write_all the next read_some throws (checked by running it)",
+  "Lesson 5 and walkthrough: said a stolen device is dealt with by replacing its certificate. The old one stays genuine until it expires, so the server must also refuse its name",
+  "Tutorial step 4 and padlock.cpp: SSL_get_error(session, 0) was not a bug (SSL_read_ex fails only with 0), but it contradicted lesson 5. The result is now kept and passed on, and the error queue is cleared first; lesson 5 explains the second argument",
+  "Tutorial step 5: tells the student to add <unistd.h> for sleep, and step 6 to delete it again. It compiled before only because nk/unique_fd.hpp includes it",
+  "Lesson 3: claimed the program still works if any of the five security calls is missing; without the authorities it refuses everybody. first_tls now checks the minimum-version call",
+  "Lesson 3: new section on names that need care (empty, leading dot, IP address, partial wildcards, hostflags), which TODO 4 and 5 needed. Lesson 2: P-256, wildcards, DNS and IP entries, which OpenSSL calls return void",
+  "Lesson 4: a clock set by hand counts as not set, and why. Lesson 5: a read never joins two records; SSL_VERIFY_FAIL_IF_NO_PEER_CERT alone does nothing; where the demos find the finished headers",
+  "Starter tls.hpp and lab hints: SSL_set_hostflags returns nothing, the other three calls return 1; throw_tls_error appends the queue itself. Lab: sigaction explained, and the reply to an unknown command",
+  "Quiz: 9 of 12 questions replaced (blind score of the old quiz was 8/12). The three course questions that the blind model missed are unchanged, the clock question is reworded. Answers on names, records, flags, chain and write timeout were run"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested. Old answer files do not fit it: numbers and answers have changed",
+  "Not run on a real Pi: LEDs, button, date -s and timedatectl, connections to example.com and badssl.com, sentinel.local. That date -s resets the kernel's estimate to 16 s (quiz question 7) is from knowledge of the kernel, not run",
+  "Tested with OpenSSL 3.0.13 and GCC 13; the Pi has OpenSSL 3.5 and GCC 14, so error texts should be compared once",
+  "site/dist, if already built, holds the old text"
+ ],
+ "depends_on_ok": true
+}

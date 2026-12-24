@@ -32,7 +32,7 @@ nk::UniqueFd open_tap(const std::string& interface) {
   if (!fd) nk::throw_errno("packet socket (is the capability set?)");
   sockaddr_ll where{};
   where.sll_family = AF_PACKET;
-  where.sll_protocol = htons(ETH_P_IP);   // IPv4 only, and only what comes in
+  where.sll_protocol = htons(ETH_P_IP);   // IPv4 only, and only what comes in (lesson 1)
   where.sll_ifindex = static_cast<int>(index);
   if (::bind(fd.get(), reinterpret_cast<const sockaddr*>(&where), sizeof where) < 0) {
     nk::throw_errno("bind to " + interface);

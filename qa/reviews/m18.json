@@ -1,0 +1,21 @@
+{
+ "module": "18",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 5, "builds_on_previous": 4, "clarity": 4, "lab": 5},
+ "fixed": [
+  "Lesson 1: new section on why ETH_P_IP sees only incoming frames (lists by type are searched only for frames that arrive; frames that leave go only to ETH_P_ALL taps), with diagram, counts from our own run, the special case of lo, and a new check-yourself question. The claim was right, the explanation was missing",
+  "Tutorial step 2: refers to that mechanism and lets the student test it (ETH_P_ALL prints two sizes for one ping)",
+  "Tutorial step 4: sll_pkttype and PACKET_HOST are explained before the code. Step 5: includes, the using line and the two new objects are three separate instructions",
+  "Lab: requirement 9 says what getsockname returns for a packet socket; the TODO 1 hints explain both values that from_chars returns (module 06)",
+  "Lesson 1 opens with module 17. Lesson 4: tcpdump -v explained (-vv was not needed). Lesson 5: sysctl usage; getsockopt is known from module 14, not new",
+  "Quiz: no question changed; only the explanation of question 1 now gives the mechanism",
+  "meta.json: assumes and introduces corrected, lesson 1 is 25 minutes"
+ ],
+ "left_open": [
+  "Not run on a real Pi: LED, button, eth0 hardware offload, padding on a real cable, /tmp with nosuid on Raspberry Pi OS (the effect of nosuid was confirmed here on a tmpfs)",
+  "To check against an outside source: that the Debian 13 package linux-sysctl-defaults opens ping_group_range",
+  "Module 19 lesson 3 runs setcap on /tmp/ghost, which contradicts module 18 lesson 1 (file capabilities do not work in /tmp with nosuid)",
+  "The student has not re-read the changed text"
+ ],
+ "depends_on_ok": true
+}

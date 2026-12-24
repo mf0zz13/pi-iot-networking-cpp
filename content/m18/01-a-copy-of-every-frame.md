@@ -1,6 +1,6 @@
 # A copy of every frame
 
-**Where we are.** In module 06 you opened one recorded frame like a set of envelopes. You knew how thick each envelope was, and you skipped what was written on it. In this module you read the writing. First we need fresh frames, straight from the Pi's own network interface, in our own C++ program.
+**Where we are.** In module 17 you wrote MQTT packets byte by byte and gave them to TCP. What TCP and the layers below add to them, you have not seen yet. In module 06 you opened one recorded frame like a set of envelopes. You knew how thick each envelope was, and you skipped what was written on it. In this module you read the writing. First we need fresh frames, straight from the Pi's own network interface, in our own C++ program.
 
 ## The mail room with a copying machine
 
@@ -23,7 +23,41 @@ There is a second service. You can ask the mail room to put a **copy of every un
    normal socket --> the program the data was meant for
 ```
 
-A program that listens in this way is called a **sniffer**. On `eth0` you get copies of what comes in and of what goes out.
+A program that listens in this way is called a **sniffer**. On `eth0` you get copies of what comes in and of what goes out, if you ask for every kind of frame.
+
+## Two places where copies are made
+
+You tell the kernel which kind of frame you want. The choice also decides the **direction**, and that surprises nearly everybody. To see why, follow a frame through the kernel:
+
+```text
+ coming in
+   cable --> [ALL list] --> [list for its type] --> IPv4 code
+                 |                 |
+           ETH_P_ALL taps    ETH_P_IP taps
+
+ going out
+   IPv4 code --> [ALL list] --> cable
+                     |
+               ETH_P_ALL taps
+```
+
+When a frame **comes in**, the kernel must find out who handles it. It reads the type and looks into a list: who has registered for IPv4? The kernel's own IPv4 code stands there. A packet socket for `ETH_P_IP` is entered beside it, as one more receiver, and gets its copy.
+
+When a frame **goes out**, that question never comes up. The kernel has made the frame itself, and it is on its way to the cable. Nobody has to be found, so the lists by type are not consulted. Only the short list of taps that want everything, `ETH_P_ALL`, is served on both ways.
+
+| Tap bound with | Comes in | Goes out |
+|---|---|---|
+| `ETH_P_ALL` | every frame | every frame |
+| `ETH_P_IP` | IPv4 frames | **nothing** |
+
+We counted it in the practice network. The laptop pinged the Pi three times, with one tap of each kind on the Pi's `eth0`:
+
+| Tap | Requests, coming in | Replies, going out |
+|---|---|---|
+| `ETH_P_ALL` | 3 | 3 |
+| `ETH_P_IP` | 3 | 0 |
+
+A sniffer needs `ETH_P_ALL`, or it hears half of each conversation. That is what we use in this lesson. `sudo tcpdump icmp` shows both directions, because tcpdump asks for `ETH_P_ALL` as well and filters afterwards. In the tutorial we want only what comes in, and there `ETH_P_IP` is the right choice.
 
 ## Whose mail may you copy?
 
@@ -183,7 +217,7 @@ So the four lines say: ARP question to all, ARP answer to the laptop, an IPv4 pa
 
 > **Pi 4B limit:** The Pi has one Ethernet connector and one Wi-Fi radio, and a tap is bound to one of them. If your SSH session uses Wi-Fi and you listen on `eth0` without a cable, `frame_tap` waits for ever. `ip -br addr` shows which interface is up.
 
-> **On the bench:** Nothing new to wire; keep the circuit connected. Run `./frame_tap lo` in one window and `ping -c 1 127.0.0.1` in another. Every frame appears twice, once on its way out and once on its way in, and all MAC addresses are zero.
+> **On the bench:** Nothing new to wire; keep the circuit connected. Run `./frame_tap lo` in one window and `ping -c 1 127.0.0.1` in another. Every frame appears twice, once on its way out and once on its way in, and all MAC addresses are zero. (On `lo`, whatever goes out comes straight back in. So a tap for `ETH_P_IP` sees each frame there once.)
 
 ## Check yourself
 
@@ -195,13 +229,17 @@ So the four lines say: ARP question to all, ARP answer to the laptop, an IPv4 pa
 
 <details><summary>Answer</summary>No, the receiver. The destination is always first.</details>
 
-3. Does a slow sniffer slow down the other programs' network traffic?
+3. You bind a tap to `eth0` with `ETH_P_IP`, and the Pi pings the laptop. What do you receive?
+
+<details><summary>Answer</summary>Only the laptop's replies. The requests go out, and on the way out the kernel serves only taps for <code>ETH_P_ALL</code>.</details>
+
+4. Does a slow sniffer slow down the other programs' network traffic?
 
 <details><summary>Answer</summary>It does not hold up the frames: it gets copies. If it reads too slowly, its own buffer runs full and the kernel drops further copies. The real frames are delivered as usual.</details>
 
 ## Recap
 
-- An `AF_PACKET` socket delivers copies of whole frames, one per `recv`, from one interface.
+- An `AF_PACKET` socket delivers copies of whole frames, one per `recv`, from one interface. `ETH_P_ALL` copies both directions, `ETH_P_IP` only what comes in.
 - `CAP_NET_RAW` on one file is enough. Root is not needed, and `setcap` must be repeated after each build.
 - An Ethernet header is destination, source and type: 6 + 6 + 2 bytes.
 

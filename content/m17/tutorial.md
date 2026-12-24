@@ -2,7 +2,7 @@
 
 You are going to build `mqtt_tap`. It sits between an MQTT client and the broker, passes every byte on, and shows you what went by. The LEDs light up with the traffic, and the button plays the role of a cut cable. In the lab, this tool answers the question "what did my client really send?".
 
-You need the breadboard, mosquitto with the configuration from lesson 5, three SSH windows and about 45 minutes. Nothing here needs `sudo`; `pi` is in the group `gpio`.
+You need the breadboard, mosquitto with the configuration from lesson 5, three SSH windows and about 45 minutes. The program needs no `sudo`, because `pi` is in the group `gpio`. You need `sudo` once, in step 3, to stop the broker.
 
 **No breadboard at hand?** Put `NK_SIM=1` in front of `./mqtt_tap`. LED changes then appear as text, and the Enter key presses the button. The outputs below were recorded that way, without the LED lines.
 

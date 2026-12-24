@@ -37,7 +37,7 @@ Why are telemetry and status separate? They answer different questions, and only
 | `sentinel/sentinel-01/#` | everything about one device |
 | `sentinel/+/telemetry` | all readings, for a logbook |
 
-> **Pi 4B limit:** The Pi has no clock that survives a power cut. Until NTP has set it, `time_ms` can be wrong, and over TLS the connection fails, because the broker's certificate seems not yet valid (module 16). The device does not have to treat this specially. It fails, waits, tries again, and a few seconds later the clock is right.
+> **Pi 4B limit:** The Pi has no battery-backed clock. As you saw in module 16, it wakes up with a time from before the power cut, until NTP corrects it. Two things follow. `time_ms` is too early. And the check of the broker's certificate is unreliable: one that was renewed while the Pi was off seems `not yet valid`, and one that has expired in the meantime is accepted. The device program in this module's lab does **not** wait for the clock. A refused connection is tried again until the clock is right, but the first readings after a power-on may carry a wrong time. Until module 20 closes this gap, run `clock_ready 60` from module 16 before you start the device.
 
 ## See it in C++
 
@@ -132,17 +132,28 @@ bad device id bench/#
 
 Whoever may publish to the command topic controls your hardware. So before the broker listens to the network, it gets three things: encryption, passwords, and rules about who may use which topic.
 
-**The certificate.** As in module 16, we use a private CA. The script makes one, and the second command issues a certificate for the names under which the broker will be called:
+**The certificate.** You already have an authority: `~/home-ca` from module 16, lesson 2. The broker is a new server, so it gets a key and a certificate of its own, in the same three steps: key, application form, signature. The names are those under which clients will call it.
 
 ```text
-pi@sentinel:~ $ ~/course/code/tools/make_test_certs.sh ~/mqtt-certs
-pi@sentinel:~ $ cd ~/mqtt-certs
-pi@sentinel:~/mqtt-certs $ openssl req -x509 -nodes -days 825 \
-    -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
-    -CA ca.pem -CAkey ca.key -subj /CN=sentinel.local \
+pi@sentinel:~ $ cd ~/home-ca
+$ openssl genpkey -algorithm EC \
+    -pkeyopt ec_paramgen_curve:P-256 -out broker.key
+$ openssl req -new -key broker.key \
+    -subj "/CN=sentinel.local" \
     -addext "subjectAltName=DNS:sentinel.local,DNS:localhost" \
-    -addext "basicConstraints=critical,CA:FALSE" \
-    -keyout broker.key -out broker.pem
+    -addext "extendedKeyUsage=serverAuth" \
+    -out broker.csr
+$ openssl x509 -req -in broker.csr -days 365 \
+    -CA ca.pem -CAkey ca.key \
+    -copy_extensions copy -out broker.pem
+```
+
+If you have moved `ca.key` to a safer computer, sign there: copy `broker.csr` over and bring `broker.pem` back. `broker.key` stays on the Pi.
+
+A client needs only one file out of this folder, `ca.pem`. Give your MQTT clients a folder that holds nothing else, so that no program is ever pointed at the place where the keys are:
+
+```text
+$ mkdir -p ~/mqtt-certs && cp ca.pem ~/mqtt-certs/
 ```
 
 Mosquitto runs as the user `mosquitto`, so that user must be able to read the key, and nobody else:
@@ -159,7 +170,7 @@ $ sudo mosquitto_passwd -c /etc/mosquitto/passwd hub
 $ sudo mosquitto_passwd /etc/mosquitto/passwd sentinel-01
 ```
 
-**The rules.** Create `/etc/mosquitto/acl` with `sudo nano`. In a `pattern` line, `%u` stands for the user name:
+**The rules.** They stand in an access control list, **ACL** for short: a file that says which user may read or write which topics. Create `/etc/mosquitto/acl` with `sudo nano`. In a `pattern` line, `%u` stands for the user name:
 
 ```conf
 user hub
@@ -170,7 +181,7 @@ pattern write sentinel/%u/telemetry
 pattern read sentinel/%u/command
 ```
 
-This is the reason why the user name is the device id. One stolen device can only pretend to be itself. Everything that is not listed is forbidden.
+This is the reason why the user name is the device id. One stolen device can only pretend to be itself. (Why passwords, when module 16 praised client certificates? Mosquitto can check those as well. But a user name and a password work with every MQTT tool. TLS hides the password on its way, and that was the weak spot.) Everything that is not listed is forbidden.
 
 ```text
 $ sudo chown mosquitto: /etc/mosquitto/passwd /etc/mosquitto/acl
@@ -204,6 +215,8 @@ $ sudo tail -4 /var/log/mosquitto/mosquitto.log
 1798117189: Opening ipv6 listen socket on port 8883.
 1798117189: mosquitto version 2.0.18 running
 ```
+
+This log comes from a machine without IPv6 on loopback. On your Pi, port 1883 has an IPv6 line too, and the version may be another one. What counts is that both ports appear, and `running` at the end.
 
 > **Common mistake:** Forgetting the `chown`. The broker then refuses to start, with `Unable to open pwfile` or `Unable to load server key file … Permission denied` in the log. `sudo` created the files, so they belong to root.
 

@@ -29,7 +29,7 @@
  ],
  "introduces": [
   "HTTP/1.1 requests and responses",
-  "methods and status codes",
+  "methods and status codes, interim 1xx responses",
   "headers, Host, Content-Length",
   "curl and nc -C",
   "URLs and their parts",
@@ -38,6 +38,8 @@
   "state machines for parsing",
   "incremental parsers",
   "request smuggling and header injection",
+  "std::map with its own comparison (operator())",
+  "trimming with find_first_not_of and find_last_not_of",
   "std::map::emplace",
   "JSON and escaping",
   "std::to_chars",
@@ -61,7 +63,7 @@
   {
    "file": "02-where-a-message-ends.md",
    "title": "URLs, and where a message ends",
-   "minutes": 28,
+   "minutes": 30,
    "demo": "code/m15-http-json/demos/fetch.cpp"
   },
   {
@@ -73,7 +75,7 @@
   {
    "file": "04-requests-that-lie.md",
    "title": "Requests that lie",
-   "minutes": 24,
+   "minutes": 28,
    "demo": "code/m15-http-json/demos/length_check.cpp"
   },
   {

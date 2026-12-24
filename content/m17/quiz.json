@@ -2,18 +2,44 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "A phone is already subscribed to a topic. Then a device publishes a message there with the retain flag. What does the flag look like on the phone's copy?",
+  "q": "A device connects with a clean session and subscribes with QoS 1. It obeys a command and crashes before the PUBACK goes out. It restarts, connects in the same way and subscribes again. What does the broker do with that command?",
   "options": [
-   "It is set, as the device sent it",
-   "It is set only if the phone subscribed with QoS 1",
-   "It is not set",
-   "It is set until the phone has confirmed the message"
+   "It delivers it again, with the DUP flag set",
+   "It delivers it again, without the DUP flag",
+   "It delivers it as soon as the next command comes",
+   "It delivers nothing: the command is forgotten"
   ],
-  "answer": 2,
-  "explain": "On delivery the flag means 'this comes from the board, it is old news'. Subscribers who were there at the time get the copy without it."
+  "answer": 3,
+  "explain": "With a clean session, what the broker knew about the client ends with the connection, unconfirmed commands included. Only a client that keeps its session gets the command again."
  },
  {
   "id": 2,
+  "kind": "concept",
+  "q": "How many of these six filters match the topic `garden/pump`?  `garden/+`  `+/+`  `#`  `garden/pump/#`  `garden/pump/+`  `+`",
+  "options": [
+   "2",
+   "3",
+   "4",
+   "5"
+  ],
+  "answer": 2,
+  "explain": "The first four. `garden/pump/#` matches because `#` includes the level above it. `garden/pump/+` wants exactly one level more, and `+` alone stands for one level only."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "A client has sent a PUBLISH with QoS 1, and no PUBACK arrives. When does MQTT 3.1.1 demand that it sends the message again?",
+  "options": [
+   "When 1.5 times the keep-alive time has passed",
+   "When it resumes its session on a new connection",
+   "When a later message gets its PUBACK first",
+   "When the next PINGRESP arrives without the PUBACK"
+  ],
+  "answer": 1,
+  "explain": "Inside one connection TCP repeats what is lost. The standard demands a repetition, marked with DUP, only after a new connection that continues the old session. It knows no timeout for a PUBACK."
+ },
+ {
+  "id": 4,
   "kind": "concept",
   "q": "A client publishes with QoS 1 to a topic that mosquitto's access rules forbid to it. The client speaks MQTT 3.1.1. What does it notice?",
   "options": [
@@ -26,56 +52,30 @@
   "explain": "Version 3.1.1 has no way to refuse a single message. The broker confirms it and throws it away, so look at the ACL file when a message disappears."
  },
  {
-  "id": 3,
-  "kind": "concept",
-  "q": "A SUBSCRIBE packet always begins with the byte 82. What do the lower four bits, the 2, mean?",
-  "options": [
-   "The subscription asks for QoS 1",
-   "A packet id of two bytes follows",
-   "The remaining length needs two bytes",
-   "Nothing: the standard fixes them"
-  ],
-  "answer": 3,
-  "explain": "The wanted QoS stands at the end of the body, behind the filter. The 2 is a fixed value, and a broker hangs up if it is wrong."
- },
- {
-  "id": 4,
-  "kind": "concept",
-  "q": "Which filter matches the topic `/pump`?",
-  "options": [
-   "`+`",
-   "`+/+`",
-   "`pump`",
-   "`/+/pump`"
-  ],
-  "answer": 1,
-  "explain": "The leading slash creates an empty first level, so the topic has two levels. `+` stands for exactly one level, and an empty one counts."
- },
- {
   "id": 5,
   "kind": "applied",
-  "q": "These 11 bytes arrive: `30 09 00 03 61 2f 62 00 07 68 69`. What is the payload? (61 = a, 2f = /, 62 = b, 68 = h, 69 = i)",
+  "q": "`encode_publish` gets the topic `a/b`, a payload of 121 bytes, QoS 1 and the packet id 7. How many bytes long is the packet that it returns?",
   "options": [
-   "`68 69`",
-   "`07 68 69`",
-   "`62 00 07 68 69`",
-   "`00 07 68 69`"
+   "128",
+   "130",
+   "131",
+   "133"
   ],
-  "answer": 3,
-  "explain": "30 is a PUBLISH with QoS 0, so there is no packet id. Everything behind the topic a/b is payload, also if it looks like an id. With 32 in front, the payload would be 'hi'."
+  "answer": 2,
+  "explain": "The body has 2 + 3 bytes for the topic, 2 for the packet id and 121 for the payload: 128. That no longer fits into 7 bits, so the remaining length takes two bytes. With the first byte: 1 + 2 + 128 = 131."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "The decoder has received `30 ff ff ff ff` and nothing else. What does `next()` do?",
+  "q": "Our `MqttDecoder` has received the four bytes `30 ff ff 7f` and nothing else. What does `next()` do?",
   "options": [
-   "It throws `ParseError`",
-   "It returns `nullopt`, because the length goes on",
-   "It returns `nullopt`, because the body is missing",
-   "It returns a PUBLISH with an empty body"
+   "It throws `ParseError`: the packet is too big",
+   "It throws `ParseError`: the length is too long",
+   "It returns `nullopt`: the body is missing",
+   "It returns `nullopt`: the length goes on"
   ],
   "answer": 0,
-  "explain": "The fourth length byte still says 'more follows', and there is no fifth. More data cannot repair that, so the decoder does not wait."
+  "explain": "The length is complete, because 7f has no top bit: 2,097,151 bytes. MQTT allows that, but our decoder takes at most 1 MiB, and it says so before the body arrives."
  },
  {
   "id": 7,
@@ -88,7 +88,7 @@
    "It pings at 40 s and gives up at 80 s"
   ],
   "answer": 1,
-  "explain": "Half of the time without traffic in EITHER direction is enough for a ping, and nothing has come in since 0 s. The broker gets the other half to answer."
+  "explain": "The client looks at the older of two times: last sent and last received. Nothing has come in since 0 s, so the ping is due after half of 40 s, however much it sends. The broker gets the other half to answer."
  },
  {
   "id": 8,
@@ -114,20 +114,20 @@
    "It passes it to on_ack with the id 0"
   ],
   "answer": 2,
-  "explain": "One client object lives for one connection. It only keeps books: unacked() and on_ack. Remembering and resending readings is the job of the file in module 20."
+  "explain": "One client object lives for one connection. It only keeps books: unacked() and on_ack. It never sends a message twice and never sets DUP. Remembering readings is the job of the file in module 20."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "What does `mqtt_device` do directly after the broker's CONNACK, and in which order?",
+  "q": "Four people name their devices. Which name does Sentinel's topic table accept as a device id?",
   "options": [
-   "Subscribe to commands, then publish `online`",
-   "Publish `online`, then subscribe to commands",
-   "Publish a reading, then publish `online`",
-   "Publish `online`, then send its last will"
+   "`Shed-01`",
+   "`shed_01`",
+   "`shed.01`",
+   "`-01`"
   ],
-  "answer": 0,
-  "explain": "Rule 2 of the topic table: 'online' means 'I am listening'. In the other order, a quick command could arrive before the subscription and be dropped."
+  "answer": 3,
+  "explain": "Rule 7: 1 to 32 characters, and only a to z, 0 to 9 and the hyphen. Where the hyphen stands does not matter. Capitals, underscores and dots are refused."
  },
  {
   "id": 11,

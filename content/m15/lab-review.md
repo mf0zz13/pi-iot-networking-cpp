@@ -30,7 +30,7 @@ The start line arrives finished. Then two headers are skipped, because they desc
 
 The check in the middle is the one from lesson 4, on the way out. It throws `std::invalid_argument`, not `ParseError`: a line end in a header that we are about to send is our own mistake.
 
-**A wrong version people write:** skip only the exact spelling, `if (name == "Content-Length")`. The test puts `content-length: 999` in:
+**Wrong version 1:** skip only the exact spelling, `if (name == "Content-Length")`. The test puts `content-length: 999` in:
 
 ```text
   got      "PUT /led HTTP/1.1\r\ncontent-length: 999\r\nContent-Length: 2\r\n…
@@ -38,6 +38,15 @@ The check in the middle is the one from lesson 4, on the way out. It throws `std
 ```
 
 Two lengths in one message: we would have built the attack of lesson 4 ourselves.
+
+**Wrong version 2:** `if (with_body && !body.empty())` in front of the `Content-Length` line, because an empty body seems to need no length.
+
+```text
+  got      "GET / HTTP/1.1\r\nAccept: text/plain\r\nHost: pi\r\n\r\n"
+  expected "GET / HTTP/1.1\r\nAccept: text/plain\r\nHost: pi\r\nContent-Length: 0\r\n\r\n"
+```
+
+For a `GET` the difference is harmless, as you know from lesson 2. For a response it is not. The client of an empty 200 would wait for a body until the connection closes. `with_body` is about something else: the status codes 1xx, 204 and 304, which never have a body and therefore get no length.
 
 ## TODO 2: take_line
 
@@ -124,7 +133,7 @@ When the headers are over, the machine does not decide by itself what comes next
 
 `check_request_line()` was given. Then come the two rules for requests: `Transfer-Encoding` is refused, and without a length there is no body.
 
-Compare it with the response parser's version further down in the file. There, a missing length means "until the connection closes". The same situation has a different meaning, and that is why this one function is virtual.
+Compare it with the response parser's version further down in the file. There, the codes that never have a body come first, 1xx among them. After that, a missing length means "until the connection closes". The same situation has a different meaning, and that is why this one function is virtual.
 
 **A wrong version people write:** ignore `Transfer-Encoding`, because "nobody sends it". Then a chunked request appears to have no body, and its chunks are read as the next request. The test sees that such a request is accepted.
 

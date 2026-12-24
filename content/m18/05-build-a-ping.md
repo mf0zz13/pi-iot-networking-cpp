@@ -37,14 +37,14 @@ Both are created with `socket(AF_INET, …, IPPROTO_ICMP)`. The first kind was m
 
 Look at the last two rows again. A program written for one kind misreads the messages of the other kind. If you treat a raw message as ICMP, you find the type in the byte `45`, which is the start of an IPv4 header.
 
-Who may open the first kind? The kernel has settings that you can read and change while it runs, and the tool for them is `sysctl`:
+Who may open the first kind? The kernel has settings that you can read and change while it runs, and the tool for them is `sysctl`. Give it the name of a setting, and it prints the value. Reading needs no `sudo`:
 
 ```text
 $ sysctl net.ipv4.ping_group_range
 net.ipv4.ping_group_range = 0 2147483647
 ```
 
-This is a range of group numbers. `0 2147483647` means everybody. If you see `1 0`, the range is empty and means nobody. On Debian 13 the package `linux-sysctl-defaults` opens it; install that package if your Pi says `1 0`.
+This is a range of group numbers. `0 2147483647` means everybody. If you see `1 0`, the range is empty and means nobody. On Debian 13 the package `linux-sysctl-defaults` opens it; install that package if your Pi says `1 0`, and restart the Pi so that the new setting is loaded.
 
 netkit's `icmp_socket()` tries `SOCK_DGRAM` first, and falls back to `SOCK_RAW` only if it must. This is the same thought as in lesson 1: ask for the smaller permission first. Because you may get either one, you have to ask which one it is:
 
@@ -54,7 +54,7 @@ socklen_t length = sizeof type;
 ::getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &length);   // SOCK_DGRAM or SOCK_RAW
 ```
 
-`getsockopt` is the counterpart of `setsockopt` from module 07. It reads an option of a socket.
+You used `getsockopt` in module 14 to read `SO_ERROR`. It works the same way for `SO_TYPE`, the kind of the socket.
 
 ## See it in C++
 

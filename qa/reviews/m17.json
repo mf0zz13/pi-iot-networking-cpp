@@ -1,0 +1,31 @@
+{
+ "module": "17",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 4,
+  "builds_on_previous": 3,
+  "clarity": 4,
+  "lab": 4
+ },
+ "fixed": [
+  "Lesson 4, keep-alive: the ambiguous 'in either direction' is replaced by the rule the code follows (the older of last sent and last received counts), with a table of the four cases; same wording in lab requirement 11, the starter's tick() comment, the walkthrough and quiz 7's explanation",
+  "DUP flag taught in lesson 3 (bit 3, when the standard demands a repetition, what it does not prove, that MqttClient neither sets nor reads it) and named in lesson 2's PUBLISH flags",
+  "Lesson 5 contradicted module 16 on the clock: it said TLS simply fails until NTP answers. It now says that old certificates can be accepted and early time_ms can be wrong, that mqtt_device does not wait for the clock, and that module 20 closes the gap",
+  "Lesson 5 now issues the broker certificate from the student's own ~/home-ca with module 16's steps, not from the throw-away test script; ~/mqtt-certs/ca.pem still exists because module 20's lab uses that path. New commands run against mosquitto",
+  "Lesson 5: ACL expanded; why passwords and not client certificates; note on log lines that differ on a Pi",
+  "Lesson 2: QoS, retain, will and keep-alive get one line each before the tables use them",
+  "Lesson 1: opening sentence no longer claims that module 09's hub link already ran over an encrypted Stream",
+  "Lab: given MqttClient members, has_pending and the lifetime of ByteWriter::view() explained; position() hint says where it counts from",
+  "Tutorial: 'nothing needs sudo' was wrong, step 3 stops the broker with it",
+  "Quiz: 1, 2, 3, 5, 6 and 10 replaced, old 2 kept as 4; new answers checked by running the code, the redelivery one against mosquitto"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that (the old one scored 8/12 blind)",
+  "The canonical netkit mqtt.hpp and the solution still have the ambiguous comment above tick() ('without traffic in either direction'). Not touched because netkit is outside this review; if the lead changes it, change both copies",
+  "mqtt_device.cpp does not wait for the clock; the text now says so, the code is unchanged",
+  "Not run on a real Pi: LEDs, button, TMP102, systemd service, apt package, conf.d. Broker checks used mosquitto 2.0.18 on Ubuntu; the Debian 13 version may word its log differently",
+  "To check against the MQTT 3.1.1 standard: re-sending is required only when a session is resumed (written from memory)",
+  "site/dist holds the old text until it is rebuilt"
+ ],
+ "depends_on_ok": true
+}

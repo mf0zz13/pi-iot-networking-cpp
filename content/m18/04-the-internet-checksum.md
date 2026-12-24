@@ -159,7 +159,7 @@ The rule for reading captures: a bad TCP or UDP checksum on a packet that **your
 
 > **Pi 4B limit:** The Pi 4's Ethernet controller can take over this work, and that matters on a small processor: at Gigabit speed, more than 100 MB per second would have to be added up. You can ask the driver: `ethtool -k eth0 | grep checksumming` (package `ethtool`). Lines ending in `on` name what the hardware does.
 
-> **On the bench:** Record one outgoing TCP packet with `sudo tcpdump -n -vv -c 1 -i eth0 'src host YOUR-PI and tcp'`, where YOUR-PI is the Pi's address. With `-vv`, tcpdump checks checksums. If it says `incorrect` for your own packets, you have caught the offload in the act. Change `src` to `dst`, and the packets that arrive are correct.
+> **On the bench:** Record one outgoing TCP packet with `sudo tcpdump -n -v -c 1 -i eth0 'src host YOUR-PI and tcp'`, where YOUR-PI is the Pi's address. The `-v` stands for "verbose": tcpdump prints more fields, and it recomputes the checksums. If it says `incorrect` for your own packets, you have caught the offload in the act. Change `src` to `dst`, and the packets that arrive are correct.
 
 ## Check yourself
 

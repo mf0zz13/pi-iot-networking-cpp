@@ -142,6 +142,8 @@ Walk through `next()`:
 - When a parcel is finished, the state goes back to `Line` **before** the parcel is returned. The next call starts fresh.
 - `contents_.append(buffer_, 0, count)` appends `count` characters of `buffer_`, starting at position 0.
 
+- `read_count` throws `nk::ParseError`, the exception from module 04 (`nk/bytes.hpp`) for input that makes no sense. "Not yet" is no error and returns `nullopt`. "Never" is one and throws.
+
 An empty parcel, `SEND 0`, needs no special case. The machine enters `Contents` with nothing missing and passes straight through.
 
 > **Common mistake:** Calling `next()` once per `feed()`. If two messages arrive together, the second one sits in the buffer until more bytes come, which may be never. Always loop: `while (const auto message = parser.next())`.

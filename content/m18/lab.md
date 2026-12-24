@@ -48,7 +48,7 @@ A header parser reads one header, **options included**, and leaves the `ByteRead
 | any other protocol | `IPv4 A > B protocol 2` |
 
    `A` and `B` are the sender and the receiver as `Ipv4Addr::to_string()` writes them. The bytes at the end count data only: no headers and no Ethernet padding. The check for fragments comes before the check of the protocol. Damaged frames throw `ParseError`, also if only the inner header is damaged.
-9. **`packet_socket`** returns a socket that is bound to the given interface and receives every kind of frame, as in lesson 1. An unknown interface throws `std::system_error` with `ENODEV`, and the text contains the name. Missing permission throws `std::system_error` with `EPERM`. `throw_errno` does both for you, if you call it at once.
+9. **`packet_socket`** returns a socket that is bound to the given interface and receives every kind of frame, as in lesson 1. An unknown interface throws `std::system_error` with `ENODEV`, and the text contains the name. Missing permission throws `std::system_error` with `EPERM`. `throw_errno` does both for you, if you call it at once. If the test may open the socket, it checks your `bind` with `getsockname()` from module 08. For a packet socket, that returns the `sockaddr_ll` with the interface and the kind of frame that you bound, here `ETH_P_ALL`.
 
 ## Suggested path
 
@@ -63,11 +63,11 @@ TODO 9 belongs to `test_raw_socket`, 2/2.
 ## Hints
 
 <details><summary>TODO 1: how do I walk through the pairs?</summary>
-Pair number <code>i</code> starts at position <code>i * 3</code>, and in front of every pair except the first there must be a colon. <code>std::from_chars(start, start + 2, mac.bytes[i], 16)</code> reads one pair straight into a byte.
+Pair number <code>i</code> starts at position <code>i * 3</code>, and in front of every pair except the first there must be a colon. <code>std::from_chars(start, start + 2, mac.bytes[i], 16)</code> reads one pair of hex digits straight into a byte. As in module 06, lesson 4, it returns two values, which you can take apart with <code>const auto [end, error] = …</code>: where it stopped, and an error code. <code>error == std::errc{}</code> means that it found a number.
 </details>
 
 <details><summary>TODO 1: "7:" is accepted as a pair</summary>
-<code>from_chars</code> stops at the first character that does not fit and still reports success. Check the pointer it returns as well: it must be <code>start + 2</code>.
+<code>from_chars</code> stops at the first character that does not fit and still reports success. So check both returned values: no error, and <code>end == start + 2</code>.
 </details>
 
 <details><summary>TODO 3: how do I skip options without an if?</summary>

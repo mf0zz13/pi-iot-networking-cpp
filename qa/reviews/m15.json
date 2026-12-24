@@ -1,0 +1,23 @@
+{"module":"15","verdict":"ready after fixes",
+ "scores":{"correct":4,"builds_on_previous":4,"clarity":4,"lab":4},
+ "fixed":[
+  "Lesson 2: responses that never have a body are now complete (1xx, 204, 304, answers to HEAD); 1xx explained as interim messages",
+  "Lesson 2: new section on reading versus writing. The reader treats a missing length as no body, our serialize writes Content-Length: 0 even on a GET, and why that 0 is essential in a response",
+  "Lesson 2: a URL's host also ends at '?', as check question 2 and Url::parse assume; says that the fetch demo only cuts at '/'",
+  "Lesson 3: says where ParseError comes from and how it differs from nullopt",
+  "Lesson 4: teaches a std::map with its own comparison, trimming with find_first_not_of and find_last_not_of; clearer sentence about const and it->second",
+  "Lesson 5: numbers come back exactly as written (quiz question 6 relied on it, no lesson said it)",
+  "Tutorial: step 1 recalls send and close_after_flush; step 2 shows the exact place of both new members",
+  "Lab: Content-Length: 0 and the 1xx, 204, 304 rule are stated; TODO 2 hint covers a bare line feed; names the order of the three test counts",
+  "Walkthrough: new wrong version for TODO 1 (no length for an empty body) with real test output; TODO 4 mentions 1xx",
+  "bench_api.cpp (starter and solution): an answer to HEAD announced Content-Length: 0; it now keeps the true length and leaves out only the body",
+  "meta.json: new concepts listed, lessons 2 and 4 are 2 and 4 minutes longer"],
+ "left_open":[
+  "Quiz unchanged: all 12 answers are right, blind score 6/12",
+  "Module 22 web_server.hpp (at least the solution) still has the old HEAD line that announces Content-Length: 0",
+  "pi_page answers a HEAD request with a body, then closes; not mentioned in the tutorial",
+  "check.sh prints the test counts without program names (outside this module)",
+  "Check against RFC 9110: advice on Content-Length: 0 for GET, and bodies for 1xx, 204, 304 and HEAD",
+  "Not run on a real Pi: LEDs, button, TMP102, phone browser, SSH tunnel, tcpdump. Built with the local x86-64 compiler, not on aarch64",
+  "The student's remark that starts_with and ends_with are never introduced is wrong: modules 06 and 09 do it"],
+ "depends_on_ok":true}

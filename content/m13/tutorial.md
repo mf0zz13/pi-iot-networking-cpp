@@ -4,7 +4,7 @@ You are going to build `doorbell`. Press the button on the breadboard, and every
 
 We work close to the kernel here, without a loop class and without handlers. That way you see every part once. The lab then packs the same parts into classes.
 
-You need the circuit from module 03 (button on GPIO23, green LED on GPIO22), two or three SSH windows and about 45 minutes. No `sudo`: your user is in the `gpio` group.
+You need the circuit from module 03 (button on GPIO23, green LED on GPIO22), two or three SSH windows and about 50 minutes. No `sudo`: your user is in the `gpio` group.
 
 **Without the breadboard:** put `NK_SIM=1` in front of the command. Then Enter presses the button.
 
@@ -319,7 +319,7 @@ Above `still_there()`, the heart of the program:
 
 ```cpp
 // Hands over as much as the kernel takes. Returns false when this visitor must go.
-bool flush(int epoll, Visitor& visitor) {
+bool flush(Visitor& visitor) {
   if (!visitor.waiting.empty()) {
     const ssize_t taken =
         ::send(visitor.fd.get(), visitor.waiting.data(), visitor.waiting.size(), MSG_NOSIGNAL);
@@ -327,9 +327,6 @@ bool flush(int epoll, Visitor& visitor) {
     if (taken > 0) visitor.waiting.erase(0, static_cast<std::size_t>(taken));
   }
   if (visitor.waiting.size() > kMaxWaiting) return false;   // this one does not listen
-  std::uint32_t events = EPOLLIN;
-  if (!visitor.waiting.empty()) events |= EPOLLOUT;
-  watch(epoll, EPOLL_CTL_MOD, visitor.fd.get(), events);
   return true;
 }
 ```
@@ -341,22 +338,8 @@ In `on_button()`, after the output line, add `ring("ding dong " + std::to_string
     for (auto it = visitors_.begin(); it != visitors_.end();) {
       const auto next = std::next(it);   // drop() may erase the entry we stand on
       it->second.waiting += text;
-      if (!flush(epoll_.get(), it->second)) drop(it->first, "does not keep up");
+      if (!flush(it->second)) drop(it->first, "does not keep up");
       it = next;
-    }
-  }
-```
-
-Last, `on_client` must know *why* it was called. In `run()` write `on_client(fd, event.events);`, and replace the function:
-
-```cpp
-  void on_client(int fd, std::uint32_t events) {
-    const auto found = visitors_.find(fd);
-    if (found == visitors_.end()) return;   // dropped earlier in this turn
-    if ((events & ~static_cast<std::uint32_t>(EPOLLOUT)) != 0 && !still_there(fd)) {
-      drop(fd, "left");
-    } else if ((events & EPOLLOUT) != 0 && !flush(epoll_.get(), found->second)) {
-      drop(fd, "broke");
     }
   }
 ```
@@ -370,11 +353,52 @@ ding dong 2
 
 **Why.** `ring()` only ever adds to the back of `waiting`, and `flush()` only ever takes from the front. So the order is right without a special case.
 
-Look at the loop in `ring()`. `drop()` erases an entry from the map we are walking over. That would leave `it` pointing at nothing, so we fetch `next` *before*. It works, because this one loop knows about it. `nk::Connection` solves the problem once for all callers: it never closes inside `send()`.
+Look at the loop in `ring()`. `drop()` erases an entry from the map we are walking over. That would leave `it` pointing at nothing, so we fetch `next` *before*: `std::next(it)` is the position after `it`. It works, because this one loop knows about it. `nk::Connection` solves the problem once for all callers: it never closes inside `send()`.
+
+One thing is still missing. If the kernel leaves something over, it lies in `waiting` until the *next* ring. On a quiet evening that can take hours.
+
+## Step 5: Send the rest when there is room
+
+**Goal:** what is left over goes out as soon as the visitor makes room, without a new ring.
+
+Now epoll has to tell us about room. `flush()` knows whether anything is waiting, so it is the right place to ask. It needs the epoll descriptor for that. Replace the first line and the end of the function:
+
+```cpp
+bool flush(int epoll, Visitor& visitor) {
+```
+
+```cpp
+  if (visitor.waiting.size() > kMaxWaiting) return false;   // this one does not listen
+  std::uint32_t events = EPOLLIN;
+  if (!visitor.waiting.empty()) events |= EPOLLOUT;
+  watch(epoll, EPOLL_CTL_MOD, visitor.fd.get(), events);
+  return true;
+}
+```
+
+In `ring()`, pass it on: `flush(epoll_.get(), it->second)`.
+
+`on_client()` was called for one reason so far. Now there are two, and it must know which. In `run()` write `on_client(fd, event.events);`, and replace the function:
+
+```cpp
+  void on_client(int fd, std::uint32_t events) {
+    const auto found = visitors_.find(fd);
+    if (found == visitors_.end()) return;   // dropped earlier in this turn
+    if ((events & ~static_cast<std::uint32_t>(EPOLLOUT)) != 0 && !still_there(fd)) {
+      drop(fd, "left");
+    } else if ((events & EPOLLOUT) != 0 && !flush(epoll_.get(), found->second)) {
+      drop(fd, "broke");
+    }
+  }
+```
+
+**Run it** as in step 4. With two attentive visitors you see the same output as before, and `top` still shows 0 %. That second part is worth checking: if `EPOLLOUT` stayed on, you would find a busy core here. The new lines go to work when somebody falls behind, and step 6 makes that happen.
+
+**Why.** The three new lines in `flush()` are rules 2 and 5 from lesson 5 in one place: ask for room while something is waiting, and stop asking when nothing is.
 
 The expression `events & ~EPOLLOUT` means "any bit except EPOLLOUT". It covers `EPOLLIN`, `EPOLLHUP` and `EPOLLERR`. In all three cases a `read()` finds out what is going on.
 
-## Step 5: On the bench, with a sleeping visitor
+## Step 6: On the bench, with a sleeping visitor
 
 **Goal:** prove that one bad visitor does not stop the bell.
 
@@ -401,7 +425,7 @@ The 20 seconds are for connecting and pressing Ctrl-Z. End it with Ctrl-C. In th
 
 > **Safety:** With `./doorbell 0.0.0.0` everybody in your network can listen. A doorbell gives away when you are at home. Use the tunnel, or your own network only, and never forward the port in the router.
 
-## Step 6: Look at it from outside
+## Step 7: Look at it from outside
 
 **Goal:** see that there is one thread, and that it sleeps.
 

@@ -66,7 +66,7 @@ nk::UniqueFd open_tap(const std::string& interface) {
   if (!fd) nk::throw_errno("packet socket (is the capability set?)");
   sockaddr_ll where{};
   where.sll_family = AF_PACKET;
-  where.sll_protocol = htons(ETH_P_IP);   // IPv4 only, and only what comes in
+  where.sll_protocol = htons(ETH_P_IP);   // IPv4 only, and only what comes in (lesson 1)
   where.sll_ifindex = static_cast<int>(index);
   if (::bind(fd.get(), reinterpret_cast<const sockaddr*>(&where), sizeof where) < 0) {
     nk::throw_errno("bind to " + interface);
@@ -123,7 +123,11 @@ Over SSH, smaller frames of your own session are mixed in.
 | Kinds | everything | IPv4 only |
 | Directions | in and out | **only what comes in** |
 
-That is why the replies are missing, although step 1 showed them. For a door light this is exactly right. The kernel throws away what we don't want before it wakes our program, and on a small board each wakeup saved is worth something.
+That is why the replies are missing, although step 1 showed them. Lesson 1 has the reason. A tap for one type stands in the list that the kernel searches for a frame that has **arrived**. For a frame that leaves, it serves only the taps for `ETH_P_ALL`, and tcpdump is one of those.
+
+Don't take it on trust. Write `ETH_P_ALL` for a moment, compile, `setcap`, and ping **once**: now one ping prints two sizes, the request and your Pi's reply. Then change it back.
+
+For a door light, "only what comes in" is exactly right. The kernel throws away what we don't want before it wakes our program, and on a small board each wakeup saved is worth something.
 
 The error text contains a question, "is the capability set?". You will compile this program several times today, and each new file has lost its permission. Your future self will be glad of the hint.
 
@@ -201,6 +205,8 @@ This parser reads only what the lamp needs. It does not check the total length, 
 
 The program will soon wait for four things: frames, a timer, a button and Ctrl-C. That calls for the loop from module 13 and the `SignalFd` from module 14.
 
+The handler will also ask for whom a frame was meant. `recvfrom` can tell: next to the frame it fills in a `sockaddr_ll`, the struct from lesson 1. Its field `sll_pkttype` is `PACKET_HOST` if the frame was addressed to this machine alone.
+
 Add these includes:
 
 ```cpp
@@ -272,7 +278,7 @@ On your Pi the first number is much larger: your SSH session sends packets too.
 
 **Why.**
 
-- `recvfrom` fills in a `sockaddr_ll`, and its field `sll_pkttype` says for whom the frame was. `PACKET_HOST` means "for this machine". A ping to the broadcast address of the network is addressed to everybody. Linux does not answer it by default, so our lamp stays dark as well.
+- We leave out everything that is not `PACKET_HOST`: frames to everybody and to groups. A ping to the broadcast address of the network is addressed to everybody. Linux does not answer it by default, so our lamp stays dark as well.
 - One `recvfrom` per turn is enough. The loop is level-triggered. If more frames are waiting, it calls us again.
 - `catch` sits **inside** the handler, around one packet. A damaged packet is counted, and the loop goes on. If the exception left the handler, any stranger could end our program with a single bad packet.
 - We print only for pings. A line per packet would feed on itself over SSH: our line leaves, and the laptop's acknowledgement comes in as the next packet.
@@ -283,11 +289,17 @@ On your Pi the first number is much larger: your SSH session sends packets too.
 
 **Goal:** a blink for each ping, and a report at the press of the button.
 
-Add three includes: `<chrono>`, `"nk/bench.hpp"` and `"nk/timer.hpp"`. At the top of the `try` block, add the first line below. The other two go **after** the line that opens the tap:
+First, three more includes: `<chrono>`, `"nk/bench.hpp"` and `"nk/timer.hpp"`.
+
+Then this line, at the very top of the `try` block:
 
 ```cpp
     using namespace std::chrono_literals;
+```
 
+And two new objects, directly **after** the line `const nk::UniqueFd tap = open_tap(argv[1]);`:
+
+```cpp
     nk::Bench bench = nk::open_bench();
     nk::TimerFd light_off;
 ```

@@ -51,15 +51,27 @@ In CONNECT the client makes a promise: "you will hear from me at least every N s
 The client uses the same exchange to watch the broker. It sends a ping, and if no answer comes, the broker is gone. The standard leaves the exact timing to us. Our `MqttClient` splits the keep-alive time in two halves:
 
 ```text
- last traffic    ping             give up
+ one direction
+ falls silent    ping             give up
      |            |                  |
      |<-- N/2 --->|<------ N/2 ----->|
      0           15 s               30 s      (N = 30)
 ```
 
-- `tick()` does nothing until half the time has passed without traffic. Then it sends the ping.
+- The client notes two times: when it last **sent** a packet, and when it last **received** one. The older of the two counts.
+- `tick()` does nothing until that older time is half a keep-alive time ago. Then it sends the ping.
 - If the answer is not there after the other half, `tick()` throws. A dead broker is noticed within one keep-alive time.
-- "Without traffic" means in **either** direction. A device that publishes with QoS 0 all day keeps sending, and never hears anything. It must ping as well, or it would talk to a dead broker for hours.
+
+So traffic in one direction is not enough to put off the ping:
+
+| Sends | Receives | Ping? | Why |
+|---|---|---|---|
+| often | often | no | both sides are clearly alive |
+| often | nothing | **yes** | is the broker still there? |
+| nothing | often | **yes** | we promised the broker a sign of life |
+| nothing | nothing | yes | both reasons |
+
+The second row is easy to forget. A device that publishes with QoS 0 all day keeps sending and never hears anything. Without pings it would talk to a dead broker for hours. (With QoS 1 it is in the first row, because every PUBACK is something received.)
 
 One trap remains. Suppose your program was busy for 20 seconds, with a slow sensor for example. The PINGRESP arrived long ago and waits in the socket. But your clock says "too late". If you give up now, you blame the broker for your own delay. So before `tick()` gives up, it reads everything that is already there, and only then decides.
 
@@ -161,7 +173,7 @@ What is a good keep-alive time? A short one finds failures sooner and costs more
 
 3. A client publishes with QoS 0 every second. Does it still need pings?
 
-<details><summary>Answer</summary>Not for the broker, which hears from it all the time. But the client itself hears nothing. Without a ping it would not notice that the broker is dead.</details>
+<details><summary>Answer</summary>Not for the broker, which hears from it all the time. But the client itself receives nothing. So our client pings when half the keep-alive time has passed since the last packet <em>from</em> the broker, however much it sends. Otherwise it would not notice that the broker is dead.</details>
 
 ## Recap
 
