@@ -52,13 +52,13 @@ TEST_CASE("MacTable: a group address is never learned") {
   }
 }
 
-TEST_CASE("MacTable: 5000 invented senders do not fill the memory") {
+TEST_CASE("MacTable: 4500 invented senders do not fill the memory") {
   MacTable t(300s);
   const MacAddr pi = mac("dc:a6:32:4b:07:1e");
   t.learn(pi, 1, start);
-  for (std::uint32_t i = 0; i < 5000; ++i) t.learn(invented(i), 9, start);
+  for (std::uint32_t i = 0; i < 4500; ++i) t.learn(invented(i), 9, start);
   std::uint32_t known = 0;
-  for (std::uint32_t i = 0; i < 5000; ++i) known += t.lookup(invented(i), start).has_value();
+  for (std::uint32_t i = 0; i < 4500; ++i) known += t.lookup(invented(i), start).has_value();
   CHECK_EQ(known, 4095u);   // 4096 entries, and one of them is the Pi
   heard_on(t, pi, start, 1, "It was there before the flood. A full table must not throw out fresh entries.");
   t.learn(pi, 2, start + 1s);

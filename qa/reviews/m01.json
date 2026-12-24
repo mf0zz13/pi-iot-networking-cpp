@@ -10,7 +10,8 @@
   "Tutorial: cat's buffer in the expected Pi trace is 262144 (coreutils 9.5 and later), not 131072; tmpfs explained, and what an empty findmnt result means",
   "Lab: explains enum class; intermediate counts tied to the N/14 passed line; pass condition is now 14/14 passed",
   "Lab review: says where the wrong short-read line sits, so the quoted failure is the one it produces",
-  "meta.json: hours 3 corrected to 3.5, matching the syllabus and the lesson minutes"],
+  "meta.json: hours 3 corrected to 3.5, matching the syllabus and the lesson minutes",
+  "Quiz rewritten for point 6: a blind model had scored 12/12. Questions now turn on this module's own decisions and on the mistakes it warns about; blind score of the new version not yet measured"],
  "left_open":[
   "Not run on a real Pi: first boot and SSH, GitHub login, SoC temperature, load test, and the trace with cat's 262144-byte reads",
   "Demos, tutorial and lab were run on x86-64 Ubuntu with GCC 13, not on aarch64 with GCC 14",
