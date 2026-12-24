@@ -218,6 +218,8 @@ After the check, `real` waits for your finger. Expected on the Pi: every press s
 
 Now break it. In `toggle_on_press`, remove the `if` and always switch. Build and run again. Before you do: what will the program say, and will it touch the real LED?
 
+<details><summary>Answer</summary>It reports 5 calls of <code>set()</code>, says <code>the logic is wrong, so I leave the real pins alone</code>, and stops. The LED on the board never changes. Put the <code>if</code> back afterwards.</details>
+
 What can a fake *not* tell you? That GPIO17 is on pin 11. That the LED is the right way round. That the kernel accepts your request. For this you need the board. Fakes test your logic, `gpioset` tests your wiring, and between them little is left to guess.
 
 > **Pi 4B limit:** Tests with fakes also save the board. A program with a wrong loop that hammers a fake costs nothing. And the tests run on any Linux computer, so you can check your logic on a train while the Pi stays at home.

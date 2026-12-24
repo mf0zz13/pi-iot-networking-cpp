@@ -20,7 +20,7 @@ namespace nktest {
 
 inline std::filesystem::path tool(const std::string& name) {
   const auto here = std::filesystem::absolute(__FILE__).parent_path();
-  return (here / ".." / ".." / "tools" / name).lexically_normal();
+  return (here / ".." / ".." / ".." / "tools" / name).lexically_normal();
 }
 
 // A new empty directory that disappears at the end of the scope.

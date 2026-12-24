@@ -3,6 +3,11 @@
 import json, sys, pathlib, subprocess
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from grade import grade
 q = pathlib.Path(__file__).resolve().parent
+if "--blind" in sys.argv:   # blind scores for quizzes rewritten by the reviewer
+    out = q / "blind.json"; d = json.load(open(out)) if out.exists() else {}
+    for nn in [a for a in sys.argv[1:] if a.isdigit()]:
+        g = grade(nn, f"/tmp/packs/quiz-only/answers-m{nn}.json"); d.setdefault(nn, []).append({"score": g["score"], "kinds": g["kinds"], "wrong": g["wrong"]}); print(nn, "blind", g["score"], g["kinds"], "wrong", g["wrong"])
+    json.dump(d, open(out, "w"), indent=1); sys.exit()
 for nn in sys.argv[1:]:
     p = pathlib.Path(f"/tmp/packs/m{nn}"); r = {"quiz": grade(nn, p / "answers.json"), "report": json.load(open(p / "student_report.json"))}
     b = pathlib.Path(f"/tmp/packs/quiz-only/answers-m{nn}.json")
