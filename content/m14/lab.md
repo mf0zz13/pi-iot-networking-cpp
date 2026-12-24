@@ -10,6 +10,7 @@ Write four small headers: `nk/timer.hpp`, `nk/signals.hpp`, `nk/backoff.hpp` and
 - From lesson 2: `pthread_sigmask`, `signalfd`, `signalfd_siginfo`.
 - From lesson 3: the drawing of a non-blocking `connect`, deadlines, the fair share.
 - From lesson 4: the four keepalive options. From lesson 5: ceilings and jitter.
+- Three small things you will see in the headers. `std::initializer_list<int>` is the type of a list in braces, such as `{SIGINT, SIGTERM}`; a `for` loop walks through it. `fd_.reset(number)` closes what a `UniqueFd` holds and gives it a new descriptor (module 02). `Clock::time_point` is a moment on the monotonic clock, and that is what a deadline is.
 - `lab/starter/lifeline.cpp` is **complete**. Read it once before you start. It shows how your headers are used, and it runs on the loop and the `Connection` from module 13.
 
 The TODOs are in `lab/starter/include/nk/`. An unfinished one throws and names itself. When you fill one in, delete its `throw`.
@@ -32,8 +33,8 @@ The TODOs are in `lab/starter/include/nk/`. An unfinished one throws and names i
 
 **`connect.hpp`**
 
-6. `wait_ready(fd, events, deadline)` returns true as soon as `fd` is ready, also when `poll` reports an error on it. It returns false at the deadline, never earlier. If the deadline has already passed, it still looks once. `EINTR` does not end the waiting and does not extend it. Other failures of `poll` are a `system_error`.
-7. `connect_until(fd, address, deadline)` returns 0 when connected, otherwise an `errno` value: the real reason, or `ETIMEDOUT` at the deadline. It does not throw for a failed connection.
+6. `wait_ready(fd, events, deadline)` returns true as soon as `poll` reports anything for `fd`, also an error (`POLLERR`) or a hang-up (`POLLHUP`). It returns false at the deadline, never earlier. If the deadline has already passed, it still looks once. `EINTR` does not end the waiting and does not extend it. Other failures of `poll` are a `system_error`.
+7. `connect_until(fd, address, deadline)` returns 0 when connected, otherwise an `errno` value: the real reason, or `ETIMEDOUT` at the deadline. If a signal interrupts `connect` (`EINTR`), the attempt goes on in the background, exactly as with `EINPROGRESS`. The function does not throw for a failed connection.
 8. `tcp_connect_timeout(host, port, timeout)` tries all addresses in order and returns the first connected socket, blocking and close-on-exec. `timeout` is the limit for all addresses together, and each gets a fair share of what is left. An address whose socket cannot even be created is skipped. If none works, it throws `system_error` with the last error and the text `connect to HOST:PORT` (this line is given), and no descriptor stays open.
 9. `enable_keepalive(fd, idle_s, interval_s, count)` sets the three numbers and switches keepalive on.
 
@@ -70,7 +71,7 @@ Block, create, check. <code>fd_.reset(::signalfd(…))</code> hands the descript
 </details>
 
 <details><summary>TODO 5: how do I double without overflow?</summary>
-Loop <code>attempts_</code> times, and leave the loop when <code>ceiling</code> has reached <code>max_</code>. Before doubling, compare with <code>max_ / 2</code>: if the ceiling is larger, the double would be above the maximum, so take <code>max_</code>.
+The end of lesson 5 explains it, below "Common mistake". Loop <code>attempts_</code> times, and leave the loop when <code>ceiling</code> has reached <code>max_</code>. Before doubling, compare with <code>max_ / 2</code>: if the ceiling is larger, the double would be above the maximum, so take <code>max_</code>.
 </details>
 
 <details><summary>TODO 5: the type for the distribution</summary>
@@ -78,7 +79,7 @@ Loop <code>attempts_</code> times, and leave the loop when <code>ceiling</code> 
 </details>
 
 <details><summary>TODO 6: poll returned 0. Is it over?</summary>
-Ask the clock. The waiting time is capped at one hour, so 0 can also mean "an hour has passed". Only <code>Clock::now() &gt;= deadline</code> decides.
+Hand <code>wait_ms</code> to <code>poll</code> as <code>static_cast&lt;int&gt;(wait_ms)</code>. If the answer is 0, ask the clock. The waiting time is capped at one hour, so 0 can also mean "an hour has passed". Only <code>Clock::now() &gt;= deadline</code> decides.
 </details>
 
 <details><summary>TODO 7: the test says 0, but the port is closed</summary>
@@ -126,7 +127,7 @@ pi@sentinel:~/course/code $ cmake --build build/m14 -j2
 pi@sentinel:~/course/code $ ./build/m14/lab_lifeline 192.168.1.20 5140
 ```
 
-1. **Stop the hub** with Ctrl-C, wait a while, start it again. Red and yellow together mean "waiting for the next attempt". Press the button to try at once.
+1. **Stop the hub** with Ctrl-C, wait a while, start it again. Red and yellow together mean "waiting for the next attempt". Press the button to try at once. It skips this one wait only: the backoff keeps its count, and if the attempt fails, the next delay is as long as it would have been anyway.
 2. **Pull the Pi's network cable.** Your SSH window freezes, because it uses the same cable. That is the point: the LEDs are now your only view. Within about four seconds green gives way to yellow and red. Plug the cable in again within a minute. Green returns by itself, and the SSH window wakes up and shows what you missed.
 3. **Ctrl-C** at the end: all LEDs off.
 

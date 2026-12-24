@@ -27,7 +27,7 @@ The answer is a **non-blocking connect**. You know non-blocking `read` from modu
 
 > **Key term — EINPROGRESS:** the `errno` value of a non-blocking `connect` that has been started. It is not a failure. The kernel goes on working on it in the background.
 
-When the attempt is over, the socket becomes **writable**. So you wait for `POLLOUT` with `poll`, and `poll` takes a time limit.
+When the attempt is over, the socket becomes **writable**. So you wait for `POLLOUT` with `poll`, and `poll` takes a time limit. Module 07 mentioned this way for one rare case, a `connect` that a signal had cut short. Now it becomes the normal way.
 
 ```text
  socket(... | SOCK_NONBLOCK)
@@ -163,7 +163,7 @@ connect() came back at once: Operation now in progress
 
 The demo is good enough to understand. A library function needs three more things.
 
-**1. A deadline, not a duration.** If a signal interrupts `poll`, it returns `EINTR` and you call it again. With the same 2000 ms? Then a program that gets a signal every second waits for ever. Decide once *when* it is over, and compute before each `poll` how much is left:
+**1. A deadline, not a duration.** Signals can interrupt both calls. After `EINTR` from `connect`, the kernel goes on connecting in the background, so treat it like `EINPROGRESS`: wait, then ask `SO_ERROR`. `poll` is different. If a signal interrupts `poll`, it returns `EINTR` and you call it again. With the same 2000 ms? Then a program that gets a signal every second waits for ever. Decide once *when* it is over, and compute before each `poll` how much is left:
 
 ```cpp
 const auto deadline = std::chrono::steady_clock::now() + 2000ms;
@@ -173,7 +173,9 @@ const auto left = deadline - std::chrono::steady_clock::now();
 
 > **Key term — deadline:** a point in time, in contrast to a duration. You can pass it through several function calls, and nobody can start counting from the beginning again.
 
-There is a small trap in "how much is left". `poll` wants whole milliseconds. If 0.4 ms are left and you round *down*, you ask for 0, return at once, ask again for 0, and spin. So round up: `std::chrono::ceil<std::chrono::milliseconds>(left)`.
+There is a small trap in "how much is left". `poll` wants whole milliseconds. If 0.4 ms are left and you round *down*, you ask for 0, return at once, ask again for 0, and spin. So round up: `std::chrono::ceil<std::chrono::milliseconds>(left)`. `poll` takes an `int`, and `count()` returns a 64-bit number, so limit the value first and then convert it with `static_cast<int>`.
+
+`poll` also reports trouble that you did not ask for. `POLLERR` and `POLLHUP` are the counterparts of `EPOLLERR` and `EPOLLHUP` from module 13, and they can come although `events` contains only `POLLOUT`. A return value above 0 therefore means "something has happened, go and look". For a `connect`, `SO_ERROR` is where you look.
 
 **2. A fair share for each address.** `resolve` can return several addresses, typically an IPv6 one and an IPv4 one. Suppose the first is silent and you have 6 seconds. If the first may use them all, the second, which works, never gets a proper chance. So divide the time that is left by the number of addresses not tried yet:
 

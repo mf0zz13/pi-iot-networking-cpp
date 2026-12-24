@@ -9,8 +9,9 @@ User=sentinel-update
 EnvironmentFile=/etc/sentinel/update.env
 ExecStart=/usr/local/bin/sentinel-updater install /opt/sentinel /etc/sentinel/update-public.pem ${MANIFEST_URL}
 # Only after success. The + runs a line as root: the updater itself may not restart anything.
-# reset-failed clears the count of recent starts, so that the new release gets all of its tries.
-ExecStartPost=+/usr/bin/systemctl reset-failed sentinel.service
+# reset-failed clears the count of recent starts, so that the new release gets all of its tries. It
+# fails if the service was stopped and forgotten; the - says that this is no reason to give up.
+ExecStartPost=+-/usr/bin/systemctl reset-failed sentinel.service
 ExecStartPost=+/usr/bin/systemctl --no-block restart sentinel.service
 TimeoutStartSec=120
 

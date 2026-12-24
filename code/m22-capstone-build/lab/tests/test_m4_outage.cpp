@@ -35,6 +35,23 @@ TEST_CASE("one at a time; without an acknowledgement the reading stays, and is s
   require(second.payload != first.payload, "an acknowledged reading was sent once more");
 }
 
+TEST_CASE("the connection breaks while the device is busy with an acknowledgement") {
+  const TempDir dir;
+  HandBroker broker;
+  Sentinel sentinel(dir, settings(dir, broker.port()));
+  broker.welcome(sentinel);
+  const auto id = nk::parse_publish(broker.expect(nk::mqtt_type::Publish, sentinel)).second;
+  ::poll(nullptr, 0, 2500);                         // meanwhile the next readings queue up
+  sentinel.signal(SIGSTOP);
+  broker.say(nk::encode_puback(id));
+  broker.slam_the_door();
+  sentinel.signal(SIGCONT);                         // reads the PUBACK, sends the next one, and fails
+  sentinel.logged("Online --ConnectionLost--> Backoff");
+  broker.welcome(sentinel);                         // still alive, and it goes on with the next reading
+  const auto next = nk::parse_publish(broker.expect(nk::mqtt_type::Publish, sentinel)).first;
+  CHECK_EQ(nk::parse_flat_json(nk::to_text(next.payload)).at("value"), "21.209");
+}
+
 TEST_CASE("an outage loses nothing") {
   const TempDir dir;
   auto broker = std::make_unique<Broker>();

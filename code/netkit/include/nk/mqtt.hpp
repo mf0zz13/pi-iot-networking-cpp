@@ -374,8 +374,9 @@ class MqttClient {
   // ping when it is time, and throws std::runtime_error if the last one was never answered.
   //
   // TCP alone would not notice a dead broker for many minutes. The ping makes sure that there is
-  // an answer to wait for. We ping after half the keep-alive time without traffic in either
-  // direction, and give the broker the other half to answer.
+  // an answer to wait for. We look at the last thing we sent and the last thing we received,
+  // take the OLDER of the two, ping when it is half a keep-alive old, and give the broker the other
+  // half to answer.
   void tick() {
     require_connected();
     if (Clock::now() < next_tick()) return;

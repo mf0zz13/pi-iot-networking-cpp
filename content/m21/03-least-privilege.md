@@ -67,7 +67,7 @@ SystemCallFilter=~@privileged @resources
 - `RestrictAddressFamilies=` lists the kinds of socket. `AF_UNIX` has to be there, or `sd_notify` could not reach systemd.
 - `SystemCallFilter=` lists the system calls. `@system-service` is a ready-made set of about what an ordinary service uses, and `~` removes from it. A process that calls anything else is killed on the spot.
 
-> **Common mistake:** Using `PrivateDevices=yes`, which many guides recommend. It hides all real hardware, and your pins with it. For a program that uses hardware, `DevicePolicy=closed` with a short list is the right tool.
+> **Common mistake:** Using `PrivateDevices=yes`, which many guides recommend. It gives the service a `/dev` of its own that contains no real hardware, so your pins are missing. A `DeviceAllow=` line doesn't bring them back, because there is no file left to open. For a program that uses hardware, `DevicePolicy=closed` with a short list is the right tool.
 
 The complete file has a few more lines of the same kind. It is `m21-shipping/units/sentinel.service`, and each block has a comment.
 
@@ -205,7 +205,7 @@ Another version of systemd may differ by a few tenths. Don't chase 0. The rest i
 
 Add the lines block by block, and restart after each. If the service breaks, you know which block did it, and `journalctl -u` usually shows the refused step.
 
-> **On the bench:** Delete the `DeviceAllow=/dev/gpiochip0` part from the long command and run it again. The group is still `gpio`, and the answer is now "Operation not permitted". Two locks, and one of them is enough to keep you out.
+> **On the bench:** Delete the `DeviceAllow=/dev/gpiochip0` part from the long command and run it again. The group is still `gpio`, and the answer is now "Operation not permitted". Two locks, and one of them is enough to keep you out. The message tells you which one: "Permission denied" comes from the owner and group of the file, "Operation not permitted" from the device policy.
 
 ## Check yourself
 

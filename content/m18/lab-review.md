@@ -312,7 +312,7 @@ All of module 06 is in these fourteen lines: the question to everybody, the hand
 
 ## Where this goes next
 
-- **Module 19** turns the Pi from a listener into a network device. There you hold a packet and pass it on. `Ipv4Header` says where it wants to go, `MacAddr` is the key in a switch's table, and `internet_checksum` repairs the header after the ttl has been changed.
+- **Module 19** turns the Pi from a listener into a network device. There you hold a packet and pass it on. `Ipv4Header` says where it wants to go, `MacAddr` is the key in a switch's table, and the checksum arithmetic from this lab lets a router correct the header after it changes the ttl.
 - **Module 20** meets a stronger checksum, CRC32. It protects readings on the microSD card, and it also notices swapped bytes.
 - **Module 21** returns to "one permission instead of root", for the whole device.
 - `nk/packet.hpp` and `nk/raw_socket.hpp` are finished. Later modules use them without changes.

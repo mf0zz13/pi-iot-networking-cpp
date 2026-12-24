@@ -1,0 +1,100 @@
+{
+ "quiz": {
+  "module": "20",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "26/26 checks (config 5/5, state_machine 4/4, spool 15/15, field_node 2/2; 4/4 programs), with and without SAN=1",
+  "test_runs": 2,
+  "learned": [
+   "To replace a file safely: write a temp file, fsync it, rename it over the old name, then fsync the directory. write() alone only reaches the kernel's page cache.",
+   "A record with a length and a CRC lets a reader find where each record ends and spot a torn or damaged one. Repair the file before appending, or every new record lands behind the damage.",
+   "The spool sends first and pops only after the PUBACK, so a crash can duplicate a reading but not lose it. sync() decides whether compaction is needed, because a restart would otherwise bring popped records back."
+  ],
+  "confusing": [
+   {
+    "where": "tutorial.md, Step 4",
+    "what": "'Replace the two parts around the error' in save() does not say which lines to replace. I had to rebuild save() myself. A complete save() would be clearer."
+   },
+   {
+    "where": "read/05-a-budget-for-the-card.md, arithmetic table",
+    "what": "The wear figures are a bit off. Worst case at one write per second is 4 MB x 86,400 = 345.6 GB/day, which gives about 84 days, not 81. The 5-minute worst case gives about 69 years, not 66."
+   },
+   {
+    "where": "read/03-written-is-not-saved.md, 'A power cut in a box'",
+    "what": "The 'photograph' is taken with cp on a card.img that is still mounted. cp reads through the page cache, so I could not tell from the text whether it shows what reached the card. The lesson does not explain why this copy is faithful."
+   },
+   {
+    "where": "read/05-a-budget-for-the-card.md, check-yourself Q3",
+    "what": "It uses max_records and an interval that the lesson never defines. Those names come from the lab."
+   },
+   {
+    "where": "read/lab.md, TODO 1 and TODO 9 hints",
+    "what": "The lab's 'stop there' in TODO 5 means break, not return. Not wrong, but the text does not say the file size must still be set on the early exit."
+   }
+  ],
+  "undefined_terms": [
+   "tmpfs (used in tutorial Step 6 and in lesson 03 without an explanation)",
+   "loop device / mount -o loop (lesson 03)",
+   "ParseError (used in the lab; the text never says where it is declared)",
+   "UniqueFd (used in the lesson 03 demo before it is introduced)",
+   "EXDEV (used in check-yourself without an explanation, though it is explained inline)",
+   "Reading fields unix_ms and value (tutorial Step 2; module 05 covers Reading in general)"
+  ],
+  "needed_but_not_taught": [
+   "How ParseError is declared and which header it comes from.",
+   "The exact nk::EventLoop, TimerFd and SignalFd signatures used in tutorial Step 2. I did not open the netkit headers, so I could not confirm them.",
+   "That /tmp is in memory on Raspberry Pi OS. Lesson 03 states it as fact. I could not verify it from the pack.",
+   "What the test suite checks for the crash tests (I did not read the tests, as the student rules say)."
+  ],
+  "errors_found": [
+   "read/01, demos/who_am_i.cpp: split_setting() does not apply the rule from the lesson's table that # starts a comment. Given 'port = 8883 # MQTT over TLS', the value would include the comment, which contradicts the text and the example config.",
+   "read/05, last paragraph before 'Check yourself': the sentence 'And with a card that takes only a third of our budget, two years x.' is an unfinished fragment.",
+   "read/05, arithmetic table: small mismatches as described under confusing.",
+   "tutorial.md, end: it points at tutorial/blackbox.cpp as 'the finished program'. That file is in the student pack and check.sh builds it. A student could copy it, so the tutorial can be bypassed. I did not open that file.",
+   "tutorial.md, Step 5: refers forward to 'Module 21' for LED behaviour after a kill. Module 21 is not in this pack, so the reader cannot follow it."
+  ],
+  "hardest_step": "TODO 9, sync(). The spec says 'popped records would come back', and it took me a while to see from the hint that the comparison is between min(records_in_file_, max_records_) and records_.size(). TODO 8 (compact) was also subtle, because fd_ has to be replaced after the rename."
+ },
+ "baseline": {
+  "module": "20",
+  "score": 10,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   9,
+   10
+  ]
+ },
+ "lab_verified": true
+}

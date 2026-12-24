@@ -6,15 +6,15 @@
   "you can read and write the packets of an interface from C++ with a TUN device",
   "you can explain and write the tables of a switch and of NAT",
   "you can turn a Pi 4B into an Ethernet-to-Wi-Fi router over SSH, with a way back prepared"],
- "assumes":["routers, NAT, subnets, Cidr (module 06)","ioctl on a device file, the LED and button circuit (module 03)","event loop, timers and signals (modules 13, 14)","custom deleters for C objects (module 16)","IPv4, UDP and ICMP headers, the Internet checksum, capabilities (module 18)"],
- "introduces":["network namespaces, unshare, ip netns","veth pairs","ip_forward and sysctl","routing tables and longest-prefix match","TTL and routing loops","adjusting a checksum by the difference","TUN and TAP devices","learning switch, flooding","NAT tables and packet rewriting","nftables: chains, hooks, policy, masquerade, connection tracking","NetworkManager shared mode","safe order for network changes over SSH, systemd-run as a way back","getifaddrs, SSH_CONNECTION"],
+ "assumes":["routers, NAT, subnets, Cidr (module 06)","ioctl on a device file, the LED and button circuit (module 03)","event loop, timers and signals (modules 13, 14)","custom deleters for C objects (module 16)","systemctl (module 17)","IPv4, UDP and ICMP headers, the Internet checksum, capabilities, sysctl (module 18)"],
+ "introduces":["network namespaces, unshare, ip netns","veth pairs","ip_forward, writing settings with sysctl -w","routing tables and longest-prefix match","TTL and routing loops","one's-complement arithmetic, adjusting a checksum by the difference","TUN and TAP devices","learning switch, flooding","NAT tables and packet rewriting","nftables: chains, hooks, policy, masquerade, connection tracking","NetworkManager connection profiles and shared mode","safe order for network changes over SSH, systemd-run as a way back","getifaddrs, SSH_CONNECTION"],
  "builds":["nk/tun.hpp","nk/router.hpp"],
  "lessons":[
   {"file":"01-a-house-in-software.md","title":"A house in software: network namespaces","minutes":25,"demo":"code/m19-pi-router/demos/own_world.cpp"},
   {"file":"02-which-way-and-how-long.md","title":"Which way, and for how long? Routes and TTL","minutes":25,"demo":"code/m19-pi-router/demos/which_way.cpp"},
   {"file":"03-a-cable-into-your-program.md","title":"A cable that ends in your program: TUN and TAP","minutes":25,"demo":"code/m19-pi-router/demos/ghost.cpp"},
   {"file":"04-tables-that-learn.md","title":"Two tables that learn: the switch and NAT","minutes":25,"demo":"code/m19-pi-router/demos/nat_by_hand.cpp"},
-  {"file":"05-the-pi-as-a-router.md","title":"The Pi between cable and Wi-Fi","minutes":35,"demo":"code/m19-pi-router/demos/ssh_path.cpp"}],
+  {"file":"05-the-pi-as-a-router.md","title":"The Pi between cable and Wi-Fi","minutes":45,"demo":"code/m19-pi-router/demos/ssh_path.cpp"}],
  "tutorial":{"title":"softwire, a cable made of C++","minutes":40},
  "lab":{"title":"A router of your own","minutes":65},
  "review":{"minutes":15}}

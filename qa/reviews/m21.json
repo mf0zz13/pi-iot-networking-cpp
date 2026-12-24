@@ -1,0 +1,21 @@
+{
+ "module": "21",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 4, "builds_on_previous": 5, "clarity": 4, "lab": 4},
+ "fixed": [
+  "units/sentinel.service: a release that hangs before READY=1 and holds SIGTERM in a signalfd (as the course's own programs do) was NEVER rolled back: 42 s per try, so the limit of 3 starts in 120 s was not reached. Added TimeoutStartFailureMode=kill. Measured under a real systemd 255: before, no rollback after 200 s; after, rollback after about 98 s. Lesson 5 and the walkthrough explain the sum",
+  "units/sentinel-update.service: if sentinel was stopped and unloaded, reset-failed failed and the new release was switched but never started. The line is now +-, checked",
+  "updater.hpp: on a device without a release, a signed version such as \"beta\" could be installed and blocked every later update. parse_version now always runs first. New test (test_updater has 10), requirement 15, starter comment, hint table and walkthrough adapted. The header comment and requirement 13 no longer promise 'whatever it throws'",
+  "Lab, On the bench: rebuild build/m21 before installing the updater (it held the old TODOs); copy the public key again, because /tmp is emptied by the reboot in the tutorial",
+  "Lesson 5: the directives of the rollback and update units (ExecCondition, ExecStartPost with +, Type=oneshot, EnvironmentFile, ReadWritePaths, reset-failed), TimeoutStartSec, syncfs(fd), and that a kernel-crashing release resets the count",
+  "Lesson 4: EVP_Digest, EVP_MD_CTX lifetime, %02x with 3 chars. Lesson 2: address length worked out in numbers. Lesson 1: STDERR_FILENO and why one write() per line",
+  "Lesson 3: PrivateDevices=yes is not undone by DeviceAllow=; EACCES and EPERM tell the two locks apart",
+  "Quiz: 10 of 12 questions replaced (blind score was 9/12)"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: gpiochip0, i2c-1, the LEDs, the hardware watchdog and sysrq crash, RuntimeWatchdogSec above 15 s, Raspberry Pi OS defaults (volatile journal, emptied /tmp, systemd 257). The device rules were checked with stand-in device nodes, and with cgroup v1, because the build machine may not load BPF programs",
+  "No test can catch a missing == 1 in verify_ed25519 or a missing syncfs; the walkthrough says so"
+ ],
+ "depends_on_ok": true
+}

@@ -100,6 +100,16 @@ TEST_CASE("install_update: versions are compared as numbers, 1.10.0 is newer tha
   CHECK_THROWS(shop.install(dir, shop.publish("1.9.5", "nine and a half")), UpdateRefused);
 }
 
+TEST_CASE("install_update: a version that is not three numbers is an error, on an empty device too") {
+  Shop shop;
+  const TempDir dir;
+  // Once "beta" is installed, no version could be compared with it: the device would be stuck.
+  CHECK_THROWS(shop.install(dir, shop.publish("beta", "one")), ParseError);
+  CHECK_EQ(dir.link("current"), "(no link)");
+  CHECK_EQ(shop.asked.size(), 2u);  // the program was not downloaded
+  CHECK_EQ(shop.install(dir, shop.publish("1.0.0", "one")), "1.0.0");
+}
+
 TEST_CASE("install_update: after a rollback, the release that failed cannot come back") {
   Shop shop;
   const TempDir dir;

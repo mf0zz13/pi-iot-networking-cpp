@@ -70,7 +70,16 @@ The length you give to `sendto` needs care, because there are two kinds of name:
 | `/run/systemd/notify` | a file | `/` | the family, the path and its final zero |
 | `@something` | an "abstract" name, no file | a zero byte instead of the `@` | the family and exactly the name |
 
-For an abstract name every byte counts as part of the name. Pass `sizeof address`, and you ask for a name with ninety zeros at the end. Nobody has that name. In code, the family part is written `offsetof(sockaddr_un, sun_path)`: the number of bytes in front of the path.
+For an abstract name every byte counts as part of the name. Pass `sizeof address`, and you ask for a name with ninety zeros at the end. Nobody has that name.
+
+In code, the family part is written `offsetof(sockaddr_un, sun_path)`: the number of bytes in front of the path (module 04). On Linux that is 2. Two examples:
+
+```text
+/run/systemd/notify    2 + 19 characters + 1 zero  = 22
+@something             2 + 10 characters           = 12
+                           (the @ became a zero byte,
+                            so the count stays 10)
+```
 
 If the variable is missing, nobody listens. That is normal when you start the program by hand, and it must never be an error.
 
@@ -110,7 +119,7 @@ int main() {
 }
 ```
 
-You will write `nk::sd_notify` and `nk::watchdog_interval` in the lab. `watchdog_interval()` returns half of the limit, or `std::nullopt` if there is no watchdog.
+You will write `nk::sd_notify` and `nk::watchdog_interval` in the lab. Until then, the demos and the tutorial use the finished headers in `netkit/include`. `watchdog_interval()` returns half of the limit, or `std::nullopt` if there is no watchdog.
 
 The other end of the conversation is no magic either. `demos/tiny_systemd.cpp` plays systemd for one program. The heart of it is a loop you could have written in module 10:
 

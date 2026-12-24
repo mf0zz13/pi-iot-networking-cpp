@@ -1,0 +1,21 @@
+{
+ "module": "14",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 4, "builds_on_previous": 4, "clarity": 4, "lab": 5},
+ "fixed": [
+  "Lesson 5 against stampede.cpp: no real contradiction. The lost connection is failure 1 and gets delay(0) = 1 s ceiling; doubling(1) = 2 s is for failure 2, exactly like nk/backoff.hpp. Neither the text nor the names said so. The demo's parameter is now 'earlier' and its counter 'delays', a comment marks failure 1, and the table and the walk-through explain the count. The output is unchanged",
+  "Lesson 5: the 20 minutes to 31 failures are right with jitter (19.5 min measured); the arithmetic is now shown. The overflow was said to give 'negative delays, or zero'; now negative, and why std::min does not help. Added the check before doubling and the integer type of uniform_int_distribution",
+  "Lesson 4: silence at the third tick is about 3 s, not always above it; 'allow two missing answers' was ambiguous",
+  "Lesson 3: link to module 07's interrupted connect, EINTR from connect, POLLERR/POLLHUP without asking, the int that poll takes",
+  "Lessons 1 and 2: negative times, re-arming discards unread rings, the clock runs on while a program is frozen",
+  "Tutorial step 3: no longer claims to differ from module 13 by one line",
+  "Lab: EINTR in requirement 7, POLLERR/POLLHUP in 6, initializer_list, reset() and time_point explained, hint for the poll argument; lab and walkthrough say that the button does not reset the backoff",
+  "Quiz: all 12 questions replaced (the blind score was 11/12)"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: LEDs, button, the wall clock jump in lesson 1, the cable experiment in the lab with NetworkManager",
+  "Not re-measured: the 134.8 s of lesson 3 (kernel setting tcp_syn_retries = 6 fits) and the 15 minutes of repeated data in lesson 4"
+ ],
+ "depends_on_ok": true
+}

@@ -116,11 +116,13 @@ int main() {
 }
 ```
 
-- There is no logging library and no connection to anything. Logging is writing a line to descriptor 2.
+- There is no logging library and no connection to anything. Logging is writing a line to descriptor 2, which has the name `STDERR_FILENO` in `<unistd.h>`.
 - `std::getenv` looks up an **environment variable**, a named text that a process receives from whoever started it. systemd sets `JOURNAL_STREAM` when the output goes to the journal. In your terminal it is missing, so you see no markers there.
 - `return 1` is the exit code from module 01. systemd reads it. 0 means finished, anything else means failed.
 
 There is one trap that the demo ignores. What if a message contains a newline, because part of it came from the network? Then a stranger can write a second line into your log, and that line may start with `<3>` and look like yours. In the lab you will replace newlines by spaces.
+
+A second trap comes with threads. The demo sends marker, text and newline to `std::cerr` one after the other, and each piece can become a `write()` of its own. If two threads log at the same moment, their pieces mix. So `nk::log` builds the whole line in a string first and hands it over with a single `write()`.
 
 ## Run it
 

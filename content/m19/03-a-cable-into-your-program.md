@@ -1,6 +1,6 @@
 # A cable that ends in your program: TUN and TAP
 
-**Where we are.** In lessons 1 and 2 the kernel did the routing, and you watched. In module 18 a packet socket gave you *copies* of frames: the kernel handled the originals without asking you. A router written in C++ needs the originals. It must be able to hold a packet, change it, and send it on or drop it.
+**Where we are.** In lessons 1 and 2 the kernel did the routing, and you watched. In module 18 your tap, a packet socket, gave you *copies* of frames: the kernel handled the originals without asking you. A router written in C++ needs the originals. It must be able to hold a packet, change it, and send it on or drop it.
 
 ## An interface without hardware
 
@@ -35,6 +35,8 @@ There is a second kind:
 | flag | `IFF_TUN` | `IFF_TAP` |
 
 We build a router, so we take TUN.
+
+Do not mix up the words. The *tap* of module 18 listens on an interface that exists and gets copies. A *TAP device* **is** an interface, and it gets the originals.
 
 ## Three steps to a TUN device
 
@@ -131,7 +133,7 @@ int main() {
 
 The lines that matter:
 
-- `std::strcpy` into `ifr_name` is safe here, because `ghost0` is short and fixed. The field holds 16 bytes with the final zero, so a name has at most 15 characters. If the name comes from outside, you must check that. In the lab you will.
+- `std::strcpy` into `ifr_name` is safe here, because `ghost0` is short and fixed. The field holds 16 bytes with the final zero, so a name has at most 15 characters. (The header `<net/if.h>` has a name for this 16: `IFNAMSIZ`.) If the name comes from outside, you must check that. In the lab you will.
 - The buffer has 65536 bytes. If a packet is larger than the buffer, the rest is lost, as with UDP.
 - `packet.at(0) >> 4` is the IP version. The kernel also sends IPv6 packets through every new interface, to look for neighbours. Nobody asked for them, and a program that expects only IPv4 trips over its very first packet.
 - A `ParseError` ends the handling of one packet, never the program.
@@ -139,9 +141,7 @@ The lines that matter:
 ## Run it
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -I netkit/include \
-    m19-pi-router/demos/ghost.cpp -o /tmp/ghost
-$ sudo /tmp/ghost
+$ sudo ./build/m19/ghost
 ghost0 exists while I run. Ctrl-C ends it.
 ```
 
@@ -176,10 +176,10 @@ Stop the program with Ctrl-C and look with `ip link show ghost0`: the interface 
 Creating an interface changes the network of the machine, so it needs the capability `CAP_NET_ADMIN`. `sudo` has all capabilities. As in module 18, you can grant one alone:
 
 ```text
-$ sudo setcap cap_net_admin+ep /tmp/ghost
+$ sudo setcap cap_net_admin+ep ./build/m19/ghost
 ```
 
-Without the right, the Pi says `Operation not permitted` at the `ioctl`. Some systems refuse earlier, at the `open`. We use `sudo` in this module, because the `ip` commands need it anyway.
+The rules of module 18 hold here too: repeat it after each build, and it has no effect on a file in `/tmp`. Without the right, the Pi says `Operation not permitted` at the `ioctl`. Some systems refuse earlier, at the `open`. We use `sudo` in this module, because the `ip` commands need it anyway.
 
 ## An end can move into another room
 

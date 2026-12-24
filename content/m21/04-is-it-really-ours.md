@@ -70,7 +70,7 @@ So the device needs a memory. Our rule, which you will build in the lab:
 
 "Higher than the current one" would nearly do. But think of a rollback: 1.2.0 turns out to be broken, and the device returns to 1.1.0. Compared with the current version, the broken 1.2.0 would be welcome again, at once and for ever. Compared with the highest, it is refused. The repair has to come as 1.2.1. If you ever want old code back, sign it again under a new number.
 
-Numbers must be compared as numbers. As text, `1.10.0` comes before `1.9.0`.
+Numbers must be compared as numbers. As text, `1.10.0` comes before `1.9.0`. And a version has to **be** three numbers, even on a device that has no release yet. A release called `beta` can't be compared with anything, so it would be the last one that the device ever accepts.
 
 What about the rows that stay "no"? Blocked updates can't be noticed by the device, but they can be noticed by you: the device reports its version as telemetry, and you see who is late. Against your own bugs there is the rollback in lesson 5. And the key gets the next section.
 
@@ -89,7 +89,7 @@ $ openssl pkey -in update-key.pem -pubout -out update-public.pem
 
 > **Safety:** `update-key.pem` is the most valuable file of the whole project. It never goes onto the device, into a git repository, a chat or a cloud folder. Keep a copy on a USB stick in a drawer: if you lose the key, you can never update your devices again, other than by hand. For real products, add a passphrase with `-aes256`.
 
-You need OpenSSL 3. macOS comes with a different tool under the same name, so there install the real one with a package manager; on Windows, use WSL. If neither is possible, make a **practice** key on the Pi in `~/sentinel-keys`. It is good enough to learn with. Treat it as public, and never use it for a device that matters.
+You need OpenSSL 3. macOS comes with a different tool under the same name, so there install the real one with a package manager; on Windows, use WSL. If neither is possible, make a **practice** key on the Pi in `~/sentinel-keys`, outside `~/course`. It is good enough to learn with. Treat it as public, and never use it for a device that matters.
 
 ## See it in C++
 
@@ -137,7 +137,18 @@ int main(int argc, char** argv) {
 - `sha256_hex` returns the hash as 64 hexadecimal digits, two per byte, as the command `sha256sum` prints it.
 - `verify_ed25519` has three outcomes. True and false speak about the update. An exception means that the **key** is unusable, which is our own mistake. Report that as "bad signature", and you search for an attacker when you have a wrong path.
 
-Under the hood, OpenSSL does the mathematics. You make a context, tell it the key, and ask once:
+Under the hood, OpenSSL does the mathematics. The hash takes one call:
+
+```text
+unsigned char digest[EVP_MAX_MD_SIZE];
+unsigned int length = 0;
+EVP_Digest(data, size, digest, &length, EVP_sha256(), nullptr)
+     ->  1 worked, and length is now 32
+```
+
+To print a byte as hexadecimal digits, use `std::snprintf` with the format `%02x`. The `02` means: always two digits, with a leading zero if necessary. The array for one byte needs three `char`s, because `snprintf` adds a final zero.
+
+The signature needs a context, the `EVP_MD_CTX` from module 16. Get it from `EVP_MD_CTX_new()`, and let a `unique_ptr` call `EVP_MD_CTX_free` at the end. Then tell it the key, and ask once:
 
 ```text
 EVP_DigestVerifyInit(context, nullptr, nullptr, nullptr, key)
@@ -145,7 +156,7 @@ EVP_DigestVerify(context, signature, size, data, size)
      ->  1 correct      0 wrong      negative: error
 ```
 
-The third argument of the first call normally names a hash. For Ed25519 it is null, because the method does its own hashing. Watch the results: a negative number counts as true in C++. Compare with `== 1`, or a broken signature may open the door.
+In module 16 the third argument of the first call was `EVP_sha256()`. For Ed25519 it is null, because the method does its own hashing. Watch the results: a negative number counts as true in C++. Compare with `== 1`, or an internal error of the library may open the door.
 
 ## Run it
 

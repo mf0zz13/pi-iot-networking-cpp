@@ -62,7 +62,7 @@ int main() {
 ```
 
 ```text
-$ /tmp/switch_story
+$ ./build/m19/switch_story
 pi > laptop, in at 1: out at 2 3 4 (don't know)
 laptop > pi, in at 2: out at 1 only
 pi > laptop, in at 1: out at 2 only
@@ -199,7 +199,7 @@ int main() {
 }
 ```
 
-- `repair` is the rule from lesson 2, now for any 16-bit number: take the old one out, put the new one in. The text in the packet is never read, however long it is.
+- `repair` is the rule from lesson 2, now for any 16-bit number: take the old one out, put the new one in, with every `~` cut back to 16 bits. The text in the packet is never read, however long it is.
 - An IPv4 address is two 16-bit numbers. Each half goes into both checksums. The port goes only into the second.
 - `udp_check` computes the UDP checksum the long way, as module 18 taught it. It is our judge: it knows nothing about `repair`.
 - This program counts its public ports from 61000. Any range that nobody else on the router uses will do.
@@ -207,9 +207,7 @@ int main() {
 ## Run it
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -I netkit/include \
-    m19-pi-router/demos/nat_by_hand.cpp -o /tmp/nat_by_hand
-$ /tmp/nat_by_hand
+$ ./build/m19/nat_by_hand
 inside   UDP 192.168.1.50:40000 > 203.0.113.10:9001 11 bytes  checksums ok
 outside  UDP 198.51.100.7:61000 > 203.0.113.10:9001 11 bytes  checksums ok
 inside   UDP 192.168.1.23:40000 > 203.0.113.10:9001 11 bytes  checksums ok
@@ -220,7 +218,7 @@ stranger UDP 203.0.113.10:9001 > 198.51.100.7:61002 7 bytes  checksums ok
 nobody asked: dropped
 ```
 
-Compile `switch_story.cpp` in the same way. On the way out the **sender** is replaced, on the way in the **receiver**. The server never learns that 192.168.1.23 exists. The last packet is from the same server as before, and it is dropped nevertheless: nobody inside owns port 61002.
+On the way out the **sender** is replaced, on the way in the **receiver**. The server never learns that 192.168.1.23 exists. The last packet is from the same server as before, and it is dropped nevertheless: nobody inside owns port 61002.
 
 ## What a small table cannot do
 

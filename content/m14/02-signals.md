@@ -185,6 +185,8 @@ pi@sentinel:~/course/code $ fg
 ./build/m14/polite_exit
 ```
 
+Only the clock does not wait for it. The monotonic clock goes on, and so does a timerfd. After ten frozen seconds the next `read` of the timer returns about 10.
+
 Remember this. A frozen program is the best stand-in for a crashed peer that you can have on one desk, and you will need one in lesson 4.
 
 > **Pi 4B limit:** The SD card can be damaged if the power goes while Linux is writing. `sudo poweroff` gives every program a `SIGTERM` and some time to finish. Pulling the plug gives none. Shut the Pi down properly whenever you can.

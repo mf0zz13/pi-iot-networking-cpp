@@ -247,7 +247,7 @@ tick
 127.0.0.1:46216 is gone
 ```
 
-**Why.** Except for one line, this is the server from module 13. The one line is `node.last_heard = Clock::now();`. It uses the monotonic clock, so a jump of the date does not declare everybody dead.
+**Why.** The skeleton is the server from module 13: a listener in the loop, a `Connection` for each visitor, and a map that remembers them. The Ping frames and the `ParseError` are from module 09. New in this module is one line, `node.last_heard = Clock::now();`. It uses the monotonic clock, so a jump of the date does not declare everybody dead.
 
 A fresh node gets the current time as its first "last heard". Without that, `last_heard` would be zero, the moment of booting, and every new node would look as if it had been silent for days.
 

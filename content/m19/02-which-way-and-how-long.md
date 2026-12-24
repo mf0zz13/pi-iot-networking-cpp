@@ -1,6 +1,6 @@
 # Which way, and for how long? Routes and TTL
 
-**Where we are.** In lesson 1 the room `mid` started to forward packets. For every packet it answers two questions: "through which interface?" and "may this packet travel on at all?" You know the material already: `Cidr::contains` from module 06 and the IPv4 header from module 18.
+**Where we are.** In lesson 1 the room `mid` started to forward packets. For every packet it answers two questions: "through which interface?" and "may this packet travel on at all?" You know the material already: `Cidr::contains` from module 06, and from module 18 the IPv4 header with its `ttl` field and its checksum. There you read them. A router has to act on them.
 
 ## The most exact sign wins
 
@@ -77,9 +77,7 @@ Every route is asked with `contains`. Those that fit are sorted by prefix, longe
 ## Run it
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -I netkit/include \
-    m19-pi-router/demos/which_way.cpp -o /tmp/which_way
-$ /tmp/which_way 10.2.0.7 192.168.50.10 1.1.1.1
+$ ./build/m19/which_way 10.2.0.7 192.168.50.10 1.1.1.1
 10.2.0.7
   take   10.2.0.0/16  eth0, by way of 192.168.50.20
   also   10.0.0.0/8  eth0, by way of 192.168.50.10
@@ -91,7 +89,7 @@ $ /tmp/which_way 10.2.0.7 192.168.50.10 1.1.1.1
   take   0.0.0.0/0  wlan0, to the home router
 ```
 
-The default route stands first in the list and still comes last. You can ask the kernel the same question. In the house from lesson 1 (`sudo bash demos/rooms.sh kernel`):
+The default route stands first in the list and still comes last. You can ask the kernel the same question. In the house from lesson 1 (`sudo bash m19-pi-router/demos/rooms.sh kernel`):
 
 ```text
 $ ip netns exec mid ip route get 10.2.0.77
@@ -120,7 +118,7 @@ From 10.1.0.2 icmp_seq=1 Time to live exceeded
 
 The recorder saw this one packet **63 times**. The TTL in the recording begins with 63, 62, 61 and ends with 3, 2, 1. The two machines passed it back and forth until something stopped them. That something is one byte in the IPv4 header.
 
-> **Key term — TTL, time to live:** a counter in the IPv4 header. The sender sets it, Linux to 64. Every router lowers it by one. A router that receives a packet with TTL 1 may not send it on. It drops the packet and tells the sender with an ICMP message of type 11, "time to live exceeded".
+> **Key term — TTL, time to live:** the counter in byte 8 of the IPv4 header. The sender sets it, Linux to 64. Every router lowers it by one. A router that receives a packet with TTL 1 may not send it on. It drops the packet and tells the sender with an ICMP message of type 11, "time to live exceeded". (If it has no route, it sends the type 3 from module 18, this time with code 0: "network unreachable".)
 
 Without this counter the packet would still be running, and so would every other packet that ever took this wrong turn. "Time" is an old name; what is counted is hops.
 
@@ -137,10 +135,10 @@ $ ip netns exec left ping -c 1 -t 2 10.2.0.2
 
 ## Lower the TTL, and then?
 
-The TTL is one of the 20 bytes under the header checksum from module 18. If you change it, the checksum no longer fits, and the next machine drops the packet. So a router must repair the checksum. The obvious way is to compute it again. `demos/one_less.cpp` tries that with the header from module 06, first healthy, then with one damaged bit. 0000 means "intact":
+The header checksum from module 18 covers the whole IPv4 header: 20 bytes, or more with options. The TTL is byte 8 of that header, so it is covered. If you change it, the checksum no longer fits, and the next machine drops the packet. So a router must repair the checksum. The obvious way is to compute it again. `demos/one_less.cpp` tries that with the header from module 06, first healthy, then with one damaged bit. 0000 means "intact":
 
 ```text
-$ /tmp/one_less
+$ ./build/m19/one_less
 a healthy header
   as it arrived                     0000
   TTL lowered, nothing else         0100
@@ -167,7 +165,29 @@ If the addition grows out of 16 bits, the carry comes back in at the bottom, as 
  new checksum = ~( ~old checksum + ~before + after )
 ```
 
-`~old` is the old sum. Adding `~before` takes the old number out: in this kind of addition, `~x` acts as minus `x`. Adding `after` puts the new number in. If the header was damaged before, it is still wrong by the same amount afterwards, and the next machine will see it.
+Read it in three steps:
+
+1. The checksum is the sum with all bits flipped. So `~old checksum` is the old **sum**.
+2. Adding `~before` takes the old number out of that sum.
+3. Adding `after` puts the new number in. Flip the result, and you have the new checksum.
+
+Step 2 needs a reason. Where `x` has a 1, `~x` has a 0, and the other way round. So `x + ~x` is always `ffff`. And in this addition `ffff` counts as nothing. Try it: `1234 + ffff = 11233`, the carry comes back in, and you have `1234` again. So whoever adds `~x` cancels an `x` that was added before. That is what "minus" means here.
+
+> **Key term — One's complement:** this arithmetic with 16 bits, in which a carry comes back in at the bottom and `~x` is minus `x`. It is not the two's complement of module 04, where minus `x` is `~x + 1`.
+
+With the numbers from above:
+
+```text
+   ~a46c = 5b93     the old sum
+ + ~4006 = bff9     take 4006 out
+ +         3f06     put 3f06 in
+         = 15a92    carry back in: 5a93
+   ~5a93 = a56c     the new checksum
+```
+
+In C++ there is one trap. `~` turns a `uint16_t` into an `int` first and flips 32 bits, not 16. Cut the result back with `& 0xFFFF` each time.
+
+If the header was damaged before, it is still wrong by the same amount afterwards, and the next machine will see it.
 
 > **Common mistake:** Writing `checksum + 0x0100` and forgetting the carry. Test it with a checksum such as `ff80`. The sum is `10080`, the carry goes back in, and the result is `0081`.
 

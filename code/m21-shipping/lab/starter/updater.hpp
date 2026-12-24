@@ -100,14 +100,16 @@ inline void store_release(const std::string& base_dir, const std::string& versio
 
 // Installs the update that manifest_url describes, and returns its version. The signature is
 // expected at manifest_url + ".sig". Throws UpdateRefused if the signature, the version or the
-// hash is wrong. Whatever it throws, the current release is unchanged.
+// hash is wrong, and lets other errors pass (a failed download, a version that is not three
+// numbers). In all of these cases the current release is unchanged.
 inline std::string install_update(const std::string& base_dir, const std::string& public_key_pem,
                                   const std::string& manifest_url, const Download& download) {
   // TODO 9: the update, in the safe order of requirement 14.
   //   - Download the manifest and its signature. Check the signature over the bytes as they came.
   //   - Only then parse the manifest (nk::to_text turns Bytes into text).
-  //   - Compare parse_version() of its version with that of highest_release(). highest_release()
-  //     may be "": then there is nothing to compare with.
+  //   - parse_version() of its version, always: it throws if that is not three numbers. Compare
+  //     the result with parse_version() of highest_release(). highest_release() may be "": then
+  //     there is nothing to compare with.
   //   - Download the program, compare its hash, store it, activate it, remember_highest().
   //   A wrong signature, version or hash: throw UpdateRefused with a reason a person can use.
   (void)base_dir, (void)public_key_pem, (void)manifest_url, (void)download;   // delete this line

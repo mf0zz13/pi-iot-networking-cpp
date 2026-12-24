@@ -64,7 +64,7 @@ SNP from module 09 already has the frames we need: Ping and Pong. We borrow **on
 3. Any whole frame counts as a sign of life.
 4. Whoever has heard nothing for too long hangs up.
 
-How long is "too long"? One missing answer proves nothing. A packet may have been lost and repeated. Three in a row are a pattern. With a tick every second, our limit is **3.5 seconds**. Why not 3? At the third tick the silence is 3.000-something seconds. Whether that is above 3 depends on microseconds. A limit halfway between two ticks always gives the same answer.
+How long is "too long"? One missing answer proves nothing. A packet may have been lost and repeated. Three in a row are a pattern. With a tick every second, our limit is **3.5 seconds**. Why not 3? At the third tick the silence is almost exactly 3 seconds, a hair more or a hair less. Which of the two depends on microseconds. A limit halfway between two ticks always gives the same answer.
 
 ## See it in C++
 
@@ -208,7 +208,7 @@ ESTAB 0      0       192.168.1.23:5140 192.168.1.50:48132
 
 `ESTAB`, established, to a partner that had long hung up. That is a half-open connection, in one line.
 
-> **Pi 4B limit:** Each half-open connection costs a descriptor, and a process on the Pi usually may have 1,024. A server that never checks loses one with every battery that dies. It works for weeks, and then nobody can connect any more.
+> **Pi 4B limit:** Each half-open connection costs a descriptor, and a process normally may have 1024 (`ulimit -n`, module 02). A server that never checks loses one with every battery that dies. It works for weeks, and then nobody can connect any more.
 
 > **On the bench:** Watch the kernel's timers. Run `still_there`, and in another window `ss -tno | grep 5140`. The `-o` shows the timer of each connection. Do it once in normal operation and once while the desk is frozen.
 
@@ -222,9 +222,9 @@ ESTAB 0      0       192.168.1.23:5140 192.168.1.50:48132
 
 <details><summary>Answer</summary>Never. The peer's kernel answers the probes. Only a heartbeat that the program itself must answer finds this.</details>
 
-3. Ticks come every 2 seconds, and you want to allow two missing answers. Which limit do you choose?
+3. Ticks come every 2 seconds, and you want to hang up as soon as two answers in a row are missing. Which limit do you choose?
 
-<details><summary>Answer</summary>5 seconds: between the second tick (4 s) and the third (6 s). A limit of exactly 4 or 6 would sometimes strike and sometimes not.</details>
+<details><summary>Answer</summary>5 seconds. The silence is 2 s at a normal tick, 4 s when one answer is missing and 6 s when two are missing. 5 lies between the last two. A limit of exactly 4 or 6 would sometimes strike and sometimes not.</details>
 
 ## Recap
 

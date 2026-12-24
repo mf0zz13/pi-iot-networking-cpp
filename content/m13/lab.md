@@ -20,6 +20,8 @@ Everything is in `~/course/code/m13-epoll/lab/starter/`. Functions marked `GIVEN
 
 `IoResult` is what lesson 1's table looks like as a type: a status (`Ok`, `WouldBlock`, `Closed`) and a `count`, which is 0 unless the status is `Ok`.
 
+Three names in the given part of `event_loop.hpp` may be new to you. `std::unordered_map` is used like `std::map`, but it keeps its entries in no particular order. `std::clamp` pushes a number into a range, and `INT_MAX` is the largest `int`. Together they turn any timeout into one that `epoll_wait` accepts.
+
 ## Requirements
 
 **nonblocking.hpp**
@@ -54,11 +56,24 @@ Everything is in `~/course/code/m13-epoll/lab/starter/`. Functions marked `GIVEN
 | `quit` | `bye`, then the connection closes |
 | anything else | `ERR say on, off, who or quit` |
 
+The green LED is on while at least one client is connected. The lamp stays as it is when somebody leaves. A line of more than 128 characters gets `ERR line too long`, and the connection closes. All of this is given; your part is the button:
+
 9. The lamp is the yellow LED. Each press of the button switches it to the opposite of what it shows *now*, whoever changed it last, and everybody gets `lamp on (button)` or `lamp off (button)`. Letting go does nothing.
 
 ## Suggested path
 
-Do the TODOs in the order of their numbers. In `connection.hpp`, TODO 7 stands above TODO 6; do 6 first. When you start one, delete its `throw`. Run `./check.sh 13` after each. Passing checks per test program:
+Do the TODOs in the order of their numbers. In `connection.hpp`, TODO 7 stands above TODO 6; do 6 first. When you start one, delete its `throw`. Read the lesson again before each group:
+
+| TODO | Read again |
+|---|---|
+| 1, 2 | lesson 1: the flags, and the table with the four answers of `read()` |
+| 3, 4 | lesson 3: the three traps. Lesson 4: "The loop as the owner" |
+| 5 | lesson 6: "Checking in" |
+| 6 | lesson 6: "Checking out", the table with the six steps |
+| 7, 8 | lesson 5: the five rules. Lesson 6: "send(), in numbers" |
+| 9 | tutorial, step 1 |
+
+Run `./check.sh 13` after each. Passing checks per test program:
 
 | After TODO | nonblocking | event_loop | connection | switchboard |
 |---|---|---|---|---|
@@ -91,7 +106,7 @@ The handler was destroyed while it was running, or you called one that is gone. 
 </details>
 
 <details><summary>TODO 5: what must the lambda capture?</summary>
-The <code>shared_ptr</code> itself, by value: <code>[connection]</code>. With a reference or a bare pointer nobody owns the object once <code>create</code> has returned.
+The <code>shared_ptr</code> itself, by value: <code>[connection]</code>. Inside it, <code>connection->handle(events)</code> is allowed although <code>handle()</code> is private: the lambda is written in a member function. With a reference or a bare pointer nobody owns the object once <code>create</code> has returned.
 </details>
 
 <details><summary>TODO 6: all tests pass, but SAN=1 reports heap-use-after-free</summary>
@@ -107,7 +122,7 @@ How much room is left? <code>max_buffered_ - output_.size()</code>. Compare the 
 </details>
 
 <details><summary>TODO 8: the client gets too much, or the loop never rests</summary>
-Too much: erase what was taken from the front, <code>output_.begin()</code> to <code>output_.begin() + static_cast&lt;std::ptrdiff_t&gt;(result.count)</code>. Never at rest: <code>update_interest()</code> is not called after the buffer has become empty.
+Too much: erase what was taken from the front, <code>output_.begin()</code> to <code>output_.begin() + static_cast&lt;std::ptrdiff_t&gt;(result.count)</code>. (<code>std::ptrdiff_t</code> is the signed number type for distances between two positions. The cast avoids a warning.) Never at rest: <code>update_interest()</code> is not called after the buffer has become empty.
 </details>
 
 <details><summary>TODO 9: where have I seen this?</summary>
@@ -154,4 +169,4 @@ Without the breadboard: `NK_SIM=1 ./build/m13/lab_switchboard`, and Enter presse
 ## Stretch goals
 
 - Add a command `temp` that answers with `bench.temperature->read()`. How long does the loop stand still for it? Measure with `steady_clock`.
-- Count the presses that last longer than a second, and tell the clients. `EdgeEvent::timestamp_ns` is there for that.
+- Count the presses that last longer than a second, and tell the clients. `EdgeEvent::timestamp_ns` from module 03 is there for that.

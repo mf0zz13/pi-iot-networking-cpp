@@ -19,4 +19,4 @@ fi
 grep -E 'warning:' -A4 "$build/build.log" || true
 ctest --test-dir "$build" --output-on-failure --no-tests=error
 # ctest counts programs; each program holds several checks. Show those counts too.
-grep -E '^[0-9]+/[0-9]+ passed' "$build/Testing/Temporary/LastTest.log" || true
+grep -E '^[0-9]+/[0-9]+ passed|^ +SKIP ' "$build/Testing/Temporary/LastTest.log" || true

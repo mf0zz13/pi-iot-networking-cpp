@@ -287,7 +287,7 @@ Open `lifeline.cpp` again. This function is the heart of it:
   }
 ```
 
-Every failure ends here: refused, timed out, silent, closed, a name that DNS does not know. One function switches the LEDs, asks for a delay and arms one timer. When the timer fires, `connect()` runs. Nobody calls `connect()` directly, not even the button, which only arms the same timer with 0.
+Every failure ends here: refused, timed out, silent, closed, a name that DNS does not know. One function switches the LEDs, asks for a delay and arms one timer. When the timer fires, `connect()` runs. Nobody calls `connect()` directly, not even the button, which only arms the same timer with 0. The button does not touch the backoff either. After eight failures in a row, a press gives you one attempt now. If that fails, it is failure 9, and the next delay is again 30 to 60 seconds. A press says that you are impatient. It does not say that the hub is well.
 
 Now find the call of `backoff_.reset()`. It is in `hear()`, behind the first frame from the hub, and not in `connect()`. We froze a hub with `kill -STOP` for 13 seconds and watched:
 

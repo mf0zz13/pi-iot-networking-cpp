@@ -7,7 +7,7 @@ Write `nk/tun.hpp` and `nk/router.hpp`: the cable into your program, the routing
 ## What you already have
 
 - From lesson 3: the three steps to a TUN device. From lesson 2: longest prefix and the checksum rule. From lesson 4: what a switch and NAT must remember.
-- `Ipv4Addr` and `Cidr` (module 06), `Ipv4Header`, `MacAddr` and `internet_checksum` (module 18).
+- `Ipv4Addr` and `Cidr` (module 06), `Ipv4Header`, `MacAddr` and `internet_checksum` (module 18). A `ByteReader` (module 04) takes the `std::span` of your parameter as it is.
 - The starter in `m19-pi-router/lab/starter/`:
 
 | File | State |
@@ -18,19 +18,29 @@ Write `nk/tun.hpp` and `nk/router.hpp`: the cable into your program, the routing
 | `translate.hpp` | complete: NAT for whole packets, uses your `NatTable` |
 | `tunrouter.cpp` | complete: descriptors, event loop, LEDs |
 
+Two helpers of the standard library that are new here:
+
+```cpp
+std::map<std::string, int> stock{{"red", 0}, {"green", 7}};
+bool has_red = stock.contains("red");   // true: the key is there
+std::erase_if(stock, [](const auto& item) {
+  return item.second == 0;   // true: remove this pair
+});                          // first is the key, second the value
+```
+
 In `RoutingTable` and `MacTable` a *port* is the number of one of your own interfaces. In `NatTable` it is a TCP or UDP port.
 
 ## Requirements
 
 **`open_tun`**
 
-1. A name of 16 characters or more throws `std::system_error` with the code `ENAMETOOLONG`, before anything is opened. 15 characters are fine.
+1. A name of 16 characters or more throws `std::system_error` with the code `ENAMETOOLONG` (an `errno` value from `<cerrno>`, "File name too long"), before anything is opened. 15 characters are fine.
 2. It creates a TUN device, or a TAP device if `tap` is true, always with `IFF_NO_PI`. It returns the descriptor and the name that the kernel really used. With an empty name the kernel chooses, for example `tun0`.
 3. If a system call fails, it throws `std::system_error` through `throw_errno`.
 
 **`RoutingTable` and `decrement_ttl`**
 
-4. `lookup` returns the port of the route with the longest prefix that contains the address, in whatever order the routes were added. No route: `nullopt`.
+4. `lookup` returns the port of the route with the longest prefix that contains the address, in whatever order the routes were added. No route: `nullopt`. (The given `add` keeps each network once: adding it again replaces the port.)
 5. `decrement_ttl` lowers the TTL by one, adjusts the header checksum and returns `true`. No other byte changes. This holds for headers with options too.
 6. With TTL 1 or 0 it returns `false` and changes nothing.
 7. A header that arrived damaged must still have a wrong checksum afterwards. If the data is not an IPv4 packet, it throws `ParseError`.
@@ -90,7 +100,7 @@ TTL and protocol together: <code>(ttl &lt;&lt; 8) | protocol</code>. "After" is 
 </details>
 
 <details><summary>TODO 4: in which order?</summary>
-Group address first, then the limit, then remember. The limit matters only for a device that is <b>not</b> in the table yet. <code>std::erase_if(entries_, …)</code> takes a function that gets a pair: <code>item.second.seen</code> is the time.
+Group address first, then the limit, then remember. The limit matters only for a device that is <b>not</b> in the table yet. In <code>std::erase_if(entries_, …)</code>, <code>item.second</code> is an <code>Entry</code>, so <code>item.second.seen</code> is the time.
 </details>
 
 <details><summary>TODO 6: the port after 65535</summary>
@@ -108,13 +118,13 @@ pi@sentinel:~/course/code $ ./check.sh 19
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 19
 ```
 
-At the end you want `5/5`, `6/6`, `7/7` and `5/5 passed`. None of this needs `sudo`, and it does not touch your network. Four tests of `test_tun` create interfaces in a private network namespace. If your system does not allow that without `sudo`, they are **skipped** and count as passed. To see whether they ran, start the program yourself:
+At the end you want `5/5`, `6/6`, `7/7` and `5/5 passed`. None of this needs `sudo`, and it does not touch your network. Four tests of `test_tun` create interfaces in a private network namespace. If your system does not allow that without `sudo`, they are **skipped**, and `check.sh` still counts them as passed. Its output does not show the difference. To see whether they ran, start the program yourself:
 
 ```text
 $ sudo ./build/m19-pi-router-starter-OFF/test_tun
 ```
 
-If you see `SKIP`, those four have not tested anything. Do not start `check.sh` itself with `sudo`: the build folder would then belong to root.
+If you see `SKIP`, those four have not tested anything. (`check.sh` builds in the folder `build`. If you have set `BUILD_ROOT`, look there.) Do not start `check.sh` itself with `sudo`: the build folder would then belong to root.
 
 ## On the bench
 
@@ -136,9 +146,9 @@ $ sudo ip netns exec left ping -c 1 192.0.2.1
 
 The first ping is answered with `ttl=63`: that one is yours. For the other two, `10.1.0.1` complains with "Time to live exceeded" and "Destination Net Unreachable". The router does not answer pings to its own addresses.
 
-Then restart the router with `--hide` and run `rooms.sh router` again. Take the way back away from `right` with `sudo ip -n right route del default`, and ping from `left`. It works, because `right` sees only its neighbour 10.2.0.1. Without `--hide` the same ping gets no answer. Clean up with Ctrl-C and `sudo bash demos/rooms.sh down`.
+Then restart the router with `--hide` and run `rooms.sh router` again. Remove the default route of `right` with `sudo ip -n right route del default`, and ping from `left`. It works, because `right` sees only its neighbour 10.2.0.1. Without `--hide` the same ping gets no answer. Clean up with Ctrl-C and `sudo bash demos/rooms.sh down`.
 
-If you have a laptop with a cable, build the real thing with lesson 5, in the safe order from there, and let `router_lights` show it. **On the Pi 4B, the two interfaces `eth0` and `wlan0` are also your only two ways in.**
+If you have a laptop with a cable, build the real thing with lesson 5 and let `router_lights` show it. Keep the order of the seven steps, and do not switch anything on before `way-back.timer` is in the list. **On the Pi 4B, the two interfaces `eth0` and `wlan0` are also your only two ways in.**
 
 **Without the breadboard:** `sudo NK_SIM=1 ./build/…/lab_tunrouter`.
 

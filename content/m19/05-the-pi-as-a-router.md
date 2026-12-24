@@ -17,7 +17,7 @@ It would be nice to let the Pi act as a plain switch, so that the laptop becomes
 
 ## Rehearse it in rooms
 
-The script builds this house, with the same names for the interfaces: `sudo bash demos/rooms.sh house`. The rooms are `laptop`, `pi` and `house`. Put `sudo` in front of the commands below. First, only the switch from lesson 1:
+The script builds this house, with the same names for the interfaces: `sudo bash m19-pi-router/demos/rooms.sh house`. The rooms are `laptop`, `pi` and `house`. Put `sudo` in front of the commands below. First, only the switch from lesson 1:
 
 ```text
 $ ip netns exec pi sysctl -w net.ipv4.ip_forward=1
@@ -55,7 +55,8 @@ table ip pi_router {
 - `masquerade` replaces the sender with the address that `wlan0` has at that moment. It fits, because on Wi-Fi the address comes from DHCP and can change.
 
 ```text
-$ ip netns exec pi nft -f demos/router.nft
+$ ip netns exec pi nft -f \
+    m19-pi-router/demos/router.nft
 $ ip netns exec laptop ping -c 2 192.168.1.1
 64 bytes from 192.168.1.1: icmp_seq=1 ttl=63 time=0.097 ms
 64 bytes from 192.168.1.1: icmp_seq=2 ttl=63 time=0.071 ms
@@ -136,42 +137,72 @@ int main() {
 `getifaddrs` returns a C list of all addresses, and the `unique_ptr` with `freeifaddrs` as its deleter gives it back, as you did with the OpenSSL objects in module 16. Run it **without** `sudo`, since `sudo` removes the variable. Expected on the Pi:
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -I netkit/include \
-    m19-pi-router/demos/ssh_path.cpp -o /tmp/ssh_path
-$ /tmp/ssh_path
+$ ./build/m19/ssh_path
 forwarding: off
 ssh: from 192.168.1.23 through wlan0
 do not touch wlan0 in this session
 ```
 
+If it says `not an IPv4 address of an interface here`, you came in over IPv6. Log in again with the IPv4 address.
+
 ## Run it on the Pi: the safe order
+
+You need a laptop with an Ethernet connector that is also in your home Wi-Fi, and a Pi that is in the same Wi-Fi. Leave the laptop's Wi-Fi **on** until step 6 tells you otherwise. Read all seven steps before you type the first one.
 
 > **Safety:** Changing Wi-Fi or routing can cut your SSH session. Follow the order below. And **never** connect `eth0` to your home router while the Pi is sharing on it. The Pi would hand out addresses on your home network, next to the real DHCP server, and other devices in the house would lose their connection.
 
-**1. SSH must run through `wlan0`.** If `ssh_path` says `eth0`, connect the Wi-Fi first with `sudo nmcli device wifi connect "NAME" --ask`. It asks for the password, so that it does not end up in the list of your commands. Find the new address with `ip -br addr show wlan0`, log in again with that address, and check with `ssh_path`.
+**1. Come in through Wi-Fi.** On the Pi, `ip -br addr show wlan0` shows its Wi-Fi address. If there is none, connect first with `sudo nmcli --ask device wifi connect "NAME"`. It asks for the password, so that it does not end up in the list of your commands.
 
-**2. Take the cable to the home router out of the Pi.** Connect the laptop to the Pi's `eth0` instead.
+Log in with that **number**, for example `ssh pi@192.168.1.50`. The name `sentinel.local` could lead you to the cable or to an IPv6 address. Run `ssh_path`. Go on only if it says `through wlan0`.
 
-**3. Prepare the way back before you go.** This command undoes the change in ten minutes, whether you can still log in or not:
+Look at the number again. If your home network is itself 192.168.50.x, use 192.168.77.1/24 in step 3 and wherever 192.168.50 appears after it. The same network on both sides would send the answers for your laptop into the wrong interface, and your session would freeze.
 
-```text
-$ sudo systemd-run --on-active=10min --unit=way-back \
-    nmcli connection down pi-router
-```
+**2. Take the cable to the home router out of the Pi.** While both are connected, the Pi prefers the cable for its answers, even to a session on `wlan0`. If your window still reacts now, it really runs over Wi-Fi. Then connect the laptop to the Pi's `eth0`.
 
-**4. Describe the connection, then switch it on.**
+**3. Describe the connection.** This only stores a profile. Nothing changes yet.
 
 ```text
 $ sudo nmcli connection add type ethernet ifname eth0 \
     con-name pi-router connection.autoconnect no \
     ipv4.method shared ipv4.addresses 192.168.50.1/24 \
     ipv6.method disabled
+$ ls /usr/sbin/nft /usr/sbin/dnsmasq
+```
+
+> **Key term — Connection profile:** a set of network settings with a name. NetworkManager, which you know from module 06, stores it. `nmcli connection up NAME` applies it, `down` takes it back.
+
+| Part | Meaning | Needed? |
+|---|---|---|
+| `type ethernet ifname eth0` | the interface it is for | yes |
+| `con-name pi-router` | the name for `up` and `down` | yes, the way back uses it |
+| `connection.autoconnect no` | never start by itself, not even after a restart | yes: your second way back |
+| `ipv4.method shared` | be a router for this interface | yes, this is the router |
+| `ipv4.addresses …` | the Pi's address on the cable | optional; otherwise NetworkManager picks one |
+| `ipv6.method disabled` | IPv4 only | optional; keeps the exercise small |
+
+The `ls` looks for two programs that `shared` needs. If one is missing, install it now, while everything works: `sudo apt install nftables dnsmasq-base`.
+
+**4. Prepare the way back.** This command ends the sharing in about ten minutes, whether you can still log in or not:
+
+```text
+$ sudo systemd-run --collect --on-active=10min \
+    --unit=way-back nmcli connection down pi-router
+$ systemctl list-timers way-back.timer
+```
+
+`systemd` is the program that starts the services of the Pi; you met its `systemctl` in module 17. `systemd-run` hands it a command for later. The command no longer belongs to your SSH session, so it runs even if that session is dead. `--collect` clears up afterwards, so that you can use the name again. The second line must show `way-back.timer` and the time that is left. **If it does not, stop here.**
+
+**5. Switch it on.** Do this right after step 4. If you took a break, run `list-timers` again first: a timer that has already run no longer protects you, and you need a new one.
+
+```text
 $ sudo nmcli connection up pi-router
 ```
 
-`ipv4.method shared` is the whole router in one word. NetworkManager gives `eth0` the address, sets `ip_forward` to 1, loads nftables rules with a masquerade, and starts a small DHCP and DNS server for the laptop. `autoconnect no` is your second way back: after a restart the Pi is an ordinary computer again. If your home network itself is 192.168.50.x, take another number, such as 192.168.77.1/24. The same network on both sides would confuse the Pi's routing table.
+NetworkManager gives `eth0` the address, sets `ip_forward` to 1, loads nftables rules with a masquerade, and starts a small DHCP and DNS server for the laptop. It brings its own rules, so our `router.nft` stays in the rehearsal room.
 
-**5. Check.** Expected on the Pi:
+If this command reports an error, the usual reason is that the laptop is asleep or the cable is loose. Your Wi-Fi session is not affected.
+
+**6. Check.** Expected on the Pi:
 
 ```text
 $ cat /proc/sys/net/ipv4/ip_forward
@@ -183,28 +214,35 @@ table ip nm-shared-eth0 {
   ...
 ```
 
-Compare the rules with ours: you will find a `masquerade` and `ct state` again. The laptop gets an address that begins with 192.168.50. If you now switch off the laptop's Wi-Fi, your SSH window freezes, because it came in through the home network. Open a new one over the cable: `ssh pi@192.168.50.1`. If a web page opens too, the Pi is your router.
+Compare the rules with ours: you will find a `masquerade` and `ct state` again. The laptop gets an address that begins with 192.168.50.
 
-**6. Go back.** Do this from an SSH session through Wi-Fi, because it takes the address away from the cable:
+Now test the second door **before** you close the first. Keep the old window open, and log in over the cable in a new one: `ssh pi@192.168.50.1`. Only when that works, switch off the laptop's Wi-Fi. The old window freezes, because it came in through the home network. If a web page opens now, the Pi is your router.
+
+The timer is still running, and it will end all this. For a test that is right. If you want to keep the router, cancel it with `sudo systemctl stop way-back.timer`. From then on, only you or a restart ends the sharing.
+
+**7. Go back.** Switch the laptop's Wi-Fi on again and log in through it, as in step 1. The next command takes the address away from the cable, and with it every session on the cable.
 
 ```text
 $ sudo nmcli connection down pi-router
 $ sudo systemctl stop way-back.timer
+$ nmcli -f NAME,DEVICE connection show --active
 ```
 
-`ip_forward` may stay at 1; a restart sets it to 0. The profile remains for next time. `sudo nmcli connection delete pi-router` removes it.
+If the timer has already run, the first two commands complain that there is nothing to stop. That is fine. What counts is the third: `pi-router` must **not** be in the list. Only then may the cable to the home router go back in.
 
-| If you are locked out | Do this |
+`ip_forward` may stay at 1; a restart sets it to 0. The profile remains, so next time you skip the `add` in step 3. `sudo nmcli connection delete pi-router` removes it.
+
+| If your window freezes | Do this |
 |---|---|
-| within ten minutes | wait; the timer switches the sharing off |
-| still locked out | connect the laptop by cable and try `ssh pi@192.168.50.1` |
+| at once | check that the laptop's Wi-Fi is on; try `ssh pi@192.168.50.1` over the cable |
+| still locked out | wait until 12 minutes after step 4, then log in through Wi-Fi |
 | nothing helps | take the power away and give it back; `autoconnect no` does the rest |
 
 Pulling the plug is the last choice, since it can damage the files on the microSD card.
 
 > **Common mistake:** Adding a chain with `hook input` and `policy drop` over SSH. `input` sees the packets for the Pi itself, and your own session is among them. Our rules use only `forward` and `postrouting`.
 
-> **On the bench:** `demos/router_lights.cpp` shows the router on your LEDs: green for "ready to route", yellow for packets on the inside, red if something is missing. Compile it like the others and run `/tmp/router_lights`, without `sudo`. The button prints the totals. It counts only `eth0`, because your SSH session on `wlan0` would keep the yellow LED busy.
+> **On the bench:** `demos/router_lights.cpp` shows the router on your LEDs: green for "ready to route", yellow for packets on the inside, red if something is missing. Run `./build/m19/router_lights`, without `sudo`. The button prints the totals. It counts only `eth0`, because your SSH session on `wlan0` would keep the yellow LED busy.
 
 No laptop with an Ethernet connector? Then the rehearsal is your exercise. In the room `pi` you type the same commands as on a real router.
 
@@ -220,12 +258,12 @@ No laptop with an Ethernet connector? Then the rehearsal is your exercise. In th
 
 3. You start `pi-router` while the Pi's `eth0` is still connected to the home router. What goes wrong?
 
-<details><summary>Answer</summary>The Pi offers addresses to all devices in the house. Some take one from 192.168.50.x and send their traffic to the Pi. Take the cable out first.</details>
+<details><summary>Answer</summary>The Pi offers addresses to all devices in the house. Some take one from 192.168.50.x and lose their connection. Take the cable out first.</details>
 
 ## Recap
 
 - Between a cable and a Wi-Fi client, the Pi must route and use NAT; a switch does not work there.
 - `ip_forward` lets packets through, `masquerade` brings the answers back, and `policy drop` decides who may come in.
-- Before you change a network over SSH: know your interface, prepare the way back, make a restart undo it.
+- Before you change a network over SSH: know your interface, prepare the way back and check that it is armed, make a restart undo it. Test the new door before you close the old one.
 
 Next you build something in between: a cable made of C++ that you can unplug with the button.

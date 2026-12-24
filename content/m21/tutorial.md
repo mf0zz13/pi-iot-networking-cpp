@@ -105,6 +105,8 @@ int main() {
 }
 ```
 
+`log.hpp` and `sd_notify.hpp` are new in this module. You use the finished ones from `netkit` here and write your own in the lab.
+
 **Run it:**
 
 ```text

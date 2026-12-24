@@ -81,7 +81,7 @@
   {
    "file": "05-switch-and-go-back.md",
    "title": "Switch in one step, and have a way back",
-   "minutes": 30,
+   "minutes": 35,
    "demo": "code/m21-shipping/demos/swap_link.cpp"
   }
  ],

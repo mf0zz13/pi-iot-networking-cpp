@@ -47,9 +47,9 @@ The setting is an `itimerspec` with two times in it:
 
 Each time is a `timespec`: whole seconds in `tv_sec`, and the rest in `tv_nsec`, in **nanoseconds**. One millisecond is 1,000,000 of them. So 2,500 ms is 2 seconds and 500,000,000 nanoseconds.
 
-The first row has a trap. "Start in 0 milliseconds" sounds like "at once". For the kernel it means "off". Whoever wants "at once" must ask for a tiny time, such as 1 nanosecond.
+The first row has a trap. "Start in 0 milliseconds" sounds like "at once". For the kernel it means "off". Whoever wants "at once" must ask for a tiny time, such as 1 nanosecond. A negative time is refused with `EINVAL`.
 
-`read` returns exactly 8 bytes: a `std::uint64_t` with the number of rings since the last `read`. Usually that is 1. If your program was busy for a while, it is more. The timer does not queue up old rings one by one; it tells you the total.
+`read` returns exactly 8 bytes: a `std::uint64_t` with the number of rings since the last `read`. Usually that is 1. If your program was busy for a while, it is more. The timer does not queue up old rings one by one; it tells you the total. Winding the timer up again, or switching it off, throws away the rings that nobody has read. A `read` after that finds nothing and says `EAGAIN`, until the new time is up.
 
 Reading also makes the descriptor quiet again. Your loop is level-triggered, so an unread timer is reported on every turn. If you forget the `read`, one core of the Pi runs at 100 %.
 

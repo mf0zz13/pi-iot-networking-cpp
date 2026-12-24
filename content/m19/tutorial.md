@@ -159,7 +159,7 @@ carried 10.5.0.2 > 10.5.0.1 protocol 1 ttl 64, 84 bytes
 
 **Goal:** the breadboard shows the state, and the button changes it.
 
-The program now has a state (`plugged_`) and more descriptors: the button, a timer that ends the blink, and the signals. Put them into a class. These includes are new:
+The program now has a state (`plugged_`) and more descriptors: the button, a timer that ends the blink, and the signals. Put them into a class. Its destructor takes every descriptor out of the loop again with `EventLoop::remove` (module 13), before the members close them. These includes are new:
 
 ```cpp
 #include <chrono>
@@ -237,7 +237,7 @@ class SoftWire {
 };
 ```
 
-The keyboard as a button, from module 13:
+The keyboard as a button. You know this from module 13: `open_bench()` says `simulated` when there is no breadboard, and then the button is an `nk::FakeInput` from module 03. Its `press()` and `release()` play the finger. With a real button this function is never called.
 
 ```cpp
 // Without a real button, Enter presses the simulated one.

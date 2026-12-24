@@ -3,7 +3,7 @@
  "slug": "epoll",
  "title": "One thread, many sockets: epoll and the event loop",
  "part": "Part 3 — Doing many things at once",
- "hours": 4.5,
+ "hours": 5,
  "summary": "Serve the breadboard button and any number of network clients from a single thread. You go from poll to epoll, build an event loop, and learn who keeps a connection alive and what to do with a client that reads too slowly.",
  "outcomes": [
   "you can switch a descriptor to non-blocking and react correctly to every answer of read and send",
@@ -14,9 +14,9 @@
   "you can put a GPIO button and TCP clients into the same loop"
  ],
  "assumes": [
-  "errno, short writes, AddressSanitizer (module 01)",
+  "errno, short writes, O_APPEND, AddressSanitizer (module 01)",
   "UniqueFd, unique_ptr, moves, lambdas, std::function (module 02)",
-  "poll() on one descriptor, InputPin and FakeInput, the breadboard circuit (module 03)",
+  "poll() on one descriptor, InputPin and FakeInput, the breadboard circuit, O_CLOEXEC (module 03)",
   "masks and shifts, ByteView, ByteReader (module 04)",
   "open_bench() (module 05)",
   "send_all, MSG_NOSIGNAL, EAGAIN after a timeout (module 07)",
@@ -35,7 +35,7 @@
   "stale events and generation numbers",
   "std::shared_ptr, std::weak_ptr, enable_shared_from_this, ownership cycles",
   "output buffering, backpressure, buffer limits",
-  "connection objects and their states"
+  "connection objects and their states, static creation functions"
  ],
  "builds": ["nk/nonblocking.hpp", "nk/event_loop.hpp", "nk/connection.hpp"],
  "lessons": [
@@ -43,9 +43,10 @@
   {"file": "02-epoll-by-hand.md", "title": "epoll by hand", "minutes": 26, "demo": "code/m13-epoll/demos/epoll_echo.cpp"},
   {"file": "03-the-event-loop.md", "title": "The event loop: every descriptor brings its handler", "minutes": 26, "demo": "code/m13-epoll/demos/mini_loop.cpp"},
   {"file": "04-who-keeps-it-alive.md", "title": "Who keeps the client alive?", "minutes": 26, "demo": "code/m13-epoll/demos/shared_client.cpp"},
-  {"file": "05-output-that-waits.md", "title": "Output that waits its turn", "minutes": 25, "demo": "code/m13-epoll/demos/slow_reader.cpp"}
+  {"file": "05-output-that-waits.md", "title": "Output that waits its turn", "minutes": 20, "demo": "code/m13-epoll/demos/slow_reader.cpp"},
+  {"file": "06-one-object-per-client.md", "title": "One object per client: nk::Connection", "minutes": 25, "demo": "code/m13-epoll/demos/life_of_a_client.cpp"}
  ],
- "tutorial": {"title": "doorbell, one button and many listeners", "minutes": 45},
+ "tutorial": {"title": "doorbell, one button and many listeners", "minutes": 50},
  "lab": {"title": "A loop, a connection and one shared lamp", "minutes": 75},
  "review": {"minutes": 25}
 }

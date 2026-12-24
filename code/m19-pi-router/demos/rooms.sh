@@ -21,6 +21,8 @@ rooms() {
   for room in "$@"; do
     ip netns add "$room"
     ip -n "$room" link set lo up
+    # A new room copies this setting from the Pi, which may be a router at the moment.
+    ip netns exec "$room" sysctl -qw net.ipv4.ip_forward=0
   done
 }
 

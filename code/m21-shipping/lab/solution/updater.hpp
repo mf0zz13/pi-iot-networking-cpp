@@ -100,7 +100,8 @@ inline void store_release(const std::string& base_dir, const std::string& versio
 
 // Installs the update that manifest_url describes, and returns its version. The signature is
 // expected at manifest_url + ".sig". Throws UpdateRefused if the signature, the version or the
-// hash is wrong. Whatever it throws, the current release is unchanged.
+// hash is wrong, and lets other errors pass (a failed download, a version that is not three
+// numbers). In all of these cases the current release is unchanged.
 inline std::string install_update(const std::string& base_dir, const std::string& public_key_pem,
                                   const std::string& manifest_url, const Download& download) {
   const nk::Bytes manifest_bytes = download(manifest_url);
@@ -112,8 +113,11 @@ inline std::string install_update(const std::string& base_dir, const std::string
   const auto manifest = nk::UpdateManifest::parse(nk::to_text(manifest_bytes));
 
   // A signature has no date. An old manifest with an old hole in it is still correctly signed.
+  // parse_version comes first and always, also on an empty device: a release named "beta" could be
+  // installed there, but never compared with anything, and that would be its last update.
+  const Version offered = parse_version(manifest.version);
   const std::string highest = highest_release(base_dir);
-  if (!highest.empty() && parse_version(manifest.version) <= parse_version(highest))
+  if (!highest.empty() && offered <= parse_version(highest))
     throw UpdateRefused("version " + manifest.version + " is not newer than " + highest);
 
   // The signature covers the manifest, the manifest contains the hash, the hash covers the program.

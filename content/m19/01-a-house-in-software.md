@@ -1,6 +1,6 @@
 # A house in software: network namespaces
 
-**Where we are.** In module 06 you followed a reading from the Pi through a router to a server, and in module 18 you took the packets apart. The router stayed a black box. In this module you open it, and build one: first in C++, then with the Pi itself. For that you need networks to experiment on, and your home network is the wrong place.
+**Where we are.** In module 06 you followed a reading from the Pi through a router to a server, and in module 18 you read packets byte by byte and sent a ping of your own. The router stayed a black box. In this module you open it, and build one: first in C++, then with the Pi itself. For that you need networks to experiment on, and your home network is the wrong place.
 
 ## Rooms without doors
 
@@ -83,10 +83,9 @@ int main() {
 ## Run it
 
 ```text
-$ cd ~/course/code
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -I netkit/include \
-    m19-pi-router/demos/own_world.cpp -o /tmp/own_world
-$ sudo /tmp/own_world
+pi@sentinel:~/course/code $ cmake -S m19-pi-router -B build/m19
+pi@sentinel:~/course/code $ cmake --build build/m19 -j2
+pi@sentinel:~/course/code $ sudo ./build/m19/own_world
 before:
   namespace   net:[4026531833]
   interfaces  lo ifb0 ifb1 eth0
@@ -96,6 +95,8 @@ after:
   interfaces  lo
   routes      0
 ```
+
+The first two lines build all programs of this module. Stay in `~/course/code` for all five lessons.
 
 This run is from a Linux PC. On the Pi the first list is `lo eth0 wlan0`, and your numbers differ. After the call the process has only its own loopback, and no routes. Run it without `sudo`, and you get `unshare (needs sudo): Operation not permitted`.
 
@@ -134,9 +135,8 @@ $ sudo ip -n right route add default via 10.2.0.1
 That is a lot to type twice. The file `m19-pi-router/demos/rooms.sh` contains the same commands. Read it before you give it to `sudo`; do that with every script. From now on:
 
 ```text
-$ cd ~/course/code/m19-pi-router
-$ sudo bash demos/rooms.sh kernel     # builds this house
-$ sudo bash demos/rooms.sh down       # removes it
+$ sudo bash m19-pi-router/demos/rooms.sh kernel   # builds it
+$ sudo bash m19-pi-router/demos/rooms.sh down     # removes it
 ```
 
 ## The kernel is already a router
@@ -161,7 +161,7 @@ $ sudo ip netns exec left ping -c 1 10.2.0.2
 64 bytes from 10.2.0.2: icmp_seq=1 ttl=63 time=0.041 ms
 ```
 
-> **Key term — ip_forward:** the switch that turns a Linux computer into a router. `sysctl` reads and writes such settings of the kernel; this one is also the file `/proc/sys/net/ipv4/ip_forward`. Each namespace has its own. It is 0 after every start unless something sets it.
+> **Key term — ip_forward:** the switch that turns a Linux computer into a router. In module 18 you read a kernel setting with `sysctl`; `-w` writes one. This one is also the file `/proc/sys/net/ipv4/ip_forward`. Each namespace has its own. On the Pi it is 0 after every start unless something sets it. A new room begins with the value that the Pi itself has at that moment; `rooms.sh` sets it to 0 for you.
 
 Look at the two answers again. The first said `ttl=64`, the second `ttl=63`. Something was counted down on the way. That is part of the next lesson.
 

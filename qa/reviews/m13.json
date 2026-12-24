@@ -1,0 +1,22 @@
+{
+ "module": "13",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 5, "builds_on_previous": 5, "clarity": 3, "lab": 4},
+ "fixed": [
+  "Steps were too large in two places. Lesson 5 taught output buffering, backpressure and the whole Connection class at once. It is now two lessons: 05 (output buffer and limits) and the new 06 (nk::Connection), so this module has six lessons",
+  "Lesson 6 repairs the student's hardest step (TODO 5 and 6): what create() does, why a lambda in a member function may use private members, the order inside close() with the reason for each step in one table, send() traced in numbers up to the exact limit, the four states. New demo life_of_a_client.cpp, output from a real run",
+  "Tutorial step 4 split in two: ring everybody, then send the rest on EPOLLOUT. Seven steps now; the code of steps 1 to 5 was assembled from the text and compiles without warnings, and step 5 equals doorbell.cpp",
+  "Lab: a table says which lesson to read again before each TODO; unordered_map, clamp, INT_MAX and ptrdiff_t explained; behaviour that the tests check but the lab did not state (green LED, 128-character line limit) is now written down",
+  "Lessons 1, 2 and 4: O_APPEND as the example of a flag that gets lost, CLOEXEC recalled, tcp_accept() throws on an empty queue, why a class names itself in enable_shared_from_this<...>, ps output shows the command that was typed",
+  "Lesson 5: vcgencmd replaced by cputemp from module 01",
+  "Quiz: all 12 questions replaced (the blind score was 12/12). Wrong options are now common designs of other libraries (read until EAGAIN, deferred removal, accept returning an empty optional) and off-by-one values",
+  "Checked and correct as found: the lab's progress table (every row rebuilt), the messages quoted in the walkthrough, and the demo outputs, apart from timings and buffer sizes"
+ ],
+ "left_open": [
+  "Six lessons: AUTHORING.md allows four or five. meta.json now says 5 hours and the minutes add up to 4.9; SYLLABUS.md says 4.5",
+  "The new quiz has not been blind-tested, and no student has read lesson 6; the lead re-runs that",
+  "Not run on a real Pi: button, LEDs, top and strace output on arm64, the kernel's buffer sizes",
+  "The tests do not catch a missing local share in EventLoop::remove() (TODO 3); the walkthrough says so"
+ ],
+ "depends_on_ok": true
+}

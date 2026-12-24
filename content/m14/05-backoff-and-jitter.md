@@ -22,11 +22,11 @@ A short hiccup is repaired within a second or two. A long failure costs one atte
 
 > **Key term — jitter:** a random part in a delay. It spreads out devices that would otherwise all act in the same moment.
 
-With a first delay of 1 s and a maximum of 60 s:
+With a first delay of 1 s and a maximum of 60 s. The lost connection itself counts as failure 1, and each attempt that fails after it adds one:
 
 | Failures in a row | Ceiling | Delay is somewhere in |
 |---|---|---|
-| 1 | 1 s | 0.5 to 1 s |
+| 1 (the loss) | 1 s | 0.5 to 1 s |
 | 2 | 2 s | 1 to 2 s |
 | 3 | 4 s | 2 to 4 s |
 | 4 | 8 s | 4 to 8 s |
@@ -59,23 +59,24 @@ constexpr int kHubCapacity = 100;       // new connections it can handle per sec
 constexpr int kBase = 1'000, kMax = 60'000;   // ms: first and longest delay
 
 using Random = std::mt19937;            // a random number generator from <random>
-using Policy = std::function<int(int attempt, Random&)>;   // ms before the next attempt
+// How long to wait now, in ms. `earlier` = how many delays this device has had already.
+using Policy = std::function<int(int earlier, Random&)>;
 
 int fixed_delay(int, Random&) { return 5'000; }
 
-int doubling(int attempt, Random&) {
+int doubling(int earlier, Random&) {
   int ceiling = kBase;
-  while (attempt-- > 0 && ceiling < kMax) ceiling *= 2;
+  while (earlier-- > 0 && ceiling < kMax) ceiling *= 2;
   return std::min(ceiling, kMax);
 }
 
-int doubling_with_jitter(int attempt, Random& random) {
-  const int ceiling = doubling(attempt, random);
+int doubling_with_jitter(int earlier, Random& random) {
+  const int ceiling = doubling(earlier, random);
   return std::uniform_int_distribution(ceiling / 2, ceiling)(random);   // both ends included
 }
 
 struct Attempt {
-  int time, device, number;
+  int time, device, delays;   // delays = how many this device has had, this one included
   bool operator>(const Attempt& other) const {   // earliest first; the device decides a draw
     return time != other.time ? time > other.time : device > other.device;
   }
@@ -84,6 +85,7 @@ struct Attempt {
 void simulate(const std::string& name, const Policy& delay) {
   Random random(14);   // a fixed seed: the same "random" numbers in every run
   std::priority_queue<Attempt, std::vector<Attempt>, std::greater<>> next;
+  // Second 0: everybody loses the hub. That is failure 1, and no delay came before it.
   for (int device = 0; device < kDevices; ++device) next.push({delay(0, random), device, 1});
 
   std::vector<int> arrivals, served;   // per second, counted from the moment of the failure
@@ -102,7 +104,7 @@ void simulate(const std::string& name, const Policy& delay) {
       ++served[second];
       last_online = now.time;
     } else {   // the hub is away, or has too much to do: try again later
-      next.push({now.time + delay(now.number, random), now.device, now.number + 1});
+      next.push({now.time + delay(now.delays, random), now.device, now.delays + 1});
     }
   }
 
@@ -128,9 +130,9 @@ int main() {
 }
 ```
 
-- `Policy` is the only thing that differs between the three runs: a function from "number of failures so far" to a delay.
+- `Policy` is the only thing that differs between the three runs: a function that says how long to wait now. Its argument is the number of delays this device has had *before*, so one less than the number of failures in the table. At the loss it is 0, and `doubling(0)` gives a ceiling of 1 s. After the first attempt that fails it is 1, and `doubling(1)` gives 2 s. `Backoff` in the lab counts the same way.
 - `std::priority_queue` always hands out the entry that is on top. With `std::greater<>` that is the smallest, so here the earliest attempt. The simulation jumps from one attempt to the next, whatever the time between them.
-- `std::uniform_int_distribution(a, b)` draws whole numbers from `a` to `b`, both included, each equally likely. It needs a source of randomness: `std::mt19937`, which you know from module 10.
+- `std::uniform_int_distribution(a, b)` draws whole numbers from `a` to `b`, both included, each equally likely. It needs a source of randomness: `std::mt19937`, which you know from module 10. Here `a` and `b` are `int`, so it draws an `int`. For another integer type, write the type in angle brackets: `std::uniform_int_distribution<std::int64_t>(a, b)`. You need that for milliseconds, because `count()` returns a 64-bit number.
 - The seed is fixed, so that you and I see the same numbers. In a real device a fixed seed would be a disaster. All 1,000 would draw *the same* "random" delays and march in step again. Real devices take their seed from `std::random_device`.
 
 ## Run it
@@ -204,7 +206,9 @@ So reset only after the first **answer from the program**: in our protocol, the 
     backoff untouched       backoff.reset()
 ```
 
-> **Common mistake:** Computing the ceiling as `base * (1 << failures)`. After 31 failures the shift leaves the range of an `int`, and the result is nonsense: negative delays, or zero. With a maximum of one minute, a device reaches 31 failures after about 20 minutes offline. That is not a rare case. It is every evening when somebody switches off the router. Double step by step instead, and stop at the maximum.
+> **Common mistake:** Computing the ceiling as `base * (1 << failures)`. After 31 failures the shift leaves the range of an `int`, and the product becomes negative. A `std::min` with the maximum does not help, because a negative number is smaller than any maximum. How long do 31 failures take? The first six delays add up to about 47 seconds. After that a delay is 45 seconds on average, and 25 of them are 19 minutes. So the bug strikes after about 20 minutes offline. That is not a rare case. It is every evening when somebody switches off the router.
+
+Double step by step instead, and stop at the maximum. A library also has to cope with a very large maximum, where even one doubling too many overflows. So look *before* you double: if the ceiling is already more than half the maximum, its double would be above the maximum. Then take the maximum itself, and do not multiply at all.
 
 > **On the bench:** Change `kHubReturns` to 5'000 and build again. The hub is away for only five seconds. How do the three rules compare now? Then change the seed and check that the picture stays the same, although every number differs a little.
 

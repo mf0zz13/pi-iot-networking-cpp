@@ -126,7 +126,7 @@ Of the 32 bytes, on average two are below 16. So the bug hits nearly every hash,
                           data.size()) == 1;
 ```
 
-The last line is the lock of the whole device, and `== 1` is its bolt. Without it, the `int` turns into a `bool`, and every number except 0 is true. In a review, look at such lines first.
+The last line is the lock of the whole device, and `== 1` is its bolt. Without it, the `int` turns into a `bool`, and every number except 0 is true. No test catches this one: a wrong signature gives 0, and we know no way to provoke a negative result from outside. In a review, look at such lines first.
 
 ## TODO 6: point_link
 
@@ -207,8 +207,11 @@ inline std::string install_update(const std::string& base_dir, const std::string
   const auto manifest = nk::UpdateManifest::parse(nk::to_text(manifest_bytes));
 
   // A signature has no date. An old manifest with an old hole in it is still correctly signed.
+  // parse_version comes first and always, also on an empty device: a release named "beta" could be
+  // installed there, but never compared with anything, and that would be its last update.
+  const Version offered = parse_version(manifest.version);
   const std::string highest = highest_release(base_dir);
-  if (!highest.empty() && parse_version(manifest.version) <= parse_version(highest))
+  if (!highest.empty() && offered <= parse_version(highest))
     throw UpdateRefused("version " + manifest.version + " is not newer than " + highest);
 
   // The signature covers the manifest, the manifest contains the hash, the hash covers the program.
@@ -223,12 +226,13 @@ inline std::string install_update(const std::string& base_dir, const std::string
 }
 ```
 
-Three wrong versions, and what each one lets in:
+Four wrong versions, and what each one lets in:
 
 | Wrong version | What gets in | The test says |
 |---|---|---|
 | parse first, then check | a stranger's text reaches the parser | `unexpected exception: JSON: expected '{' at position 0` |
 | compare the versions as text | nothing gets in any more after 1.9.0 | `version 1.10.0 is not newer than 1.9.0` |
+| call `parse_version` only if there is a highest version | `beta` as the first release, and after it no update at all | `expected shop.install(…) to throw ParseError` |
 | compare with `current_release()` | the broken release, again after every rollback | `expected shop.install(dir, broken) to throw UpdateRefused` |
 
 What if the power fails after `activate_release` and before `remember_highest`? Then the file is one version behind. That is why the given `highest_release()` takes the larger of the file and the current release. And `undo_update()` calls `remember_highest()` before it goes back, so the number can't get lost on that road either.
@@ -251,9 +255,9 @@ Here is the disaster from the lab, from a recorded run. Only the interesting lin
 17:48:12  version 1.1.0, start number 3
 ```
 
-Three tries, six seconds, and no human. A release that never sends `READY=1` takes longer, because each try waits for `TimeoutStartSec=30`: 97 seconds in the same experiment. That still fits into the 120 seconds of the start limit. These numbers belong together. If you raise the timeout to 60 seconds, three tries no longer fit, and the rollback never comes.
+Three tries, six seconds, and no human. A release that never sends `READY=1` takes longer, because each try waits for `TimeoutStartSec=30`: 97 seconds in the same experiment. That still fits into the 120 seconds of the start limit, thanks to `TimeoutStartFailureMode=kill`. We tried it without that line, with a release that has a `SignalFd` and hangs. It was started every 42 seconds, and after 200 seconds there was still no rollback. These numbers belong together. If you raise the timeout to 60 seconds, three tries no longer fit, and the rollback never comes.
 
-The update unit has one line that is easy to overlook, `reset-failed`. Every start counts towards the limit of three, including the restart after a good update a minute ago. The line sets the count to zero, so the new release gets all its tries.
+Both units have one line that is easy to overlook, `reset-failed`. Every start counts towards the limit of three, including the restart after a good update a minute ago. The line sets the count to zero, so the new release gets all its tries.
 
 Look at who may do what. The service runs as `sentinel` and can't write to `/opt/sentinel`. The updater runs as `sentinel-update` and can't open a pin or restart a service. Only the lines marked `+` run as root, and they are fixed text. The public key belongs to root, so neither of the two can replace it.
 

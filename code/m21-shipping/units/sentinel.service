@@ -19,6 +19,9 @@ Restart=on-failure
 RestartSec=2
 WatchdogSec=10
 TimeoutStartSec=30
+# No READY=1 in time: SIGKILL at once. A program that hangs may not listen to SIGTERM, and another
+# TimeoutStopSec per try would not fit into the 120 seconds above. Then no rollback would come.
+TimeoutStartFailureMode=kill
 TimeoutStopSec=10
 
 # Files: everything is read-only except /var/lib/sentinel and a private /tmp

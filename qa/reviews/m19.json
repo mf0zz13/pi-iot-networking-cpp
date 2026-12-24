@@ -1,0 +1,31 @@
+{
+ "module": "19",
+ "verdict": "ready after fixes",
+ "scores": {
+  "correct": 3,
+  "builds_on_previous": 4,
+  "clarity": 4,
+  "lab": 4
+ },
+ "fixed": [
+  "Lesson 5, safe order rewritten (7 steps): warning about an overlapping home network now comes before the command, session re-checked after the home cable is out, profile stored before the timer starts, timer must be seen in list-timers before 'up' and be re-armed if it already ran, cable login tested before Wi-Fi is switched off, how to cancel the timer to keep the router, cable goes back only when pi-router is no longer active",
+  "Lesson 5: systemd-run gets --collect so the name can be reused; check for nft and dnsmasq before the change; login by IPv4 number, what to do if ssh_path sees IPv6; table of nmcli parts (required or optional); connection profile, systemd and systemd-run explained; lock-out table corrected",
+  "Lesson 3: setcap was used on a file in /tmp, where module 18 teaches that it has no effect; all demos are now built once into build/m19 like module 18",
+  "Lesson 3: 'tap' of module 18 and TAP device told apart; IFNAMSIZ named",
+  "Lesson 2: what the header checksum covers, one's-complement arithmetic with a reason and a worked example, the 16-bit mask, ICMP type 3 code 0",
+  "Lessons 1-3: 'Where we are' and sysctl matched to module 18",
+  "rooms.sh sets ip_forward to 0 in every new room: on a Pi that is routing, new rooms start with 1 and the lesson 1 experiment would fail",
+  "Tutorial: where FakeInput and EventLoop::remove come from",
+  "Lab: contains and erase_if with an example, ENAMETOOLONG explained, RoutingTable::add replacing a network stated (quiz 7 needs it), check.sh does not show skipped tests, BUILD_ROOT"
+ ],
+ "left_open": [
+  "Not run on a Pi: the nmcli, systemd-run and list-timers steps of lesson 5, and LEDs. Try once on Raspberry Pi OS with a keyboard and screen attached",
+  "To check on Debian 13: dnsmasq-base present on the Lite image; table name nm-shared-eth0; whether NetworkManager sets the global ip_forward to 1",
+  "That a new namespace copies ip_forward from the Pi is from knowledge of the kernel; the sandbox could not show it",
+  "check.sh prints 5/5 passed for test_tun even when tests are skipped (shared file, not changed)",
+  "Module 18 lab-review says internet_checksum repairs the header after the ttl change; module 19 teaches to adjust instead",
+  "Quiz unchanged: 12/12 after reading, 3/12 blind",
+  "Lesson 5 is longer than the 1500-word guideline"
+ ],
+ "depends_on_ok": true
+}

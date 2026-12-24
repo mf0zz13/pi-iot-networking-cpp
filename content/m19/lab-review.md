@@ -83,7 +83,7 @@ inline bool decrement_ttl(std::span<std::uint8_t> ipv4_packet) {
 }
 ```
 
-`~header.checksum` turns the `uint16_t` into an `int` first and flips 32 bits, so `& 0xFFFF` is necessary. The bytes are written only when everything is known. That is how "returns `false` and changes nothing" comes for free.
+The three terms are the three steps from lesson 2: the old sum, `before` out, `after` in. `~header.checksum` turns the `uint16_t` into an `int` first and flips 32 bits, so `& 0xFFFF` is necessary. The bytes are written only when everything is known. That is how "returns `false` and changes nothing" comes for free.
 
 **Wrong version 1:** set the checksum to 0 and compute it again. It passes five of the six tests. The sixth sends a damaged packet:
 

@@ -6,6 +6,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <sys/prctl.h>
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -447,6 +448,12 @@ class HandBroker {
   }
   void say(const nk::Bytes& data) { nk::send_all(client_.get(), data); }
   void hang_up() { client_.reset(); }
+  // The rude way: the client's next write fails, although our last words are still there to read.
+  void slam_the_door() {
+    const linger rude{1, 0};
+    ::setsockopt(client_.get(), SOL_SOCKET, SO_LINGER, &rude, sizeof rude);
+    client_.reset();
+  }
 
   // CONNECT, SUBSCRIBE and the "online" message, with friendly answers.
   void welcome(Sentinel& sentinel) {

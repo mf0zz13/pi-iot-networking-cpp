@@ -16,23 +16,24 @@ constexpr int kHubCapacity = 100;       // new connections it can handle per sec
 constexpr int kBase = 1'000, kMax = 60'000;   // ms: first and longest delay
 
 using Random = std::mt19937;            // a random number generator from <random>
-using Policy = std::function<int(int attempt, Random&)>;   // ms before the next attempt
+// How long to wait now, in ms. `earlier` = how many delays this device has had already.
+using Policy = std::function<int(int earlier, Random&)>;
 
 int fixed_delay(int, Random&) { return 5'000; }
 
-int doubling(int attempt, Random&) {
+int doubling(int earlier, Random&) {
   int ceiling = kBase;
-  while (attempt-- > 0 && ceiling < kMax) ceiling *= 2;
+  while (earlier-- > 0 && ceiling < kMax) ceiling *= 2;
   return std::min(ceiling, kMax);
 }
 
-int doubling_with_jitter(int attempt, Random& random) {
-  const int ceiling = doubling(attempt, random);
+int doubling_with_jitter(int earlier, Random& random) {
+  const int ceiling = doubling(earlier, random);
   return std::uniform_int_distribution(ceiling / 2, ceiling)(random);   // both ends included
 }
 
 struct Attempt {
-  int time, device, number;
+  int time, device, delays;   // delays = how many this device has had, this one included
   bool operator>(const Attempt& other) const {   // earliest first; the device decides a draw
     return time != other.time ? time > other.time : device > other.device;
   }
@@ -41,6 +42,7 @@ struct Attempt {
 void simulate(const std::string& name, const Policy& delay) {
   Random random(14);   // a fixed seed: the same "random" numbers in every run
   std::priority_queue<Attempt, std::vector<Attempt>, std::greater<>> next;
+  // Second 0: everybody loses the hub. That is failure 1, and no delay came before it.
   for (int device = 0; device < kDevices; ++device) next.push({delay(0, random), device, 1});
 
   std::vector<int> arrivals, served;   // per second, counted from the moment of the failure
@@ -59,7 +61,7 @@ void simulate(const std::string& name, const Policy& delay) {
       ++served[second];
       last_online = now.time;
     } else {   // the hub is away, or has too much to do: try again later
-      next.push({now.time + delay(now.number, random), now.device, now.number + 1});
+      next.push({now.time + delay(now.delays, random), now.device, now.delays + 1});
     }
   }
 

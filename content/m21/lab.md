@@ -37,9 +37,9 @@ Read `updater.hpp` from the top before you start. Its given functions are the to
 **`updater.hpp`**
 
 12. `install_update` returns the new version on success.
-13. A wrong signature, a version that is not higher than `highest_release()`, or a wrong hash throws `UpdateRefused`. Other failures, such as a download that throws, pass through. In every case the current release is unchanged.
+13. A wrong signature, a version that is not higher than `highest_release()`, or a wrong hash throws `UpdateRefused`. Other failures, such as a download that throws, pass through. In all these cases the current release is unchanged.
 14. The order: manifest and signature are downloaded, the signature is checked **before** the manifest is parsed, and an unwanted version is refused **before** the program is downloaded.
-15. Versions are compared as numbers: 1.10.0 is higher than 1.9.0. The same version again is refused. A version that was rolled back is refused too.
+15. Versions are compared as numbers: 1.10.0 is higher than 1.9.0. The same version again is refused. A version that was rolled back is refused too. A version that is not three numbers gives a `ParseError`, also on a device without any release.
 16. After activating, `remember_highest()` is called.
 
 ## Suggested path
@@ -48,15 +48,15 @@ Follow the numbers. `./check.sh 21` runs three test programs, and this is what e
 
 | After | `test_log_notify` | `test_ota` | `test_updater` |
 |---|---|---|---|
-| TODO 1, `log` | 4/9 | 0/11 | 0/9 |
-| TODO 2, `sd_notify` | 7/9 | 0/11 | 0/9 |
-| TODO 3, `watchdog_interval` | 9/9 | 0/11 | 0/9 |
-| TODO 4, `sha256_hex` | 9/9 | 1/11 | 0/9 |
-| TODO 5, `verify_ed25519` | 9/9 | 3/11 | 0/9 |
-| TODO 6, `point_link` | 9/9 | 3/11 | 0/9 |
-| TODO 7, `activate_release` | 9/9 | 9/11 | 0/9 |
-| TODO 8, `rollback_release` | 9/9 | 11/11 | 0/9 |
-| TODO 9, `install_update` | 9/9 | 11/11 | 9/9 |
+| TODO 1, `log` | 4/9 | 0/11 | 0/10 |
+| TODO 2, `sd_notify` | 7/9 | 0/11 | 0/10 |
+| TODO 3, `watchdog_interval` | 9/9 | 0/11 | 0/10 |
+| TODO 4, `sha256_hex` | 9/9 | 1/11 | 0/10 |
+| TODO 5, `verify_ed25519` | 9/9 | 3/11 | 0/10 |
+| TODO 6, `point_link` | 9/9 | 3/11 | 0/10 |
+| TODO 7, `activate_release` | 9/9 | 9/11 | 0/10 |
+| TODO 8, `rollback_release` | 9/9 | 11/11 | 0/10 |
+| TODO 9, `install_update` | 9/9 | 11/11 | 10/10 |
 
 TODO 6 shows no progress of its own, because its first user is TODO 7.
 
@@ -101,22 +101,25 @@ The tests make their own keys in memory and use no network.
 
 ## On the bench
 
-**Prepare the Pi.** The updater gets a user of its own, who owns the releases. The service can still only read them:
+**Prepare the Pi.** `check.sh` builds in a folder of its own. So first build again in `build/m21`, the folder from lesson 1: the updater there still contains your old TODOs. Then copy `update-public.pem`, the public key from lesson 4, to the Pi's `/tmp` with `scp`, even if you did that before: `/tmp` is emptied at every reboot.
+
+The updater gets a user of its own, who owns the releases. The service can still only read them:
 
 ```text
+$ cd ~/course/code && cmake --build build/m21 -j2
 $ sudo useradd --system --no-create-home \
        --shell /usr/sbin/nologin sentinel-update
 $ sudo chown -R sentinel-update: /opt/sentinel
 $ sudo install -m 755 build/m21/lab_updater /usr/local/bin/sentinel-updater
 $ sudo cp m21-shipping/units/*.service /etc/systemd/system/
 $ sudo mkdir -p /etc/sentinel
-$ sudo cp /tmp/update-public.pem /etc/sentinel/
+$ sudo install -m 644 /tmp/update-public.pem /etc/sentinel/
 $ sudo nano /etc/sentinel/update.env
 $ sudo systemctl daemon-reload
 $ sudo systemctl restart sentinel
 ```
 
-`update-public.pem` is the public key from lesson 4, copied to the Pi's `/tmp` with `scp`. `update.env` has one line, with your laptop's address: `MANIFEST_URL=http://192.168.1.20:8000/manifest.json`.
+The unit files replace the one from the tutorial. If you work without a breadboard, add `Environment=NK_SIM=1` to `sentinel.service` again. `update.env` has one line, with your laptop's address: `MANIFEST_URL=http://192.168.1.20:8000/manifest.json`.
 
 **Make a release** on the machine that has the key. Use a new folder, not the one with the keys, because you will publish everything in it. Copy the program `sentinel` from the Pi's `~/bench` there as `sentinel-1.1.0`. In `manifest.json`, put the version, the output of `sha256sum sentinel-1.1.0`, and the URL, on one line:
 

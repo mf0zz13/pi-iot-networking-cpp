@@ -114,7 +114,7 @@ Three lines, and the first word in the brackets decides about life and death. `c
     fd_.reset();
 ```
 
-The order carries the meaning:
+These are the six steps from lesson 6, and the order carries the meaning:
 
 1. **State first.** `on_close` may call `close()` again. It then finds `Closed` and returns. If you set the state at the end, the two call each other until the stack is full.
 2. **Then the share.** After `remove()` the loop's share is gone.
@@ -188,7 +188,7 @@ Here `close()` is right, and in `send()` it was wrong. The difference is the cal
 | no close when flushing is done | `the client waited 2 seconds and got nothing` |
 | `update_interest()` forgotten | `the loop never came to rest after 5000 turns` |
 
-The second one is module 01's short write, in new clothes.
+The number in the second message will differ on your Pi. It is module 01's short write, in new clothes.
 
 ## TODO 9: the button
 

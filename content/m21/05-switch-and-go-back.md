@@ -36,7 +36,7 @@ A link can't be edited. You have to replace it, and there are two ways:
 
 The complete switch has five steps, and each one is there because of a certain moment without power:
 
-1. **Get the new files onto the card.** `syncfs` writes out everything that is still waiting in memory for this file system. Without it, the link could reach the card before the program does.
+1. **Get the new files onto the card.** The Linux call `syncfs(fd)` writes out everything that is still waiting in memory for one file system: the one that holds the open file or folder `fd`. Without it, the link could reach the card before the program does.
 2. **`previous` → the old release.**
 3. **`current` → the new release.**
 4. **fsync the directory** after each of the two renames, as in module 20.
@@ -61,17 +61,47 @@ Who decides that the new version is bad? You are not there. But lesson 2 has bui
 StartLimitIntervalSec=120
 StartLimitBurst=3
 OnFailure=sentinel-rollback.service
+
+[Service]
+TimeoutStartSec=30
+TimeoutStartFailureMode=kill
 ```
 
-At most three starts in 120 seconds. After that systemd gives up, and `OnFailure=` starts another unit, which runs the rollback and starts the service again.
+At most three starts in 120 seconds. After that systemd gives up, and `OnFailure=` starts another unit, which runs the rollback and starts the service again. `TimeoutStartSec=` says how long systemd waits for `READY=1`, and `TimeoutStartFailureMode=kill` what happens to a program that lets the time pass: SIGKILL, at once.
 
-How long does that take? A release that crashes at once is replaced after about 6 seconds: three tries with `RestartSec=2` after each. A release that never sends `READY=1` is given up after `TimeoutStartSec=30` each time. Three tries then take almost 100 seconds, which still fits into the 120. If you change one of these numbers, check the sum again.
+How long does that take? A release that crashes at once is replaced after about 6 seconds: three tries with `RestartSec=2` after each. A release that never sends `READY=1` costs 30 seconds and the pause each time. Three tries then take almost 100 seconds, which still fits into the 120.
+
+The word `kill` is there because of that sum. Without it, systemd sends SIGTERM first. A program that catches signals with `signalfd` and then hangs doesn't react to SIGTERM, so each try would last another `TimeoutStopSec=10`. Three tries would need 126 seconds. By the time of the fourth start, the first is more than 120 seconds old and no longer counts. The limit is never reached, and the device tries the broken release for ever. If you change one of these numbers, do the sum again.
 
 > **Common mistake:** Believing that `OnFailure=` waits until systemd has given up. It fires after **every** failure, the first one included. So our rollback unit begins with a question: `ExecCondition=/usr/bin/systemctl is-failed --quiet sentinel.service`. While a restart is still planned, the service does not count as failed, and the rollback is skipped.
 
+These are the important lines of the rollback unit:
+
+```ini
+[Service]
+Type=oneshot
+User=sentinel-update
+ExecCondition=/usr/bin/systemctl is-failed --quiet sentinel.service
+ExecStart=/usr/local/bin/sentinel-updater rollback /opt/sentinel
+ExecStartPost=+/usr/bin/systemctl reset-failed sentinel.service
+ExecStartPost=+/usr/bin/systemctl --no-block start sentinel.service
+ReadWritePaths=/opt/sentinel
+```
+
+| Line | Meaning |
+|---|---|
+| `Type=oneshot` | the program does one job and ends. That is success, not a crash |
+| `ExecCondition=` | runs first. If it fails, the unit is skipped |
+| `ExecStartPost=` | runs afterwards, and only if `ExecStart=` succeeded |
+| `+` in front of a command | this command runs as root, without the walls. The program in `ExecStart=` still runs as `sentinel-update` |
+| `reset-failed` | sets the count of starts back to zero, or the limit would refuse the next start |
+| `ReadWritePaths=` | the exception to `ProtectSystem=strict` for a folder that is not a state directory |
+
+The update unit, `sentinel-update.service`, is built in the same way. It has one more line, `EnvironmentFile=`, which reads variables from a file. That is where it finds the address of the manifest.
+
 One more trap: the tool that rolls back must not be part of what gets replaced. The updater is a separate program in `/usr/local/bin`. If a bad release contained the only updater, there would be nothing left to repair it with.
 
-This judge has limits too. A release that runs for ten minutes and then crashes never uses up three starts in two minutes. A release that runs well but has lost its network code feeds its watchdog happily. You see such cases only in your telemetry.
+This judge has limits too. A release that runs for ten minutes and then crashes never uses up three starts in two minutes. A release that crashes the kernel starts at zero after each reboot, because systemd keeps the count in memory. A release that runs well but has lost its network code feeds its watchdog happily. You see such cases only in your telemetry.
 
 ## See it in C++
 
