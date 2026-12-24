@@ -1,0 +1,81 @@
+{
+ "number": "09",
+ "slug": "framing",
+ "title": "Designing a protocol",
+ "part": "Part 2 — Talking: sockets and protocols",
+ "hours": 4,
+ "summary": "TCP delivers bytes, not messages. You design SNP, a small binary protocol, write a decoder that survives cut, glued and hostile input, and let your Pi stream temperatures and obey LED commands with it.",
+ "outcomes": [
+  "you can explain why one receive may hold half a message or three of them",
+  "you can write a streaming decoder for lines and for length-prefixed frames",
+  "you can decode a real frame by hand from a hexdump",
+  "you can choose limits from the memory and time of the device, and test them with hostile input",
+  "you can write a one-page protocol specification that another programmer can implement"
+ ],
+ "assumes": [
+  "std::span, std::string_view, std::optional, RAII (module 02)",
+  "OutputPin, FakeOutput and poll on one descriptor (module 03)",
+  "ByteWriter, ByteReader, ParseError, hexdump, big-endian numbers (module 04)",
+  "Sensor, Reading and open_bench (module 05)",
+  "nc (module 06)",
+  "TCP as a byte stream, send_all, recv_some, timeouts (module 07)",
+  "tcp_listen, tcp_accept, iterative servers (module 08)"
+ ],
+ "introduces": [
+  "message boundaries",
+  "framing by delimiter and by length prefix",
+  "streaming decoders (feed and next)",
+  "magic number, version and type fields",
+  "enum class",
+  "hostile input and limits",
+  "protocol state",
+  "protocol documentation",
+  "SNP, the Simple Node Protocol"
+ ],
+ "builds": [
+  "nk/framing.hpp"
+ ],
+ "lessons": [
+  {
+   "file": "01-message-boundaries.md",
+   "title": "TCP does not know where your message ends",
+   "minutes": 18,
+   "demo": "code/m09-framing/demos/glued_messages.cpp"
+  },
+  {
+   "file": "02-lines.md",
+   "title": "Lines: a delimiter, a decoder and a limit",
+   "minutes": 22,
+   "demo": "code/m09-framing/demos/record_decoder.cpp"
+  },
+  {
+   "file": "03-length-prefix.md",
+   "title": "A length in front: the SNP header, read by hand",
+   "minutes": 25,
+   "demo": "code/m09-framing/demos/decode_by_hand.cpp"
+  },
+  {
+   "file": "04-hostile-input.md",
+   "title": "Half frames and lying lengths",
+   "minutes": 22,
+   "demo": "code/m09-framing/demos/trusting_receiver.cpp"
+  },
+  {
+   "file": "05-the-protocol.md",
+   "title": "The protocol on one page: rules, states and documentation",
+   "minutes": 25,
+   "demo": "code/m09-framing/demos/hub_conversation.cpp"
+  }
+ ],
+ "tutorial": {
+  "title": "blink_node, light patterns over the network",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "SNP, the decoder and the node",
+  "minutes": 70
+ },
+ "review": {
+  "minutes": 20
+ }
+}

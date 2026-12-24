@@ -182,7 +182,7 @@ You may also meet functions called `htons` and `ntohs`, "host to network" and ba
 
 > **Coming from C#:** `BinaryWriter` and `BinaryReader` do this job in .NET, and they write little-endian. In the lab you build the same pair for C++, in big-endian, with your own bounds check.
 
-> **On the bench:** Run `byte_order` on the Pi and look for "little-endian". Then change `sequence` in the demo to `{0x2C, 0x01}`, rebuild with `cmake --build build/m04 -j2`, and predict both lines before you run it.
+> **On the bench:** Run `byte_order` on the Pi and look for "little-endian". Then change `sequence` in the demo to `{0x2C, 0x01}`, rebuild with `cmake --build build/m04 -j2`, and predict both numbers before you run it. (The labels are fixed text and will still say `01 2c`.)
 
 ## Check yourself
 

@@ -33,8 +33,9 @@ std::string result(int error) { return error == 0 ? "ok" : std::strerror(error);
 void play(std::uint16_t port, bool reuse) {
   std::cout << (reuse ? "with" : "without") << " SO_REUSEADDR, port " << port << "\n";
   nk::UniqueFd listener;
-  std::cout << "  first start:           " << result(start_server(listener, port, reuse)) << "\n";
-  if (!listener) return;
+  const int error = start_server(listener, port, reuse);
+  std::cout << "  first start:           " << result(error) << "\n";
+  if (error != 0) return;   // a run of this demo less than a minute ago is still in the way
   {
     // One client visits. The server hangs up first, then the client does.
     nk::UniqueFd visitor = nk::tcp_connect("127.0.0.1", port);

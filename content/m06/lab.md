@@ -4,9 +4,7 @@
 
 Write `nk/ipv4.hpp`: a type for an IPv4 address and a type for a subnet. Text comes in, is checked strictly, and becomes a number. After that, "is this address in my network?" is one line of code.
 
-At the end, two small programs use your header. `lab_subnet` is a subnet calculator. `lab_lanmap` draws a map of your own network.
-
-Plan about 55 minutes.
+Two small programs then use your header: a subnet calculator and a map of your own network. Plan about 55 minutes.
 
 ## What you already have
 
@@ -20,7 +18,7 @@ Everything is in `~/course/code/m06-how-networks-work/lab/starter/`:
 Two parts of the header are given:
 
 - `Cidr::to_string()`.
-- `auto operator<=>(const Ipv4Addr&) const = default;` This one line asks the compiler to write `==`, `<`, `>` and the others. It compares `value`, so addresses sort as numbers.
+- `auto operator<=>(const Ipv4Addr&) const = default;` This one line asks the compiler to write `==`, `<`, `>` and the others. Addresses then sort as numbers.
 
 Values are in **host order**: `192.168.1.10` is the number `0xC0A8010A`. No byte order is involved until an address goes into a packet.
 
@@ -115,11 +113,11 @@ $ ./lab_lanmap 192.168.1.0/24
 2 neighbours in 192.168.1.0/24
 ```
 
-For a /24 this takes about 16 seconds. The output comes from the practice network of the lessons; yours will list your router, laptop, phone and perhaps a television. Find out what each one is. Machines that ignore ping still appear, because they must answer ARP. The Pi itself is missing: it is not its own neighbour.
+For a /24 this takes about 16 seconds. The output comes from the practice network; yours will list your router, laptop and phone. Find out what each one is. Machines that ignore ping still appear, because they must answer ARP. The Pi itself is missing: it is not its own neighbour.
 
 > **Safety:** Map only your own network. Not the one at work, at school or in a hotel. The program refuses public addresses and networks with more than 1022 hosts, but it cannot know whose network you are on. You must.
 
-Keep `link_lights` from the tutorial running in a second SSH window while you do this. The green LED tells you that the link and the route are fine, so a missing neighbour is really missing.
+Keep `link_lights` from the tutorial running in a second SSH window while you do this. While it shows green, a missing neighbour is really missing.
 
 ## Stretch goals
 

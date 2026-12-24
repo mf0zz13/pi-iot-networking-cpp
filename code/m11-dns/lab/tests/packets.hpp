@@ -1,0 +1,45 @@
+// DNS messages for the tests.
+#pragma once
+#include "nk/bytes.hpp"
+
+// GENUINE: a public resolver's answer to "www.example.com A?", published in "Implement DNS in a
+// weekend" by Julia Evans (implement-dns.wizardzines.com). You decoded it by hand in lesson 3.
+inline const nk::Bytes example_reply = {
+    0x60, 0x56, 0x81, 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x03,
+    0x77, 0x77, 0x77, 0x07, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c, 0x65, 0x03, 0x63,
+    0x6f, 0x6d, 0x00, 0x00, 0x01, 0x00, 0x01, 0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01,
+    0x00, 0x00, 0x52, 0x9b, 0x00, 0x04, 0x5d, 0xb8, 0xd8, 0x22};
+
+// GENUINE: the answer to "mcclellan.cs.miami.edu A?" from "An Example DNS Packet" by Burton
+// Rosenberg, University of Miami, 2009. One answer, two authority records, one additional.
+inline const nk::Bytes miami_reply = {
+    0xab, 0xc9, 0x85, 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x02, 0x00, 0x01,              //  0 header
+    0x09, 'm', 'c', 'c', 'l', 'e', 'l', 'l', 'a', 'n', 0x02, 'c', 's',                   // 12 question
+    0x05, 'm', 'i', 'a', 'm', 'i', 0x03, 'e', 'd', 'u', 0x00, 0x00, 0x01, 0x00, 0x01,
+    0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x0e, 0x10, 0x00, 0x04,              // 40 answer
+    0xac, 0x14, 0x00, 0x06,
+    0xc0, 0x16, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x0e, 0x10, 0x00, 0x08,              // 56 authority
+    0x05, 'd', 'a', 'v', 'i', 's', 0xc0, 0x16,
+    0xc0, 0x16, 0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x0e, 0x10, 0x00, 0x02, 0xc0, 0x0c,  // 76 authority
+    0xc0, 0x44, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x51, 0x80, 0x00, 0x04,              // 90 additional
+    0xac, 0x13, 0x00, 0x03};
+
+// BUILT for these tests: header and question "example.com A?", ready for `answers` records.
+// The name starts at offset 12, "com" at offset 20, and the first record at offset 29 (0x1D).
+inline nk::ByteWriter reply_start(std::uint16_t answers, std::uint16_t flags = 0x8180) {
+  nk::ByteWriter out;
+  out.u16(0x1234).u16(flags).u16(1).u16(answers).u16(0).u16(0);
+  out.u8(7).text("example").u8(3).text("com").u8(0).u16(1).u16(1);
+  return out;
+}
+
+// BUILT: one record of every kind that the parser knows, and one that it does not know (MX).
+inline nk::Bytes rich_reply() {
+  nk::ByteWriter out = reply_start(5);
+  out.u16(0xC00C).u16(5).u16(1).u32(300).u16(6).u8(3).text("www").u16(0xC014);         // CNAME www.com
+  out.u16(0xC00C).u16(1).u16(1).u32(0xFFFFFFFF).u16(4).u8(192).u8(0).u8(2).u8(7);      // A
+  out.u16(0xC00C).u16(28).u16(1).u32(60).u16(16).u32(0x20010DB8).u32(0).u32(0).u32(1); // AAAA
+  out.u16(0xC00C).u16(16).u16(1).u32(5).u16(7).u8(3).text("abc").u8(2).text("de");     // TXT, two pieces
+  out.u16(0xC00C).u16(15).u16(1).u32(5).u16(3).u8(0).u8(1).u8(0);                      // MX
+  return out.take();
+}

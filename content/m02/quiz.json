@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "In C++, `Settings b = a;` for a class with a string and an int, followed by `b.samples = 9;`. What happens to `a`?",
+  "options": [
+   "a.samples becomes 9 too, because both names refer to one object on the heap",
+   "a.samples becomes 9 too, but only if Settings was declared with the keyword class",
+   "Nothing: b is a separate object, copied member by member from a",
+   "Nothing yet: a and b share their data until one of them goes out of scope"
+  ],
+  "answer": 2,
+  "explain": "C++ classes have value semantics: = makes an independent copy. Sharing one object is what C# does with a class; in C++ you would write Settings& b = a;."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A function creates an RAII object and then throws. The exception is caught in main. When does the object's destructor run?",
+  "options": [
+   "During the trip to main, before the first line of the catch block runs",
+   "After the catch block has finished, when main continues its normal work",
+   "At some later time, when the memory of the object is needed for something else",
+   "Never, because the closing brace of the function was not reached normally"
+  ],
+  "answer": 0,
+  "explain": "Stack unwinding destroys the local objects of every function the exception leaves. By the time the catch block runs, the cleaning up is done. The moment is fixed; there is no garbage collector that chooses it."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "What does `std::move(x)` do by itself?",
+  "options": [
+   "It copies x to a new place in memory and then frees the old one",
+   "It ends the life of x, so that its destructor will not run again",
+   "It empties x at once and returns the old content as a new object",
+   "It only marks x as something whose content may be taken"
+  ],
+  "answer": 3,
+  "explain": "std::move is a cast. The taking happens in the move constructor or move assignment that receives the result. x stays alive, and its destructor still runs."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "A program on a Pi 4B measures how long a job takes, shortly after power-up. Why should it use `steady_clock` and not `system_clock`?",
+  "options": [
+   "steady_clock counts in milliseconds, while system_clock only knows whole seconds",
+   "system_clock may jump when the network corrects the date; steady_clock never does",
+   "steady_clock is kept running by a battery on the board while the Pi is switched off",
+   "system_clock needs sudo, because the date belongs to the whole system"
+  ],
+  "answer": 1,
+  "explain": "The Pi 4B has no battery-backed clock, so its date is wrong until it is set over the network, and then it jumps. steady_clock only goes forward and has nothing to do with the date."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "No other files are being opened. What happens at the last line?\n\nint a = open(\"/dev/null\", O_RDONLY);  // 3\nint b = a;\nclose(a);\nint c = open(\"/dev/zero\", O_RDONLY);\nclose(b);\nread(c, buffer, 10);",
+  "options": [
+   "It returns 10, because c belongs to a different file than a and b",
+   "It fails, because close(b) closed the file that c refers to",
+   "It returns 0, because /dev/null was opened first and is always empty",
+   "It is never reached, because close(b) stops the program with an error"
+  ],
+  "answer": 1,
+  "explain": "The kernel gives out the lowest free number, so c is 3 as well. close(b) closes descriptor 3, which now is /dev/zero. close reports success, and the read fails with \"Bad file descriptor\"."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "`nk::UniqueFd a` owns descriptor 3 and `nk::UniqueFd b` owns descriptor 4. What is true directly after `a = std::move(b);`?",
+  "options": [
+   "a.get() is 4, b.get() is 4, and descriptor 3 has been closed",
+   "a.get() is 3, b.get() is 4, because an int cannot be moved",
+   "a.get() is 4, b.get() is -1, and descriptor 3 is still open",
+   "a.get() is 4, b.get() is -1, and descriptor 3 has been closed"
+  ],
+  "answer": 3,
+  "explain": "Move assignment calls reset(other.release()): b is emptied to -1, a closes what it owned (3) and then owns 4."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "A class `Log` closes `fd_` in its destructor. Its move constructor is `Log(Log&& other) noexcept : fd_(other.fd_) {}`. Several logs are pushed into a growing `std::vector<Log>`. What goes wrong?",
+  "options": [
+   "Descriptors are closed while elements of the vector still use them",
+   "Descriptors are never closed, because the moved objects have no destructor",
+   "Nothing, because the parameter type && already empties the source object",
+   "The program does not compile, because an int cannot be read from other"
+  ],
+  "answer": 0,
+  "explain": "The constructor copies the number and leaves it in the source. When the source is destroyed, it closes a descriptor that the new element still holds. The source must be set to -1."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "`std::string read_text(const std::string& path)` returns the text of a file. What is wrong with these two lines?\n\nstd::string_view text = read_text(\"/etc/hostname\");\nstd::cout << text;",
+  "options": [
+   "Nothing: the view keeps the returned string alive for as long as it is needed",
+   "A string_view cannot be printed; it must be turned into a std::string first",
+   "The returned string ends with the first line, so the view points at dead memory",
+   "The view changes the file's content, because it refers to the original characters"
+  ],
+  "answer": 2,
+  "explain": "The returned string has no name and lives only until the end of the statement. A view does not keep its owner alive. Store the result in a std::string."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "The lab's `nk::UniqueFd` is created as `nk::UniqueFd fd(0);`. What does `if (fd)` do, and why?",
+  "options": [
+   "It is false, because 0 counts as false in every C++ condition",
+   "It is false, because our class stores 0 to mark an empty object",
+   "It does not compile, because the conversion to bool is explicit",
+   "It is true, because our class counts every number from 0 up as owned"
+  ],
+  "answer": 3,
+  "explain": "0 is a real descriptor, standard input. The empty value is -1, so operator bool tests fd_ >= 0. An explicit operator bool is still allowed in an if."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "In the tutorial you removed the sensor file and traced templog. The trace showed `close(3)` for the log before the error message was written. Why in that order?",
+  "options": [
+   "templog closes the log itself before it prints any message to the terminal",
+   "The Recorder, and with it the log, was destroyed before the catch block ran",
+   "The kernel closes all files of a process as soon as one open fails",
+   "The log is closed after every reading, so it was not open at that moment"
+  ],
+  "answer": 1,
+  "explain": "The exception left the try block, which destroyed the Recorder and its unique_ptr<OpenFile>. OpenFile's destructor called close. Only then did the catch block print. Nobody wrote code for this case."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "`reset()` in `nk::UniqueFd` calls `close`, and `close` returns -1 with errno EINTR. What does our class do next?",
+  "options": [
+   "It calls close again until it succeeds, so that nothing can leak",
+   "It throws a std::system_error through nk::throw_errno to tell the caller",
+   "Nothing more: close is called once, because the number may already be reused",
+   "It keeps the descriptor and lets the destructor try again at the end"
+  ],
+  "answer": 2,
+  "explain": "On Linux the descriptor is gone after close, even when it reports an error. A second close could hit a file that another part of the program has just opened. The lab's tests count the calls."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "`repeat_demo` called `pace::repeat` with 5 calls and an interval of 200 ms. It printed \"4 calls\" and about 600 ms. Where does the 600 come from?",
+  "options": [
+   "The job returned false on call 4, and four calls have three pauses between them",
+   "The job took 150 ms each time, and repeat adds up the time of all four jobs",
+   "repeat skips the pause after every call that wrote fewer bytes than expected",
+   "sleep_until wakes up early, so four pauses of 200 ms take only 600 ms"
+  ],
+  "answer": 0,
+  "explain": "The lambda returns i < 4, so the fourth call returns false and repeat stops. Pauses happen only between calls: three times 200 ms."
+ }
+]

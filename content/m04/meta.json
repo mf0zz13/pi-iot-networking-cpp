@@ -1,0 +1,21 @@
+{"number":"04","slug":"bytes","title":"Bits, bytes, endianness and binary formats","part":"Part 1 — The bench","hours":3.5,
+ "summary":"Decode and encode binary messages with a pencil first, then in C++. You build the byte reader, byte writer and hexdump that every later protocol in the course stands on.",
+ "outcomes":[
+  "you can convert between decimal, binary and hex, and read a hexdump",
+  "you can pull single fields out of a byte, and pack them back in, with masks and shifts",
+  "you can read signed numbers of any width, including widths C++ has no type for",
+  "you can explain why plain char behaves differently on a Pi and on a PC, and avoid the trap",
+  "you can send numbers in network byte order without asking which CPU you are on",
+  "you can parse a message that is cut off or lies about its length without reading past its end"],
+ "assumes":["reading files as bytes, CMake, check.sh, AddressSanitizer (module 01)","std::span, std::string_view, fixed-width integers, RAII, exceptions, header-only libraries (module 02)","the three-LED circuit, OutputPin, GpioOutput, FakeOutput (module 03)"],
+ "introduces":["bits, bytes, nibbles, binary and hex","bitwise operators, masks and shifts","integer promotion traps","two's complement and sign extension","unsigned char on ARM","endianness and network byte order","struct padding, and why not to cast structs","length-prefixed text and ASCII codes","serialising with a writer and parsing with a reader","bounds checks that cannot overflow","hexdumps and od"],
+ "builds":["nk/bytes.hpp"],
+ "lessons":[
+  {"file":"01-bits-bytes-and-hex.md","title":"One byte, three spellings: decimal, binary and hex","minutes":20,"demo":"code/m04-bytes/demos/show_bits.cpp"},
+  {"file":"02-masks-and-shifts.md","title":"Masks and shifts: many values in one byte","minutes":20,"demo":"code/m04-bytes/demos/masks.cpp"},
+  {"file":"03-signed-numbers-and-char.md","title":"Below zero: two's complement, and the char that changes on a Pi","minutes":20,"demo":"code/m04-bytes/demos/char_sign.cpp"},
+  {"file":"04-byte-order-and-structs.md","title":"Which byte goes first? Endianness, and why a struct is not a message","minutes":20,"demo":"code/m04-bytes/demos/byte_order.cpp"},
+  {"file":"05-readers-that-check.md","title":"Readers and writers: messages you can build, dump and distrust","minutes":20,"demo":"code/m04-bytes/demos/length_lies.cpp"}],
+ "tutorial":{"title":"A report reader with lamps","minutes":40},
+ "lab":{"title":"nk/bytes.hpp: a reader and a writer for every protocol to come","minutes":55},
+ "review":{"minutes":15}}

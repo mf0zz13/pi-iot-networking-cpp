@@ -18,3 +18,5 @@ if ! cmake --build "$build" -j2 -- --no-print-directory >"$build/build.log" 2>&1
 fi
 grep -E 'warning:' -A4 "$build/build.log" || true
 ctest --test-dir "$build" --output-on-failure --no-tests=error
+# ctest counts programs; each program holds several checks. Show those counts too.
+grep -E '^[0-9]+/[0-9]+ passed' "$build/Testing/Temporary/LastTest.log" || true

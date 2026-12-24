@@ -1,5 +1,5 @@
 // Sends the temperature to a listening laptop over TCP, and shows the state on the LEDs.
-//   tempsend IP PORT           first, on the laptop: nc -l 5000
+//   tempsend IP PORT           first, on the laptop: nc -l 5050
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>

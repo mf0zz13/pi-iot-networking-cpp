@@ -53,7 +53,7 @@ Your Pi has Ethernet and Wi-Fi. They are different hardware with different rules
 
 ## See it in C++
 
-Here is a real frame. It was recorded while a Pi sent `temp=21.50` to a server, with a tool called `tcpdump` that you meet in the next lesson. The program opens it like a set of nested envelopes. It uses `nk::ByteReader`, which you built in module 04.
+Here is a real frame. It was recorded in a small practice network, described below, while the machine that plays the Pi sent `temp=21.50` to a server, with a tool called `tcpdump` that you meet in the next lesson. The program opens it like a set of nested envelopes. It uses `nk::ByteReader`, which you built in module 04.
 
 ```cpp
 // Opens one captured frame, envelope by envelope, until the temperature reading falls out.
@@ -64,7 +64,7 @@ Here is a real frame. It was recorded while a Pi sent `temp=21.50` to a server, 
 
 #include "nk/bytes.hpp"
 
-// 77 bytes, exactly as they left the Pi's network connector.
+// 77 bytes, recorded in the practice network on their way from the Pi to the router.
 const nk::Bytes captured{
     0x3c, 0x84, 0x6a, 0x10, 0x22, 0x01, 0xdc, 0xa6, 0x32, 0x4b, 0x07, 0x1e, 0x08, 0x00,  // link
     0x45, 0x00, 0x00, 0x3f, 0x98, 0x67, 0x40, 0x00, 0x40, 0x06,                          // internet
@@ -158,7 +158,7 @@ Your own addresses will differ. When you see `192.168.1.50` in this text, think 
 
 <details><summary>Answer</summary>Four: Pi to router 1, router 1 to router 2, router 2 to router 3, router 3 to server. Each router takes the packet out of its frame and puts it into a new one.</details>
 
-2. In the demo the first byte of the IP header is <code>0x45</code>. What would the program print for the internet layer if that byte were <code>0x46</code>?
+2. In the demo the first byte of the IP header is `0x45`. What would the program print for the internet layer if that byte were `0x46`?
 
 <details><summary>Answer</summary>The low 4 bits would be 6, so the header would be 6 × 4 = 24 bytes, and 39 bytes would be left inside.</details>
 

@@ -1,0 +1,72 @@
+{
+ "quiz": {
+  "module": "01",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "14/14",
+  "test_runs": 3,
+  "learned": [
+   "A write can accept fewer bytes than offered; keep calling it, moving the pointer and shrinking the size by what it returned, until nothing is left.",
+   "A read returning 0 is the only proof of end of input; a short read just means 'this is what I have now'.",
+   "Copy errno into a variable straight after a call returns -1, before any other call, because close or printing can overwrite it.",
+   "Never close descriptor 0, since it is the process's standard input and may be used again."
+  ],
+  "confusing": [
+   {
+    "where": "02-terminal-and-toolchain.md, section 'check.sh: is my lab finished?'",
+    "what": "The sample output shows per-test FAIL lines and '0/14 passed', but check.sh runs ctest with --output-on-failure. On a pass it printed only '1/1 Test #1 ... Passed' and '100% tests passed, 0 tests failed out of 1'. The 14 individual checks were invisible. I had to run the test binary directly in the build folder to see 14/14."
+   },
+   {
+    "where": "lab.md, section 'Suggested path'",
+    "what": "'Expect 3/14 tests' after TODO 4 and '13/14' after TODO 5 cannot be observed through check.sh, since it shows only the ctest summary. I wrote all six TODOs before running, so I never saw those intermediate counts."
+   },
+   {
+    "where": "04-errors-and-short-counts.md, section 'Partly yes': short_write",
+    "what": "The text says 'open the file to see the set-up', but the snippet calls write_and_report, which is never shown, and the lesson never names the mechanism that caps the file size. I did not open demos/short_write.cpp, so I cannot say what it does."
+   },
+   {
+    "where": "02-terminal-and-toolchain.md, section 'CMake: write the command down once'",
+    "what": "It says module folders share one description so you never write it for a lab, but shows a standalone CMakeLists. The real module file is 'include(../cmake/Course.cmake)'. The lesson never explains that shared file or its SAN and LAB options, so a reader meets a different file than the one described."
+   }
+  ],
+  "undefined_terms": [
+   "ctest (appears in check.sh output, never explained)",
+   "debuginfod (gdb prompt, told to answer n, not explained)",
+   "tmpfs (used as 'means memory' in tutorial step 5, only loosely explained)",
+   "sysfs / /sys (file-like kernel interface, never named)",
+   "exit_group (appears in the strace trace, unexplained)",
+   "enum class (used in the starter, not explained in the lessons)"
+  ],
+  "needed_but_not_taught": [
+   "How to see the number of individual checks that passed when check.sh succeeds (I had to run the test binary directly in the build folder).",
+   "Interrupted system calls (EINTR): write_all and the read loop do not handle them, and the lessons never mention that a call may be interrupted by a signal.",
+   "How the shared cmake/Course.cmake defines the LAB and SAN options, which lab.md relies on.",
+   "What the lab's suggested 'cmake -S m01-pi-bench -B build/m01' commands produce inside the course folder."
+  ],
+  "errors_found": [
+   "check.sh output on success does not match the lesson 2 sample. The lesson implies per-test output, but only the ctest summary appears.",
+   "Lesson 2 sample output shows 'FAIL ... 0/14 passed'. This was not verified by me, since I never ran a failing state.",
+   "I did not run the SAN=1 test binary directly, only check.sh SAN=1. Both passed, 14/14 per the direct OFF run; the ON run's count was not seen."
+  ],
+  "hardest_step": "Getting write_all right: deciding what changes after each partial write (pointer forward, size down by the returned count) and keeping errno saved before anything else runs. The lesson 4 picture made it straightforward."
+ },
+ "lab_verified": true
+}

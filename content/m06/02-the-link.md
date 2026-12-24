@@ -143,11 +143,11 @@ The command line has the same information. `ip -br link` prints one short line p
 
 <details><summary>Answer</summary>No. MAC addresses matter only within one local network. The frame is addressed to the router, which is in the same room as the Pi. Lesson 4 shows it.</details>
 
-2. Why is the ARP question sent to <code>ff:ff:ff:ff:ff:ff</code>?
+2. Why is the ARP question sent to `ff:ff:ff:ff:ff:ff`?
 
 <details><summary>Answer</summary>Because the Pi does not know the right MAC address yet; that is what it is asking for. So it must ask everybody.</details>
 
-3. <code>link_info</code> prints <code>?</code> as the carrier of <code>wlan0</code>. Did the program fail to find the file?
+3. `link_info` prints `?` as the carrier of `wlan0`. Did the program fail to find the file?
 
 <details><summary>Answer</summary>Not necessarily. In the run above the file was there, but the interface was switched off, and then reading <code>carrier</code> gives an error. The program treats both cases as "no value".</details>
 

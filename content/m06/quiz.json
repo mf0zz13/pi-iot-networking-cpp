@@ -80,10 +80,10 @@
  {
   "id": 7,
   "kind": "applied",
-  "q": "A program tests <code>if (mine & mask == target & mask)</code>. The compiler warns. What is wrong?",
+  "q": "A program tests if (mine & mask == target & mask). The compiler warns. What is wrong?",
   "options": [
-   "<code>==</code> is calculated before <code>&</code>, so mask is compared with target first",
-   "<code>&</code> must be written <code>&&</code> to compare two addresses",
+   "== is calculated before &, so mask is compared with target first",
+   "& must be written && to compare two addresses",
    "The two addresses must be converted to network order first",
    "A mask can only be applied to one of the two addresses"
   ],
@@ -93,7 +93,7 @@
  {
   "id": 8,
   "kind": "applied",
-  "q": "<code>nc -v 192.168.1.23 9000</code> answers at once with <code>Connection refused</code>. What should you check first?",
+  "q": "nc -v 192.168.1.23 9000 answers at once with Connection refused. What should you check first?",
   "options": [
    "Whether the network cable of your Pi is connected",
    "Whether the default gateway of your Pi is correct",
@@ -119,12 +119,12 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "What does <code>nk::Cidr::parse(\"192.168.1.77/24\")</code> return?",
+  "q": "What does nk::Cidr::parse(\"192.168.1.77/24\") return?",
   "options": [
-   "<code>nullopt</code>, because .77 is a host and not a network",
-   "A <code>Cidr</code> that keeps 192.168.1.77 as its network",
-   "A <code>Cidr</code> whose network is 192.168.1.0, prefix 24",
-   "It throws <code>ParseError</code>, because host bits are set"
+   "nullopt, because .77 is a host and not a network",
+   "A Cidr that keeps 192.168.1.77 as its network",
+   "A Cidr whose network is 192.168.1.0, prefix 24",
+   "It throws ParseError, because host bits are set"
   ],
   "answer": 2,
   "explain": "parse accepts the text and switches the host bits off, so that each network has one form only. Bad input gives nullopt, never an exception."
@@ -145,7 +145,7 @@
  {
   "id": 12,
   "kind": "course",
-  "q": "Why does <code>take_number</code> compare the value with <code>max</code> after every digit, and not once after the loop?",
+  "q": "Why does take_number compare the value with max after every digit, and not once after the loop?",
   "options": [
    "Because the loop would otherwise read past the end of the text",
    "Because leading zeros can only be found while the loop is running",

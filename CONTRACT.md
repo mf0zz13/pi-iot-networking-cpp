@@ -70,3 +70,5 @@ Tools (not headers): code/tools/mini_broker.py — Python 3 stdlib MQTT 3.1.1 br
 - MqttClient::subscribe() blocks until SUBACK and throws if refused. tick() pings after half of keep_alive; a dead broker is noticed within one keep_alive. MQTT input is capped at 1 MiB.
 - Connection::send() overflow makes open() false at once; on_close follows on the next loop turn. EventLoop::stop() is not thread-safe (use an eventfd to wake the loop from another thread).
 - TLS: EOF without close_notify throws. Creating a TlsContext ignores SIGPIPE process-wide. HTTP/1.0 requests get Connection: close. Url accepts only http/https.
+- SNP payload formats, conversation rules and port 7009 are defined by module 09 (content/m09, lesson 5). Later modules reuse them.
+- check.sh ends with one 'N/N passed' line per test program when everything passes.

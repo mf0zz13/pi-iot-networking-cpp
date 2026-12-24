@@ -1,0 +1,39 @@
+{
+ "number": "07",
+ "slug": "tcp-clients",
+ "title": "Your first conversation: TCP clients",
+ "part": "Part 2 — Talking: sockets and protocols",
+ "hours": 3.5,
+ "summary": "Your C++ program connects to another machine, sends, receives and copes when the other side goes quiet or leaves. Along the way you prove by experiment that TCP is a stream of bytes without message boundaries.",
+ "outcomes": [
+  "you can connect to a machine by name or number, over IPv4 or IPv6",
+  "you can explain and demonstrate why one recv is not one message",
+  "you can send any amount of data completely, also when send accepts only a part of it",
+  "you can put a limit on waiting and tell silence, end of stream and a broken connection apart",
+  "you can keep a program alive when its peer disappears, and show the state on the LEDs"
+ ],
+ "assumes": [
+  "file descriptors, read/write, errno, strace (module 01)",
+  "UniqueFd, throw_errno, move semantics, std::span, std::optional, unique_ptr, std::chrono (module 02)",
+  "the LEDs and the button (module 03)",
+  "network byte order, ByteView, hexdump (module 04)",
+  "open_bench and Sensor (module 05)",
+  "IP addresses, ports, Ipv4Addr, nc (module 06)"
+ ],
+ "introduces": [
+  "socket()", "the sockaddr family of structs", "htons/htonl/ntohs/ntohl", "connect()", "getaddrinfo, getnameinfo and gai_strerror",
+  "TCP as a byte stream", "send() and recv()", "end of stream (EOF) on a socket", "SO_RCVTIMEO and SO_SNDTIMEO", "EAGAIN after a timeout", "EINTR",
+  "partial sends", "SIGPIPE, EPIPE and MSG_NOSIGNAL"
+ ],
+ "builds": ["nk/address.hpp", "nk/tcp.hpp"],
+ "lessons": [
+  {"file": "01-first-connection.md", "title": "Your first connection: socket, address, connect", "minutes": 20, "demo": "code/m07-tcp-clients/demos/hello_tcp.cpp"},
+  {"file": "02-names-to-addresses.md", "title": "From names to addresses: getaddrinfo", "minutes": 20, "demo": "code/m07-tcp-clients/demos/lookup.cpp"},
+  {"file": "03-tcp-is-a-byte-stream.md", "title": "TCP is a byte stream: four experiments", "minutes": 25, "demo": "code/m07-tcp-clients/demos/chunks.cpp"},
+  {"file": "04-timeouts.md", "title": "When nobody answers: timeouts", "minutes": 15, "demo": "code/m07-tcp-clients/demos/patience.cpp"},
+  {"file": "05-sending-everything.md", "title": "Sending everything, and surviving a peer that left", "minutes": 20, "demo": "code/m07-tcp-clients/demos/big_send.cpp"}
+ ],
+ "tutorial": {"title": "The Pi reports its temperature to your laptop", "minutes": 35},
+ "lab": {"title": "nk/address.hpp and nk/tcp.hpp", "minutes": 60},
+ "review": {"minutes": 20}
+}

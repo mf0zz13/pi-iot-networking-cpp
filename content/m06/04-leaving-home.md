@@ -173,7 +173,7 @@ everything else goes to 192.168.1.1 through eth0   (file says 0101A8C0)
 
 <details><summary>Answer</summary>The router's. The server is not in the local network, so an ARP question about it would never be answered.</details>
 
-2. On the Pi, <code>/proc/net/route</code> shows the gateway <code>FE01A8C0</code>. What address is it?
+2. On the Pi, `/proc/net/route` shows the gateway `FE01A8C0`. What address is it?
 
 <details><summary>Answer</summary>Read the bytes from the back: C0, A8, 01, FE. That is 192.168.1.254.</details>
 

@@ -1,0 +1,36 @@
+{
+ "number": "08",
+ "slug": "tcp-servers",
+ "title": "Accepting visitors: TCP servers",
+ "part": "Part 2 — Talking: sockets and protocols",
+ "hours": 3.5,
+ "summary": "Write the server side of TCP: claim a port, accept clients, choose who may connect, restart without waiting, and control the breadboard LEDs from your laptop. You also meet the limit of serving one client at a time.",
+ "outcomes": [
+  "you can write a TCP server with socket, bind, listen and accept, and explain what each call does",
+  "you can choose a bind address and say who can reach the server, and what you risk with 0.0.0.0",
+  "you can explain TIME_WAIT and make a server restart at once with SO_REUSEADDR",
+  "you can keep a server alive when clients break off, stay silent or send nonsense",
+  "you can show with ss and a stopwatch why one slow client blocks everyone in an iterative server"
+ ],
+ "assumes": [
+  "UniqueFd, exceptions and std::optional (module 02)", "LEDs and button through OutputPin and InputPin (module 03)",
+  "network byte order (module 04)", "open_bench() and Sensor (module 05)", "ports, ss and nc (module 06)",
+  "resolve, SocketAddress, send_all, recv_some, timeouts (module 07)"
+ ],
+ "introduces": [
+  "bind", "listen and listening sockets", "backlog", "accept and accept4", "getsockname", "SO_REUSEADDR", "ephemeral ports",
+  "loopback vs all interfaces (0.0.0.0)", "SSH tunnel to a loopback server", "iterative servers", "TIME_WAIT",
+  "blocking calls and why one slow client blocks everyone"
+ ],
+ "builds": ["nk/tcp_server.hpp", "led_server (a program)"],
+ "lessons": [
+  {"file": "01-claim-a-port.md", "title": "Claim a port: bind and listen", "minutes": 22, "demo": "code/m08-tcp-servers/demos/open_door.cpp"},
+  {"file": "02-accept-a-visitor.md", "title": "Accept a visitor: one listener, many conversations", "minutes": 18, "demo": "code/m08-tcp-servers/demos/visitor_book.cpp"},
+  {"file": "03-who-can-knock.md", "title": "Who can knock? Loopback, one address, or everybody", "minutes": 20, "demo": "code/m08-tcp-servers/demos/who_can_knock.cpp"},
+  {"file": "04-restart-at-once.md", "title": "Restart at once: TIME_WAIT and SO_REUSEADDR", "minutes": 18, "demo": "code/m08-tcp-servers/demos/restart.cpp"},
+  {"file": "05-one-slow-client.md", "title": "One slow client blocks everyone", "minutes": 22, "demo": "code/m08-tcp-servers/demos/one_at_a_time.cpp"}
+ ],
+ "tutorial": {"title": "The temperature desk", "minutes": 40},
+ "lab": {"title": "The LED command server", "minutes": 60},
+ "review": {"minutes": 15}
+}

@@ -74,7 +74,7 @@ IP 192.168.1.50.41356 > 192.168.1.50.9000: tcp 0     "got it"
 
 The notes on the right are ours. The number after `tcp` counts the application bytes, so only one frame of eight carries data. The first three are the **three-way handshake**. On a slow line, the handshake is the time you wait before anything happens. That is why a device keeps one connection open and does not start a new one for each reading.
 
-Now UDP. Listen with `nc -u -l 9000`, and send:
+Now UDP. Listen with `nc -u -l 9000`, and send. `-u` chooses UDP, and `-q0` ends nc when its input ends:
 
 ```text
 $ echo temp=21.50 | nc -u -q0 192.168.1.50 9000
@@ -191,11 +191,11 @@ Open it in Wireshark and click on the frame with 11 bytes of data. You will find
 
 ## Check yourself
 
-1. You get <code>Connection refused</code> when connecting to a server. Is your router working?
+1. You get `Connection refused` when connecting to a server. Is your router working?
 
 <details><summary>Answer</summary>Yes, almost certainly. A machine at the other end answered, so packets travel in both directions. Look at the program and the port.</details>
 
-2. In <code>/proc/net/tcp</code> you see <code>0100007F:1F90</code> with state <code>0A</code>. What is it?
+2. In `/proc/net/tcp` you see `0100007F:1F90` with state `0A`. What is it?
 
 <details><summary>Answer</summary>A program listening on 127.0.0.1, port 8080 (0x1F90). Only programs on the same machine can reach it.</details>
 
