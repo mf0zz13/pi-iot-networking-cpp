@@ -62,7 +62,7 @@ Sections: Goal · What you already have · Requirements (numbered, testable) · 
 Walk through the solution TODO by TODO: the code, the reasoning, a wrong version people commonly write and how the tests catch it, then what this header will be used for in later modules. Show the full solution code across the walkthrough.
 
 ## quiz.json
-12 items: `{"id":1,"kind":"concept|applied|course","q":"…","options":["…","…","…","…"],"answer":0,"explain":"…"}`. 4 concept (general knowledge taught here), 4 applied (trace this code/bytes/output, find the bug), 4 course (only answerable from THIS module's specifics: our API's behaviour, our pins, our tutorial's design decisions). Vary the answer index. Distractors plausible and of similar length. Don't refer to options by position.
+12 items: `{"id":1,"kind":"concept|applied|course","q":"…","options":["…","…","…","…"],"answer":0,"explain":"…"}`. 4 concept (general knowledge taught here), 4 applied (trace this code/bytes/output, find the bug), 4 course (only answerable from THIS module's specifics: our API's behaviour, our pins, our tutorial's design decisions). Vary the answer index. Distractors plausible and of similar length. Don't refer to options by position. Blind test: a small model that has NOT read the module will take this quiz, and should score 6/12 or less. So the right option must not be the longest or most careful one, distractors must be what a competent person who skipped the module would choose, and the course questions must turn on facts only this module settles.
 
 ## Quality bar
 - Written Pi-first: commands, paths and prompts assume the student is SSHed into the Pi 4B (`pi@sentinel:~/course/code $`) with the breadboard attached. Simulation is mentioned once per module, in a short note.

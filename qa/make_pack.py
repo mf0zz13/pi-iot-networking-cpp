@@ -9,6 +9,13 @@ c = root / f"content/m{nn}"
 (out / "read").mkdir()
 for f in sorted(c.glob("*.md")):
     if f.name != "lab-review.md": shutil.copy(f, out / "read")
+know = ["# What you already learned in earlier modules", "Don't report these as undefined or untaught.", ""]
+for e in sorted((root / "content").glob("m*")):
+    if e.name[1:] < nn and (e / "meta.json").exists():
+        m = json.load(open(e / "meta.json")); know.append(f"- **{m['number']} {m['title']}**: " + "; ".join(m["introduces"]))
+    elif e.name[1:] < nn:
+        r = re.search(rf"^\*\*{e.name[1:]} .*?INTRODUCES: (.*?) LAB:", (root / "SYLLABUS.md").read_text(), re.M); know.append(f"- **{e.name[1:]}**: {r.group(1) if r else ''}")
+(out / "already_know.md").write_text("\n".join(know) + "\n- Library headers under code/netkit/include/nk were built in earlier modules; reading them is fine.\n")
 quiz = json.load(open(c / "quiz.json"))
 quiz = quiz["questions"] if isinstance(quiz, dict) else quiz
 json.dump([{k: q[k] for k in ("id", "q", "options")} for q in quiz], open(out / "quiz_questions.json", "w"), indent=1)

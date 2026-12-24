@@ -9,6 +9,8 @@ Check, in this order:
 4. **Did the student learn?** For each wrong quiz answer, confusing point, undefined term and needed-but-not-taught item: fix the lesson (preferred), the lab text, or the question if the question itself is unfair. If the lab failed, find out why and repair the teaching, not by giving away the answer.
 5. **Teaching quality?** Lessons follow the template; examples are concrete; the lab is doable from the lessons; the walkthrough covers every TODO; quiz answers are right and unambiguous.
 
+6. **Is the quiz a real test?** `baseline` in the student result is the score of a small model that answered WITHOUT reading the module. If it got more than half, the quiz gives itself away. Look for tells: the right option is the longest, the most careful or the only sensible one; distractors nobody would believe; "course" questions that general knowledge answers. Rewrite so the wrong options are what a competent person who skipped the module would pick: real alternative designs, off-by-one values, behaviour of other libraries, the common mistake the module teaches against. The 4 "course" questions must turn on facts only this module settles (a value, an order, a return, a name, a decision), with 4 options equally reasonable from outside. Keep every question fair to someone who did read it: the answer must be stated in the module. The lead re-runs the blind test afterwards; aim for a blind score of 6/12 or less, and no more than 1-2 of the 4 "course" questions.
+
 Finish by re-running check.sh for starter (must build and fail) and solution (must pass, also SAN=1), and `python3 -m json.tool` on both JSON files.
 Write `qa/reviews/mNN.json`:
 ```json

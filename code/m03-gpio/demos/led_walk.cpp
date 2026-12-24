@@ -18,10 +18,10 @@ int main() {
   const std::vector<Wire> wires{{"red", 17, 11}, {"yellow", 27, 13}, {"green", 22, 15}};
   try {
     for (const Wire& wire : wires) {
-      std::cout << "GPIO" << wire.gpio << " (header pin " << wire.header_pin << "): the "
-                << wire.color << " LED is on" << std::endl;
       nk::GpioOutput led(wire.gpio);
       led.set(true);
+      std::cout << "GPIO" << wire.gpio << " (header pin " << wire.header_pin << "): the "
+                << wire.color << " LED is on" << std::endl;
       std::this_thread::sleep_for(std::chrono::seconds(2));
       led.set(false);
     }
