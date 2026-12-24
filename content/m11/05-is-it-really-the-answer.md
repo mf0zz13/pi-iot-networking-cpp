@@ -1,6 +1,6 @@
 # Is it really the answer? Trust, time and tries
 
-**Where we are.** You can build a question (lesson 2) and read an answer without falling into a trap (lessons 3 and 4). In module 10 you sent datagrams with `udp_send` and waited with `udp_receive`. You learned there that anybody can send a datagram to your port, and that datagrams get lost. Both matter now. A false address would send your device to the wrong server.
+**Where we are.** You can build a question (lesson 2) and read an answer without falling into a trap (lessons 3 and 4). In module 10 you sent datagrams with `udp_send` and waited with `udp_receive`. You learned there that anybody can send a datagram to your port, that datagrams get lost, and that an id ties an answer to its question. There, the id sorted out **late** answers. Now it also has to stop **false** ones. A false address would send your device to the wrong server.
 
 ## A letter with a return address
 
@@ -20,22 +20,38 @@ An attacker who sits elsewhere does not see your question. But they can guess th
 
 What fails a check is ignored. It is not an error, because the real answer may still be on its way.
 
-**The id must be unpredictable.** A counter that starts at 1 is a reference number that everybody can guess. `std::random_device`, from `<random>`, asks the kernel for a number that nobody can predict. The kernel also gives our socket a source port that is hard to guess, because we never bind it to a fixed one. The attacker has to hit both.
+**The id must be unpredictable.** `ask_again` in module 10 numbered its questions 1, 2, 3. That sorts late answers, but everybody can guess it. So take the id from `std::random_device`, which gave your doorbell its session number: the kernel supplies a number that nobody can predict. The kernel also gives our socket a source port that is hard to guess, because we never bind it to a fixed one. The attacker has to hit both.
 
 **Compare the question without regard to case.** In DNS, `Example.com` and `example.com` are the same name, and a server may send back a different mixture of upper and lower case. Only the letters `A` to `Z` count as equal to `a` to `z`. All other bytes must match exactly.
 
-**Set an end time, not a waiting time.** Suppose you want to wait 2 seconds at most. If you call `udp_receive` with 2 seconds each time, every ignored datagram starts the wait again. One junk datagram per second, and you wait for ever. So work out the end once, and wait only for what is left:
+The standard library helps with such comparisons. `std::equal`, from `<algorithm>`, compares two ranges. You give it the start and end of the first and the start of the second. If you add a function as a fourth argument, that function decides whether two elements count as equal. For example, two rows of temperatures that may differ by up to one degree:
+
+```cpp
+const auto close = [](int a, int b) {
+  return a - b <= 1 && b - a <= 1;
+};
+const bool same_day =
+    std::equal(monday.begin(), monday.end(), tuesday.begin(), close);
+```
+
+It has no way to know where the second range ends. If `tuesday` is shorter than `monday`, it reads past the end. So compare the sizes first.
+
+**Set an end time, not a waiting time.** You know this rule from module 10, lesson 4, and you used it in `find_devices`. Here the loop has a second way out, because the first right answer is enough:
 
 ```cpp
 const auto deadline = Clock::now() + timeout;
 while (Clock::now() < deadline) {
   const auto left = std::chrono::ceil<std::chrono::milliseconds>(
       deadline - Clock::now());
-  // wait for one datagram, at most `left`
+  const auto reply = udp_receive(fd, left);
+  if (!reply) break;   // the time is over
+  // not from our server, or not our question? continue;
+  // otherwise this is it: read it and return
 }
+// here: nobody answered in time
 ```
 
-`std::chrono::ceil` rounds up to whole milliseconds. Rounding down would turn the last half millisecond into 0, and the loop would spin without waiting. `Clock` is `steady_clock`, because a wall clock can jump when the time is corrected.
+Two mistakes look alike. With `while (true)` and the full 2 seconds in every `udp_receive`, one junk datagram per second keeps you waiting for ever. With the condition in the `while` line, but still the full 2 seconds in the call, a junk datagram after 1.9 seconds starts a last wait of 2 seconds: 3.9 in total. The end time has to be in both places. `Clock` is `steady_clock`, as before.
 
 ## No answer, bad answer, answer "no"
 
@@ -139,7 +155,7 @@ int main() {
 - `make_answer` shows how little an answer is: the id and the question copied, other flags, one record of 16 bytes behind them.
 - The client was never bound to a port. It got one at the first send, and `received->from` tells the server which.
 - `verdict` checks the length before it touches a byte. Without that, a datagram of one byte would make us read past the end.
-- `std::equal`, from `<algorithm>`, compares two ranges: start and end of the first, start of the second.
+- `std::equal` is used twice, without a fourth argument: here the bytes must be exactly the same. In the lab you add the rule for upper and lower case.
 - The second forgery really comes from the server's socket. It stands for an attacker who forges the sender's address. Only the id gives it away.
 - The first forgery has the right id, because our stranger is in the same program and can see it. Only the sender gives it away. No single check would have caught both.
 

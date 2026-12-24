@@ -88,6 +88,18 @@ TEST_CASE("TODO 8: junk does not make the wait longer") {
   if (waited > 2s) {
     throw nktest::Failure{"asked to wait 300 ms at most, but it took more than 2 s while junk kept arriving"};
   }
+
+  // One piece of junk shortly before the end, then silence. A new full wait would now begin.
+  const FakeDns late([](int server, int, const nk::Datagram& question) {
+    ::usleep(700'000);
+    nk::udp_send(server, question.from, nk::as_bytes("junk"));
+  });
+  const auto again = std::chrono::steady_clock::now();
+  CHECK(!nk::dns_lookup("127.0.0.1", "pi.example", DnsType::A, 1s, late.port()));
+  if (std::chrono::steady_clock::now() - again > 1400ms) {
+    throw nktest::Failure{"asked to wait 1 s at most, but junk after 0.7 s started a new full wait. "
+                          "Give udp_receive only the time that is left"};
+  }
 }
 
 TEST_CASE("TODO 8: a damaged answer to our question is a ParseError") {

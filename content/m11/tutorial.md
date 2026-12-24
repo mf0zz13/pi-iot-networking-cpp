@@ -11,7 +11,7 @@ You are going to build `pocket_dns`, a small DNS server. It knows one name, `sen
 
 Why a server, when the lab is a client? You need somebody to talk to. Your client must cope with silence, with "no such name" and with a malicious answer, and a real server gives you none of these on demand. Yours does, at the press of a button. You also get a strict examiner for free: `dig` checks every byte that you send.
 
-You need the circuit from modules 03 and 05 and about 35 minutes. Your user is in the `gpio` group, so no `sudo`. **Without the breadboard,** put `NK_SIM=1` in front of the command. The LEDs become lines of text, and the button counts as not pressed.
+You need the circuit from modules 03 and 05, unchanged, and about 35 minutes. Your user is in the `gpio` group, so no `sudo`. **Without the breadboard,** put `NK_SIM=1` in front of the command. The LEDs become lines of text, and the button counts as not pressed.
 
 The ending `home.arpa` is set aside for home networks. No public server will ever claim a name in there.
 
@@ -133,7 +133,7 @@ In `main`, replace the line `// HANDLE` and the `std::cout` line below it:
       }
 ```
 
-**Run it.** Compile, start, and send three things: a `dig` as before, a `dig` with `AAAA` at the end, and some rubbish:
+**Run it.** Compile, start, and send three things: a `dig` as before, a `dig` with `AAAA` at the end, and some rubbish (`-q0` ends `nc` right after the text has been sent, as in module 06):
 
 ```text
 $ echo hello | nc -u -q0 127.0.0.1 5300
@@ -229,6 +229,8 @@ The two kinds of "no" differ for good reason. If you answer rcode 3 to the AAAA 
 
 **Goal:** see each question on the breadboard.
 
+`open_bench()` from module 05 gives you the lamps and the button, ready to use. You need two calls from module 03: `set(true)` switches a lamp on, and in step 5 `pressed()` tells whether the button is down at this moment.
+
 Add two includes:
 
 ```cpp
@@ -323,7 +325,7 @@ Between the `if` and the `else` of the reply:
         } else {
 ```
 
-And the red LED should not count the trap as unknown:
+And the red LED should not count the trap as unknown. It is not our own name either, so after a trap **both** lamps are dark:
 
 ```cpp
         bench.red->set(!known && !trap);

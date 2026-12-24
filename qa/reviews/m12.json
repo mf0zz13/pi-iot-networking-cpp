@@ -1,0 +1,22 @@
+{
+ "module": "12",
+ "verdict": "ready after fixes",
+ "scores": {"correct": 5, "builds_on_previous": 4, "clarity": 4, "lab": 4},
+ "fixed": [
+  "Quiz: all 12 questions replaced (the blind score was 12/12). Wrong options are now real designs or common beliefs (scoped_lock sorts by address, submit returns false when full, TSan needs the collision). The measurable answers were run: 13 accepted connections, 3.5 s old readings, 9.9 s wait",
+  "Lesson 1: opens with module 11's net_light, which cannot hear its button during a lookup; why a reference argument to std::jthread does not compile and a lambda does",
+  "Lessons 2 and 5: volatile no longer looks contradictory; what it tells the compiler, and why the time measurement needs it. setarch -R explained",
+  "Lesson 3: bench experiment now says that the readings from a full box are old; the tutorial's noticeboard refers back to it",
+  "Lesson 4: scoped_lock was said to find a safe order; it now says what GCC's library does (wait for one, try the rest, give back). gdb's | command and thread apply all explained. top is limited to the program's number, because an idle process may not be on top's first page",
+  "Lesson 5: when submit refuses a job and why the accept loop then returns; what happens when the pool's constructor throws, and throw;; count of accepted connections; time limits add up",
+  "Lab: hints for TODO 5, 7 and 9 point to the lesson that teaches the step; ps -T explained; the 5-second limit also hits the student's own nc",
+  "Tutorial step 6: the read may be reported before the write",
+  "meta.json: assumes module 11, introduces throw;, lesson 5 is 23 minutes"
+ ],
+ "left_open": [
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi: LEDs, button, TMP102, the thread cost and crew size numbers, TSan's memory layout message on arm64. All timings in the lessons come from a PC with two cores and say so",
+  "The constructor's catch block (TODO 7) is not tested; the lab says so"
+ ],
+ "depends_on_ok": true
+}

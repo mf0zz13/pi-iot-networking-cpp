@@ -92,9 +92,21 @@ A breadboard is a plastic block full of holes, with metal strips hidden inside. 
 
 The gap in the middle separates the left half from the right half. On long boards the rails may also be cut in half at the middle. You can see it when the coloured line has a break.
 
-> **Common mistake:** Putting both legs of a part into the same row, for example an LED in 5a and 5b. The strip connects the legs to each other, so the current goes round the LED, and it stays dark. The two legs of a part belong in two different rows.
+> **Common mistake:** Putting both legs of a part into the same row, for example an LED in 5a and 5b. The strip connects the legs to each other, and the LED is no longer part of any loop. It stays dark. The two legs of a part belong in two different rows.
 
-Your 330 Ω resistor carries its value as coloured rings: orange, orange, brown, and then gold for the tolerance. With five rings it is orange, orange, black, black, brown. A resistor has no direction.
+### Read the rings before you trust a resistor
+
+A resistor carries its value as coloured rings. Some have four rings, some have five. Three values look almost alike, and one of them is dangerous for us:
+
+| Value | Four rings | Five rings | Red LED takes |
+|---|---|---|---|
+| **330 Ω** | orange, orange, **brown**, gold | orange, orange, black, **black**, brown | 3.9 mA |
+| 33 Ω | orange, orange, **black**, gold | orange, orange, black, **gold**, brown | 39 mA |
+| 3300 Ω | orange, orange, **red**, gold | orange, orange, black, **brown**, brown | 0.4 mA |
+
+The last ring is the tolerance, and it may have another colour on yours. Start reading at the other end. A resistor has no direction in the circuit, only for your eyes.
+
+> **Safety:** Count the rings first. "Orange, orange, black" is the start of a good 330 Ω resistor with five rings, and also of a 33 Ω resistor with four. The 33 Ω one would let through about five times what a pin may give. If you are not sure about a resistor, don't use it.
 
 ## See it in C++
 
@@ -167,7 +179,7 @@ Look at the second half. With 100 Ω, the sum for all pins is still fine. Each s
 
 You may meet LEDs labelled "pure green" with a drop of about 3 V. For those, 0.3 V is left for the resistor, and less than 1 mA flows. That LED is healthy but dim.
 
-> **On the bench:** Leave the Pi off. Take the breadboard out of its bag and find the gap, one row of five holes, and the − rail. Sort your parts: three resistors with orange-orange rings, and three LEDs. Hold up one LED and find its long leg.
+> **On the bench:** Leave the Pi off. Take the breadboard out of its bag and find the gap, one row of five holes, and the − rail. Sort your parts: three LEDs, and three resistors that you have checked, ring by ring, against the table above. Hold up one LED and find its long leg.
 
 ## Check yourself
 
@@ -181,7 +193,7 @@ You may meet LEDs labelled "pure green" with a drop of about 3 V. For those, 0.3
 
 3. The LED's long leg is in 5e and its short leg in 5d. Everything else is right. What do you see?
 
-<details><summary>Answer</summary>Nothing. Holes a to e of row 5 are one piece of metal, so both legs are connected to each other. The resistor still limits the current, so nothing breaks.</details>
+<details><summary>Answer</summary>Nothing. Holes a to e of row 5 are one piece of metal, so both legs are connected to each other. The way to GND should go on from the short leg's own row, and nothing leads there now. The loop is open: 0 mA, and no harm done. It would be different if row 5 were also joined to GND. Then the resistor would get the full 3.3 V, and 3.3 V / 330 Ω = 10 mA is over our limit for one pin.</details>
 
 ## Recap
 

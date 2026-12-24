@@ -2,7 +2,7 @@
 
 ## Goal
 
-Write `nk/dns.hpp`: build a question, read the answer, and send the whole thing over UDP. Two finished programs then use your header. `mydig` is your own small `dig`. `net_light` turns the green LED on when the internet can be reached. Plan about 50 minutes.
+Write `nk/dns.hpp`: build a question, read the answer, and send the whole thing over UDP. Two finished programs then use your header. `mydig` is your own small `dig`. `net_light` turns the green LED on when the internet can be reached, and the red one when it cannot. Plan about 50 minutes.
 
 ## What you already have
 
@@ -60,7 +60,7 @@ The given lines in `read_dns_name` contain a pointer to a reader: `ByteReader* s
 ## Hints
 
 <details><summary>TODO 1: how do I cut the name at the dots?</summary>
-Loop. <code>name.find('.')</code> gives the position of the next dot, or <code>std::string_view::npos</code>. <code>name.substr(0, dot)</code> is the label, also for npos. Check it, write it, and leave the loop if there was no dot. Otherwise <code>name.remove_prefix(dot + 1)</code>.
+Loop. <code>name.find('.')</code> gives the position of the next dot, or <code>std::string_view::npos</code>. <code>name.substr(0, dot)</code> is the label, also for npos. Check it, write it, and leave the loop if there was no dot. Otherwise <code>name.remove_prefix(dot + 1)</code>. You met these calls in module 06.
 </details>
 
 <details><summary>TODO 2: in which order?</summary>
@@ -80,11 +80,11 @@ Make a second <code>ByteReader</code> on <code>data</code>. While it has bytes l
 </details>
 
 <details><summary>TODO 6: how do I know how much was used?</summary>
-Note <code>reader.position()</code> before you call <code>detail::read_dns_value</code>, and compare afterwards.
+Make an empty <code>DnsRecord record;</code> and fill its members one after the other, in the order of the bytes. Note <code>reader.position()</code> before you call <code>detail::read_dns_value</code>, and compare afterwards.
 </details>
 
 <details><summary>TODO 7: comparing without regard to case</summary>
-A small lambda turns a byte into its lower-case form: if it is between <code>'A'</code> and <code>'Z'</code>, add <code>'a' - 'A'</code>. Then a loop over the question, or <code>std::equal</code> with your comparison as the last argument.
+A small lambda turns a byte into its lower-case form: if it is between <code>'A'</code> and <code>'Z'</code>, add <code>'a' - 'A'</code>. Then a loop over the question, or <code>std::equal</code> with your comparison as the fourth argument, as with the temperatures in lesson 5. Check the sizes before either of them.
 </details>
 
 <details><summary>TODO 8: the test with the junk takes too long</summary>
@@ -98,11 +98,11 @@ pi@sentinel:~/course/code $ ./check.sh 11
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 11
 ```
 
-There are two test programs, with 17 and 8 tests. All of them fail at first, each with the number of the TODO it waits for. If your parser goes round in circles, the first program stops after five seconds and says so.
+There are two test programs, with 17 and 8 tests. All of them fail at first, each with the number of the TODO it waits for. If your parser goes round in circles, the program stops after five seconds and says so.
 
 ## On the bench
 
-Build the programs, start `pocket_dns` from the tutorial in one window, and ask it in another:
+`check.sh` builds in a folder of its own. To have the programs at hand, build them once more as below; this takes your header from `lab/starter`. Start `pocket_dns` from the tutorial in one window, and ask it in another:
 
 ```text
 $ cmake -S m11-dns -B build/m11 && cmake --build build/m11 -j2
@@ -121,7 +121,7 @@ Now the real internet. `./build/m11/lab_mydig raspberrypi.com` asks the server f
 $ ./build/m11/lab_net_light
 ```
 
-It asks `1.1.1.1`, a public resolver outside your house, every ten seconds. Any proper answer means green, even "no such name". Three tries without one mean red. Yellow is on while it asks. A press on the button ends the program; if a lookup is running, up to three seconds later.
+It asks `1.1.1.1`, a public resolver outside your house, every ten seconds. Any proper answer means green, even "no such name". Three tries without one mean red. If the Pi has no network at all, the first try fails at once with "Network is unreachable", and the light turns red without a second one. Yellow is on while it asks. A press on the button ends the program; if a lookup is running, up to three seconds later.
 
 Unplug the cable between your router and the internet, not the one to the Pi. Within about 15 seconds the LED turns red, and your SSH session goes on. While it is red, ask your **router** (put in its address): `./build/m11/lab_mydig example.com A 192.168.1.1`. It may still answer, from its cache. That is why `net_light` does not ask the router: its answer proves nothing about the internet.
 

@@ -1,6 +1,7 @@
 // Tests for nk/spool.hpp (TODO 5 to 9).
 #include "nk/spool.hpp"
 
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 
@@ -123,6 +124,24 @@ TEST_CASE("TODO 6: a full spool drops the oldest record and counts it") {
   CHECK_EQ(spool.size(), 3u);
   CHECK_EQ(spool.dropped(), 1u);
   same("front() after a drop", spool.front().value_or("(nothing)"), "b");
+}
+
+TEST_CASE("TODO 6: a write that fails halfway leaves no trace (needs file_size_ from TODO 5)") {
+  const nktest::TempDir dir;
+  write_file(dir.file("s"), on_card("first"));   // 13 bytes, from an earlier run
+  Spool spool(dir.file("s"), 10);
+  ::signal(SIGXFSZ, SIG_IGN);
+  rlimit old{};
+  ::getrlimit(RLIMIT_FSIZE, &old);
+  const rlimit small{20, old.rlim_max};   // room for 7 more bytes: a "full card"
+  ::setrlimit(RLIMIT_FSIZE, &small);
+  bool threw = false;
+  try { spool.append("second"); } catch (const std::system_error&) { threw = true; }
+  ::setrlimit(RLIMIT_FSIZE, &old);
+  require(threw, "the card was full, so append() must throw");
+  CHECK_EQ(spool.size(), 1u);
+  spool.append("third");
+  same("the file after a failed and a good append()", records_in(dir.file("s")), "first,third");
 }
 
 TEST_CASE("TODO 7: pop_front removes the oldest, and an emptied spool empties its file") {

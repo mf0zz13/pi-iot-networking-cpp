@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
 
 - `show_temperature` locks the sensor first and the LEDs second. `show_error` does it the other way round. Each function is fine on its own.
 - The `sleep_for` makes the collision certain. In a real program the gap is a few microseconds wide, and the deadlock appears once a month.
-- `std::scoped_lock` takes several mutexes at once. It finds an order that cannot end in a circle, and unlocks all of them in its destructor.
+- `std::scoped_lock` takes several mutexes at once. In GCC's library it waits for one of them and then only *tries* the others. If one is taken, it gives back what it has and starts again. So it never waits while it holds something, and there can be no circle. It does not sort the mutexes, and it needs no agreed order. Its destructor unlocks all of them.
 - `first.join()` in the mode `turns` waits for the first thread before the second one starts.
 
 ## Run it
@@ -106,7 +106,7 @@ Thread 1 (Thread 0x7ffff7e8b740 (LWP 13288) "deadlock"):
 #7  0x… in main (argc=1, …) at m12-threads/demos/deadlock.cpp:49
 ```
 
-`thread apply all backtrace` prints the callers of every thread. That is a lot of text, so the leading `|` sends it through `grep`, which keeps the lines about our file. Line 26 is the second lock in `show_error`, line 19 the second lock in `show_temperature`. Thread 1 is `main`, waiting at the end of the block for the other two. There is the circle, with line numbers.
+In module 01 you used `backtrace` for the one thread there was. `thread apply all` runs a command for every thread, one after the other. That is a lot of text, so we filter it. gdb has a command of its own for that, and its name is `|`: write `|`, a gdb command, another `|`, and a shell command that receives the output. Here `grep` keeps the lines about our file. Line 26 is the second lock in `show_error`, line 19 the second lock in `show_temperature`. Thread 1 is `main`, waiting at the end of the block for the other two. There is the circle, with line numbers.
 
 ## Find it before it happens
 
@@ -129,7 +129,7 @@ both finished
 ThreadSanitizer: reported 1 warnings
 ```
 
-The output is right, and the warning names both lines. With `fixed`, TSan stays silent.
+The two threads ran strictly one after the other, the output is right, and TSan warns all the same. It names both lines. With `fixed` it stays silent.
 
 ## Rules that keep you out of trouble
 
@@ -169,7 +169,7 @@ A condition variable is not an exception to the rule. Its `wait` lets go of its 
 
 > **Pi 4B limit:** The Pi has a hardware watchdog that can restart a frozen device. Module 21 uses it. It is the last net, not a repair: a device that restarts once a month still loses what it was doing.
 
-> **On the bench:** Run `./build/m12/deadlock` in one SSH window. In a second one, type `top` and look for it: it is there, at 0 % CPU. (Press `q` to leave.) Remember the picture: a hanging program with no load is waiting for something, and gdb can tell you for what.
+> **On the bench:** Run `./build/m12/deadlock` in one SSH window. In a second one, type `top -p $(pgrep deadlock)`. `top` shows running programs and refreshes itself, and `-p` limits it to one process number. Your program is there, at 0 % CPU. (Press `q` to leave.) Remember the picture: a hanging program with no load is waiting for something, and gdb can tell you for what.
 
 ## Check yourself
 

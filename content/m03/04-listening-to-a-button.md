@@ -71,6 +71,8 @@ If no note is there, `read` waits until one comes. A program that waits like thi
 | 0 | the time ran out |
 | -1 | error, see `errno` |
 
+One error is harmless. `EINTR`, from module 01, means that the call was interrupted before anything happened. For `poll` and `read`, the right answer is to call again. The demo below is short and treats it like any other error. In the lab, `read` gets a loop that tries again.
+
 A timeout of 0 means "only look, don't wait". While `poll` waits, your program sleeps and uses no processor time.
 
 `poll` does not care what is behind the descriptor. Remember that. In module 07, it could be a conversation across the network.
@@ -173,7 +175,7 @@ int main(int argc, char** argv) {
 ```
 
 - `config.flags` joins five flags with `|`: input, pull-up, active-low, and both edges. Leave one out, and the button behaves in a strange way. You will see each of these faults in the lab.
-- The debounce time does not fit into a flag, because it is a number. It goes into `attrs`, a list of extra settings. `num_attrs = 1` says how many entries are used. `mask = 1` says that the entry is for the first line, as in lesson 3. The unit is **microseconds**.
+- The debounce time does not fit into a flag, because it is a number. It goes into `attrs`, the list of extra settings in the config. `num_attrs = 1` says how many entries are used. If you forget it, the kernel ignores the list and does not complain. In each entry, `attr.id` says which setting it is, and `attr.debounce_period_us` holds the value. `mask = 1` says that the entry is for the first line, as in lesson 3. The unit is **microseconds**.
 - `request_button` returns a `UniqueFd`. The chip is closed at the end of the function, and the line lives on in the caller.
 - `poll` comes before every `read`. When it returns 0, ten seconds were quiet, and the program ends.
 - `event.id == GPIO_V2_LINE_EVENT_RISING_EDGE` is the question "was it pressed?". There is no `!` anywhere: `ACTIVE_LOW` has done the turning.
@@ -194,9 +196,11 @@ done
 
 Now run `./build/m03/button_events 0`, without debouncing, and press a few times. Look for extra lines with gaps far below a millisecond. Some buttons bounce at each press, some only now and then, and mostly when you press slowly or let go. Pressing ten times and seeing no bounce doesn't mean that the button has none.
 
+If something looks wrong, use this table. Shut down and unplug before you move a wire.
+
 | What you see | Likely cause |
 |---|---|
-| No events at all | wrong header pin (16), or the ground rail |
+| No events at all | the button's wire is not on header pin 16, or row 26 has no way to the − rail |
 | Events without touching the button | the button's legs are in the wrong rows, or a loose wire |
 | `pressed` when you let go | the `ACTIVE_LOW` flag is missing |
 | Always pressed, no events | the pull-up flag is missing, or both wires are on legs of the same contact; use the diagonal ones, 24e and 26f |

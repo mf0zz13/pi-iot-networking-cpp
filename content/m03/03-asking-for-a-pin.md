@@ -59,6 +59,8 @@ One request can ask for up to 64 lines at once. We always ask for one. These are
 
 Everything else must be zero. The struct has spare fields for the future, and the kernel refuses the form if there is rubbish in them. The two braces in `gpio_v2_line_request request{};` set every field to zero.
 
+`config` is a struct inside the struct, of type `gpio_v2_line_config`. It holds the `flags`, and room for extra settings that lesson 4 needs. You can also fill in such a config separately and copy it into the form in one go: `request.config = config;`. In the header you will see field types such as `__u32` and `__u64`. They are the kernel's own names for `std::uint32_t` and `std::uint64_t`.
+
 `consumer` is a plain array of 32 `char`, not a `std::string`. `std::string_view::copy(target, count)` copies at most `count` characters into it. We allow one less than the array's size, so a zero remains at the end. C code recognises the end of a text by that zero.
 
 ## The values: bits and mask
@@ -69,6 +71,8 @@ To switch a line, you send a `gpio_v2_line_values`. It has two whole numbers, an
 - `bits` says *what they should be*.
 
 Our request has one line, so only the first switch counts. A number with only the first switch on is 1. So the mask is always 1, and `bits` is 1 for on and 0 for off. Module 04 explains bits properly; for one line, this is enough.
+
+Reading a line back uses the same struct with `GPIO_V2_LINE_GET_VALUES_IOCTL`. You set `mask` to 1 before the call, and the kernel fills in `bits`. `values.bits & 1` looks at the first switch only: the result is 1 if it is on, and 0 if not.
 
 > **Common mistake:** Forgetting the mask. With `values{}` it is 0, which means "none of my lines". The LED does not react, and the kernel answers `EINVAL`. If you don't check the result of `ioctl`, you will look for the fault on the breadboard.
 

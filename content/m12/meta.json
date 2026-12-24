@@ -20,14 +20,15 @@
   "Sensor and open_bench() (module 05)",
   "send_all, recv_some, timeouts (module 07)",
   "tcp_listen, tcp_accept, backlog, the slow-client problem (module 08)",
-  "LineDecoder (module 09)"
+  "LineDecoder (module 09)",
+  "net_light, which cannot hear its button during a DNS lookup (module 11)"
  ],
  "introduces": [
   "threads and joining", "std::jthread and std::thread", "thread per client", "data races", "ThreadSanitizer",
   "std::mutex and std::lock_guard", "std::atomic for one flag or counter", "std::unique_lock",
   "condition variables, spurious wakeups, notify_one and notify_all", "producer and consumer", "bounded queues and closing them",
   "deadlock, lock order and std::scoped_lock", "thread apply all backtrace in gdb", "cost of a thread, waiting versus calculating jobs",
-  "thread pools", "release() to pass a descriptor through std::function"
+  "thread pools", "release() to pass a descriptor through std::function", "passing an exception on with throw;"
  ],
  "builds": ["nk/blocking_queue.hpp", "nk/thread_pool.hpp", "crew_server (a program)"],
  "lessons": [
@@ -35,7 +36,7 @@
   {"file": "02-data-races.md", "title": "Wrong by a hundred thousand: data races, mutexes and atomics", "minutes": 24, "demo": "code/m12-threads/demos/lost_visitors.cpp"},
   {"file": "03-waiting-for-work.md", "title": "Wake me when there is work: condition variables", "minutes": 20, "demo": "code/m12-threads/demos/mailbox.cpp"},
   {"file": "04-deadlock.md", "title": "Everybody waits: deadlock", "minutes": 18, "demo": "code/m12-threads/demos/deadlock.cpp"},
-  {"file": "05-cost-and-pools.md", "title": "What a thread costs, and why four can be better than forty", "minutes": 20, "demo": "code/m12-threads/demos/thread_cost.cpp"}
+  {"file": "05-cost-and-pools.md", "title": "What a thread costs, and why four can be better than forty", "minutes": 23, "demo": "code/m12-threads/demos/thread_cost.cpp"}
  ],
  "tutorial": {"title": "The bench crew", "minutes": 40},
  "lab": {"title": "A queue, a crew and a server that shrugs off silence", "minutes": 60},

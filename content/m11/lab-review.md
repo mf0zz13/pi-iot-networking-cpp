@@ -122,6 +122,8 @@ The main reader now stands at 76, behind the pointer. That is where the next rec
         Look at the check on compression pointers (TODO 3).
 ```
 
+Both test programs stop this way. The second one sends such an answer through a real socket.
+
 **Wrong version 2:** jumping with the main reader, `reader = elsewhere;`. The name is right, but the record goes on in the wrong place:
 
 ```text
@@ -288,6 +290,8 @@ inline std::optional<DnsResponse> dns_lookup(const std::string& server, const st
 }
 ```
 
+The first lines were given. `resolve` can return several addresses. `std::find_if`, from `<algorithm>`, looks for the first one for which the lambda says true, and returns the end if there is none. Our UDP sockets speak IPv4 only, so we need an `AF_INET` address.
+
 The socket is never bound, so the kernel chooses a port when the question is sent. A new call gets a new socket and a new port. `fd` is a `UniqueFd`, so the socket is closed on every way out, also when `parse_dns_response` throws.
 
 `continue` for a false answer, `break` for silence, `return` for the right one: three outcomes, three words.
@@ -301,11 +305,18 @@ The socket is never bound, so the kernel chooses a port when the question is sen
 
 `6.6.6.6` is the stranger's address. Your device would now connect to it.
 
-**Wrong version 2:** `udp_receive(fd.get(), timeout)` in every round.
+**Wrong version 2:** `while (true)`, and `udp_receive(fd.get(), timeout)` in every round.
 
 ```text
         asked to wait 300 ms at most, but it took more than 2 s
         while junk kept arriving
+```
+
+**Wrong version 3:** the condition in the `while` line is right, but `udp_receive` still gets the whole `timeout`. It cannot hang for ever, so it is easy to miss. But junk that comes shortly before the end starts one more full wait:
+
+```text
+        asked to wait 1 s at most, but junk after 0.7 s started a
+        new full wait. Give udp_receive only the time that is left
 ```
 
 ## The design of net_light

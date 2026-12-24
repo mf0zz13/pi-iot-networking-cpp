@@ -21,7 +21,7 @@
   "ports, UDP, nc, tcpdump, Ipv4Addr (module 06)",
   "resolve() and SocketAddress (module 07)",
   "length prefixes, limits and hostile input (module 09)",
-  "udp_socket, udp_bind, udp_send, udp_receive, retry with timeout (module 10)"
+  "udp_socket, udp_bind, udp_send, udp_receive, retry with timeout, ids, a fixed end time, std::random_device (module 10)"
  ],
  "introduces": [
   "the DNS tree, zones, delegation and authority",
@@ -34,9 +34,8 @@
   "question types A, AAAA, CNAME and TXT",
   "resource records",
   "compression pointers and pointer loops",
-  "forged answers, unpredictable ids, std::random_device",
-  "waiting until a fixed end time",
-  "std::equal"
+  "forged answers and unpredictable ids",
+  "std::equal and std::find_if"
  ],
  "builds": ["nk/dns.hpp"],
  "lessons": [

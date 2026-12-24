@@ -51,7 +51,7 @@ Why does this end every loop? The start gets smaller with every jump, and it can
 | Lie | What a careless program does | Our answer |
 |---|---|---|
 | pointer in a circle | hangs | every jump must go further back |
-| pointer outside the message | reads foreign memory | `ByteReader` throws `ParseError` |
+| pointer outside the message | reads foreign memory | `ByteReader` throws `ParseError` (both from module 04) |
 | endless name through many labels | fills the memory | at most 255 bytes per name |
 | top bits `01` or `10` | takes it for a label of 64 to 191 bytes | `ParseError` |
 | "4000 answers follow" | reserves memory for 4000 | never reserve by the count, only loop |
@@ -134,7 +134,7 @@ int main() {
 
 - `in = nk::ByteReader(message)` starts again at the front, and `in.bytes(target)` skips to the target. `ByteReader` can only go forward, so a jump back needs a fresh reader.
 - `ByteReader` checks the end for us. That is why the last trap ends in a `ParseError` and not in foreign memory.
-- `trace` throws its reader away afterwards. A real parser has one more duty. The record goes on **behind the pointer**, not behind the place where the name ended. So you need two readers: one stays behind the pointer, the other one jumps.
+- `trace` throws its reader away afterwards. A real parser has one more duty: it must read the rest of the record afterwards. The type stands directly behind the two pointer bytes. It does not stand behind the final 0 that the jump led to; that 0 is somewhere in the front of the message. So you need two readers. One stays behind the first pointer, the other one jumps and reads the rest of the name.
 
 ```text
  ... c0 16 | 00 02 00 01 ...
@@ -165,7 +165,7 @@ The first trap jumps on the spot. The second runs between two places. The third 
 
 Now check the traps against the rule. 0 to 0: not further back, refused. 0 to 2: forward, refused. The third reads its label, then wants to go to 0, but this piece began at 0: refused. No trap survives the first jump.
 
-> **On the bench:** Give a hanging program a try, on purpose. Change `jumps < 6` to `true` in a copy of the demo, build it, and run it with its output sent to `/dev/null`. In a second SSH window, look at `vcgencmd measure_temp` every few seconds, or run `cputemp` from module 01. Stop it with Ctrl-C.
+> **On the bench:** Give a hanging program a try, on purpose. Change `jumps < 6` to `true` in a copy of the demo, build it, and run it with its output sent to `/dev/null`. In a second SSH window, run `cputemp` from module 01 every few seconds, or `vcgencmd measure_temp`, the Pi's own command for the same value. Stop it with Ctrl-C.
 
 ## Check yourself
 

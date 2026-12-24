@@ -209,7 +209,7 @@ In `main`, start the thread directly after `sensor`, and let the loop run 15 tim
 [red] off
 ```
 
-**Why.** How does the LED thread know that a value is new? Comparing the temperatures would not do, since two readings can be equal. So the board counts: `version_` goes up with every `post`, and each reader remembers the last number it has `seen`. If the LED thread is late, it skips straight to the newest value. For an LED that is right. For a log it would be wrong, and you would use a queue.
+**Why.** How does the LED thread know that a value is new? Comparing the temperatures would not do, since two readings can be equal. So the board counts: `version_` goes up with every `post`, and each reader remembers the last number it has `seen`. If the LED thread is late, it skips straight to the newest value. For an LED that is right. For a log it would be wrong, and you would use a queue. It is also the cure for the old readings of lesson 3's experiment: a noticeboard never hands out the past.
 
 `wait_newer` has two reasons to wake up. It returns `nullopt` when the crew stops, and that ends the `while` loop. The LEDs are switched off by the same thread that switched them on. Nobody else touches them.
 
@@ -400,7 +400,7 @@ WARNING: ThreadSanitizer: data race (pid=14372)
 SUMMARY: ThreadSanitizer: data race bench_crew.cpp:27 in Board::post(double)
 ```
 
-Shortened at `…`; your line numbers may differ a little. The report shows both sides. The writer holds a mutex: `(mutexes: write M0)`. The reader's line has no such note. That is how you recognise a forgotten lock at a glance.
+Shortened at `…`; your line numbers may differ a little, and the read may come first and the write second. That depends on who was quicker. The report shows both sides. The writer holds a mutex: `(mutexes: write M0)`. The reader's line has no such note. That is how you recognise a forgotten lock at a glance.
 
 **Why.** The temperatures printed by the broken program all looked right. Nothing but the tool could tell you. Put the line back, build again, repeat the visit: no report.
 

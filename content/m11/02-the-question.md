@@ -44,7 +44,7 @@ In the flags, each bit or group of bits has its own meaning. You know how to tak
 | `0x0080` | RA | recursion available: "I do that kind of work" |
 | `0x000F` | rcode | result: 0 fine, 2 server failed, 3 no such name |
 
-`dig` prints the names in small letters: `flags: qr rd ra`. A client that talks to a resolver sets RD and nothing else.
+`dig` prints the names in small letters: `flags: qr rd ra`. There was no `aa` in lesson 1, because the answer was a resolver's copy and did not come from the authority itself. A client that talks to a resolver sets RD and nothing else.
 
 ## A name without dots
 

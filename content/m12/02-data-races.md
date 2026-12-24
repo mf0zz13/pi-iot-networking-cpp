@@ -101,7 +101,7 @@ This is a real run, with the long lines cut at `…`. Read it like an ASan repor
 
 The two accesses do not have to collide in this run. TSan reports that nothing *prevents* it. Like ASan, it only sees code that runs.
 
-> **Pi 4B limit:** TSan makes a program several times slower and needs much more memory. Use it for tests on the Pi, never on the finished device. It cannot be combined with `-fsanitize=address`, so test with one after the other. If it stops at once with a message about its memory layout, start the program with `setarch -R /tmp/lost_visitors`. That switches off the random placement of memory for this one run.
+> **Pi 4B limit:** TSan makes a program several times slower and needs much more memory. Use it for tests on the Pi, never on the finished device. It cannot be combined with `-fsanitize=address`, so test with one after the other. If it stops at once with a message about its memory layout, start the program with `setarch -R /tmp/lost_visitors`. Linux normally places a program's memory at random addresses, which makes life harder for attackers. `setarch -R` runs one program without that, and TSan finds the layout it expects.
 
 ## Taking turns: the mutex
 
@@ -182,7 +182,7 @@ For a single counter or flag there is something smaller. With `std::atomic<int>`
 
 Two atomics next to each other are two separate steps. `if (count > 0) --count;` is two steps as well, even if `count` is atomic: another thread can come in between the check and the change. In this course we use atomics only for single flags and counters.
 
-> **Coming from C#:** Any object can be used in `lock (obj)`. In C++ the mutex is an object of its own, and you must keep track of what it guards. `++` on a shared `int` is just as broken in C#; `Interlocked.Increment` matches `std::atomic`. The word `volatile` misleads most: in C++ it does nothing for threads. It gives no turns and no order. If you see `volatile bool stop`, replace it with `std::atomic<bool>`.
+> **Coming from C#:** Any object can be used in `lock (obj)`. In C++ the mutex is an object of its own, and you must keep track of what it guards. `++` on a shared `int` is just as broken in C#; `Interlocked.Increment` matches `std::atomic`. The word `volatile` misleads most. In C++ it is a message to the compiler only: "really do every read and write of this variable". It does not make threads take turns, and `++` on a `volatile int` still has three steps. If you see `volatile bool stop`, replace it with `std::atomic<bool>`. (Lesson 5 shows the one use we have for it, in a time measurement.)
 
 > **On the bench:** Run `lost_visitors` ten times on the Pi. With four cores all four threads really run at once. Compare how often the result is right with the PC's runs above. Then build the TSan version on the Pi and find line 16 in the report.
 

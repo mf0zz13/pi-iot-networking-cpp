@@ -1,14 +1,158 @@
 [
- {"id":1,"kind":"concept","q":"What do two threads of the same process share?","options":["Their stacks, but not their file descriptors","Only what is passed to them as arguments","Memory, objects and file descriptors","Nothing; the kernel copies data between them"],"answer":2,"explain":"All threads of a process use the same memory and the same descriptors. Only the stack and the position in the code are private to each thread."},
- {"id":2,"kind":"concept","q":"When is access to a shared variable a data race?","options":["Two threads use it at once, at least one writes, and nothing makes them take turns","Two threads read it at the same time while no thread writes to it","One thread writes it twice in a row without checking the first result","Two threads lock the same mutex one after the other to change it"],"answer":0,"explain":"A race needs two threads, at least one write and no protection. Reading only is harmless, and a shared mutex makes the threads take turns."},
- {"id":3,"kind":"concept","q":"Why does wait() on a condition variable take a condition as its second argument?","options":["The condition decides which of the sleeping threads is woken first","A thread can wake up although there is nothing for it, so it has to look again","The condition is needed to unlock the mutex when the thread wakes up","Without it the program would keep a core busy during the wait"],"answer":1,"explain":"Another thread may have been quicker, and spurious wakeups are allowed. A wakeup means 'look again', so the condition is checked every time."},
- {"id":4,"kind":"concept","q":"Thread 1 locks A and then B. Thread 2 locks B and then A. What is the danger?","options":["The values guarded by A and B get mixed up","One of the two mutexes is destroyed too early","Both threads use a full core while they wait","Each holds what the other needs, so both wait for ever"],"answer":3,"explain":"That is a deadlock: a circle of waiting. The threads sleep, so there is no load. std::scoped_lock takes both mutexes safely."},
- {"id":5,"kind":"applied","q":"Four threads each run ++visitors 100,000 times on a plain int. One run prints 400000. What do you know?","options":["The program is correct, because no count was lost","The compiler has turned ++ into an atomic operation","The threads must have run one after the other on purpose","Nothing about correctness: the race is there, the timing was lucky"],"answer":3,"explain":"One of our three runs was right by luck. TSan reports the race even in such a run, because nothing prevents the collision."},
- {"id":6,"kind":"applied","q":"for (;;) { auto c = nk::tcp_accept(l); std::jthread t(echo, std::move(c.fd)); } How many clients does this server serve at the same time?","options":["One: t's destructor waits at the end of every round","As many as connect: each one gets its own thread","Four: one for each core of the Pi 4B","None: the descriptor is closed before echo starts"],"answer":0,"explain":"t is destroyed at the closing brace, and a jthread's destructor joins. The loop goes on only when echo has returned. Keep the threads in a vector or use a pool."},
- {"id":7,"kind":"applied","q":"A TSan report says: 'Write ... by thread T1 (mutexes: write M0)' and 'Previous read ... by thread T3', without a mutex. Where do you look for the bug?","options":["At the write: it should not hold a mutex","At mutex M0: it was destroyed too early","At the read: it does not lock the mutex","At main: it started T3 before T1"],"answer":2,"explain":"The writer holds M0, the reader holds nothing. The lock is missing on the reading side, as in the tutorial's broken latest()."},
- {"id":8,"kind":"applied","q":"std::lock_guard lock(leds_mutex); bench.red->set(true); nk::send_all(fd, reply); What is wrong here?","options":["The LED must be switched before the mutex is locked","If this client does not read, everybody who needs the LEDs waits as well","send_all unlocks the mutex, so the LED is unprotected","lock_guard cannot be used together with sockets"],"answer":1,"explain":"The lock is held while send_all waits for the network. Prepare the reply under the lock, let go of it, then send."},
- {"id":9,"kind":"course","q":"Our BlockingQueue holds two values when close() is called. What do the next three calls of pop() return?","options":["The two values, then nullopt","Three times nullopt","The two values, then the third call waits","nullopt, then the two values"],"answer":0,"explain":"pop() looks at items_, not at closed_. What was accepted is still handed out, and only then comes nullopt."},
- {"id":10,"kind":"course","q":"In ThreadPool::shutdown(), why must jobs_.close() come before threads_.clear()?","options":["clear() deletes the queue, so it could not be closed any more","close() starts the workers that are needed for the last jobs","The other order would throw away the jobs in the queue","Sleeping workers would never leave pop(), and clear() would wait for ever"],"answer":3,"explain":"clear() destroys the jthreads, which joins them. A worker that sleeps in pop() ends only when the queue has been closed."},
- {"id":11,"kind":"course","q":"In serve_forever, why does the job capture client.fd.release() instead of the UniqueFd itself?","options":["A UniqueFd can only be used by the thread that created it","std::function needs a job that can be copied, and a UniqueFd cannot be","release() makes the descriptor safe to use from several threads","The kernel gives every thread its own descriptor numbers"],"answer":1,"explain":"ThreadPool::submit takes a std::function, whose target must be copyable. So the number travels, and the job's first line makes a UniqueFd from it again."},
- {"id":12,"kind":"course","q":"In the tutorial, why does the LED thread compare version_ with seen and not the temperatures?","options":["Comparing two double values is not allowed under a lock","The version number says which thread posted the value","Two readings can be equal, and a count shows that a new one arrived","The LEDs must show every value, even the ones it missed"],"answer":2,"explain":"version_ goes up with each post(). Equal readings still count as new, and a late LED thread skips straight to the latest value."}
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "You build a program with -fsanitize=thread. Thread 1 locks A, then B, and ends. main joins it. Only then does thread 2 start, and it locks B, then A. The output is right. What does ThreadSanitizer report?",
+  "options": [
+   "Nothing, because the two threads never run at the same time",
+   "A possible deadlock, with the places of the two inner locks",
+   "A data race on what A and B guard, with both writes",
+   "Nothing, unless a third thread also uses A or B"
+  ],
+  "answer": 1,
+  "explain": "TSan notes the order in which locks are taken and compares the orders. It does not need the collision itself. That is what `deadlock turns` shows: right output, and a warning about a potential deadlock."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "One thread writes std::scoped_lock both(a, b); and another writes std::scoped_lock both(b, a);. How does GCC's library keep them from a deadlock?",
+  "options": [
+   "It sorts the two by address and always locks the lower one first",
+   "It locks one hidden global mutex before the two",
+   "It waits for one, tries the other, and lets go if that fails",
+   "It gives up after a short time and throws an exception"
+  ],
+  "answer": 2,
+  "explain": "Whoever holds nothing while waiting cannot be part of a circle. The mutexes are not sorted, and no common order has to be agreed."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "A thread holds desk_mutex and calls queue.pop() on an empty BlockingQueue. It falls asleep in there. What can the other threads do in the meantime?",
+  "options": [
+   "Push into the queue, but not lock desk_mutex",
+   "Lock desk_mutex, but not push into the queue",
+   "Both: a sleeping thread holds no mutex",
+   "Neither, until close() is called"
+  ],
+  "answer": 0,
+  "explain": "wait() lets go of the one mutex that it was given, the queue's own. It knows nothing about desk_mutex, so that stays locked while the thread sleeps."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "The ThreadPool constructor has started three workers, and starting the fourth throws. Suppose the constructor had no try and catch at all. What would happen?",
+  "options": [
+   "~ThreadPool runs, calls shutdown(), and the exception goes on",
+   "The three workers are stopped, and the exception goes on",
+   "The program ends at once, because three threads were not joined",
+   "The program hangs while the vector of threads is destroyed"
+  ],
+  "answer": 3,
+  "explain": "The destructor of a half-built object does not run, but its finished members are destroyed. The vector's jthreads join workers that sleep in pop(), and nobody has closed the queue."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "crew_server runs with 4 workers and a queue of 8. Its time limit is a minute. 20 clients connect within a second and stay silent. How many connections has the server accepted after two seconds?",
+  "options": [
+   "12",
+   "13",
+   "4",
+   "20"
+  ],
+  "answer": 1,
+  "explain": "Four are with the workers, eight in the queue, and the accept loop holds one more while it waits in submit(). The other seven are in the kernel's backlog."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "In the mailbox demo (room for one reading), the producer sleeps 500 ms, measures and calls put(). You make the consumer sleep 2 s after every reading. About how old is a reading when it is printed, after a few rounds?",
+  "options": [
+   "0.5 s",
+   "1.5 s",
+   "2 s",
+   "3.5 s"
+  ],
+  "answer": 3,
+  "explain": "It was measured 0.5 s after the box was last emptied, so it waits 1.5 s in put(). Then it lies in the box for 2 s, until the consumer comes back."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "crew_server runs with 2 workers and a limit of 5 seconds for silent clients. Five silent clients connect, and right after them you connect and send temp. After about how long do you get the answer?",
+  "options": [
+   "5 s",
+   "15 s",
+   "10 s",
+   "25 s"
+  ],
+  "answer": 2,
+  "explain": "A client's limit starts when a worker takes it. Two leave after 5 s and two more after 10 s. Then the fifth silent client and you get a worker each."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "void blink(nk::OutputPin& led, int times); is the function from blink_and_type. You start it with std::jthread t(blink, *bench.yellow, 8); instead of the lambda. What happens?",
+  "options": [
+   "The yellow LED blinks eight times, as with the lambda",
+   "The compiler refuses the line",
+   "It compiles, but a copy of the pin blinks and the LED stays dark",
+   "It works, unless main ends before the thread does"
+  ],
+  "answer": 1,
+  "explain": "A thread keeps its own copies of the arguments and hands those on. blink wants a reference to an existing pin, and a copy that is handed on does not fit. In the lambda you call blink yourself."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "bench_crew has been running for a while. Its first reading was 24.0 °C, and the newest one is 25.6 °C. Which LEDs are on?",
+  "options": [
+   "Green",
+   "Yellow",
+   "Red",
+   "Yellow and red"
+  ],
+  "answer": 2,
+  "explain": "The LEDs show the rise since the first reading: green below 0.5 degrees, yellow from 0.5, red from 1.5. The rise is 1.6, and only one LED is on at a time."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "You run slow_client without an argument, so one thread serves both clients. How long does the polite client report that it waited for its answer?",
+  "options": [
+   "About 2.0 s",
+   "About 2.8 s",
+   "About 3.0 s",
+   "About 3.2 s"
+  ],
+  "answer": 1,
+  "explain": "The silent client keeps the only thread busy for 3 s. The polite client comes 200 ms later and starts its clock then."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "When does submit() of our ThreadPool return false?",
+  "options": [
+   "When the queue is full at that moment",
+   "When all workers are busy and the queue is full",
+   "When it has waited for room for too long",
+   "When shutdown() has been called"
+  ],
+  "answer": 3,
+  "explain": "A full queue makes submit() wait, without a time limit. false means that no job will ever run again, so the accept loop closes the client and returns."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "No visitor is connected to bench_crew, and you press the button. How does the network thread find out that it should stop?",
+  "options": [
+   "It looks at the board after every 200 ms of waiting in poll()",
+   "The board's condition variable wakes it, like the LED thread",
+   "main closes the listener, and accept() then returns an error",
+   "poll() watches the button's descriptor as well as the listener"
+  ],
+  "answer": 0,
+  "explain": "A thread that waits for a socket cannot hear a condition variable. So it waits in poll() for at most 200 ms and then asks board.stopping()."
+ }
 ]

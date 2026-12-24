@@ -1,6 +1,6 @@
 # Who knows the address? Names, zones and resolvers
 
-**Where we are.** In module 10 your Pi found other devices on the local network by calling out to everybody. That works in your house. It does not work for a server on another continent, because routers do not pass such calls on. In module 07 you gave a name to `nk::resolve()` and got addresses back. Somebody answered that question, and we did not ask who. In this module you find out, and you write that part yourself.
+**Where we are.** In module 10 a finder asked a multicast group "who is there?", and your Pi answered. That works in your house. It does not work for a server on another continent, because routers do not pass such questions on. In module 07 you gave a name to `nk::resolve()` and got addresses back. Somebody answered that question, and we did not ask who. In this module you find out, and you write that part yourself.
 
 ## A phone book that nobody owns
 
@@ -44,7 +44,7 @@ How long may a resolver keep a copy? The owner of the name decides that.
 
 > **Key term — TTL:** time to live, the number of seconds for which an answer may be kept. After that, the resolver must ask again.
 
-A long TTL saves questions. A short one lets the owner move a server quickly. If you change an address with a TTL of 86400, some people will use the old one for another day.
+A long TTL saves questions. A short one lets the owner move a server quickly. If you change an address with a TTL of 86400, some people will use the old one for another day. Shortening the TTL together with the address does not help them: a copy lives by the TTL it was **fetched** with. So owners shorten the TTL first, wait until the old one has run out, and only then move the server.
 
 > **Pi 4B limit:** The Pi 4B has no battery-backed clock, so after a power cut its date is wrong until it has asked a time server over the network. A TTL does not mind. It says "for 300 seconds from now", not "until 14:05". A monotonic clock, `steady_clock` from module 02, measures that correctly on a Pi whose date is nonsense. It has to work this way: the Pi must look up the name of the time server **before** it can know the time.
 
@@ -193,11 +193,11 @@ www.example.com.  21147  IN  A  93.184.216.34
 ;; MSG SIZE  rcvd: 49
 ```
 
-Read the answer line as: name, TTL in seconds, `IN` for internet, type, value. **Type A** means "an IPv4 address". The option `+noedns` leaves out an extension that we do not need, so that the messages stay small. Your answer will look different, because the owner has changed the address since the recording.
+Read the answer line as: name, TTL in seconds, `IN` for internet, type, value. **Type A** means "an IPv4 address". The option `+noedns` leaves out EDNS, a later extension with which a client says, among other things, that it can take larger answers. We do not need it, and without it the messages stay small. Your answer will look different, because the owner has changed the address since the recording.
 
 > **On the bench:** Three things to try on the Pi. `cat /etc/resolv.conf` shows which server your Pi asks; NetworkManager wrote it there after DHCP told it. Run `dig +noedns example.com` twice, a few seconds apart, and watch the TTL count down: you are reading a copy that is getting old. Then `dig +trace +nodnssec www.example.com` walks down from the root, as our demo did. Some routers do not support this last one.
 
-> **Common mistake:** Looking for `sentinel.local` in DNS. Names that end in `.local` are not in this tree. They are found by calling out on the local network, like the devices in module 10.
+> **Common mistake:** Looking for `sentinel.local` in DNS. Names that end in `.local` are not in this tree. They are found with a multicast question on the local network, as you saw in module 10.
 
 ## Check yourself
 
@@ -211,7 +211,7 @@ Read the answer line as: name, TTL in seconds, `IN` for internet, type, value. *
 
 3. Your internet connection is down, but a lookup still succeeds. How is that possible?
 
-<details><summary>Answer</summary>The router or another resolver in your house answered from its cache. Remember this one: in the lab it decides which server your LED asks.</details>
+<details><summary>Answer</summary>The router or another resolver in your house answered from its cache. So an answer from the router does not prove that the internet can be reached. That is why the LED program in the lab asks a server <b>outside</b> your house, and not the router.</details>
 
 ## Recap
 

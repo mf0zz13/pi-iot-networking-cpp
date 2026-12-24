@@ -1,0 +1,20 @@
+{"module":"11","verdict":"ready after fixes","scores":{"correct":4,"builds_on_previous":3,"clarity":4,"lab":4},
+ "fixed":[
+  "Quiz: all 12 questions replaced; the old one scored 12/12 blind and one question repeated module 10's. New answers checked against the code where it applies",
+  "Student's claim about lesson 1, self-check 3: the sentence was ambiguous rather than contradictory. It now says that net_light asks a server outside the house and not the router, as lab.md does",
+  "Lessons 1 and 5 now match module 10: a multicast question instead of calling to everybody; ids, the fixed end time, std::random_device and find_devices are recalled, not taught as new. meta.json moved accordingly",
+  "Lesson 1: EDNS explained; a copy lives by the TTL it was fetched with. Lesson 2: why a cached answer has no aa",
+  "Lesson 4: the sentence about where the record goes on after a pointer was rewritten; ParseError and ByteReader named with module 04",
+  "Lesson 5: loop shows the udp_receive call and its ways out; std::equal with a comparison function taught with a small example",
+  "Tests: a parser without the pointer check hung test_dns_lookup until ctest's 60 s limit; both programs now stop after 5 s and name the TODO (stuck_alarm.hpp)",
+  "Tests: a parser that jumps with the main reader kept the damage test busy for over 40 s; it now fails with a clear message after 20 s",
+  "Tests and walkthrough: passing the full timeout to udp_receive inside the deadline loop used to pass all tests; it is now caught, and the walkthrough separates the two wrong versions",
+  "Tutorial: set(), pressed() and nc -q0 recalled; both lamps are dark after a trap. Lab: where the programs are built, no second try without a route, record hint. Walkthrough: std::find_if explained"
+ ],
+ "left_open":[
+  "The new quiz has not been blind-tested; the lead re-runs that",
+  "Not run on a real Pi or against public DNS: LEDs, button, the unplug test, tcpdump, dig +trace",
+  "To check against an outside source: RFC 9267's subject, and the attributions of the two recorded answers (Julia Evans; University of Miami)",
+  "Site and student packs still hold the old text until they are rebuilt"
+ ],
+ "depends_on_ok":true}

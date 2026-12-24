@@ -126,6 +126,8 @@ temperature 21.8135 C
 One line appears every half second. This run used the simulated sensor. Without `NK_SIM=1` you see your own sensor's values.
 
 > **On the bench:** Run it with the TMP102 and put a finger on the sensor. Then add `std::this_thread::sleep_for(2s);` to the consumer's loop. The producer now has to wait in `put()`, and the readings come at the consumer's pace.
+>
+> They are also **old**. After a few rounds, each reading is about 3.5 seconds old when it is printed. The producer measured it half a second after the box was last emptied, and then stood in `put()` for 1.5 seconds. After that the reading lay in the box for another 2 seconds. A box or queue that is always full hands out the past.
 
 ## Room for more than one
 

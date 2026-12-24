@@ -94,7 +94,8 @@ int main() {
 ```
 
 - `next++` on an atomic hands out each number exactly once. That is all the coordination this crew needs, because the list of jobs is known in advance.
-- `volatile` is not for threads here. It stops the compiler from leaving out a calculation whose result nobody uses.
+- `volatile` has nothing to do with threads here. Nobody uses `result`, so an optimising compiler may leave out the whole loop, and we would measure nothing. `volatile` tells it that every read and write of `result` must really happen. Lesson 2's warning stands: it does not protect shared data.
+- `std::thread::hardware_concurrency()`, known from module 01, asks the system how many threads can run at the same moment. On the Pi 4B it says 4.
 
 ```text
 $ ./build/m12/crew_sizes
@@ -136,7 +137,9 @@ It is the crew from `crew_sizes`, with one change: the jobs are not known in adv
 
 When the queue is full, `submit` waits, so the accept loop pauses. New clients then line up in the kernel's backlog, which you know from module 08. Nothing overflows on the Pi, and that was the goal.
 
-Two details matter when you write jobs:
+Let us count, for 4 workers and a queue of 8, with 20 silent clients. Four are with the workers and eight in the queue. The accept loop has accepted one more and stands in `submit` with it. That makes 13 accepted connections. We counted the server's descriptors, and it was 13. The other seven wait in the backlog.
+
+Three details matter when you write the pool and its jobs:
 
 **A job must not end its worker.** An exception that leaves a thread ends the program (lesson 1). So the worker catches whatever a job throws, reports it, and takes the next job.
 
@@ -152,13 +155,28 @@ pool.submit([fd] {
 
 `release()` is needed because `client` is destroyed at the end of the loop's body and would close the descriptor under the worker's hands. Between the two lines nobody owns the number. If the pool refuses the job, you have to close it yourself.
 
+When does a pool refuse? Not when it is full: then `submit` waits. Our `submit` returns `false` only after the pool has been shut down. From then on no job will ever run again, so an accept loop has no reason to go on, and it returns.
+
+**A pool can fail while it is being built.** Suppose three of four workers have started, and the system refuses the fourth. `std::jthread`'s constructor throws, and the exception leaves the pool's constructor. You know the rule from module 02: the destructor of an object that was never completely built does not run, but its finished members are destroyed. So `~ThreadPool` does not run, and the vector of threads is destroyed. That joins three workers who sleep and wait for jobs. They would sleep for ever, and so would you. The constructor must therefore tell them first that nothing will come:
+
+```cpp
+try {
+  // start the workers
+} catch (...) {     // whatever it was
+  jobs_.close();    // the workers wake up, see the end and leave
+  throw;            // pass the same exception on
+}
+```
+
+`throw;` without a value is only allowed while an exception is being handled. It sends on the one that was caught, unchanged.
+
 > **Coming from C#:** `Task.Run` also uses a pool, but that one adds threads when jobs block for long. Ours never grows. And with `await socket.ReceiveAsync()` a C# server gives its thread back while it waits. In our pool, a worker that waits in `recv_some` is taken. Four silent clients occupy a pool of four completely, with nothing in the code that looks wrong.
 
 > **Common mistake:** Submitting a job from inside a job, and waiting for its result. If all workers do that, none is left to run the new jobs. It is a deadlock without any mutex of yours.
 
 ## The limit of this idea
 
-A pool turns "one slow client blocks everyone" into "four slow clients block everyone". Together with a timeout, that is good enough for a handful of clients in your own home. It is not enough for a hundred sensors that report once a minute and are silent in between. Module 13 solves that with a different idea: one thread that never waits for a single client.
+A pool turns "one slow client blocks everyone" into "four slow clients block everyone". Together with a timeout, that is good enough for a handful of clients in your own home. But the waits add up, because a client's time limit starts only when a worker takes it. Take 2 workers, a limit of 5 seconds and 5 silent clients in front of you. The first two are thrown out after 5 seconds, the next two after 10. At that moment the fifth and you get a worker each. We measured 9.9 seconds. It is not enough for a hundred sensors that report once a minute and are silent in between. Module 13 solves that with a different idea: one thread that never waits for a single client.
 
 > **On the bench:** Run `./build/m12/crew_sizes` on the Pi and mark the row where the right column stops improving. Is it the number of cores? Read the processor's temperature before and after the run, with `cputemp` from module 01.
 

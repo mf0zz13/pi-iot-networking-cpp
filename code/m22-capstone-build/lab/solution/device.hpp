@@ -82,11 +82,15 @@ class Device {
     measure_.arm(std::chrono::milliseconds(0), settings_.interval);
     save_.arm(settings_.save_every, settings_.save_every);
 
-    // Ready means "I do my job", and measuring is the job. A broker that is down must not make
-    // systemd believe that WE are broken.
+    report_ready();
+    handle(nk::DeviceEvent::BootOk);
+  }
+
+  // Ready means "I do my job", and measuring is the job. A broker that is down must not make
+  // systemd believe that WE are broken.
+  void report_ready() {
     nk::sd_notify("READY=1");
     if (const auto interval = nk::watchdog_interval()) watchdog_.arm(*interval, *interval);
-    handle(nk::DeviceEvent::BootOk);
   }
 
   // The only function that changes state_. What a state means is what happens on the way in.

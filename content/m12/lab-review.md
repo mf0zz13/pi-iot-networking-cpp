@@ -176,7 +176,7 @@ If the `try` is outside the loop, the program survives, but the worker leaves th
   }
 ```
 
-Look at the `catch`. If the third of four threads cannot start, the first two are already asleep in `pop()`. When the exception leaves the constructor, the vector is destroyed and waits for them. Without `close()` it would wait for ever. This case is hard to test, so you have to think of it.
+Look at the `catch`, which lesson 5 prepared. If the third of four threads cannot start, the first two are already asleep in `pop()`. The pool was never completely built, so `~ThreadPool` and its `shutdown()` do not run. When the exception leaves the constructor, the vector is destroyed and waits for them. Without `close()` it would wait for ever. This case is hard to test, so you have to think of it.
 
 The order of the members is part of the design too:
 
@@ -237,6 +237,8 @@ Members are destroyed from last to first. The threads go before the queue they u
 **A wrong version people write:** `client.fd.get()` instead of `release()`. The number is right, but `client` is destroyed at the end of the loop's body and closes it. The client sees `(closed)`. Worse, the kernel may give the same number to the next client, and two workers talk on one line.
 
 **Another one:** no `owner` in the job. Everything works, and every client leaves one descriptor behind. The test counts them: `after 31 clients have left, the server still has 37 descriptors open`.
+
+`submit` refuses only after a shutdown. No later job would run either, so the loop ends with `return`; a `continue` would accept client after client and hang up on each.
 
 There is no `try` here any more. In module 08 it kept one bad client from ending the server. Now the pool's worker does that. A dropped client shows up as `thread pool: job failed: recv: Resource temporarily unavailable`.
 

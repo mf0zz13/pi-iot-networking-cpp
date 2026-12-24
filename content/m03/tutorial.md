@@ -239,7 +239,7 @@ round 3: 12 s
 round 4: 12 s
 ```
 
-`2>/dev/null` throws away standard error, where the fakes print. On the breadboard, press the button in different phases. A press during green ends it, but never before three seconds are over. A press during red changes nothing.
+`std::chrono::round` turned the measured time into the nearest whole second. (`duration_cast` would cut 11.9 s down to 11.) `2>/dev/null` throws away standard error, where the fakes print. On the breadboard, press the button in different phases. A press during green ends it, but never before three seconds are over. A press during red changes nothing.
 
 **Why.** `pretend` is a second, borrowed pointer to the fake button. The `unique_ptr` called `button` is the owner. We need the borrowed one because `InputPin` has no `press()`: the interface contains only what a real button can do as well.
 

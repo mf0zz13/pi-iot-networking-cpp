@@ -33,7 +33,7 @@ The server understands two kinds of command: `temp`, and `led COLOUR on` or `led
 **The pool**
 
 6. `ThreadPool(workers, capacity)` starts exactly `workers` threads. They live until `shutdown()`. (Refusing 0 workers is given.) If starting one of the threads fails, the constructor closes the queue and passes the exception on. The tests cannot check this last point.
-7. `submit(job)` waits while the queue is full, and returns `false` after `shutdown()`.
+7. `submit(job)` waits while the queue is full. It returns `false` only after `shutdown()`.
 8. `shutdown()` returns only when every accepted job is finished and all threads have ended. A second call does nothing.
 9. A job may throw anything. Its worker goes on with the next job. For a `std::exception`, the pool writes `thread pool: job failed: REASON` to `std::cerr`.
 
@@ -76,7 +76,7 @@ Do not look at <code>closed_</code> after the wait. Look at <code>items_</code>.
 </details>
 
 <details><summary>TODO 5: how do I wait for all threads?</summary>
-The destructor of a <code>std::jthread</code> waits. What happens to the elements when you <code>clear()</code> a vector? But first the workers must learn that no more jobs will come.
+<code>threads_.clear()</code> destroys every <code>std::jthread</code> in the vector, and from lesson 1 you know what the destructor of a <code>jthread</code> does. But first the workers must learn that no more jobs will come.
 </details>
 
 <details><summary>TODO 6: the shape of the loop</summary>
@@ -84,7 +84,7 @@ The destructor of a <code>std::jthread</code> waits. What happens to the element
 </details>
 
 <details><summary>TODO 7: how does a thread call a member function?</summary>
-With a lambda that captures <code>this</code>: <code>threads_.emplace_back([this] { work(); });</code>. If one <code>emplace_back</code> throws, close the queue in a <code>catch (...)</code> block and use <code>throw;</code> to pass the exception on.
+With a lambda that captures <code>this</code>: <code>threads_.emplace_back([this] { work(); });</code>. For the case that one <code>emplace_back</code> throws, lesson 5 shows the <code>try</code> and <code>catch</code> around the loop, and why the queue must be closed there.
 </details>
 
 <details><summary>TODO 8: "(no answer)" in the test with the silent client</summary>
@@ -92,7 +92,7 @@ Is the lock still held when you come back to <code>recv_some</code>? Put the <co
 </details>
 
 <details><summary>TODO 9: what does the lambda capture?</summary>
-The descriptor number and <code>idle</code> by value, the desk by reference: <code>[fd, &amp;desk, idle]</code>. The first line of the job makes a <code>UniqueFd</code> from the number, as in lesson 5. If <code>submit</code> returns <code>false</code>, a temporary <code>UniqueFd</code> closes the connection for you.
+The descriptor number and <code>idle</code> by value, the desk by reference: <code>[fd, &amp;desk, idle]</code>. The first line of the job makes a <code>UniqueFd</code> from the number, as in lesson 5. If <code>submit</code> returns <code>false</code>, the pool has been shut down and will never run a job again. Let a <code>UniqueFd</code> close the connection, and <code>return</code> from <code>serve_forever</code>, not only from this round. <code>main</code> then ends too. In this lab nobody shuts the pool down early, so you will not see it happen.
 </details>
 
 ## Test it
@@ -132,7 +132,9 @@ led green on
 OK green on
 ```
 
-2. Count the threads with `ps -T -p $(pgrep crew_server)`. Below the header there are five lines: `main` and four workers. Connect more clients; the number stays at five.
+Be quick: the limit of 5 seconds holds for you, too.
+
+2. Count the threads with `ps -T -p $(pgrep crew_server)`. `ps` lists processes, `-p` picks one by its number, and `-T` prints a line for each of its threads. Below the header there are five lines: `main` and four workers. Connect more clients; the number stays at five.
 3. Now start **four** silent clients and ask `temp` as the fifth. In our run on a PC the answer took 4.4 seconds. That is the limit from lesson 5, and the reason for module 13.
 
 Without the breadboard, put `NK_SIM=1` in front of the server.

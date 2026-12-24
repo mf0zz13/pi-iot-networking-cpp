@@ -68,7 +68,7 @@ The panel for the button is `InputPin`:
 
 A fake is not a cheap copy of the real thing. It has two jobs: keep the same promises, and make things visible that a test wants to know.
 
-**`FakeOutput`** stores its state, and also a history of all `set()` calls. An LED can't tell you afterwards that it flickered. The fake can. If asked, it also prints each *change*, such as `[red] ON`, so that you can follow a program without a breadboard.
+**`FakeOutput`** stores its state, and also a history of all `set()` calls. An LED can't tell you afterwards that it flickered. The fake can. If asked, it also prints each *change*, such as `[red] ON`, so that you can follow a program without a breadboard. You ask when you create it: `nk::FakeOutput led("red", true)`. The first argument is the name to print. The second is called `verbose`, and it switches the printing on. It is not the LED's first state: a new `FakeOutput` is always off. Without arguments you get a silent one.
 
 **`FakeInput`** has two extra functions, `press()` and `release()`. They are the finger. An event should come out of `read_event()`, once and in order. Pressing a button that is down already makes no edge, because a real button can't do that either.
 
@@ -136,7 +136,7 @@ A pipe has room for 64 KiB (65,536 bytes) on Linux. When it is full, `write` wai
 
 ## See it in C++
 
-`demos/toggle.cpp` contains one small piece of logic, tried out with fakes and then used with real pins:
+`demos/toggle.cpp` contains one small piece of logic, tried out with fakes and then used with real pins. Like `led_walk`, it is built with the finished header from `netkit/include`:
 
 ```cpp
 // The same function runs with fake pins and with real ones.

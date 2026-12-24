@@ -1,6 +1,6 @@
 # One clerk is not enough: starting a second thread
 
-**Where we are.** In module 08 you measured it: one silent client held `one_at_a_time` for seven seconds, and `knock` had to wait. The processor was idle all that time. The server waited in `recv()`, and nobody else was there to work. Module 11 left you with a good set of network tools, but every program so far can do only one thing at a time. This module hires more hands.
+**Where we are.** In module 08 you measured it: one silent client held `one_at_a_time` for seven seconds, and `knock` had to wait. The processor was idle all that time. The server waited in `recv()`, and nobody else was there to work. Module 11 had the same weakness in a smaller form: while `net_light` waits for a DNS answer it is deaf to its button, for up to three seconds. Every program so far can do only one thing at a time. This module hires more hands.
 
 ## More than one place in the code
 
@@ -36,7 +36,7 @@ std::jthread helper(echo, std::move(client.fd));   // runs echo(...) in a new th
 | Rule | What it means for you |
 |---|---|
 | The thread starts in the constructor | There is no separate start call |
-| Extra arguments are copied or moved into the thread | A `UniqueFd` must be moved, as everywhere |
+| Extra arguments are copied or moved into the thread | A `UniqueFd` must be moved, as everywhere. For a reference, use a lambda |
 | The destructor waits until the function has returned | Leaving the scope can take time |
 | It cannot be copied, only moved | It fits in a `std::vector`, with `emplace_back` |
 
@@ -181,6 +181,8 @@ int main() {
 ```
 
 `bench` is declared before `blinker`, so the LED outlives the thread that uses it. The lambda captures `bench` by reference: that is allowed because of this order.
+
+Why the lambda? `std::jthread blinker(blink, *bench.yellow, 8);` looks shorter, but the compiler refuses it: `std::jthread arguments must be invocable after conversion to rvalues`. A thread gets its own copy of every argument, and `blink` wants a reference to your LED, not to a copy. Inside the lambda you call `blink` yourself, so the reference is an ordinary one.
 
 > **On the bench:** Run `./build/m12/blink_and_type` and type your name slowly. The yellow LED blinks on, undisturbed. Press Enter early: the program says hello, then waits for the last blink. Without the breadboard, `NK_SIM=1 ./build/m12/blink_and_type` prints the blinking as text.
 

@@ -66,6 +66,8 @@ Start with the fakes. They need no hardware knowledge, and they show you what th
 | TODO 7 | `GpioInput` constructor | 10/11 |
 | TODO 8 | `GpioInput::read_event` | 11/11 |
 
+If `check.sh` ends with `BUILD FAILED`, no test has run yet. Read the first error it prints: it names a file and a line, and that is nearly always the function you changed last.
+
 The starter throws in every unfinished function, so the tests tell you which TODO they are waiting for. Delete the `throw` and the `(void)` lines when you fill in a function. A `(void)name;` only stops the compiler from complaining about an unused name.
 
 One thing in the code may look new. The member `line_` starts as an empty `UniqueFd`, and the constructor's body assigns the real one. That is the move assignment you wrote in module 02.

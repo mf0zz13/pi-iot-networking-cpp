@@ -65,7 +65,7 @@ Each LED uses the same pattern: signal wire → resistor → long leg, short leg
  G  jumper to the - rail
 ```
 
-Follow the current: from W into row 1, through the resistor to row 5, through the LED to row 6, and through G to the rail. The three LEDs and the button together:
+Follow the current: from W into row 1, through the resistor to row 5, through the LED to row 6, and through G to the rail. The resistor only protects the pin if W is in row 1. A signal wire in row 5 would go round it. The three LEDs and the button together:
 
 | Part | Wire from the Pi | Resistor | Long leg | Short leg | Jumper to − rail |
 |---|---|---|---|---|---|
@@ -115,12 +115,13 @@ Why this order? The wires to the Pi are the ones that can do damage. When they g
 - [ ] Exactly five wires leave the Pi: pins 11, 13, 14, 15, 16. Count from pin 1 again.
 - [ ] Pin 14 goes to the − rail and not to the + rail.
 - [ ] Between pins 11, 13, 15 and their LEDs there is a resistor each time.
-- [ ] Each resistor has the rings for 330 Ω: orange, orange, brown (or orange, orange, black, black, brown).
+- [ ] The signal wires sit in rows 1, 8 and 15, at the far end of the resistors, and not in the LED rows 5, 12 and 19.
+- [ ] Each resistor is 330 Ω. Four rings: orange, orange, brown, gold. Five rings: orange, orange, black, black, brown. A four-ring one with black in third place is 33 Ω: take it out.
 - [ ] Each LED has its long leg on the resistor's side.
 - [ ] No part has both legs in the same row.
 - [ ] No bare metal touches other bare metal, and no loose wire lies on the Pi.
 
-**7. Now the power.** Plug in the USB-C cable. All three LEDs should stay dark, because the Pi's pins start as inputs. Log in with SSH as usual. If you cannot log in, unplug and go through the list again.
+**7. Now the power.** Plug in the USB-C cable. All three LEDs should stay dark, because the Pi's pins start as inputs. An LED that shines already is not on the pin you think: unplug, and count again. Otherwise log in with SSH as usual. If you cannot log in, unplug and go through the list again.
 
 ## First light, without writing code
 
@@ -132,6 +133,8 @@ pi@sentinel:~ $ gpioset -c gpiochip0 17=1
 ```
 
 `gpiochip0` is the kernel's name for the pins on your header. `17=1` means: GPIO17 on. Expected on the Pi: the red LED lights up, and the command keeps running. `gpioset` holds the pin until you stop it with Ctrl-C. Now try `27=1` and `22=1`.
+
+> **Safety:** Use `gpioset` with 17, 27 and 22 only, never with **23**. `gpioset` turns a pin into an output. With `23=1`, a press on the button would connect a pin at 3.3 V straight to GND, with no resistor in between.
 
 After Ctrl-C an LED may stay on or go off; you can't rely on either. To switch it off, set it to 0 and leave at once: `gpioset -c gpiochip0 -t 0 17=0`.
 
@@ -157,7 +160,7 @@ Work from top to bottom, and change one thing at a time. **Shut down and unplug 
 
 ## See it in C++
 
-`demos/led_walk.cpp` lights the LEDs one after the other. It uses `nk::GpioOutput`, a class you will write yourself in this module's lab. Today you are its user:
+`demos/led_walk.cpp` lights the LEDs one after the other. It uses `nk::GpioOutput`, a class you will write yourself in this module's lab. Until then the program is built with the finished copy in `netkit/include`, so it works today:
 
 ```cpp
 // Lights the three LEDs one after the other, so you can compare the board with the text.
@@ -198,7 +201,7 @@ int main() {
 
 - The `Wire` table holds both numbers, GPIO and header pin. Only the GPIO number goes to the class. The other one is printed for your eyes.
 - `nk::GpioOutput led(wire.gpio);` asks the kernel for the pin. If that fails, it throws a `std::system_error`, as you know it from module 02.
-- `led.set(false)` comes before the object ends. As with `gpioset`, you should not rely on what happens to a pin after it is given back.
+- `led.set(false)` comes before the object ends. The class gives the pin back when it is destroyed, but it does not switch the LED off for you. As with `gpioset`, you should not rely on what a pin does after that.
 - `led` is destroyed at the end of each turn of the loop, so the pin is free again.
 
 ## Run it
