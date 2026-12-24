@@ -67,3 +67,6 @@ Tools (not headers): code/tools/mini_broker.py — Python 3 stdlib MQTT 3.1.1 br
 - Spool: pops become permanent at sync(), so after a crash a record may be sent twice (at-least-once). Empty records are refused.
 - verify_ed25519 throws on an unusable key and returns false on a bad signature. A second rollback_release returns false.
 - tests: code/netkit/tests/process.hpp can start helper processes (mini_broker.py and friends); copy what you need into your lab/tests.
+- MqttClient::subscribe() blocks until SUBACK and throws if refused. tick() pings after half of keep_alive; a dead broker is noticed within one keep_alive. MQTT input is capped at 1 MiB.
+- Connection::send() overflow makes open() false at once; on_close follows on the next loop turn. EventLoop::stop() is not thread-safe (use an eventfd to wake the loop from another thread).
+- TLS: EOF without close_notify throws. Creating a TlsContext ignores SIGPIPE process-wide. HTTP/1.0 requests get Connection: close. Url accepts only http/https.

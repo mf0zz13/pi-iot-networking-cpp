@@ -2,7 +2,8 @@
 //   picat [FILE...]      "-" means standard input; no FILE at all means the same
 // Exit code: 0 everything was copied, 1 something failed, 2 it was called wrongly.
 //
-// Six TODOs. Replace each `throw` with your code. TODO numbers follow the lab's suggested path.
+// Six TODOs. Replace each `throw` with your code. The numbers are the order that lets you test
+// earliest, not the order in this file.
 #include <fcntl.h>   // open()
 #include <unistd.h>  // read(), write(), close()
 #include <cerrno>    // errno
@@ -47,22 +48,22 @@ CopyResult copy_to_stdout(int fd, const std::string& name) {
 CopyResult copy_one(const std::string& name) {
   if (name == "-") return copy_to_stdout(kStandardInput, "stdin");  // not ours to close
 
-  // TODO 4: open the file read-only, copy it, close it, return the result of the copy.
+  // TODO 5: open the file read-only, copy it, close it, return the result of the copy.
   //         open failed: complain(name, ...) and return InputFailed
-  throw std::logic_error("TODO 4: copy_one " + name);
+  throw std::logic_error("TODO 5: copy_one " + name);
 }
 
 int run(std::vector<std::string> names) {
-  // TODO 5: if any name starts with '-' and is longer than one character,
+  // TODO 6: if any name starts with '-' and is longer than one character,
   //         print "usage: picat [FILE...]" on standard error and return 2.
   //         Do this before copying anything.
 
   if (names.empty()) names.push_back("-");
 
-  // TODO 6: call copy_one for each name, in order, and return the right exit code.
+  // TODO 4: call copy_one for each name, in order, and return the right exit code.
   //         InputFailed: remember it, go on with the next name, return 1 at the end.
   //         OutputFailed: return 1 at once.
-  throw std::logic_error("TODO 6: copy every name");
+  throw std::logic_error("TODO 4: copy every name");
 }
 
 int main(int argc, char** argv) {

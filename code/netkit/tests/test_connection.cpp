@@ -50,9 +50,9 @@ TEST_CASE("the loop keeps the connection alive until it is closed") {
 TEST_CASE("a large answer is buffered and arrives complete") {
   nk::EventLoop loop;
   Pair pair;
-  std::string text(20'000'000, ' ');
+  std::string text(8'000'000, ' ');
   for (std::size_t i = 0; i < text.size(); ++i) text[i] = static_cast<char>('a' + i % 26);
-  auto c = Connection::create(loop, std::move(pair.server), nullptr, nullptr, 30'000'000);
+  auto c = Connection::create(loop, std::move(pair.server), nullptr, nullptr, 10'000'000);
   c->send(nk::as_bytes(text));
   CHECK(c->buffered() > 0);
   c->close_after_flush();
@@ -102,6 +102,8 @@ TEST_CASE("exactly max_buffered bytes are allowed") {
   nk::EventLoop loop;
   Pair pair;
   auto c = Connection::create(loop, std::move(pair.server), nullptr, nullptr, 10);
+  const nk::Bytes big(1'000'000);   // fill the kernel's buffers first
+  while (nk::write_nonblocking(c->fd(), big).status == nk::IoStatus::Ok) {}
   while (c->buffered() == 0) c->send(nk::as_bytes("x"));
   CHECK_EQ(c->buffered(), 1u);
   c->send(nk::Bytes(9));

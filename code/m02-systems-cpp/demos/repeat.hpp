@@ -1,0 +1,22 @@
+// A one-function header-only library: run a job several times, at a steady pace.
+#pragma once
+#include <chrono>
+#include <functional>
+#include <thread>
+
+namespace pace {
+
+// Calls job(1), job(2), ... job(count). Stops early when the job returns false.
+inline int repeat(int count, std::chrono::milliseconds interval,
+                  const std::function<bool(int)>& job) {
+  auto due = std::chrono::steady_clock::now();
+  for (int i = 1; i <= count; ++i) {
+    if (!job(i)) return i;
+    if (i == count) break;
+    due += interval;  // from the previous due time, so the job's own time does not add up
+    std::this_thread::sleep_until(due);
+  }
+  return count;
+}
+
+}  // namespace pace

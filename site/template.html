@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Networked devices in C++ on a Raspberry Pi 4B</title>
+<meta name="claude:search" content="A self-paced programming course in {{MODS}} modules that goes from basic C++ to an IoT device on a Raspberry Pi 4B and breadboard. Each module opens into lessons, a guided tutorial, a lab, a lab walkthrough, a quiz and its code files, and the page remembers progress. White page with red and blue breadboard rails and a wiring drawing. Similar to a Udemy or online coding course.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--hero:light-dark(#1b3fb8,#14265e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;line-height:1.1;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(34px,6vw,52px);margin:0}h2{font-size:28px;margin:1.6em 0 .5em}h3{font-size:21px;margin:1.5em 0 .4em}
+a{color:var(--blue)}button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}code{font-size:.9em;overflow-wrap:anywhere}pre,.scroll{overflow-x:auto}pre code{overflow-wrap:normal}
+.wrap{max-width:1160px;margin:auto;padding-inline:18px}.rails{height:9px;border-block:3px solid var(--red);border-bottom-color:var(--blue)}
+[hidden]{display:none!important}html{scroll-padding-top:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="home">
+<style>
+.hero{background:var(--hero);color:#fff}.hero .wrap{display:grid;gap:28px;padding-block:36px;align-items:center}.hero p{max-width:34em;margin:14px 0 22px;color:#e3e9ff}
+.hero svg{display:block;width:100%;height:auto;border-radius:10px}.go{display:inline-block;background:#fff;color:#14265e;border:0;border-radius:6px;padding:12px 20px;font-weight:600;min-height:48px;text-decoration:none}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 0}.facts b{display:block;font:700 34px/1 "IBM Plex Sans Condensed",sans-serif}.facts span{font-size:15px;color:#e3e9ff}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr);padding-block:52px}}
+</style>
+<header class="hero"><div class="wrap"><div><h1>Networked devices in C++</h1>
+<p>Start with basic C++ and a Raspberry Pi 4B. Finish with a breadboard device that senses, reports over encrypted MQTT, takes orders from anywhere and repairs itself.</p>
+<a class="go" id="resume" href="#m01">Start module 01</a>
+<div class="facts"><div><b>{{MODS}}</b><span>modules</span></div><div><b>{{LESSONS}}</b><span>lessons</span></div><div><b>{{HOURS}} h</b><span>estimated study and lab time</span></div></div></div>
+<!--CIRCUIT--></div></header><div class="rails"></div>
+<style>
+.two{display:grid;gap:8px 48px}@media(min-width:800px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}.two ul,.two ol{padding-left:1.2em;margin:0}.two li{margin:.35em 0}
+.part{margin-top:40px}.part h2{margin:0 0 6px}.mod{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 14px;padding:16px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.mod>b{font:700 26px/1.1 "IBM Plex Sans Condensed",sans-serif;color:var(--blue)}.mod strong{font-size:19px;line-height:1.3}.mod:hover strong{text-decoration:underline}.mod p{margin:3px 0 0;color:var(--soft);font-size:15.5px;grid-column:2/-1}.mod i{font-style:normal;color:var(--soft);font-size:15px;white-space:nowrap}
+.bar{grid-column:2/-1;height:5px;background:var(--field);margin-top:9px}.bar span{display:block;height:100%;background:var(--red)}
+</style>
+<div class="wrap"><section class="two" style="margin-top:40px"><div><h2 style="margin-top:0">How each module works</h2><ol><li>Lessons explain one idea at a time, each with a program you can run.</li><li>The tutorial builds something useful with you, step by step.</li><li>The lab is yours: starter code, exact requirements and automatic tests.</li><li>The walkthrough goes over the solution and the usual mistakes.</li><li>The quiz checks what stayed with you.</li></ol></div>
+<div><h2 style="margin-top:0">What goes on the breadboard</h2><ul><li>Raspberry Pi 4 Model B, microSD card, 5 V / 3 A supply</li><li>Red, yellow and green LED, each with a 330 Ω resistor</li><li>One push button</li><li>One TMP102 temperature breakout (without it, the course uses the Pi’s own CPU temperature)</li><li>Breadboard and jumper wires</li></ul><p>You wire it once, in modules 03 and 05, and never rewire it.</p></div></section>
+<div id="list"></div><section id="tested"></section></div><div class="rails" style="margin-top:48px"></div>
+</main>
+<main id="mod" hidden>
+<style>
+.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;gap:14px;align-items:center;min-height:56px}.top a{font-weight:600;text-decoration:none;padding:12px 0;flex:none}.top span{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.cols{display:grid;gap:0 44px}.steps{display:flex;gap:8px;overflow-x:auto;padding:14px 0;scrollbar-width:thin}.steps a{flex:none;display:block;padding:10px 14px;border:1px solid var(--line);border-radius:6px;text-decoration:none;color:inherit;font-size:15px;line-height:1.3;min-height:44px}.steps a small{display:block;color:var(--soft);font-size:13px}.steps a[aria-current]{background:var(--hero);border-color:var(--hero);color:#fff}.steps a[aria-current] small{color:#e3e9ff}.steps a.done::after{content:"Done";font-size:13px;color:var(--red);font-weight:600}.steps a.done[aria-current]::after{color:#fff}
+.steps em{font-style:normal}@media(max-width:959px){.steps em{display:none}}
+@media(min-width:960px){.cols{grid-template-columns:250px minmax(0,1fr)}.steps{flex-direction:column;overflow:visible;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
+article{max-width:760px;padding-block:22px 60px}article h1{font-size:clamp(30px,5vw,42px)}.meta{color:var(--soft);margin:8px 0 26px}
+.code,.plain{position:relative;margin:18px 0;border-radius:8px;background:var(--field)}pre{margin:0;padding:16px;font-size:14px;line-height:1.5}.plain{background:none;border:1px solid var(--line)}.copy{position:absolute;right:6px;top:6px;border:1px solid var(--line);background:var(--bg);border-radius:5px;font-size:13px;padding:5px 10px;opacity:.92}
+@media(max-width:600px){pre{font-size:12.5px;padding:14px 12px}.code pre{padding-top:42px}}
+blockquote{margin:20px 0;padding:14px 18px;background:var(--field);border-radius:8px}blockquote p{margin:0}blockquote p+p{margin-top:.6em}blockquote strong:first-child{color:var(--blue)}.limit strong:first-child,.mistake strong:first-child,.safety strong:first-child{color:var(--red)}.safety{border:2px solid var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15.5px;margin:18px 0}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}@media(max-width:600px){table{font-size:14px}td,th{min-width:84px}}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:11px 0;font-weight:600}
+.next{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}.next button,.next a{background:var(--hero);color:#fff;border:0;border-radius:6px;padding:12px 20px;font-weight:600;text-decoration:none;min-height:48px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:22px 0}legend{float:left;width:100%;font-weight:600;padding:0 0 10px}legend+*{clear:both}.opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:6px;align-items:start;cursor:pointer;min-height:44px}.opt:hover{background:var(--field)}.opt input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--blue)}.opt.right{outline:2px solid var(--blue)}.opt.wrong{outline:2px solid var(--red)}.why{margin:12px 0 0;padding:12px 16px;background:var(--field);border-radius:6px}
+.files{display:grid;gap:6px;margin:20px 0}select{font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;width:100%}
+.k,.kt,.kd,.kc,.kr,.kn,.ow{color:light-dark(#a3141f,#ff9aa8)}.s,.s1,.s2,.sb,.se,.cpf,.sc{color:light-dark(#0b6b57,#7fdcc0)}.c,.c1,.cm,.ch{color:light-dark(#5f6b7a,#94a1b5);font-style:italic}.cp{color:light-dark(#7a3fb0,#d0a6ff)}.mi,.mh,.mf,.mb,.mo{color:light-dark(#8a4b00,#ffc27a)}.nf,.nc,.fm{color:light-dark(#1d44c8,#9fb8ff)}.go{}.gp{color:var(--red)}
+</style>
+<nav class="top"><div class="wrap"><a href="#home">All modules</a><span id="crumb"></span></div></nav>
+<div class="wrap cols"><nav class="steps" id="steps" aria-label="Module steps"></nav><article id="body" aria-live="polite"></article></div>
+</main>
+<script>/*DATA*/</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='pi-net-course-v1';
+let done={};try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch{}};
+const cache={},total=m=>m.steps.length+1,count=m=>{let n=0;for(let i=0;i<total(m);i++)if(done[m.number+'-'+i])n++;return n};
+const name=i=>i==='code'?'code':String(+i+1);
+function home(){
+  let h='',part='';for(const m of MODS){if(m.part!==part){if(part)h+='</section>';part=m.part;h+=`<section class="part"><h2>${esc(part)}</h2>`}
+    const n=count(m);h+=`<a class="mod" href="#m${m.number}"><b>${m.number}</b><strong>${esc(m.title)}</strong><i>${m.hours} h</i><p>${esc(m.summary)}</p>${n?`<div class="bar" role="img" aria-label="${n} of ${total(m)} steps done"><span style="width:${100*n/total(m)}%"></span></div>`:''}</a>`}
+  $('list').innerHTML=h+'</section>';
+  const nxt=MODS.find(m=>count(m)<total(m));if(nxt){let i=0;while(done[nxt.number+'-'+i])i++;$('resume').href=`#m${nxt.number}-${i+1}`;$('resume').textContent=(Object.keys(done).length?'Continue with module ':'Start module ')+nxt.number}
+  if(QA.html)$('tested').innerHTML=QA.html}
+async function load(n){return cache[n]??=await(await fetch(`modules/m${n}.json`)).json()}
+async function show(n,s){
+  const m=MODS.find(x=>x.number===n);if(!m)return route('home');
+  $('home').hidden=true;$('mod').hidden=false;$('crumb').textContent=`Module ${n}: ${m.title}`;document.title=`${n} ${m.title}`;
+  const items=[...m.steps.map((x,i)=>[i,x[0],x[1],x[2]+' min']),[m.steps.length,'Quiz','12 questions','']],cur=s==='code'?'code':Math.min(Math.max((+s||1)-1,0),m.steps.length);
+  $('steps').innerHTML=items.map(([i,k,t,d])=>`<a href="#m${n}-${i+1}" class="${done[n+'-'+i]?'done':''}" ${i===cur?'aria-current="page"':''}>${k} <small><em>${esc(t)}${d?' · ':''}</em>${d}</small></a>`).join('')+`<a href="#m${n}-code" ${cur==='code'?'aria-current="page"':''}>Code files<small>starter, solution, tests</small></a>`;
+  $('steps').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
+  const b=$('body');b.innerHTML='<p class="meta">Loading…</p>';let d;try{d=await load(n)}catch{b.innerHTML='<p>This module did not load. Check your connection and open it again.</p>';return}
+  scrollTo(0,0);
+  if(cur==='code'){b.innerHTML=`<h1>Code files</h1><p class="meta">Everything in <code>code/${esc(d.dir)}</code>. The solution is here too, so try the lab first.</p><div class="files"><label for="pick">File</label><select id="pick">${d.files.map((f,i)=>`<option value="${i}">${esc(f.path)}</option>`).join('')}</select></div><div class="code"><button class="copy" type="button">Copy</button><pre tabindex="0"><code id="src"></code></pre></div>`;
+    const put=()=>{$('src').innerHTML=d.files[$('pick').value].html};$('pick').onchange=put;put();return}
+  if(cur===m.steps.length)return quiz(b,n,m,d);
+  const x=d.steps[cur];b.innerHTML=`<h1>${esc(x.title)}</h1><p class="meta">${x.kind}, about ${x.minutes} minutes</p>${x.html}<div class="next"><button type="button" id="fin">Mark done and continue</button></div>`;
+  $('fin').onclick=()=>{done[n+'-'+cur]=1;save();location.hash=`m${n}-${cur+2}`}}
+function quiz(b,n,m,d){
+  b.innerHTML=`<h1>Quiz</h1><p class="meta">12 questions on module ${n}. Pick an answer to see why.</p><form>${d.quiz.map((q,i)=>`<fieldset><legend>${i+1}. ${q.q}</legend>${q.options.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" id="q${n}-${i}-${j}" value="${j}"><span>${o}</span></label>`).join('')}<div class="why" hidden>${q.explain}</div></fieldset>`).join('')}</form><p id="score" role="status"></p><div class="next"></div>`;
+  const f=b.querySelector('form'),sets=[...f.querySelectorAll('fieldset')];let right=0,seen=0;
+  f.onchange=e=>{const s=e.target.closest('fieldset'),q=d.quiz[sets.indexOf(s)],o=[...s.querySelectorAll('.opt')],v=+e.target.value;o[q.answer].classList.add('right');if(v!==q.answer)o[v].classList.add('wrong');else right++;s.querySelectorAll('input').forEach(i=>i.disabled=true);s.querySelector('.why').hidden=false;seen++;
+    $('score').textContent=`${right} of ${seen} right so far.`;if(seen===d.quiz.length){$('score').textContent=`${right} of ${seen} right.`+(right<9?' Look back at the lessons behind the ones you missed before moving on.':' You are ready for the next module.');done[n+'-'+m.steps.length]=1;save();const k=MODS[MODS.indexOf(m)+1];b.querySelector('.next').innerHTML=k?`<a href="#m${k.number}">Go to module ${k.number}</a>`:'<a href="#home">All modules</a>'}}}
+document.addEventListener('click',async e=>{const c=e.target.closest('.copy');if(!c)return;try{await navigator.clipboard.writeText(c.parentNode.querySelector('code').textContent);c.textContent='Copied'}catch{c.textContent='Select and copy'}setTimeout(()=>c.textContent='Copy',1500)});
+function route(h=location.hash.slice(1)){const r=/^m(\d\d)(?:-(\d+|code))?$/.exec(h);if(r)return show(r[1],r[2]);$('mod').hidden=true;$('home').hidden=false;document.title='Networked devices in C++ on a Raspberry Pi 4B';home();if(h==='home')scrollTo(0,0)}
+addEventListener('hashchange',()=>route());route();
+}</script></body></html>

@@ -1,0 +1,158 @@
+[
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "A packet travels from your Pi through two routers to a server. What happens to its frame on the way?",
+  "options": [
+   "The same frame travels the whole way, and each router adds a header",
+   "The frame is encrypted by the first router and opened by the server",
+   "Each router unwraps the packet and puts it into a new frame",
+   "The frame is only created when the packet reaches the last router"
+  ],
+  "answer": 2,
+  "explain": "A frame is valid on one link only. The packet inside it lives for the whole journey."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "Your Pi, 192.168.1.50/24, sends a packet to 203.0.113.10. Which MAC address is the destination of the frame?",
+  "options": [
+   "The MAC address of the router",
+   "The MAC address of the server",
+   "The broadcast address ff:ff:ff:ff:ff:ff",
+   "The MAC address of the Pi itself"
+  ],
+  "answer": 0,
+  "explain": "The server is in another network, so the frame goes to the default gateway. The server's address appears only in the packet."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "Why can a stranger on the internet normally not open a connection to a device behind a home router with NAT?",
+  "options": [
+   "Private addresses are encrypted and strangers do not have the key",
+   "The router has no table entry that says which inside machine should get the packet",
+   "TCP connections can only be opened by machines with a lower port number",
+   "The device has no MAC address that is valid outside the home network"
+  ],
+  "answer": 1,
+  "explain": "NAT entries appear when a packet goes out. A packet that arrives without a matching entry is thrown away, so the device has to connect outwards."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "You send one datagram with UDP to a machine on which no program uses that port. What can you rely on?",
+  "options": [
+   "The system sends the datagram again until a program starts there",
+   "The connection attempt fails before any data leaves your machine",
+   "The datagram waits in the router until a program listens",
+   "Nothing: the datagram is gone, and your program may never notice"
+  ],
+  "answer": 3,
+  "explain": "UDP does not agree first and does not confirm. If you need to know, your own protocol must ask for an answer, or you use TCP."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "What is the broadcast address of 10.20.16.0/20?",
+  "options": [
+   "10.20.16.255",
+   "10.20.255.255",
+   "10.20.31.255",
+   "10.20.20.255"
+  ],
+  "answer": 2,
+  "explain": "A /20 has 12 host bits: the low 4 bits of the third byte and the whole last byte. Switched on, they turn 16 into 31 and 0 into 255."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "On the Pi, a line of /proc/net/route has the destination 00000000 and the gateway 0114A8C0. Which address does the router have?",
+  "options": [
+   "1.20.168.192",
+   "192.168.20.1",
+   "192.168.1.20",
+   "192.168.14.1"
+  ],
+  "answer": 1,
+  "explain": "The bytes are printed backwards: C0 = 192, A8 = 168, 0x14 = 20, 01 = 1. The hex 14 is decimal 20."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "A program tests <code>if (mine & mask == target & mask)</code>. The compiler warns. What is wrong?",
+  "options": [
+   "<code>==</code> is calculated before <code>&</code>, so mask is compared with target first",
+   "<code>&</code> must be written <code>&&</code> to compare two addresses",
+   "The two addresses must be converted to network order first",
+   "A mask can only be applied to one of the two addresses"
+  ],
+  "answer": 0,
+  "explain": "In C++ == binds tighter than &. Each AND needs its own brackets."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "<code>nc -v 192.168.1.23 9000</code> answers at once with <code>Connection refused</code>. What should you check first?",
+  "options": [
+   "Whether the network cable of your Pi is connected",
+   "Whether the default gateway of your Pi is correct",
+   "Whether the laptop at 192.168.1.23 is switched on",
+   "Whether a program on 192.168.1.23 listens on port 9000"
+  ],
+  "answer": 3,
+  "explain": "A refusal is an answer from that machine. Link, address and route work, so the missing part is the program or the port."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "In the peel_frame demo, how much of the 77-byte frame was the reading itself?",
+  "options": [
+   "11 bytes",
+   "32 bytes",
+   "43 bytes",
+   "63 bytes"
+  ],
+  "answer": 0,
+  "explain": "The headers took 14 + 20 + 32 = 66 bytes. The rest was temp=21.50 and a newline."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "What does <code>nk::Cidr::parse(\"192.168.1.77/24\")</code> return?",
+  "options": [
+   "<code>nullopt</code>, because .77 is a host and not a network",
+   "A <code>Cidr</code> that keeps 192.168.1.77 as its network",
+   "A <code>Cidr</code> whose network is 192.168.1.0, prefix 24",
+   "It throws <code>ParseError</code>, because host bits are set"
+  ],
+  "answer": 2,
+  "explain": "parse accepts the text and switches the host bits off, so that each network has one form only. Bad input gives nullopt, never an exception."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "link_lights shows yellow. What did the program find out?",
+  "options": [
+   "The interface has no carrier, so the cable or Wi-Fi is missing",
+   "The interface has a link, but no default route goes through it",
+   "The interface has a route, but the router does not answer a ping",
+   "The program is still waiting for the first press of the button"
+  ],
+  "answer": 1,
+  "explain": "Red means no link, yellow means a link without a known router, green means both. The program never pings anything."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "Why does <code>take_number</code> compare the value with <code>max</code> after every digit, and not once after the loop?",
+  "options": [
+   "Because the loop would otherwise read past the end of the text",
+   "Because leading zeros can only be found while the loop is running",
+   "Because comparing once at the end would be slower on the Pi",
+   "Because a very long number could wrap round and look small again"
+  ],
+  "answer": 3,
+  "explain": "4294967297 becomes 1 in 32 bits. Checked every round, the value never gets near that limit."
+ }
+]
