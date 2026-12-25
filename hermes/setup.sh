@@ -23,10 +23,15 @@ echo 'umask 002' | sudo tee /home/student/.bash_profile >/dev/null; sudo chown s
 ssh -i "$HOME/.ssh/coursebox" -o StrictHostKeyChecking=accept-new -o BatchMode=yes student@localhost true && echo "student account answers"
 
 echo "== git"; git config pull.ff only; git config core.hooksPath hermes/hooks
+if ! git config user.email >/dev/null; then      # the agents commit under your name, with GitHub's private address
+  who=$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com \(.login)"') || { echo "Sign in first: gh auth login"; exit 1; }
+  git config user.email "${who%% *}"; git config user.name "${who##* }"
+fi
+echo "commits as $(git config user.name) <$(git config user.email)>"
 echo "== roles"; python3 hermes/scripts/make_profiles.py
 echo "== board"
 hermes kanban boards create course --name "Pi course" --default-workdir "$HOME/course" 2>/dev/null || true
 hermes config set kanban.max_in_progress 2 >/dev/null; hermes config set kanban.max_in_progress_per_profile 1 >/dev/null; hermes config set kanban.auto_decompose false >/dev/null
 hermes -p course-lead tools enable kanban >/dev/null 2>&1 || true
 grep -q course-work/settings.sh "$HOME/.profile" 2>/dev/null || echo '[ -f "$HOME/course-work/settings.sh" ] && . "$HOME/course-work/settings.sh"' >> "$HOME/.profile"
-echo; echo "Done. Log out and in once (new group), then run: bash hermes/preflight.sh"
+echo; echo "Done. Now run: sudo reboot   (Hermes' background service only gets its new permissions at a restart.) Then: cd ~/course && bash hermes/preflight.sh"

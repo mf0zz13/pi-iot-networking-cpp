@@ -5,7 +5,7 @@ About an hour of your time, most of it waiting. You need both Raspberry Pis, two
 > **Which Pi does what?** The **bench** must be a Raspberry Pi 4B, because the course is written for it. The **studio** should have 4 GB of memory or more.
 
 ## 1. Bench Pi
-1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In its settings: hostname `bench`, user `pi`, SSH on, your Wi-Fi.
+1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. The Lite version is under **Raspberry Pi OS (other)**. In the Customisation steps: hostname `bench`, user `pi`, your Wi-Fi, SSH on with a password.
 2. Boot it, log in, and run:
    ```
    sudo apt update && sudo apt full-upgrade -y
@@ -48,7 +48,7 @@ gh auth setup-git
 gh repo clone mf0zz13/pi-iot-networking-cpp ~/course
 cd ~/course && bash hermes/setup.sh
 ```
-Log out and in once. Then:
+Restart the studio with `sudo reboot`: logging out is not enough, because Hermes' background service keeps its old permissions until then. Log in again and run:
 ```
 cd ~/course && bash hermes/preflight.sh
 ```

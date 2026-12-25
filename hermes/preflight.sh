@@ -10,6 +10,7 @@ t "the student account answers"            'ssh -i ~/.ssh/coursebox -o BatchMode
 t "the student cannot read the course"     '! ssh -i ~/.ssh/coursebox -o BatchMode=yes student@localhost "ls $HOME/course" 2>/dev/null'
 t "the student cannot read hidden tasks"   '! ssh -i ~/.ssh/coursebox -o BatchMode=yes student@localhost "ls $COURSE_WORK/exam" 2>/dev/null'
 t "the bench Pi answers"                   'python3 hermes/scripts/bench.py facts'
+t "git knows who commits"                  'git config user.email && git config user.name'
 t "GitHub accepts a push"                  'git push --dry-run origin HEAD:main'
 t "the course builds here (module 04)"     'BUILD_ROOT="$COURSE_TMP/build-preflight" code/check.sh 04 solution'
 t "the gateway runs (it starts the cards)" 'hermes gateway status | grep -qiE "running|active"'
