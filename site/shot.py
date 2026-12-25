@@ -1,8 +1,9 @@
-import sys, functools, threading, http.server
+import pathlib, sys, functools, threading, http.server
+DIST = str(pathlib.Path(__file__).resolve().parent / "dist")
 from playwright.sync_api import sync_playwright
-h = functools.partial(http.server.SimpleHTTPRequestHandler, directory="/home/claude/course/site/dist"); h.log_message = lambda *a: None
+h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=DIST); h.log_message = lambda *a: None
 class H(http.server.SimpleHTTPRequestHandler):
-    def __init__(s, *a, **k): super().__init__(*a, directory="/home/claude/course/site/dist", **k)
+    def __init__(s, *a, **k): super().__init__(*a, directory=DIST, **k)
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:

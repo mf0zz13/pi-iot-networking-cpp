@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Prepare the studio Pi. Run it from the course folder: bash hermes/setup.sh   (safe to run again)
+set -euo pipefail
+cd "$(dirname "$0")/.."; [ "$(id -u)" != 0 ] || { echo "Run this as your normal user, not as root."; exit 1; }
+[ "$PWD" = "$HOME/course" ] || { echo "Clone the repository to ~/course (this is $PWD)."; exit 1; }
+command -v hermes >/dev/null || { echo "Install Hermes first: see hermes/README.md, step 3."; exit 1; }
+mkdir -p "$HOME/course-work"; [ -f "$HOME/course-work/settings.sh" ] || cp hermes/settings.sh "$HOME/course-work/settings.sh"
+. "$HOME/course-work/settings.sh"; mkdir -p "$COURSE_TMP" "$COURSE_WORK/exam"
+chmod 700 "$COURSE_WORK/exam"
+
+echo "== packages"; sudo apt-get update -qq
+sudo apt-get install -y -qq build-essential cmake libssl-dev openssl mosquitto mosquitto-clients netcat-openbsd iproute2 tcpdump rsync git python3-markdown-it python3-pygments openssh-server >/dev/null
+
+echo "== the students' own account"            # no password, no sudo, and no way into your home folder
+id student >/dev/null 2>&1 || sudo useradd --create-home --shell /bin/bash student
+getent group coursebox >/dev/null || sudo groupadd coursebox
+sudo usermod -aG coursebox student; sudo usermod -aG coursebox "$USER"
+sudo install -d -o "$USER" -g coursebox -m 2770 "$COURSE_BOX"; chmod o-rwx "$HOME"
+[ -f "$HOME/.ssh/coursebox" ] || { mkdir -p -m 700 "$HOME/.ssh"; ssh-keygen -q -t ed25519 -N "" -C coursebox -f "$HOME/.ssh/coursebox"; }
+sudo install -d -o student -g student -m 700 /home/student/.ssh
+sudo install -o student -g student -m 600 "$HOME/.ssh/coursebox.pub" /home/student/.ssh/authorized_keys
+echo 'umask 002' | sudo tee /home/student/.bash_profile >/dev/null; sudo chown student:student /home/student/.bash_profile
+ssh -i "$HOME/.ssh/coursebox" -o StrictHostKeyChecking=accept-new -o BatchMode=yes student@localhost true && echo "student account answers"
+
+echo "== git"; git config pull.ff only; git config core.hooksPath hermes/hooks
+echo "== roles"; python3 hermes/scripts/make_profiles.py
+echo "== board"
+hermes kanban boards create course --name "Pi course" --default-workdir "$HOME/course" 2>/dev/null || true
+hermes config set kanban.max_in_progress 2 >/dev/null; hermes config set kanban.max_in_progress_per_profile 1 >/dev/null; hermes config set kanban.auto_decompose false >/dev/null
+hermes -p course-lead tools enable kanban >/dev/null 2>&1 || true
+grep -q course-work/settings.sh "$HOME/.profile" 2>/dev/null || echo '[ -f "$HOME/course-work/settings.sh" ] && . "$HOME/course-work/settings.sh"' >> "$HOME/.profile"
+echo; echo "Done. Log out and in once (new group), then run: bash hermes/preflight.sh"

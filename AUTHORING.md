@@ -28,7 +28,7 @@ course_module()
 ```
 Every .cpp is one program with a unique file name inside the module. Lab headers live at `lab/starter/include/nk/x.hpp` and `lab/solution/include/nk/x.hpp`; they shadow the netkit copy, so tests exercise the student's version. The solution's headers are byte-for-byte copies of the canonical netkit headers. The starter's headers keep every declaration, type and comment but replace the bodies the student must write with a clear `// TODO n:` and `throw std::logic_error("TODO n: …")` (or a harmless wrong value). Starter MUST compile without warnings and MUST fail its tests. Provide boilerplate the student should not have to type; make the TODOs the parts that matter (roughly 4–9 TODOs).
 
-Test with `code/check.sh NN starter` (builds, fails) and `code/check.sh NN solution` (passes), and `SAN=1 code/check.sh NN solution`. Use `#include <nktest.hpp>` (read `code/testing/nktest.hpp`). Tests must be offline, deterministic, finish in seconds, use ephemeral ports (0), and give failure messages a beginner can act on. Set `BUILD_ROOT=/tmp/build-mNN` so parallel writers don't collide.
+Test with `code/check.sh NN starter` (builds, fails) and `code/check.sh NN solution` (passes), and `SAN=1 code/check.sh NN solution`. Use `#include <nktest.hpp>` (read `code/testing/nktest.hpp`). Tests must be offline, deterministic, finish in seconds, use ephemeral ports (0), and give failure messages a beginner can act on. Set `BUILD_ROOT=$COURSE_TMP/build-mNN` so parallel writers don't collide.
 
 ## meta.json
 ```json

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Is everything ready? Changes nothing. Add --no-models to skip the six one-word model calls.
+cd "$(dirname "$0")/.."; [ -f "$HOME/course-work/settings.sh" ] && . "$HOME/course-work/settings.sh"
+fail=0; t() { if out=$(eval "$2" 2>&1); then printf 'ok    %s\n' "$1"; else printf 'FAIL  %s\n      %s\n' "$1" "$(printf '%s' "$out" | tail -2 | tr '\n' ' ')"; fail=1; fi; }
+t "64-bit system"                          '[ "$(uname -m)" = aarch64 ]'
+t "at least 3.5 GB memory"                 '[ $(awk "/MemTotal/{print int(\$2/1024)}" /proc/meminfo) -ge 3500 ]'
+t "at least 15 GB free for the work"       '[ $(df -Pm "$COURSE_WORK" | awk "NR==2{print \$4}") -ge 15000 ]'
+t "you are in the group coursebox"         'id -nG | grep -qw coursebox'
+t "the student account answers"            'ssh -i ~/.ssh/coursebox -o BatchMode=yes student@localhost true'
+t "the student cannot read the course"     '! ssh -i ~/.ssh/coursebox -o BatchMode=yes student@localhost "ls $HOME/course" 2>/dev/null'
+t "the student cannot read hidden tasks"   '! ssh -i ~/.ssh/coursebox -o BatchMode=yes student@localhost "ls $COURSE_WORK/exam" 2>/dev/null'
+t "the bench Pi answers"                   'python3 hermes/scripts/bench.py facts'
+t "GitHub accepts a push"                  'git push --dry-run origin HEAD:main'
+t "the course builds here (module 04)"     'BUILD_ROOT="$COURSE_TMP/build-preflight" code/check.sh 04 solution'
+t "the gateway runs (it starts the cards)" 'hermes gateway status | grep -qiE "running|active"'
+t "background work survives logout"        '[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ]'
+if [ "${1:-}" != --no-models ]; then for p in lead writer reviewer checker; do t "course-$p gets an answer from its model" "timeout 120 hermes -p course-$p chat -q 'Reply with the single word ready.' | grep -qi ready"; done
+for p in luna haiku; do t "course-$p works in its sealed room" "cd $COURSE_BOX && timeout 180 hermes -p course-$p chat -q 'Run whoami in the terminal and reply with its output only.' | grep -q student"; done; fi
+[ $fail = 0 ] && echo "All good. Paste hermes/PROMPT.md into: hermes -p course-lead" || echo "Fix the lines marked FAIL, then run this again."; exit $fail

@@ -2,6 +2,8 @@
 
 **Ready:** modules 01-22: written, every lab builds, starters fail and solutions pass.
 
+The work continues with Hermes: see `hermes/README.md`. The list below is also in `hermes/BACKLOG.json`, in working order.
+
 **Left to do**
 
 1. Module 23, "prove it": the code is complete and all 5 test programs pass; five lessons and `lab.md` are written. Missing: `tutorial.md`, `lab-review.md`, `quiz.json`, `meta.json`. Then a student run and a review.

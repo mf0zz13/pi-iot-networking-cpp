@@ -3,7 +3,8 @@
 No solution, no lab walkthrough, no quiz answers, and netkit only as far as earlier modules built it."""
 import json, re, shutil, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-nn = sys.argv[1]; out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else f"/tmp/packs/m{nn}")
+TMP = pathlib.Path(__import__("os").environ.get("COURSE_TMP", "/tmp"))
+nn = sys.argv[1]; out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else TMP / f"packs/m{nn}")
 shutil.rmtree(out, ignore_errors=True); (out / "code/netkit/include/nk").mkdir(parents=True)
 c = root / f"content/m{nn}"
 (out / "read").mkdir()

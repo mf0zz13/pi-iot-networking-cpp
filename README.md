@@ -13,6 +13,7 @@ Read it as a website (link in the project notes) or as Markdown in `content/`. T
 | `code/check.sh` | Grades a lab: `./check.sh 04` |
 | `research/` | Sources and hardware facts the course relies on |
 | `qa/` | Student-test results and review reports |
+| `hermes/` | The next round: how a Hermes agent on a Raspberry Pi finishes and verifies the course. Start with `hermes/README.md` |
 | `CONTRACT.md`, `AUTHORING.md` | Rules the module writers follow |
 
 ## Parts

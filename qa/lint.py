@@ -39,7 +39,7 @@ for nn in want:
             s = code / "lab/solution/include" / h; k = root / "code/netkit/include" / h
             need(s.exists() and s.read_bytes() == k.read_bytes(), f"solution {h} differs from netkit")
         if run:
-            env = dict(os.environ, BUILD_ROOT=f"/tmp/build-lint-{nn}")
+            env = dict(os.environ, BUILD_ROOT=os.environ.get("COURSE_TMP", "/tmp") + f"/build-lint-{nn}")
             for lab, exp in (("starter", False), ("solution", True)):
                 r = subprocess.run([str(root / "code/check.sh"), nn, lab], env=env, capture_output=True, text=True, timeout=1500)
                 out = r.stdout + r.stderr

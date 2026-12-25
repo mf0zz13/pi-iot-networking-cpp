@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stop the two mistakes that already happened once in this project: compiled files and secrets in a commit.
+bad=0
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  if [ "$(head -c4 "$f" | tr -d '\0')" = $'\x7fELF' ]; then echo "compiled program: $f"; bad=1; fi
+  if grep -qIE 'sk-(ant|proj)-[A-Za-z0-9_-]{20}|gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}' "$f"; then echo "looks like a key: $f"; bad=1; fi
+  if grep -qIE '^-----BEGIN [A-Z ]*PRIVATE KEY-----$' "$f"; then echo "private key: $f"; bad=1; fi
+done < <(git diff --cached --name-only --diff-filter=ACM)
+[ $bad = 0 ] || { echo "Commit stopped by hermes/hooks/pre-commit."; exit 1; }
