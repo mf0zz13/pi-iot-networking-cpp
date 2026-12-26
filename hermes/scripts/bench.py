@@ -79,7 +79,7 @@ if __name__ == "__main__":
         bad = [n for n, m in out["modules"].items() if not m["plain"]["passed"]]; print(target); print("failed on the Pi:", ", ".join(bad) or "none"); sys.exit(1 if bad else 0)
     elif cmd == "test" and len(a) == 2:
         lock = alone(); about = {"revision": evidence.git("rev-parse", "HEAD").strip(), "code": evidence.fingerprint(a[1], "code")}; sync(); about["board"] = board()
-        r = test(a[1], failed=lambda runs: record(a[1], runs, about)); kept = record(a[1], r, about); [print(v["tail"]) for v in r.values() if v["tail"]]
+        r = test(a[1], failed=lambda runs: record(a[1], runs, about)); kept = record(a[1], r, about); [print(v["tail"]) for v in r.values() if v["tail"]]; print(wired.write_block(), end="")
         states = {v["state"] for v in r.values()}; sys.exit(1 if "failed" in states else 2 if "no verdict" in states or not kept else 0)
     elif cmd == "run" and len(a) >= 3:
         nn, prog = a[1], a[2]; secs = int(a[3]) if len(a) > 3 and a[3].isdigit() else 20; args = a[4:] if len(a) > 3 and a[3].isdigit() else a[3:]

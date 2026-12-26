@@ -44,4 +44,4 @@ If the script says `NEEDS MIKE`, block the card with that sentence and what he h
 
 ## Finish the card
 `wired.py report NN --by course-checker` writes `qa/bench/mNN.json` from the records. Fill in its lists `facts`, `confirmed` and `changed`; leave the verdict alone. After a `failed` it wants to know what repaired it: `--resolved "…"`. Only Mike can waive: `--by Mike --waive "his words"`.
-Then `gate.py NN`, commit `qa/` by name, and `kanban_complete`. A `failed` verdict blocks the card instead.
+Then `gate.py NN`, commit `qa/` and `STATUS.md` by name, and `kanban_complete`. The scripts renew the hardware block in `STATUS.md`; a release stops if it is not committed. A `failed` verdict blocks the card instead.

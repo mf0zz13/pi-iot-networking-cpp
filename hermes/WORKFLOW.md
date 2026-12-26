@@ -57,7 +57,7 @@ To change a model, edit the table in `scripts/make_profiles.py` and run `. ~/cou
 | Question | May this version go out? | May we say that it works on the real breadboard? |
 | Checks waiting for wires | don't stop it, and are listed in the release | stop it |
 | A check that failed on the hardware | stops it | stops it |
-| Where | `gate.py NN --ready`, `"passed"` | `wired.py claim [NN]`, `"hardware_verified"` |
+| Where | `gate.py NN --ready`, `"passed"` | `wired.py claim [NN]`, `"hardware_verified"`, and for the public the block in `STATUS.md` |
 
 Mike decided this in December 2026: the bench is not wired yet, and that must not hold back updates. The wired review still has to happen. `wired.py list` is its work list. A check may wait only while `~/course-work/bench.json` says that something it needs is not wired. Once it is wired, the check is due and stops the module's next release until it is done.
 
@@ -79,7 +79,7 @@ The gate's words: *failed* is a real failure. *Malformed* is a student's record 
 
 ## What a release does
 
-`pipeline.py merge NN` looks for blockers before it changes anything (`pipeline.py preflight NN` does only this): origin is exactly Mike's repository, main is clean and equal to origin/main, the branch is committed and contains the current main. Then it runs the ready gate, builds the merged version outside the repository, tests it and pushes that commit. What goes out is exactly the commit that the gate checked, students' and bench records included, plus the gate's own record. New commits on the branch during the release stop it. So does a git command that fails, and the push target is compared once more right before sending. The push itself doesn't use main's `origin`, which anybody can change: it starts from a temporary empty repository that knows only the approved address and your login. The script then asks GitHub whether the commit is there, and only then moves the local main. If a step fails before the push, main is as it was.
+`pipeline.py merge NN` looks for blockers before it changes anything (`pipeline.py preflight NN` does only this): origin is exactly Mike's repository, main is clean and equal to origin/main, the branch is committed and contains the current main, and the hardware block in `STATUS.md` is what the records say. Then it runs the ready gate, builds the merged version outside the repository, tests it and pushes that commit. What goes out is exactly the commit that the gate checked, students' and bench records included, plus the gate's own record. New commits on the branch during the release stop it. So does a git command that fails, and the push target is compared once more right before sending. The push itself doesn't use main's `origin`, which anybody can change: it starts from a temporary empty repository that knows only the approved address and your login. The script then asks GitHub whether the commit is there, and only then moves the local main. If a step fails before the push, main is as it was.
 
 | The last message says | GitHub has the commit | What to do |
 |---|---|---|
@@ -89,7 +89,7 @@ The gate's words: *failed* is a real failure. *Malformed* is a student's record 
 | `PUBLISHED, but … NOT finished`, `is on origin/main …, but … NOT finished` | yes | only the local steps it names. Never push again |
 | `PUBLISHED: STATUS.md is on origin/main` | yes | nothing |
 
-`merge` and `docs` also look for sentences in the public texts that say the hardware was checked. Bold, italics, code marks, links and line ends inside a paragraph make no difference. A "not", a plan or a count excuses a sentence only if the script knows every word between it and the claim: "Nobody reported any missing pages and the course is hardware-verified" is refused, "not all hardware checks passed" goes out. Adverbs may stand there ("not currently", "not independently tested"), except the ones that turn it round ("not only", "not merely"). The "not" ends with its own verb: "we did not tally and subsequently tested every lab on the wired bench" and "what we did not do was tested on the wired bench" are refused. So an honest sentence with unusual words can be refused too. The message quotes it: make it shorter, or put a full stop before the part about the hardware. "The labs are not hardware-verified" always works. The claims themselves are a list of wordings, and a new wording can get past it. Whether the hardware was checked stands in the records, and `wired.py claim` reads them. "3 of 12 wired checks passed" is always allowed.
+Only the hardware block in `STATUS.md`, which a script writes from the records, is authoritative on whether the hardware was checked. No script judges the prose around it or in the other public texts: reviewers read that.
 
 `qa/bench/baseline.json` is the record of the first run on the Pi. It stays where it is, uncommitted, and no release picks it up.
 
@@ -115,8 +115,7 @@ More agents would not make this faster: the models do the thinking elsewhere, an
 | `scripts/box.py` | Fills the sealed rooms and grades what the students did |
 | `scripts/gate.py`, `findings.py` | The checks that need no model |
 | `scripts/evidence.py` | Which version a result belongs to |
-| `scripts/wired.py` | The register of checks that need the wired bench |
-| `scripts/wording.py` | Finds sentences in the public texts that say the hardware was checked |
+| `scripts/wired.py` | The register of checks that need the wired bench. Also writes the hardware block in `STATUS.md`; `wired.py block --write` renews it, for example after a lesson changed or main was merged into the branch |
 | `scripts/bench.py` | The complete list of what agents may do on the bench Pi |
 | `../qa/test_release_gates.py` | Tests of these scripts on an invented course. Run it after every change to them |
 | `setup.sh`, `preflight.sh` | Prepare the studio, and check that it is ready |

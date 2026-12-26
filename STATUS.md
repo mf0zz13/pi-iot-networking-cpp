@@ -12,3 +12,35 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 4. Final reading test for modules 13, 14, 15, 16, 20 and 22.
 5. Small points from the final readers: module 04 uses `offsetof`, `std::endian`, `std::is_signed_v` and `std::invalid_argument` without teaching them; module 10 quiz question 4 (SO_REUSEADDR) is not answered in its text; module 17 questions 8 and 11 and module 21 question 8 rest on inference; module 19 lesson 2 cites an ICMP code that module 18 does not list.
 6. **Nothing has run on a real Raspberry Pi.** Check first: the wiring in modules 03 and 05, `i2cdetect` output, the router steps in module 19 lesson 5 (with a screen and keyboard attached), and the service and update steps in module 21.
+
+<!-- hardware status: begin. hermes/scripts/wired.py writes this block, nobody edits it -->
+
+**Hardware: NOT verified.** Verified on the real hardware: 0 of 23 modules.
+
+| Module | On the real hardware |
+|---|---|
+| 01 | NOT verified. no record yet |
+| 02 | NOT verified. no record yet |
+| 03 | NOT verified. no record yet |
+| 04 | NOT verified. no record yet |
+| 05 | NOT verified. no record yet |
+| 06 | NOT verified. no record yet |
+| 07 | NOT verified. no record yet |
+| 08 | NOT verified. no record yet |
+| 09 | NOT verified. no record yet |
+| 10 | NOT verified. no record yet |
+| 11 | NOT verified. no record yet |
+| 12 | NOT verified. no record yet |
+| 13 | NOT verified. no record yet |
+| 14 | NOT verified. no record yet |
+| 15 | NOT verified. no record yet |
+| 16 | NOT verified. no record yet |
+| 17 | NOT verified. no record yet |
+| 18 | NOT verified. no record yet |
+| 19 | NOT verified. no record yet |
+| 20 | NOT verified. no record yet |
+| 21 | NOT verified. no record yet |
+| 22 | NOT verified. no record yet |
+| 23 | NOT verified. no record yet |
+
+<!-- hardware status: end -->

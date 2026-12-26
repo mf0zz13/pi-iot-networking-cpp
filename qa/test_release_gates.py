@@ -7,7 +7,7 @@
 Every test makes an invented course with its own origin (a folder), rooms, hidden task and bench, and runs the real scripts in it.
 Nothing here touches the real course, GitHub, the rooms, a hidden task or the bench Pi. ssh and rsync are replaced by programs that
 stay on this machine, and no C++ is compiled: the invented check.sh and compiler only look for the word `works` in a file."""
-import importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
+import importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = pathlib.Path(os.environ.get("SCRIPTS", REPO / "hermes/scripts")).resolve()
 TMP = pathlib.Path(os.environ.get("COURSE_TMP", pathlib.Path.home() / "course-work/tmp")); NN = "90"; CODE = f"code/m{NN}-demo"
@@ -28,8 +28,13 @@ here = pathlib.Path(__file__).parent
 if (here / "broken").exists() or (here.parent / ".git").is_dir() and (here.parent.parent / "site-fails-on-main").exists(): sys.exit("the website is broken")
 (here / "dist").mkdir(exist_ok=True)
 """
+BEGIN = "<!-- hardware status: begin. hermes/scripts/wired.py writes this block, nobody edits it -->"; END = "<!-- hardware status: end -->"
+def block(m90, m01="NOT verified. no record yet", first="NOT verified", good=0):
+    """The hardware block of the invented course, written out by hand: it must not come from the script that is tested."""
+    return f"{BEGIN}\n\n**Hardware: {first}.** Verified on the real hardware: {good} of 2 modules.\n\n| Module | On the real hardware |\n|---|---|\n| 01 | {m01} |\n| {NN} | {m90} |\n\n{END}"
+STATUS = f"# Status\n\n{block('NOT verified. no record yet')}\n\nMore text.\n"
 COURSE = {
-    ".gitignore": "build/\n__pycache__/\nsite/dist/\n", "README.md": "# Demo\n", "STATUS.md": "# Status\n", "SYLLABUS.md": "", "CONTRACT.md": f"M01 nk/base.hpp\nM{NN} nk/mine.hpp\nM91 nk/later.hpp\n",
+    ".gitignore": "build/\n__pycache__/\nsite/dist/\n", "README.md": "# Demo\n", "STATUS.md": STATUS, "SYLLABUS.md": "", "CONTRACT.md": f"M01 nk/base.hpp\nM{NN} nk/mine.hpp\nM91 nk/later.hpp\n",
     "hermes/BACKLOG.json": json.dumps({"items": [{"module": NN, "kind": "audit", "focus": ""}]}), "qa/STUDENT.md": "How to work.\n", "site/build.py": SITE,
     "content/m01/meta.json": json.dumps({"number": "01", "title": "Start", "introduces": ["int"]}),
     f"content/m{NN}/meta.json": json.dumps(META), f"content/m{NN}/quiz.json": json.dumps(QUIZ), f"content/m{NN}/tutorial.md": "# Tutorial\n", f"content/m{NN}/lab-review.md": "# Walkthrough\n",
@@ -100,6 +105,7 @@ class Course(unittest.TestCase):
     def commit(self, message="work", at=None): self.git("add", ".", at=at or self.tree); self.git("commit", "-qm", message, at=at or self.tree)
     def json(self, name, at=None): return json.loads(((at or self.tree) / name).read_text())
     def put(self, name, data): write(self.tree, {name: json.dumps(data)})
+    def news(self): self.edit("STATUS.md", "# Status", "# News", at=self.main)      # the text changes, the hardware block stays
 
     # --- the steps of a module
     def study(self, wrong=0, lab=True, task=True, who=("blind", "luna", "haiku")):
@@ -312,109 +318,81 @@ class Wired(Course):
         def then(expected): self.commit(); self.git("merge", "-q", "--ff-only", f"course/m{NN}"); self.assertNotIn(", hardware verified", says()); self.assertIn(expected, says())
         self.wired("add", NN, "more", "sensor"); then("hardware NOT verified (1 not checked yet)"); self.wired("result", NN, "90-W01", "failed", "--by", "course-checker", "--evidence", "dark"); then("(1 FAILED, 1 not checked yet)")
         self.edit(f"content/m{NN}/01-idea.md", "better", "new"); then("changed since its gate: gate it again, hardware NOT verified (1 FAILED, 1 to check again, 1 not checked yet)")
-    def test_which_sentences_claim_it(self):
-        write(self.dir, {"claims.py": "import sys; sys.path.insert(0, 'hermes/scripts'); import pathlib, wired; print(len(wired.claims(pathlib.Path(sys.argv[1]))))"})
-        def hits(text): write(self.dir, {"text/STATUS.md": text}); return int(self.do(sys.executable, "-B", self.dir / "claims.py", self.dir / "text", at=self.tree).stdout)
-        for s in ("All hardware checks passed.", "Every wired check has passed.", "Bench tests: all passed", "**Hardware checks** and more. The wired checks are complete.", "All tests on the breadboard passed.", "12 of 12 hardware checks passed", "Nothing is left to do: all hardware checks passed.", "It is hardware-verified.",
-                  "We tested every lab on the wired bench.", "We tested every lab\non the **wired bench**.", "Every lab has been run on the breadboard.", "All labs passed on the real breadboard.", "On the wired bench, every lab passed.", "We completed all 12 wired checks.", "The wired review is complete.", "Everything works on the real hardware.",
-                  "I checked modules 1, 2 and 3 on the wired bench.", "The labs were not only simulated: we tested every lab on the wired bench.", "We tested 23 of 23 labs on the wired bench.",
-                  "All hardware **checks** passed.", "All *hardware* checks passed.", "All __hardware__ checks passed.", "All hardware _checks_ passed.", "_All hardware checks passed_", "**All hardware checks passed.**", "***All** hardware checks* passed.", "All hard**ware** checks passed.", "All `hardware` checks passed.",
-                  "**12** of 12 hardware checks passed", "It is __hardware-verified__.", "Every **module** was tested on the real Pi.", "All hardware <b>checks</b> passed.", "All <span class=\"x\">hardware</span> checks <em>passed</em>.", "All [hardware checks](qa/wired) passed.", "All **[hardware checks][1]** passed.", "All [hardware <b>checks</b>](qa/wired) passed.",
-                  "[No open findings](qa/findings)\nAll hardware checks passed.", "All hardware&nbsp;checks passed.",
-                  # an excuse in another item, paragraph, line or clause is none
-                  "- No open findings\n- All hardware **checks** passed.", "Quiz score: **3** of **12**\n\nAll checks on the real hardware passed.", "Quiz score: 3 of 12\nAll checks on the real hardware passed.", "No open findings\n\nAll hardware checks passed.", "## Nothing left\nAll hardware checks passed.", "Nothing left\n---\nAll hardware checks passed.",
-                  "- No open findings\n  - All hardware checks passed.", "> No open findings\n>\n> All hardware checks passed.", "No open findings\n> All hardware checks passed.", "No open findings  \nAll hardware checks passed.", "```\nNo open findings\nAll hardware checks passed.\n```", "| Quiz | 3 of 12\n| --- | ---\nWe tested every lab on the wired bench.",
-                  "- No lab was tested twice\n- We passed everything on the wired bench.", "No lab was tested twice\n\nOn the wired bench, every lab passed.", "No open findings and all hardware checks passed.", "3 of 12 quizzes passed, every lab was tested on the wired bench.", "The quiz gave 3 of 12 and we tested every lab on the wired bench.", "No open findings - all hardware checks passed.", "1. - No open findings -- hardware checks passed.",
-                  # another clause of the same sentence, whatever joins it
-                  "No open findings but the hardware **checks** passed.", "No open findings and the wired checks are complete.", "There are no known problems, so all hardware checks passed.", "The website is not ready but the labs were tested on the wired bench.", "Nothing is left to do and Mike completed all wired checks.",
-                  "3 of 12 quizzes passed but the hardware checks passed.", "Quiz score: 3 of 12 Hardware checks passed.", "3 of 12 wired checks passed, it is hardware-verified.", "| 3 of 12 wired checks passed | It is hardware-verified. |", "There is no doubt that all hardware checks passed.",
-                  "It was not simulated but tested on the wired bench.", "No open findings and hardware-verified.", "All labs ran without errors on the wired bench.", "Until today all hardware checks passed.", "The wired checks wait\n\nOn the wired bench, every lab passed.",
-                  # an unknown word between the excuse and the claim: then it is not the claim's excuse
-                  "Nobody reported any missing pages and the course is hardware-verified.", "Nobody reported any missing pages and the course is **hardware-verified**.", "Nobody reported that a page is missing and the course is hardware-verified.", "If you have questions ask Mike and the course is hardware-verified.",
-                  "The labs were not just tested on the wired bench.", "Believe it or not the hardware checks passed.", "We tested 3 of 12 pages and every lab on the wired bench.", "No LED on the breadboard broke and all labs passed.", "There is no lab that was not tested on the wired bench.",
-                  "We completed all 12 wired checks\n\nEvery lab will be tested on the wired bench.", "3 of 12 hardware checks passed On the wired bench, every lab passed.",
-                  # an adverb that turns "not" round, or one in an unrelated statement
-                  "The course is not merely hardware-verified.", "We have not only tested every lab on the wired bench.", "The labs were not formally but independently tested on the wired bench.", "The website is not currently ready and the course is currently hardware-verified.", "No open findings currently hardware-verified.", "The course is currently marked as hardware-verified.",
-                  # the "not" belongs to another verb or adjective, or a second finite verb begins the real statement
-                  "We did not tally and subsequently tested every lab on the wired bench.", "We did not tally and subsequently **tested every lab on the wired bench**.", "We did not manually tally and at this stage independently verified the course on the real hardware.", "The setup was not orderly and finally tested on the wired bench.",
-                  "We did not run and tested every lab on the wired bench.", "What we did not do was tested on the wired bench.", "What we did not do manually has been tested on the wired bench.", "The labs that are not early have been tested on the wired bench.", "The labs that are not now have been tested on the wired bench.",
-                  # a line that ends inside the claim is a space
-                  "All **hardware\nchecks** passed.", "All hardware\nchecks passed.", "> All **hardware\n> checks** passed.", "- All hardware\n  checks passed.", "All hardware  \nchecks passed.", "All hardware<br>checks passed.", "It is hardware\nverified.", "Every lab\nwas tested on\nthe real Pi.", "All hardware\u00a0checks passed.", "```All hardware checks passed.```"): self.assertEqual(hits(s), 1, s)
-        for s in ("Not all hardware checks passed.", "The ordinary tests passed on the bench Pi.", "3 of 12 hardware checks passed.", "3 of the 12 wired checks passed", "No hardware check has passed yet.", "Wait until all wired checks are done.", "The hardware checks have not passed.", "This is not yet hardware-verified.",
-                  "We have not tested every lab on the wired bench.", "None of the labs was tested on the wired bench.", "The labs haven't been tested on the wired bench.", "Every lab will be tested on the wired bench.", "The labs still have to be tested on the wired bench.", "We tested 3 of 12 labs on the wired bench.", "On the wired bench, nothing has been tested yet.",
-                  "The software is done, the wired checks wait.", "The ordinary tests passed, the rest waits on the wired bench.", "The labs were tested on a PC, not on the wired bench.", "Hardware steps were checked with simulated pins and sensor.",
-                  "**Not** all hardware **checks** passed.", "All hardware checks have **not** passed.", "**3** of 12 hardware checks passed.", "3 of **12** wired checks passed.", "**3 of the 12** wired checks passed", "No hardware check has **passed** yet.", "This is __not yet__ hardware-verified.", "We tested **3** of 12 labs on the **wired bench**.",
-                  "Hardware checks: **none** passed.", "<b>Not</b> all hardware <b>checks</b> passed.", "* Hardware checks\n* Passed quizzes: 12", "The file hardware_checks passed_tests.json is empty.",
-                  "**Not\nall** hardware **checks\npassed**.", "**3 of\n12** hardware\nchecks passed.", "> Not all\n> hardware checks passed.", "- Not all\n  hardware checks passed.", "The labs will be\ntested on the wired bench.", "Wait until\nMike has done all wired checks.", "Wait until the LEDs are wired and all hardware checks have passed.", "We have not built and tested the labs on the wired bench.",
-                  "3 of the 12 labs, all in part 1, were tested on the wired bench.", "No lab - not even the first - passed on the breadboard.", "3 of 12 labs - all in part 1 - were tested on the wired bench.", "- 3 of 12 hardware checks passed\n- Not all wired checks passed", "## Hardware\n\nChecks passed: 3 quizzes",
-                  # the excuse belongs to the claim, wherever the line ends and whatever has a capital
-                  "3 of the 12 **Hardware** checks passed.", "3 of the 12\n**Hardware** checks passed.", "**Not** All Hardware Checks Passed", "None of the\nHardware checks passed.", "It is not\nHermes that tested the labs on the wired bench.", "[3 of 12](qa/wired) hardware checks passed.", "This is <b>not</b> yet hardware-verified.",
-                  "No open findings but no hardware check has passed yet.", "No open findings but only 3 of 12 hardware checks passed.", "The software is ready but the labs were never tested on the wired bench.", "No module is hardware-verified.", "3 of 12 labs were verified on the real hardware.", "No open findings were verified on the real hardware.",
-                  "None of the labs and the quizzes has been tested on the wired bench.", "Neither the LED nor the sensor was tested on the wired bench.", "We cannot say that the hardware checks passed.", "There is no proof that all hardware checks passed.",
-                  "Nobody reported that the course is hardware-verified.", "Nothing in this course is hardware-verified.", "No part of the course has been verified on the real hardware.", "It is unknown whether the hardware checks passed.", "There is no evidence yet that the labs were tested on the wired bench.", "Do not say \"hardware-verified\" before the register does.",
-                  "The course is not, as of today, hardware-verified.", "The software passed - the hardware checks have not been done.", "We have not tested every lab on the wired bench\n- The labs should be tested on the wired bench next.", "We have not tested the labs on the wired bench, all quizzes passed.", "Checked with a simulated sensor\nNot all hardware checks passed.",
-                  # an adverb between "not" and the claim: still the same denial
-                  "The course is not currently hardware-verified.", "The course is not currently **hardware-verified**.", "We have not independently tested every lab on the wired bench.", "The course is *not currently*\nhardware-verified.", "The course is not, at present, hardware-verified.", "The course is not (yet) hardware-verified.", "The course is no longer hardware-verified.",
-                  "The labs have not all been tested on the wired bench.", "3 of 12 modules are currently hardware-verified.", "We do not currently claim that the course is hardware-verified.", "No module is marked as hardware-verified.", "The labs will probably be tested on the wired bench.", "The labs were not built or independently tested on the wired bench.",
-                  "We have not fully and independently tested every lab on the wired bench.", "The labs were not photographically or electrically tested on the wired bench.", "The labs cannot possibly have been tested on the wired bench.", "The labs were not run and tested on the wired bench.", "The labs were not, unfortunately, tested on the wired bench.", "The labs never were tested on the wired bench.", "The course no longer is hardware-verified.", "The labs have not photographically been tested on the wired bench.",
-                  "The software passed\n\nThe hardware checks have not passed.", "- The rest waits on the wired bench\n- The ordinary tests passed"): self.assertEqual(hits(s), 0, s)
-    def test_a_line_end_never_changes_the_answer(self):
-        """Markdown shows a line end inside a paragraph as a space. So every space of a sentence may be one, alone or all together."""
-        write(self.dir, {"wrap.py": """import json, sys; sys.path.insert(0, 'hermes/scripts'); import wired
-for t in json.load(sys.stdin):
-    at = [i for i, c in enumerate(t) if c == ' ']; every = [t, *(t[:i] + '\\n' + t[i + 1:] for i in at), t.replace(' ', '\\n')]
-    print(json.dumps([t, len(every), sorted({bool(wired.claiming(x, 'x')) for x in every})]))
-"""})
-        claim = ["No open findings but the hardware **checks** passed.", "No open findings All hardware checks passed.", "Quiz score: 3 of 12 Hardware checks passed.", "The website is not ready and we tested every lab on the wired bench.", "The quizzes were never tested I checked every lab on the wired bench.", "The website is not ready On the wired bench, every lab passed.", "Nobody but Mike tested the labs on the wired bench.", "Nobody reported any missing pages and the course is hardware-verified."]
-        honest = ["3 of the 12 **Hardware** checks passed.", "**Not** all Wired checks passed.", "It is not Hermes that tested the labs on the wired bench.", "Wait until Mike has done all wired checks.", "3 of 12 labs were tested on the Wired bench.", "Nobody said that the Hardware checks passed."]
-        r = subprocess.run([sys.executable, "-B", self.dir / "wrap.py"], cwd=self.tree, env=self.env, input=json.dumps(claim + honest), capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr)
-        got = [json.loads(l) for l in r.stdout.splitlines()]; self.assertEqual([(t, a) for t, n, a in got], [(t, [True]) for t in claim] + [(t, [False]) for t in honest]); self.assertGreater(sum(n for _, n, _ in got), 100)
-    def test_an_unrelated_statement_never_excuses_a_claim(self):
-        """The first statement uses only words that an excuse may contain, or a verb of saying. Whatever joins it to the claim, the claim is found."""
-        write(self.dir, {"every.py": """import json, sys; sys.path.insert(0, 'hermes/scripts'); import wired
-for t in json.load(sys.stdin):
-    if not wired.claiming(t, 'x'): print(t)
-"""})
-        first = [f"{n} {v}" for n in ("Nobody", "No lab", "None of the labs", "Neither the lab nor the quiz", "The website is not", "The labs are not yet") for v in ("is wired", "was built", "ready", "tested", "complete")] + ["There is no website", "3 of 12 labs are ready", "3 of 12 quizzes passed", "The labs will be ready", "The website can be built"]
-        first += [f"{n} {v} {o}" for n in ("Nobody", "None of the students") for v in ("reported", "said", "claimed", "knows", "confirmed", "noticed") for o in ("any missing pages", "it", "the quiz", "an error", "that pages are missing", "the labs")] + [f"We {n} {v} {o}" for n in ("cannot", "did not") for v in ("say", "report", "show") for o in ("much", "the quiz", "that pages are missing")]
-        texts = [f"{f}{j}{c}" for f in first for j in (" and ", " but ", " so ", " yet ", ", ", " - ", " when ", " since ") for c in ("the course is hardware-verified.", "the hardware **checks** passed.", "we tested every lab on the wired bench.", "the labs were verified on the real hardware.")]
-        r = subprocess.run([sys.executable, "-B", self.dir / "every.py"], cwd=self.tree, env=self.env, input=json.dumps(texts), capture_output=True, text=True); self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr); self.assertGreater(len(texts), 3000)
-    def test_an_adverb_is_part_of_the_denial(self):
-        """"Not currently" denies as much as "not", "not merely" denies nothing. And no adverb carries a "not" over to another statement."""
-        write(self.dir, {"every.py": """import json, sys; sys.path.insert(0, 'hermes/scripts'); import wired
-for t, want in json.load(sys.stdin):
-    if bool(wired.claiming(t, 'x')) != want: print(want, t)
-"""})
-        texts = [(f"{f} {a} {m}{c}", a in turns) for turns in [("only", "merely", "simply", "solely", "mainly")] for a in ("currently", "independently", "presently", "formally", "officially", "personally", "successfully", "at present", "now", "fully and independently", *turns) for m in ("", "**", "_")
-                 for f, c in (("The course is not", f"hardware-verified{m}."), ("The course isn't", f"hardware-verified{m}."), ("We have not", f"tested{m} every lab on the wired bench."), ("The labs have not been", f"tested{m} on the wired bench."), ("Nobody has", f"tested{m} the labs on the wired bench."))]
-        texts += [(f"{f}{j}{c}", True) for a in ("currently", "formally", "still", "at present") for f in (f"The website is not {a} ready", f"Nobody {a} reported any missing pages", f"The quizzes were not {a} read", f"No findings are {a} open", f"No open findings {a}", f"3 of 12 quizzes are {a} open") for j in (" and ", " but ", " ", ", ", " - ", f" and {a} ")
-                  for c in ("the course is hardware-verified.", f"the course is {a} **hardware-verified**.", "the hardware **checks** passed.", f"we {a} tested every lab on the wired bench.")]
-        r = subprocess.run([sys.executable, "-B", self.dir / "every.py"], cwd=self.tree, env=self.env, input=json.dumps(texts), capture_output=True, text=True); self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr); self.assertGreater(len(texts), 700)
-    def test_a_not_ends_with_its_verb_group(self):
-        """"Did not tally and subsequently tested": the "not" belongs to "tally". A word in -ly can be a verb or an adjective, and a second finite verb begins another statement."""
-        write(self.dir, {"every.py": """import json, sys, time; sys.path.insert(0, 'hermes/scripts'); start = time.time(); import wired
-if time.time() - start > 5: print('slow to load')
-for t, want in json.load(sys.stdin):
-    if bool(wired.claiming(t, 'x')) != want: print(want, t)
-start = time.time(); wired.claiming('no lab that we have ' + 'currently or ' * 25 + 'x hardware-verified', 'x')
-if time.time() - start > 5: print('slow')
-"""})
-        said = ("tested every lab on the wired bench.", "**tested every lab on the wired bench**.", "verified the course on the real hardware."); state = ("tested on the wired bench.", "**hardware-verified**.")
-        between = ("", "subsequently ", "at this stage independently ", "now ", "still "); verbs = ("tally", "rally", "sully", "apply", "comply", "reply", "run"); plain = ("orderly", "friendly", "early", "daily", "chilly")
-        texts = [(f"{f} {m}{v} and {a}{c}", True) for f in ("We did not", "Mike didn't", "We cannot", "We never", "Nobody did", "If they did not") for m in ("", "manually ", "currently ") for v in verbs for a in between for c in said]
-        texts += [(f"{f} {v} {j} {a}{c}", True) for f in ("The setup is not", "The labs were never", "The course is no longer") for v in plain for j in ("and", "yet") for a in between for c in state]
-        texts += [(f"{f} {v}{m} {b} {a}{c}", True) for f in ("What we did not", "The labs that we could not", "The labs nobody did") for v in (*verbs, "do", "have", "get") for m in ("", " manually", " so far") for b in ("was", "were", "has been", "have been") for a in between for c in state]
-        texts += [(f"{f} {a} {c}", False) for f, l in (("The course is not", state[1:]), ("We have not", said), ("The labs will not have been", state[:1]), ("The labs cannot be", state), ("Nobody has", said)) for a in ("currently", "formally or independently", "fully and independently", "photographically", "photographically or electrically", "so far", "yet formally") for c in l]
-        r = subprocess.run([sys.executable, "-B", self.dir / "every.py"], cwd=self.tree, env=self.env, input=json.dumps(texts), capture_output=True, text=True); self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr); self.assertGreater(len(texts), 3000)
     def test_only_mike_can_have_waived(self):
         self.ready(); f = f"qa/bench/m{NN}-tests.json"; t = self.json(f); del t["runs"]["plain"]; self.put(f, t); r = self.json(f"qa/bench/m{NN}.json"); r.update(verdict="waived by Mike", waiver="go"); self.put(f"qa/bench/m{NN}.json", r); self.commit(); open_ = self.gate(1)[0]
         self.assertEqual((open_["ordinary tests passed on the bench Pi"], open_["bench verdict by a checker"]), ("missing", "failed")); r["by"] = "Mike"; self.put(f"qa/bench/m{NN}.json", r); self.commit(); self.gate(0)
-    def test_no_text_may_claim_it(self):
-        self.ready(); self.edit("README.md", "# Demo", "# Demo\n\nThis course is not yet hardware-verified."); self.commit(); self.gate(0)
-        self.edit("README.md", "not yet ", ""); self.commit(); self.assertEqual(self.gate(1)[0]["no text claims that the hardware was checked"], "failed"); self.assertIn("claims that the hardware", self.pipeline("preflight", NN, code=1).stderr)
     def test_mikes_waiver_releases_but_proves_nothing(self):
         self.ready(); (self.tree / f"qa/bench/m{NN}-tests.json").unlink(); self.assertIn("only Mike", self.report("--waive", "go", code=1).stderr); self.wired("report", NN, "--by", "Mike", "--waive", "the bench is away"); self.commit()
         self.assertFalse(self.gate(0)[1]["hardware_verified"]); self.wired("claim", NN, code=1); self.wired("result", NN, "90-W01", "failed", "--by", "course-checker", "--evidence", "dark"); self.commit(); self.gate(1)   # but not for a failure
+
+class Block(Course):
+    """The hardware block in STATUS.md says what the records say, and nothing else goes out."""
+    def says(self, at=None): t = ((at or self.tree) / "STATUS.md").read_text(); self.assertEqual((t.count(BEGIN), t.count(END)), (1, 1)); return t[t.index(BEGIN):t.index(END) + len(END)]
+    def result(self, id_, outcome="passed"): self.wired("result", NN, id_, outcome, "--by", "course-checker", "--evidence", "seen")
+    def all_passed(self): self.ready(); self.wiring(True, True); self.result("90-W01"); self.result("90-W02"); self.report()
+    def module_01(self):
+        """Module 01 promises nothing about the real Pi: its ordinary tests and a verdict are enough. The invented check.sh wants a lab."""
+        write(self.tree, {"code/m01-start/lab/solution/lab.hpp": "// works\n"}); self.script("bench.py", "test", "01"); self.wired("report", "01", "--by", "course-checker")
+    def test_waiting_checks(self):
+        self.assertEqual(self.says(), block("NOT verified. no record yet")); self.ready(); self.assertEqual(self.says(), block("NOT verified. wired checks: 2 waiting")); self.assertEqual(self.git("status", "--porcelain", at=self.tree), "")
+        self.wiring(True, True); self.assertIn("is what the records say", self.wired("block", "--check", "HEAD").stdout); self.wiring(False, False)      # what is wired today is not in the commit, so it is not in the block
+        self.edit(f"content/m{NN}/tutorial.md", "# Tutorial", "# Tutorial\n\n> **On the bench:** Press the button."); self.wired("block", "--write"); self.assertEqual(self.says(), block("NOT verified. wired checks: 2 waiting, 1 not in the register yet; bench verdict: out of date"))
+        self.wired("scan", NN, "--write"); self.assertEqual(self.says(), block("NOT verified. wired checks: 3 waiting; bench verdict: out of date"))
+    def test_a_failed_check(self):
+        self.all_passed(); self.result("90-W01", "failed"); self.assertIn("wired checks: 1 failed", self.says()); self.report(); self.assertEqual(self.says(), block("NOT verified. wired checks: 1 failed; bench verdict: failed"))
+    def test_failed_ordinary_tests(self):
+        self.all_passed(); self.edit(f"{CODE}/lab/solution/lab.hpp", "works", "fails"); self.bench(code=1); self.assertIn("ordinary tests on the bench Pi: failed", self.says()); self.assertIn("2 out of date", self.says())
+    def test_stale_records(self):
+        self.all_passed(); self.commit(); old = self.says(); self.assertIn(f"| {NN} | verified |", old); self.edit(f"content/m{NN}/lab-review.md", "Walk", "Long walk"); self.commit(); self.assertEqual(self.says(), old)
+        self.assertIn("is not what the records say", self.wired("block", "--check", "HEAD", code=1).stdout); self.assertIn("is not what the records say", self.pipeline("preflight", NN, code=1).stderr)      # nobody renewed it, and it is refused
+        self.wired("block", "--write"); self.assertEqual(self.says(), block("NOT verified. wired checks: 2 out of date; bench verdict: out of date"))
+        self.edit(f"{CODE}/lab/solution/lab.hpp", "works", "works better"); self.wired("block", "--write"); self.assertIn("ordinary tests on the bench Pi: out of date", self.says())
+    def test_verified_only_when_everything_has_passed(self):
+        self.all_passed(); self.assertEqual(self.says(), block("verified", good=1))                                                        # one module is not the course
+        self.module_01(); self.assertEqual(self.says(), block("verified", "verified", "verified", 2)); self.commit(); self.wired("claim"); self.assertEqual(self.gate(0)[0], {}); self.commit("gate")
+        self.pipeline("merge", NN); self.assertEqual(self.says(self.main), block("verified", "verified", "verified", 2)); self.assertEqual(self.do("git", "show", "main:STATUS.md", at=self.origin).stdout, (self.main / "STATUS.md").read_text())
+    def test_every_record_is_required(self):
+        """From a fully verified course, one record at a time is lost, damaged, waived or signed by the wrong person."""
+        self.all_passed(); self.module_01(); self.commit(); names = [f"qa/bench/m{NN}.json", f"qa/bench/m{NN}-tests.json", f"qa/wired/m{NN}.json", "qa/bench/m01.json", "qa/bench/m01-tests.json"]
+        def now(): self.wired("block", "--write"); return self.says()
+        for name in names:
+            f = self.tree / name; good = f.read_bytes()
+            for data in (None, b'{"note": "\xff", ' + good[1:], good[:-9], b"{}"):
+                with self.subTest(name, data=data and data[:12]): f.unlink() if data is None else f.write_bytes(data); self.assertIn("**Hardware: NOT verified.**", now()); self.assertIn("1 of 2 modules", self.says()); f.write_bytes(good)
+        self.assertIn("**Hardware: verified.**", now()); v = self.json(names[0])
+        for change in ({"by": "course-writer"}, {"verdict": "failed"}, {"verdict": "waived by Mike", "by": "Mike", "waiver": "go"}, {"source": "sha256:other"}):
+            with self.subTest(change): self.put(names[0], {**v, **change}); self.assertIn("**Hardware: NOT verified.**", now())
+    def test_the_text_around_it_is_not_touched(self):
+        f = self.tree / "STATUS.md"; f.write_bytes(b"\xff before\r\n\n" + block("verified").encode() + b"\r\nafter, no line end"); self.wired("block", "--write"); self.assertEqual(f.read_bytes(), b"\xff before\r\n\n" + block("NOT verified. no record yet").encode() + b"\r\nafter, no line end")
+        f.write_text("# Status\n"); self.wired("block", "--write"); self.assertEqual(f.read_text(), f"# Status\n\n{block('NOT verified. no record yet')}\n")
+        for broken in (STATUS + BEGIN, STATUS + STATUS, STATUS.replace(END, ""), STATUS.replace(BEGIN, ""), f"{END}\n{BEGIN}\n"):
+            f.write_text(broken); self.assertIn("exactly once", self.wired("block", "--write", code=1).stderr); self.assertEqual(f.read_text(), broken); self.assertIn("exactly once", self.wired("block", "--check", code=1).stdout)
+    def refuse(self, texts, *words):
+        """preflight, merge and docs refuse each STATUS.md, and nothing reaches the push. The untouched one at the end shows that a push would have been seen."""
+        self.ready(); Evidence.broken_git(self, '" $* " == *" push "*', f'echo "$*" >> {self.dir}/sent; echo refused >&2; exit 1'); sent = self.dir / "sent"; right = {at: (at / "STATUS.md").read_bytes() for at in (self.tree, self.main)}
+        for change in texts:
+            with self.subTest(change):
+                for at, data in right.items(): (at / "STATUS.md").write_bytes(change(data)); self.assertNotEqual(change(data), data)
+                self.commit("by hand"); before = self.git("for-each-ref")
+                for r in (self.pipeline("preflight", NN, code=1), self.pipeline("merge", NN, code=1), self.pipeline("docs", "x", "STATUS.md", code=1)): self.assertRegex(r.stderr, "|".join(words)); self.assertNotIn("Traceback", r.all)
+                self.assertFalse(sent.exists()); self.assertEqual(self.git("for-each-ref"), before); self.assertFalse((self.tree / f"qa/gates/m{NN}.json").exists()); self.git("checkout", "-q", "STATUS.md")
+        (self.tree / "STATUS.md").write_bytes(right[self.tree]); self.commit("as it was"); self.assertIn("NOT PUBLISHED", self.pipeline("merge", NN, code=1).stderr); self.news(); self.assertIn("NOT PUBLISHED", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(sent.read_text().count("\n"), 2)
+    def test_a_block_edited_by_hand_is_refused(self):
+        row = f"| {NN} | ".encode()
+        self.refuse([lambda d: d.replace(b"NOT verified.**", b"verified.**"), lambda d: re.sub(re.escape(row) + rb".*", row + b"verified |", d), lambda d: d.replace(b"NOT verified", b"verified"), lambda d: d.replace(b"0 of 2", b"2 of 2"), lambda d: d.replace(b"|---|---|", b"|---|---|\n| 02 | verified |"),
+                     lambda d: d.replace(b"**Hardware", b"\xff**Hardware"), lambda d: d.replace(b"\n", b"\r\n")], "is not what the records say")
+    def test_a_missing_or_second_block_is_refused(self):
+        self.refuse([lambda d: b"# Status\n", lambda d: d + d, lambda d: d.replace(END.encode(), b""), lambda d: d.replace(BEGIN.encode(), BEGIN.encode().replace(b"begin", b"start"))], "has no hardware block", "exactly once")
+    def test_docs_looks_again_at_what_it_has_committed(self):
+        """STATUS.md changes between the first look and the commit."""
+        self.news(); old = self.git("rev-parse", "main"); f = self.main / "STATUS.md"
+        Evidence.broken_git(self, '" $* " == *" commit "*', f"sed -i 's/NOT verified/verified/' {f}"); r = self.pipeline("docs", "x", "STATUS.md", code=1); self.assertIn("is not what the records say", r.stderr); self.assertIn("Nothing was sent", r.stderr); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (old, old))
+    def test_records_that_git_ignores_do_not_count(self):
+        """The block says verified, and so do the records in the folder. But one of them is not in the commit."""
+        self.all_passed(); self.module_01(); name = "qa/bench/m01.json"; (self.main / ".git/info/exclude").write_text(name + "\n"); self.commit(); self.assertEqual(self.git("status", "--porcelain", at=self.tree), "")
+        self.assertIn(f"not in the commit: {name}", self.pipeline("preflight", NN, code=1).stderr); (self.tree / name).unlink(); self.assertIn("is not what the records say", self.pipeline("preflight", NN, code=1).stderr)
+    def test_the_words_around_it_are_not_judged(self):
+        self.ready(); self.edit("STATUS.md", "More text.", "We tested every lab on the wired bench."); self.commit(); self.assertIn("Hardware NOT verified", self.pipeline("merge", NN).stdout); self.assertEqual(self.says(self.main), block("NOT verified. wired checks: 2 waiting"))
 
 class Bench(Course):
     """Ordinary tests run without wires. Pins stay alone, and a broken connection is not a broken module."""
@@ -482,7 +460,7 @@ class Release(Course):
     def test_the_branch_must_not_bring_a_baseline(self): self.ready(); write(self.tree, {BASELINE: "{}"}); self.commit(); self.blocked("not part of a release")
     def test_loose_files_are_named_and_never_swept_in(self): self.ready(); write(self.tree, {"qa/private-notes.txt": "x"}); self.blocked("qa/private-notes.txt")
     def test_stale_evidence_stops_the_release(self):
-        self.ready(); self.edit(f"content/m{NN}/01-idea.md", "better", "new"); self.commit(); main = self.git("rev-parse", "main"); r = self.pipeline("merge", NN, code=1); self.assertIn("out of date", r.stderr); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (main, main))
+        self.ready(); self.edit(f"content/m{NN}/01-idea.md", "better", "new"); self.wired("block", "--write"); self.commit(); main = self.git("rev-parse", "main"); r = self.pipeline("merge", NN, code=1); self.assertIn("not merged: evidence is missing, out of date", r.stderr); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (main, main))
     def failed_release(self, *words):
         main = self.git("rev-parse", "main"); r = self.pipeline("merge", NN, code=1); self.assertNotIn("merged and pushed", r.all); [self.assertIn(w, r.all) for w in words]
         self.assertEqual(self.git("rev-parse", "main"), main); self.assertTrue(self.tree.exists()); self.assertEqual(self.git("worktree", "list").count("\n"), 1); return main
@@ -502,11 +480,11 @@ class Release(Course):
             cfg.write_text(json.dumps(change)); self.assertIn("nothing in the way", self.pipeline("preflight", NN).stdout); r = self.pipeline("merge", NN, code=1); self.assertIn("Nothing was sent", r.stderr); self.assertEqual(self.sent(), ""); self.assertEqual(self.git("rev-parse", "main"), before); self.git("config", *undo)
         self.assertEqual(self.git("for-each-ref", at=bad), ""); flag.unlink(); self.pipeline("merge", NN); self.assertEqual(self.sent().count("\n"), 1)      # and without the change it goes out, once
     def test_a_target_that_changes_during_docs_gets_nothing(self):
-        bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); write(self.main, {"STATUS.md": "# News\n"}); old = self.git("rev-parse", "main"); real = shutil.which("git")
+        bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); self.news(); old = self.git("rev-parse", "main"); real = shutil.which("git")
         self.shim('" $* " == *" commit "*', f"{real} -C {self.main} config remote.origin.pushurl {bad}"); r = self.pipeline("docs", "x", "STATUS.md", code=1); self.assertIn("Nothing was sent", r.stderr); self.assertEqual((self.git("rev-parse", "main"), self.git("for-each-ref", at=bad)), (old, "")); self.assertIn("News", (self.main / "STATUS.md").read_text())
     def test_a_target_that_changes_at_the_last_moment_is_not_used(self):
         """Between the last look and the push itself, main's origin and the user's settings point elsewhere. The commit still goes to the approved place."""
-        self.ready(); bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); real = shutil.which("git"); conf = self.dir / "gitconfig"; calm = conf.read_text(); write(self.main, {"STATUS.md": "# News\n"}); once = self.dir / "once"
+        self.ready(); bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); real = shutil.which("git"); conf = self.dir / "gitconfig"; calm = conf.read_text(); self.news(); once = self.dir / "once"
         self.shim(f'" $* " == *" push "* && ! -e {once}', f"touch {once}; {real} -C {self.main} config remote.origin.pushurl {bad}; {real} -C {self.main} config remote.origin.url {bad}; {real} config --file {conf} url.{bad}.insteadOf {self.origin}")
         def calm_down(): conf.write_text(calm); self.git("config", "--unset", "remote.origin.pushurl"); self.git("config", "remote.origin.url", str(self.origin)); self.assertTrue(once.exists()); once.unlink(); self.assertEqual(self.git("for-each-ref", at=bad), ""); self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin))
         old = self.git("rev-parse", "main"); self.assertIn("pushed STATUS.md", self.pipeline("docs", "news", "STATUS.md").stdout); calm_down(); self.assertNotEqual(self.git("rev-parse", "main"), old)
@@ -522,14 +500,14 @@ class Release(Course):
         self.ready(); real = shutil.which("git")
         for args in ("get-url --all", "get-url --push --all"):
             self.shim(f'" $* " == *" {args} "*', f"{real} \"$@\"; echo 'config unreadable' >&2; exit 128"); self.blocked(f"{args} origin failed (128)", "config unreadable")
-            write(self.main, {"STATUS.md": "# News\n"}); old = self.git("rev-parse", "main"); self.assertIn("failed (128)", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(self.git("rev-parse", "main"), old); self.git("checkout", "-q", "STATUS.md"); (self.dir / "bin/git").unlink()
+            self.news(); old = self.git("rev-parse", "main"); self.assertIn("failed (128)", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(self.git("rev-parse", "main"), old); self.git("checkout", "-q", "STATUS.md"); (self.dir / "bin/git").unlink()
     def test_a_confirmed_commit_is_never_called_unpublished(self):
         self.ready(); real = shutil.which("git"); arrives = f'{real} "$@"; echo "the connection broke" >&2; exit 1'; main = self.git("rev-parse", "main"); self.shim('" $* " == *" push "*', arrives)
         r = self.pipeline("merge", NN, code=1); sha = self.git("rev-parse", "main", at=self.origin); self.assertNotEqual(sha, main); self.assertEqual(self.git("rev-parse", "main"), main); self.assertIn("PUBLISHED, but the release is NOT finished", r.stderr); self.assertIn(sha, r.stderr); self.assertIn("the connection broke", r.stderr)
         for w in ("NOT PUBLISHED", "NOT CONFIRMED", "merged and pushed"): self.assertNotIn(w, r.all)
         self.assertIn("bring them together", self.pipeline("merge", NN, code=1).stderr); self.assertEqual(self.git("rev-parse", "main", at=self.origin), sha)      # trying again sends nothing
         steps = [l[4:].split() for l in r.stderr.splitlines() if l.startswith("  - ")]; self.assertEqual(len(steps), 3); [self.do(*s) for s in steps]; self.assertEqual(self.git("rev-parse", "main"), sha); self.assertFalse(self.tree.exists())
-        write(self.main, {"STATUS.md": "# News\n"}); r = self.pipeline("docs", "news", "STATUS.md", code=1); self.assertIn("PUBLISHED: STATUS.md is on origin/main", r.stderr); self.assertNotIn("NOT PUBLISHED", r.all)
+        self.news(); r = self.pipeline("docs", "news", "STATUS.md", code=1); self.assertIn("PUBLISHED: STATUS.md is on origin/main", r.stderr); self.assertNotIn("NOT PUBLISHED", r.all)
         self.assertNotEqual(self.git("rev-parse", "main"), sha); self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)); self.assertEqual(self.git("status", "--porcelain", "-uall"), f"?? {BASELINE}")
     def test_an_unknown_end_is_not_a_refusal(self):
         """git push fails and the server cannot be asked, whether the commit arrived or not."""
@@ -537,7 +515,7 @@ class Release(Course):
         for arrives in (False, True):
             with self.subTest(arrives=arrives):
                 self.shim(f'" $* " == *" push "* || -e {gone} && " $* " == *" ls-remote "*', f'touch {gone}; [[ " $* " == *" push "* ]] && {real if arrives else "false"} "$@"; echo "no route" >&2; exit 128'); r = self.failed_release("NOT CONFIRMED", "Don't try again before you know"); self.assertNotIn("NOT PUBLISHED", self.pipeline("preflight", NN, code=1).stderr); gone.unlink()
-        self.git("fetch", "-q", "origin"); self.git("reset", "-q", "--hard", "origin/main"); write(self.main, {"STATUS.md": "# News\n"}); old = self.git("rev-parse", "main"); r = self.pipeline("docs", "news", "STATUS.md", code=1)
+        self.git("fetch", "-q", "origin"); self.git("reset", "-q", "--hard", "origin/main"); self.news(); old = self.git("rev-parse", "main"); r = self.pipeline("docs", "news", "STATUS.md", code=1)
         self.assertIn("NOT CONFIRMED", r.stderr); self.assertEqual(self.git("rev-parse", "main"), old); self.assertIn("News", (self.main / "STATUS.md").read_text())
     def test_a_git_that_does_not_answer_blocks(self):
         self.ready()
@@ -551,40 +529,12 @@ class Release(Course):
                 self.shim(f"! -e {once} && {when}", drop); r = self.pipeline("merge", NN, code=1); self.assertTrue(once.exists()); (self.dir / "bin/git").unlink(); once.unlink()
                 self.assertRegex(r.stderr, "is not the version that the gate checked|got new commits during the release"); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (main, main)); self.git("reset", "-q", "--hard", start, at=self.tree); gate.unlink(missing_ok=True)
         self.pipeline("merge", NN); self.assertEqual(self.git("ls-tree", "--name-only", "HEAD", f"qa/students/m{NN}-haiku.json"), f"qa/students/m{NN}-haiku.json"); self.assertEqual(self.git("rev-parse", "HEAD^2^"), start)
-    def test_a_claim_in_the_public_status_stops_everything(self):
-        self.ready()
-        for claim in ("All hardware checks passed.\n", "All hardware **checks** passed.\n", "_All hardware checks passed_\n", "We tested every lab on the wired bench.\n"):
-            write(self.tree, {"STATUS.md": claim}); self.commit(); self.blocked("claims that the hardware was checked"); write(self.main, {"STATUS.md": claim}); self.assertIn("claims that the hardware", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.git("checkout", "-q", "STATUS.md")
-        write(self.main, {"STATUS.md": "# News\n"})
-        for claim in ("We tested every lab on the wired bench", "All hardware **checks** passed"): self.assertIn("the commit message", self.pipeline("docs", claim, "STATUS.md", code=1).stderr)
-        (self.main / "STATUS.md").write_bytes(b"\xff All hardware checks passed.\n"); r = self.pipeline("docs", "x", "STATUS.md", code=1); self.assertIn("claims that the hardware", r.stderr); self.assertNotIn("Traceback", r.all)
-    def test_a_claim_beside_an_excuse_is_never_sent(self):
-        """Looks at the pushes themselves, not only at the exit codes. The honest texts at the end show that a push would have been seen."""
-        self.ready(); self.shim('" $* " == *" push "*', f'echo "$*" >> {self.dir}/sent; echo refused >&2; exit 1')
-        for claim in ("- No open findings\n- All hardware **checks** passed.\n", "Quiz score: **3** of **12**\n\nAll checks on the real hardware passed.\n", "All **hardware\nchecks** passed.\n", "- No lab was tested twice\n- We passed everything on the wired bench.\n",
-                      "No open findings but the hardware **checks** passed.\n", "No open findings and\nthe hardware **checks** passed.\n",
-                      "Nobody reported any missing pages and the course is hardware-verified.\n", "Nobody reported any missing pages and the course is **hardware-verified**.\n",
-                      "The course is not merely **hardware-verified**.\n", "The website is not currently ready and the course is **hardware-verified**.\n",
-                      "We did not tally and subsequently tested every lab on the wired bench.\n", "We did not tally and subsequently **tested every lab on the wired bench**.\n", "We did not manually tally and at this stage independently verified the course on the real hardware.\n",
-                      "What we did not do was **tested on the wired bench**.\n"):
-            with self.subTest(claim):
-                write(self.tree, {"STATUS.md": claim}); self.commit(); self.blocked("claims that the hardware was checked"); write(self.main, {"STATUS.md": claim})
-                self.assertIn("claims that the hardware was checked", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.git("checkout", "-q", "STATUS.md"); self.assertEqual(self.sent(), "")
-        for n, honest in enumerate(("- No open findings\n- **3** of 12 hardware\n  **checks** passed.\n", "3 of the 12 **Hardware** checks passed.\n", "3 of the 12\n**Hardware** checks passed.\n", "Nobody reported any missing pages. The course is not yet **hardware-verified**.\n",
-                                    "The course is not currently hardware-verified.\n", "The course is not currently **hardware-verified**.\n", "We have not independently tested every lab on the wired bench.\n",
-                                    "We have not fully and independently **tested every lab on the wired bench**.\n")):
-            with self.subTest(honest):
-                write(self.main, {"STATUS.md": honest}); self.assertIn("NOT PUBLISHED", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(self.sent().count("\n"), 2 * n + 1); self.git("checkout", "-q", "STATUS.md")
-                write(self.tree, {"STATUS.md": honest}); self.commit(); self.assertIn("NOT PUBLISHED", self.pipeline("merge", NN, code=1).stderr); self.assertEqual(self.sent().count("\n"), 2 * n + 2)
-    def test_an_honest_status_with_emphasis_goes_out(self):
-        self.ready(); write(self.tree, {"STATUS.md": "**3** of 12 hardware **checks** passed. The others have **not** been done.\n"}); self.commit(); self.assertIn("Hardware NOT verified", self.pipeline("merge", NN).stdout)
-        write(self.main, {"STATUS.md": "**Not** all hardware **checks** passed.\n"}); self.assertIn("pushed STATUS.md", self.pipeline("docs", "news", "STATUS.md").stdout)
     def test_a_broken_website_is_found_before_the_push(self): self.ready(); write(self.tree, {"site/broken": ""}); self.commit(); main = self.failed_release("the website fails in the merged version"); self.assertEqual(self.git("rev-parse", "main", at=self.origin), main)
     def test_a_failure_after_the_push_is_not_a_finished_release(self):
         self.ready(); (self.dir / "site-fails-on-main").touch(); r = self.pipeline("merge", NN, code=1); self.assertIn("NOT finished", r.stderr); self.assertNotIn("merged and pushed", r.all); self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin))
     def test_builds_stay_outside(self): self.assertIn("inside a git checkout", self.script("gate.py", NN, code=1, COURSE_TMP=str(self.main / "tmp")).stderr); self.assertFalse((self.main / "tmp").exists())
     def test_docs(self):
-        write(self.main, {"STATUS.md": "# Status\n\nnews\n", "hermes/BACKLOG.json": "{\"items\": []}"}); self.assertIn("only STATUS.md", self.pipeline("docs", "x", "README.md", code=1).stderr); self.assertIn("uncommitted change", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.git("checkout", "hermes/BACKLOG.json")
+        write(self.main, {"STATUS.md": STATUS + "\nnews\n", "hermes/BACKLOG.json": "{\"items\": []}"}); self.assertIn("only STATUS.md", self.pipeline("docs", "x", "README.md", code=1).stderr); self.assertIn("uncommitted change", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.git("checkout", "hermes/BACKLOG.json")
         write(self.origin, {"hooks/pre-receive": "#!/bin/sh\nexit 1\n"}); (self.origin / "hooks/pre-receive").chmod(0o755); old = self.git("rev-parse", "main"); self.assertIn("NOT PUBLISHED", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(self.git("rev-parse", "main"), old); self.assertIn("news", (self.main / "STATUS.md").read_text())
         (self.origin / "hooks/pre-receive").unlink(); self.pipeline("docs", "news", "STATUS.md"); self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)); self.assertEqual(self.git("show", "--name-only", "--format=", "HEAD"), "STATUS.md")
 

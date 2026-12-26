@@ -8,7 +8,8 @@
                                                  Until the push has succeeded, main stays as it was
   pipeline.py docs "MESSAGE" FILE…               commit and push STATUS.md or hermes/BACKLOG.json on main, by name
   pipeline.py status                             where every backlog item stands
-Checks that wait for the wired bench (qa/wired) don't stop a release. They stop every claim that the hardware was checked."""
+Checks that wait for the wired bench (qa/wired) don't stop a release. They keep "verified" out of the hardware block in STATUS.md, which
+wired.py writes from the records. preflight, merge and docs make it again and refuse if the one in the commit differs."""
 import contextlib, json, os, pathlib, re, shutil, sys, tempfile
 import evidence, wired
 from common import BENCH, BOX, EXAM, ROOT, TMP, WORK, load, module_dir, run
@@ -153,9 +154,13 @@ def preflight(nn, rev=None):
     bad += [f"{path} has an uncommitted change: {s} {f}" for s, f in dirty(path, bad) if f != f"qa/gates/m{nn}.json"]
     if git("merge-base", "--is-ancestor", "main", rev).returncode: bad.append(f"{branch} does not contain the current main, so its results are for a different whole: merge main into it, then test and gate again")
     elif BASELINE in out("diff", "--name-only", "main", rev).splitlines(): bad.append(f"{branch} changes {BASELINE}, which is not part of a release")
-    return bad + [f"claims that the hardware was checked, but it was not: {c}" for c in wired.claims(path) if not claim_allowed(path)]
+    return bad + block_problems(path, rev)
 
-def claim_allowed(path, *nn): return run([sys.executable, MAIN / "hermes/scripts/wired.py", "claim", *nn], env={**os.environ, "COURSE_ROOT": str(path)}).returncode == 0
+def ask_wired(path, *args): return run([sys.executable, MAIN / "hermes/scripts/wired.py", *args], env={**os.environ, "COURSE_ROOT": str(path)})   # main's script: a branch does not bring its own
+def claim_allowed(path, *nn): return ask_wired(path, "claim", *nn).returncode == 0
+def block_problems(path, *rev):
+    """Is the hardware block in STATUS.md what the records say? rev: as committed there; without it, as it is in the folder."""
+    r = ask_wired(path, "block", "--check", *rev); return [] if r.returncode == 0 else [(r.stdout.strip() or f"the hardware block cannot be made: {r.stderr.strip()}")[-900:]]
 
 def stop(title, bad): sys.exit(f"{title}\n" + "\n".join(f"  - {b}" for b in dict.fromkeys(bad)))
 def fingerprint_of(f): return evidence.sha(f.read_bytes()) if f.exists() else None
@@ -214,11 +219,14 @@ def merge(nn):
 def docs(message, files):
     wrong = [f for f in files if f not in DOCS]
     if wrong or not files: sys.exit(f"only {', '.join(DOCS)} can go to main this way")
-    bad = main_blockers(changed=files); bad += [f"claims that the hardware was checked, but it was not: {c}" for c in [*wired.claims(MAIN), *wired.claiming(message, "the commit message")] if not claim_allowed(MAIN)]
+    bad = main_blockers(changed=files) + block_problems(MAIN)
     if not [f for _, f in dirty(MAIN, bad) if f in files]: bad.append(f"no change in {', '.join(files)}")
     if bad: stop("nothing was changed:", bad)
     old = out("rev-parse", "main"); out("add", "--", *files); out("commit", "-m", message, "--", *files); sha = out("rev-parse", "main")
-    try: odd = push(sha, old)
+    try:
+        bad = block_problems(MAIN, sha)                               # once more, on exactly what would go out
+        if bad: stop("NOT PUBLISHED. Nothing was sent:", bad)
+        odd = push(sha, old)
     except SystemExit: git("reset", "--soft", old); git("restore", "--staged", "--", *files); raise   # the text stays in the files, the commit goes
     if odd: sys.exit(f"PUBLISHED: {', '.join(files)} is on origin/main as {sha}, and the local main has the same commit. Nothing is left to do; don't send it again.\n{odd}")
     print(f"pushed {', '.join(files)}: {sha[:10]}")

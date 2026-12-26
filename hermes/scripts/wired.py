@@ -8,13 +8,14 @@
   wired.py report NN --by WHO [--resolved "…"] [--waive "Mike's words"]      write the bench verdict qa/bench/mNN.json from the records
   wired.py list [NN]                 what the final wired review still has to do
   wired.py claim [NN]                may we say "verified on hardware"? Exit code 0 only if every check was made and passed
+  wired.py block [--write | --check [REV]]     the public answer: one block in STATUS.md, made from the records of all modules. --write puts it there,
+                                     --check compares it with the file, or with commit REV. The commands above and bench.py test renew it by themselves
 What is wired stands in $COURSE_WORK/bench.json; Mike decides that. An entry may wait only while something it needs is not wired there.
 A pass counts for the module as it was, and for what the entry asked at that time. If either changes, the check is open again.
 A failed check is a failure, wired or not: it leaves the register only by passing."""
-import argparse, collections, json, re, sys
+import argparse, collections, itertools, json, re, sys
 import evidence
-from common import ROOT, WORK, load, module_dir, save
-from wording import claiming, claims   # what the public texts say about the hardware; what is true stands here
+from common import ROOT, WORK, load, module_dir, run, save
 NEEDS = ("leds", "sensor", "hands"); STATUS = ("waiting", "passed", "failed", "withdrawn")
 SIGNED = "bench verdict by a checker"; RUNS = ("plain", "memory checkers")   # what bench.py test has to leave behind
 VERDICT = {"failed": "failed", "waiting": "wired checks deferred", "passed": "passed"}
@@ -77,9 +78,9 @@ def invalid(nn):
             elif old.get("status") == "failed" and now.get("status") == "withdrawn" and now.get("by") != "Mike": bad.append(f"{old['id']}: failed in {rev[:8]}; only Mike can withdraw it")
     return list(dict.fromkeys(bad))
 
-def assess(nn, report=None):
+def assess(nn, report=None, have=None):
     """[(check, state, detail)]. States: ok, failed, missing, stale, no verdict, deferred. Only 'deferred' lets a routine release through, and it is not 'ok'."""
-    out, mine, have, source = [], items(nn), wiring(), evidence.fingerprint(nn)
+    out, mine, have, source = [], items(nn), have or wiring(), evidence.fingerprint(nn)
     if report is None: report = load(ROOT / f"qa/bench/m{nn}.json") or {}
     add = lambda name, state, detail="": out.append((name, state, detail))
     waiver = report.get("verdict") == "waived by Mike"; signed = report.get("by") == "Mike" and str(report.get("waiver", "")).strip()   # anybody can type the words into the file by mistake
@@ -126,8 +127,58 @@ def verdict(checks):
     if states - {"ok", "deferred"}: return "incomplete"
     return VERDICT["waiting"] if "deferred" in states else "passed"
 
-def unusable(nn): return [why for f in (f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json") if (why := evidence.unusable(f))]
+def records(nn): return f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json"
+def unusable(nn): return [why for f in records(nn) if (why := evidence.unusable(f))]
 def unproven(nn): return unusable(nn) or [f"{c}: {d or s}" for c, s, d in assess(nn) if s != "ok"]
+
+# --- the public answer: one block in STATUS.md. It comes from the records alone, so the same commit gives the same block on every machine and on every day
+BEGIN = b"<!-- hardware status: begin. hermes/scripts/wired.py writes this block, nobody edits it -->"; END = b"<!-- hardware status: end -->"
+UNWIRED = dict.fromkeys(NEEDS, False)   # what is wired today stands outside git. An open check is open either way
+LABEL = {"ordinary tests passed on the bench Pi": "ordinary tests on the bench Pi", "register of wired checks is valid": "register of wired checks", SIGNED: "bench verdict"}
+def reasons(nn):
+    """Why the block does not call this module verified. Empty only if every required record is there, current and passed."""
+    if not any((ROOT / f).exists() for f in records(nn)): return ["no record yet"]
+    if unusable(nn): return ["a record cannot be read"]
+    checks = assess(nn, have=UNWIRED); mine = items(nn)
+    if all(state == "ok" for _, state, _ in checks): return []
+    n = tally(mine, evidence.fingerprint(nn)); n["new"] = len(set(places(nn)) - {i.get("place") for i in mine})
+    counts = [f"{n[k]} {word}" for k, word in (("failed", "failed"), ("again", "out of date"), ("waiting", "waiting"), ("new", "not in the register yet")) if n[k]]
+    others = [f"{LABEL[c]}: { {'deferred': 'waived by Mike', 'stale': 'out of date'}.get(state, state)}" for c, state, _ in checks if c in LABEL and state != "ok"]
+    return ([f"wired checks: {', '.join(counts)}"] if counts else []) + others or ["see wired.py claim"]
+def block():
+    rows = {nn: reasons(nn) for nn in modules()}; good = sum(not why for why in rows.values()); every = bool(rows) and good == len(rows)
+    lines = [f"**Hardware: {'verified' if every else 'NOT verified'}.** Verified on the real hardware: {good} of {len(rows)} modules.", "", "| Module | On the real hardware |", "|---|---|",
+             *(f"| {nn} | {'NOT verified. ' + '; '.join(why) if why else 'verified'} |" for nn, why in rows.items())]
+    return b"\n\n".join((BEGIN, "\n".join(lines).encode(), END))
+def span(data):
+    """Where the block stands in the bytes of STATUS.md: (start, end). None: no marker at all. False: the markers don't enclose exactly one block."""
+    if BEGIN not in data and END not in data: return None
+    start, end = data.find(BEGIN), data.find(END)
+    return (start, end + len(END)) if data.count(BEGIN) == data.count(END) == 1 and start < end else False
+BROKEN = f"STATUS.md must have the two marker lines of the hardware block exactly once: {BEGIN.decode()} and {END.decode()}. Mend them, or delete both, then run wired.py block --write"
+def write_block():
+    """Put the current block into STATUS.md. The text around it stays, byte for byte. Returns what is wrong, or ""."""
+    path = ROOT / "STATUS.md"; data = path.read_bytes() if path.exists() else b""; at = span(data)
+    if at is False: return BROKEN
+    new = data[:at[0]] + block() + data[at[1]:] if at else (data.rstrip(b"\n") + b"\n\n" if data else b"") + block() + b"\n"
+    if new != data: path.write_bytes(new); print("STATUS.md: hardware block renewed, commit it with the records")
+    return ""
+def block_problem(rev=None):
+    """Why the block must not go out, or "". rev: judge STATUS.md as it is in that commit, and count only records that are in it too."""
+    if rev:
+        name = evidence.git("rev-parse", "--verify", f"{rev}^{{commit}}").strip(); there = dict(reversed(l.split(" ", 2)[2].split("\t")) for l in evidence.git("ls-tree", "-r", name, "--", "qa/bench", "qa/wired").splitlines())
+        used = [f for nn in modules() for f in records(nn)]; here = [f for f in used if (ROOT / f).exists()]
+        now = dict(zip(here, evidence.git("hash-object", "--no-filters", "--stdin-paths", input="".join(f"{f}\n" for f in here)).split()))
+        loose = [f for f in used if now.get(f) != there.get(f)]                  # git status is silent about ignored files
+        if loose: return f"the hardware block rests on records that are not in the commit: {', '.join(loose[:6])}"
+        r = run(["git", "-C", ROOT, "show", f"{name}:STATUS.md"], text=False); data = r.stdout if r.returncode == 0 else b""
+    else: data = (ROOT / "STATUS.md").read_bytes() if (ROOT / "STATUS.md").exists() else b""
+    at = span(data)
+    if not at: return BROKEN if at is False else "STATUS.md has no hardware block: run wired.py block --write and commit it"
+    has, wants = (b.decode(errors="replace").splitlines() for b in (data[slice(*at)], block()))
+    if data[slice(*at)] == block(): return ""
+    old, new = next(((a, b) for a, b in itertools.zip_longest(has, wants, fillvalue="(nothing)") if a != b), ("other line ends", "plain ones"))
+    return f"the hardware block in STATUS.md is not what the records say. It has '{old[:200]}', the records give '{new[:200]}'. Run wired.py block --write and commit it"
 
 def write(nn, checks): save(file(nn), {"module": nn, "checks": checks})
 def find(nn, id_):
@@ -144,6 +195,7 @@ def main():
     must = {"required": True}
     cmd("scan", "nn", write={"action": "store_true"}); cmd("add", "nn", "what", "needs"); cmd("sort", "nn", "id", "needs"); cmd("result", "nn", "id", "outcome", by=must, evidence=must)
     cmd("withdraw", "nn", "id", by=must, evidence=must); cmd("report", "nn", by=must, resolved={}, waive={}); cmd("list", "module?"); cmd("claim", "module?")
+    cmd("block", write={"action": "store_true"}, check={"nargs": "?", "const": "", "metavar": "REV"})
     a = p.parse_args(); nn = getattr(a, "nn", None) or getattr(a, "module?", None); all_ = [nn] if nn else modules()
     if nn: module_dir(nn)
     if hasattr(a, "by") and not outsider(a.by): sys.exit("the writer cannot sign this: a checker or Mike does")
@@ -192,5 +244,8 @@ def main():
     elif a.cmd == "claim":
         bad = [f"m{n}: {u}" for n in all_ for u in unproven(n)]
         print("\n".join(bad[:60])); print("NOT verified on hardware" if bad else "verified on hardware", f"({len(bad)} open points)" if bad else ""); sys.exit(1 if bad else 0)
+    elif a.cmd == "block" and a.check is not None: why = block_problem(a.check); print(why or "the hardware block in STATUS.md is what the records say"); sys.exit(1 if why else 0)
+    elif a.cmd == "block" and not a.write: print(block().decode())
+    if a.cmd != "list" and (a.cmd != "scan" or a.write) and (a.cmd != "block" or a.write) and (why := write_block()): sys.exit(why)
 
 if __name__ == "__main__": main()

@@ -20,7 +20,7 @@ metadata:
    - `NOT PUBLISHED`: GitHub doesn't have it. Report the reason.
    - `NOT CONFIRMED`: nobody knows whether GitHub has it. Report that and don't try again.
    - `PUBLISHED, but` or `NOT finished`: GitHub has it, local steps are open. Report the steps it names and never push again. The release is finished only if the last line says "merged and pushed".
-4. After it succeeds, update `STATUS.md` on main: move the module to "software ready", delete points that are done, name the checks that wait (`wired.py list NN`). Never write that the hardware was checked unless `wired.py claim NN` says so: the script catches only the usual wordings. Then `python3 hermes/scripts/pipeline.py docs "Status: module NN" STATUS.md` commits and pushes it.
+4. After it succeeds, update `STATUS.md` on main: move the module to "software ready", delete points that are done, name the checks that wait (`wired.py list NN`). Leave the hardware block alone, a script writes it (`wired.py block --write`). Never write beside it that the hardware was checked unless `wired.py claim NN` says so: no script reads your sentences. Then `python3 hermes/scripts/pipeline.py docs "Status: module NN" STATUS.md` commits and pushes it.
 5. If this was the last module of a part, run `pipeline.py part "Part N"`.
 6. Start the next one: `pipeline.py next`.
 

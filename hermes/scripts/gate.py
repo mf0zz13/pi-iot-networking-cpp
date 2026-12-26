@@ -63,7 +63,6 @@ if ready:
     lost = wired.unusable(nn)
     if lost: check("bench and wired records", False, "; ".join(lost), "malformed")   # assess() needs all of them
     for name, state, detail in [] if lost else wired.assess(nn): check(name, state == "ok", detail, state)
-    false = [] if all(c["ok"] for c in checks) and not any(wired.unproven(m) for m in wired.modules()) else wired.claims(); check("no text claims that the hardware was checked", not false, "; ".join(false))
     end = git_status(); listed("everything is still committed at the end", end, dirty(end))
 check("nothing changed while the gate ran", (evidence.fingerprint(nn), head()) == (source, revision), f"started at {revision[:10]}, ended at {head()[:10]}: run it again")
 states = {c["state"] for c in checks}; ok = states <= {"ok", "deferred"}; proven = ready and states == {"ok"}
