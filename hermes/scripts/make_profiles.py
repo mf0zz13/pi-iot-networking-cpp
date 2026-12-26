@@ -7,10 +7,10 @@ HOME = pathlib.Path(os.environ.get("HERMES_HOME", pathlib.Path.home() / ".hermes
 OFF = ["web", "browser", "image_gen", "tts", "computer_use", "connections", "cronjob", "code_execution", "delegation", "session_search", "memory", "clarify"]
 #  role             provider  model              effort    what it is good at
 ROLES = {
- "course-lead":     (O, "gpt-6.2-sol",       "medium", "Coordinates the course project: queues modules, watches the board, reports to Mike."),
+ "course-lead":     (A, "claude-opus-5-6",   "medium", "Coordinates the course project: queues modules, watches the board, reports to Mike."),
  "course-writer":   (A, "claude-opus-5-6",   "high",   "Writes and corrects course modules and their C++ code."),
  "course-reviewer": (O, "gpt-6.3-astra",     "high",   "Reviews modules with evidence and changes nothing."),
- "course-checker":  (O, "gpt-6.2-sol",       "high",   "Sets hidden tasks, verifies fixes, runs modules on the bench Pi."),
+ "course-checker":  (A, "claude-sonnet-5-6", "high",   "Sets hidden tasks, verifies fixes, runs modules on the bench Pi."),
  "course-luna":     (O, "gpt-6-luna",        "low",    "Student: takes modules in a sealed room."),
  "course-haiku":    (A, "claude-haiku-5-5",  "low",    "Student: takes modules in a sealed room."),
 }
