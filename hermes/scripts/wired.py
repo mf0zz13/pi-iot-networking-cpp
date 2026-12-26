@@ -14,6 +14,7 @@ A failed check is a failure, wired or not: it leaves the register only by passin
 import argparse, collections, json, re, sys
 import evidence
 from common import ROOT, WORK, load, module_dir, save
+from wording import claiming, claims   # what the public texts say about the hardware; what is true stands here
 NEEDS = ("leds", "sensor", "hands"); STATUS = ("waiting", "passed", "failed", "withdrawn")
 SIGNED = "bench verdict by a checker"; RUNS = ("plain", "memory checkers")   # what bench.py test has to leave behind
 VERDICT = {"failed": "failed", "waiting": "wired checks deferred", "passed": "passed"}
@@ -127,71 +128,6 @@ def verdict(checks):
 
 def unusable(nn): return [why for f in (f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json") if (why := evidence.unusable(f))]
 def unproven(nn): return unusable(nn) or [f"{c}: {d or s}" for c, s, d in assess(nn) if s != "ok"]
-
-KIND = r"(?:hardware|wired|wiring|breadboard|bench|physical)"
-CLAIM = re.compile(r"\b(?:hardware[- ]verified|(?:verified|proven|confirmed) on (?:the )?(?:real )?(?:hardware|breadboard|bench)|every (?:module|lab) (?:was|has been) (?:run|tested|checked) on (?:the|a) real"
-    rf"|{KIND}[- ](?:checks?|tests?|testing|review|verification)[\s:,]+(?:(?:is|are|was|were|has|have|been|now|all|successfully)\s+)*(?:pass(?:ed|es)?|succeeded|done|complete[d]?|successful)"
-    rf"|(?:all|every|each)\s+(?:(?:of|the|our|its)\s+)*(?:checks?|tests?)\s+on\s+the\s+(?:real\s+)?(?:hardware|breadboard|wired bench)\s+(?:(?:is|are|was|were|has|have|been|now)\s+)*(?:pass(?:ed|es)?|succeeded|done|complete[d]?|successful))\b", re.I)
-# The same in ordinary sentences: "we tested every lab on the wired bench", "on the breadboard, all labs passed", "we completed all wired checks".
-# "On the bench Pi" is no claim: the ordinary tests run there, without wires
-S = r"[\s*_`'\"-]+"; GAP = rf"(?:,?{S}(?!(?:not|never|no|none|nothing|without|except|until|before|cannot|waits?|waiting|needs?|remains?|depends?)\b)[^\W_]+)"
-PLACE = rf"(?:on|with|using){S}(?:(?:the|a|an|our|your|this|its){S})?(?:wired{S}(?:hardware|breadboard|bench|board|circuit|setup|(?:Raspberry{S})?Pi)|(?:(?:real|actual|physical){S})?(?:hardware|breadboard|circuit|bench(?!{S}Pi\b)))\b(?!{S}(?:simulated|missing|switched))"
-DONE = rf"(?:(?:re)?(?:tested|checked)|verified|validated|confirmed|proven|proved|tried|demonstrated|completed|ran|(?:has|have|been|was|were){S}run|passed|passes|pass|worked|works|succeeded)"
-ALL = rf"(?:(?:(?:all|every|each|the|our|its|their|of|these|remaining|outstanding|required|planned|final){S})+(?:\d+{S})?)?"
-SAID = re.compile(rf"\b(?:{DONE}{GAP}{{0,9}}?{S}{PLACE}|{PLACE}{GAP}{{0,9}}?,?{S}{DONE}\b|(?:passed|completed|finished|did|done|made|ran|performed){S}{ALL}(?:hardware|wired|wiring|breadboard|physical){S}(?:checks?|tests?|testing|review|verification)\b|(?:hardware|breadboard)-(?:tested|checked|proven)\b)", re.I)
-AHEAD = re.compile(rf"\b(?:(?:will|must|should|shall|can|could|may|might|would|to|only)(?:{S}(?:only|still|now|later|first|then|also))*(?:{S}(?:be|get))?|(?:once|if|unless|whether)(?:{S}\w+){{0,6}})[\s*_`'\"-]*$", re.I)   # a plan or a condition
-DENIAL = re.compile(r"\b(?:not(?!\W+only\b)|never|nothing|no|none|nobody|neither|cannot|without|\w+n['’]t|until|before)\b(?:[\s*_`'\"-]+\w+){0,6}[\s*_`'\"-]*$", re.I)   # in the same clause: "nothing is left: all hardware checks passed" is no denial
-PARTLY = re.compile(r"\b(\d+) of (?:the )?(\d+)\s*$")                 # "3 of 12 hardware checks passed" is honest, "12 of 12" is the claim
-# What a reader doesn't see: *, _ and ` around words. A * between spaces is a bullet, and the _ in snake_case is a letter
-EMPHASIS = re.compile(r"(?<!\s)\*+|\*+(?!\s)|`+|(?<![^\W_])_+|_+(?![^\W_])")
-TAG = re.compile(r"</?(?:b|strong|i|em|u|mark|code|span|a)\b[^<>]*>", re.I); LINK = re.compile(r"!?\[([^\[\]]*)\](?:\([^()]*\)|\[[^\[\]]*\])")   # the same in HTML, and links
-# Where one statement ends and the next begins. Two newlines: another paragraph, heading, item or quote. \v: still the same block, but a new line or clause for the reader.
-# A denial, a plan or a count speaks only for its own statement: "3 of 12" in the quiz result says nothing about the hardware
-BREAK = re.compile(r"<br\s*/?>", re.I); BLOCK = re.compile(r"(?:[-+*]|\d{1,9}[.)])(?:\s|$)|#{1,6}(?:\s|$)"); RULE = re.compile(r"[-=*_\s]+"); FENCE = re.compile(r"```[^`]*$|~~~")
-NEW = re.compile(r"[\W_]*(?:\d+ of (?:the )?\d+\b|(?!(?:Mike|Raspberry|Pi|LEDs?|Linux|GPIO|I2C|TMP102|MQTT|TLS|SSH|TCP|UDP|GitHub)\b)[A-Z])")   # a capital at the start of a line starts a sentence, unless the word always has one
-ONGOING = re.compile(r"(?:,|\b(?:until|before|once|if|unless|whether|when|after|and|or|but|that|the|an?|of|on|with|for|to|by|in))$", re.I)      # or the line before cannot end there: "until", "and"
-CLAUSE = re.compile(rf"((?:\b(?:and|but)|,(?=[^,.;:!?\v\n]*(?:[.;:!?\v\n]|$)))(?=\s(?:we\b|(?:all|every|each)\b(?!{S}{DONE})))|(?<=[\w'\"]) --?(?=\s(?:(?!\s--?\s)[^.;:!?\v\n])*(?:[.;:!?\v\n]|$)))\s", re.I)   # two commas or two dashes hold an aside
-OPEN = re.compile(r"(?:\b(?:until|before|once|if|unless|whether|when|after|will|must|should|shall|can|could|may|might|would)\b|(?<=[\w'\"]) --?\s)[^.;:!?\v\n]*$", re.I)   # "until the LEDs are wired and all checks are done": one condition for both
-EDGE = re.compile(r"\v|\n\n")
-def blocks(text):
-    """The text with its line breaks as Markdown shows them: a soft wrap is a space, and the marks above stand where a statement ends."""
-    out, depth, fenced, gap = "", 0, False, ""
-    for line in BREAK.sub("  \n", text).splitlines():
-        quote = re.match(r"(?:\s*>)*", line)[0]; words = " ".join(line[len(quote):].split()); deeper = quote.count(">") > depth; fence = FENCE.match(words); block = not fenced and BLOCK.match(words)
-        depth = quote.count(">"); fenced ^= bool(fence)
-        if not words or RULE.fullmatch(words): gap = "\n\n"; continue
-        if block or deeper or fence: gap = "\n\n"
-        elif gap == " " and (fenced or NEW.match(TAG.sub("", words)) and not ONGOING.search(out)): gap = "\v"
-        out += gap + words.removesuffix("\\")
-        gap = "\n\n" if fence or block and words[0] == "#" else "\v" if fenced or line.endswith(("  ", "\\")) or "|" in words else " "
-    return out
-def claiming(text, name):
-    """Sentences that say the hardware was checked, whatever words in them are emphasized and wherever a line ends. A list of wordings: it catches the usual ones,
-    and there will always be others. So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
-    text = EMPHASIS.sub("", blocks(text)); shown = EMPHASIS.sub("", LINK.sub(r"\1", TAG.sub("", text)))
-    return wordings(text, name) or wordings(shown, name)   # first with the tags and links, so that taking them out can only find more
-def wordings(text, name):
-    lines = [0, *(m.end() for m in EDGE.finditer(text)), len(text)]; text = CLAUSE.sub(lambda m: m[0] if OPEN.search(text[:m.start()]) else m[1] + "\v", text)
-    edges = [0, *(m.end() for m in EDGE.finditer(text)), len(text)]; text = text.replace("\v", " "); hits, end = [], 0
-    def honest(m):
-        before = text[max(m.start() - 80, *(e for e in edges if e <= m.start())):m.start()]
-        if DENIAL.search(before): return True
-        if m.re is CLAIM: part = not re.match("all|every|each", m[0], re.I) and PARTLY.search(before)   # "3 of 12 all checks" counts something else
-        elif AHEAD.search(before): return True
-        else: part = re.search(r"\b(\d+) of (?:the )?(\d+)\b", re.split(r"[.;:!?]", before)[-1] + m[0])
-        return part and part[1] != part[2]
-    # Every clause and every line for itself, so that an honest one cannot swallow the claim after it. Then the whole text: a claim may begin in a heading
-    parts = [*zip(edges, edges[1:]), *zip(lines, lines[1:]), (0, len(text))]; found = {(m.start(), -m.end(), r is SAID): m for a, b in parts for r in (CLAIM, SAID) for m in r.finditer(text, a, b)}
-    for _, m in sorted(found.items()):
-        if m.start() >= end and not honest(m): hits.append(f"{name}: '{text[max(0, m.start() - 30):m.end()].strip()}'"); end = m.end()
-    return hits
-def claims(root=None):
-    """claiming() for every public text."""
-    hits = []
-    for name in ("README.md", "STATUS.md", "qa/RESULTS.md", "qa/summary.json", "qa/summarize.py", "site/template.html"):
-        f = (root or ROOT) / name; t = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
-        hits += claiming(t, name)
-    return hits
 
 def write(nn, checks): save(file(nn), {"module": nn, "checks": checks})
 def find(nn, id_):

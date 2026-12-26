@@ -89,7 +89,7 @@ The gate's words: *failed* is a real failure. *Malformed* is a student's record 
 | `PUBLISHED, but … NOT finished`, `is on origin/main …, but … NOT finished` | yes | only the local steps it names. Never push again |
 | `PUBLISHED: STATUS.md is on origin/main` | yes | nothing |
 
-`merge` and `docs` also look for sentences in the public texts that say the hardware was checked. Bold, italics, code marks, links and line breaks in such a sentence make no difference. A "not", a plan or a count excuses only the statement it stands in, not the next item, paragraph or line. That is a list of wordings, and a new wording can get past it. Whether the hardware was checked stands in the records, and `wired.py claim` reads them. "3 of 12 wired checks passed" is always allowed.
+`merge` and `docs` also look for sentences in the public texts that say the hardware was checked. Bold, italics, code marks, links and line ends inside a paragraph make no difference. A "not", a plan or a count excuses a sentence only if it is about the hardware checks: "No open findings but the hardware checks passed" is refused, "not all hardware checks passed" goes out. That is a list of wordings, and a new wording can get past it. Whether the hardware was checked stands in the records, and `wired.py claim` reads them. "3 of 12 wired checks passed" is always allowed.
 
 `qa/bench/baseline.json` is the record of the first run on the Pi. It stays where it is, uncommitted, and no release picks it up.
 
@@ -116,6 +116,7 @@ More agents would not make this faster: the models do the thinking elsewhere, an
 | `scripts/gate.py`, `findings.py` | The checks that need no model |
 | `scripts/evidence.py` | Which version a result belongs to |
 | `scripts/wired.py` | The register of checks that need the wired bench |
+| `scripts/wording.py` | Finds sentences in the public texts that say the hardware was checked |
 | `scripts/bench.py` | The complete list of what agents may do on the bench Pi |
 | `../qa/test_release_gates.py` | Tests of these scripts on an invented course. Run it after every change to them |
 | `setup.sh`, `preflight.sh` | Prepare the studio, and check that it is ready |
