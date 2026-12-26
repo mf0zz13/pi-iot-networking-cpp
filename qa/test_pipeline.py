@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Do the second reader, the board's warnings, the profiles and the preflight behave?
+"""Do the second reader, the order of the cards, the board's warnings, the profiles and the preflight behave?
   python3 qa/test_pipeline.py             all tests, about a minute on the studio Pi
   python3 qa/test_pipeline.py Reader      one class
   SCRIPTS=/path/to/hermes/scripts python3 qa/test_pipeline.py      test another version of the scripts
@@ -33,6 +33,8 @@ import json, os, pathlib, sys
 here = pathlib.Path(__file__).resolve().parent.parent; a = sys.argv[1:]
 if a[:2] == ["profile", "create"]: (pathlib.Path(os.environ["HERMES_HOME"]) / "profiles" / a[2]).mkdir(parents=True); sys.exit()
 if a[:1] == ["kanban"]:
+    if a[3] == "create":      # numbers the cards in the order in which they come, and keeps what it was asked for
+        log = here / "created.json"; made = json.loads(log.read_text()) if log.exists() else []; made.append(a[4:]); log.write_text(json.dumps(made)); print(json.dumps({"id": f"t_{len(made)}"})); sys.exit()
     board = json.loads((here / "board.json").read_text())
     if a[3] == "list": print(json.dumps([c for c in board["cards"]])); sys.exit()
     if a[3] == "runs":
@@ -59,8 +61,8 @@ class Home(unittest.TestCase):
         self.env = {**keep, "HOME": str(self.home), "PATH": f"{self.dir}/bin:{os.environ['PATH']}", "COURSE_ROOT": str(self.course), "COURSE_WORK": str(self.work), "COURSE_TMP": str(self.work / "tmp"), "COURSE_BOX": str(self.dir / "box"),
                     "ANTHROPIC_API_KEY": "secret in the environment", "PYTHONDONTWRITEBYTECODE": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
         self.do("git", "init", "-q", "-b", "main"); self.commit()
-    def do(self, *cmd, code=0, **env):
-        r = subprocess.run([str(c) for c in cmd], cwd=self.course, env={**self.env, **env}, capture_output=True, text=True, timeout=300); r.all = r.stdout + r.stderr
+    def do(self, *cmd, code=0, seconds=300, **env):
+        r = subprocess.run([str(c) for c in cmd], cwd=self.course, env={**self.env, **env}, capture_output=True, text=True, timeout=seconds); r.all = r.stdout + r.stderr
         if code is not None: self.assertEqual(r.returncode, code, r.all)
         return r
     def commit(self): self.do("git", "add", "."); self.do("git", "commit", "-qm", "course")
@@ -79,11 +81,11 @@ class Reader(Home):
 
     def test_an_answer_is_recorded_with_its_model_and_version(self):
         self.read(out=self.reply(self.finding(("content/m90/01.md", 3, "A datagram arrives whole or not at all.")))); a = json.loads(self.record.read_text())
-        self.assertEqual((a["model"], a["usage"], a["revision"]), ("gemini-4-hydrogen-high", {"total_tokens": 7}, self.do("git", "rev-parse", "HEAD").stdout.strip()))
+        self.assertEqual((a["model"], a["usage"], a["revision"]), ("gemini-helium-xhigh", {"total_tokens": 7}, self.do("git", "rev-parse", "HEAD").stdout.strip()))
         self.assertTrue(a["findings"][0]["quote_ok"]); self.assertEqual(a["findings"][0]["quotes"][0]["found_at"], [3])
     def test_agy_gets_the_options_that_the_card_asks_for(self):
         self.read(out=self.reply()); a = self.seen()["argv"]; self.assertIn("--sandbox", a); self.assertNotIn("--dangerously-skip-permissions", a)
-        for option, value in (("--model", "gemini-4-hydrogen-high"), ("--output-format", "json"), ("--print-timeout", "900s")): self.assertEqual(a[a.index(option) + 1], value)
+        for option, value in (("--model", "gemini-helium-xhigh"), ("--output-format", "json"), ("--print-timeout", "900s")): self.assertEqual(a[a.index(option) + 1], value)
         self.assertEqual(json.loads(a[a.index("--json-schema") + 1])["type"], "object")
     def test_a_false_quote_is_marked(self):
         self.read(out=self.reply(self.finding(("content/m90/01.md", 3, "A datagram arrives in halves")), self.finding(("content/m90/quiz.json", 3, "A datagram arrives whole")), self.finding(("content/m90/none.md", 1, "x")),
@@ -120,6 +122,24 @@ class Reader(Home):
     def test_the_first_module_has_none_before_it(self):
         write(self.course, {"content/m01/01.md": "# Start\n", "code/m01-start/a.cpp": ""}); self.commit(); write(self.gemini, {"scenario.json": json.dumps({"look": [], "out": self.reply()})})
         self.script("second_reader.py", "01"); self.assertEqual(self.seen()["files"], ["code/m01-start/a.cpp", "content/m01/01.md"]); self.script("second_reader.py", "77", code=1)
+
+class Order(Home):
+    """Which steps a module goes through, and what waits for what. The board is a stub."""
+    ALL = ["write", "visuals", "exam", "blind", "luna", "haiku", "review", "fix", "bench", "merge"]
+    def kind(self, kind): write(self.course, {"hermes/BACKLOG.json": json.dumps({"items": [{"module": "90", "kind": kind, "focus": "look at the gap"}]})}); self.commit()
+    def dry(self): return {l.split()[0]: l.split(" after ")[1].split(" in ")[0].strip() for l in self.script("pipeline.py", "start", "90", "--dry-run").stdout.splitlines()}
+    def test_a_rebuild_starts_with_the_writer_and_the_exam_waits_for_the_visuals(self):
+        self.kind("rebuild"); d = self.dry(); self.assertEqual(list(d), self.ALL); self.assertEqual((d["write"], d["visuals"], d["exam"]), ("-", "write", "write, visuals")); self.assertEqual((d["blind"], d["review"], d["merge"]), ("exam", "blind, luna, haiku", "bench"))
+        self.assertFalse((self.dir / "created.json").exists()); self.assertFalse((self.work / "m90").exists())
+    def test_the_other_kinds_stay_as_they_were(self):
+        self.kind("finish"); d = self.dry(); self.assertEqual(list(d), [s for s in self.ALL if s != "visuals"]); self.assertEqual(d["exam"], "write"); self.kind("audit"); d = self.dry(); self.assertEqual(list(d), self.ALL[2:]); self.assertEqual(d["exam"], "-")
+        self.kind("film"); self.assertIn("no kind of work", self.script("pipeline.py", "start", "90", "--dry-run", code=1).stderr)
+    def test_the_cards_on_the_board(self):
+        self.kind("rebuild"); self.script("pipeline.py", "start", "90"); cards = dict(zip(self.ALL, json.loads((self.dir / "created.json").read_text())))
+        def values(step, option): c = cards[step]; return [c[i + 1] for i, x in enumerate(c) if x == option]
+        self.assertEqual(len(cards), 10); self.assertEqual(values("exam", "--parent"), ["t_1", "t_2"]); self.assertEqual((values("visuals", "--parent"), values("visuals", "--skill"), values("visuals", "--assignee")), (["t_1"], ["course-visuals"], ["course-writer"]))
+        for step in ("write", "visuals", "fix"): self.assertNotIn("Hidden task", values(step, "--body")[0]); self.assertIn("look at the gap", values(step, "--body")[0])
+        self.assertIn("merge 90 --no-push", values("merge", "--body")[0]); self.assertIn("cannot push", values("merge", "--body")[0])
 
 class Status(Home):
     def says(self, *cards, **runs):

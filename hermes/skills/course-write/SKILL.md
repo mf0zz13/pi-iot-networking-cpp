@@ -28,6 +28,7 @@ You are the author. Your readers know basic C++ and only what earlier modules in
 - Quiz: write the wrong options first, from mistakes people really make. Then hide the right one among them: same length, same tone.
 
 ## Limits
+- If a card "draw and check the visuals" follows yours, leave the pictures to it. Write the lesson so that it is complete without them.
 - Touch only `content/mNN/` and `code/mNN-*/`. If a shared file is wrong, say so in your summary.
 - Never open the hidden task folder. Never read `qa/students/` for your module before it was reviewed.
 

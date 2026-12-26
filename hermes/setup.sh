@@ -9,7 +9,13 @@ mkdir -p "$HOME/course-work"; [ -f "$HOME/course-work/settings.sh" ] || cp herme
 chmod 700 "$COURSE_WORK/exam"
 
 echo "== packages"; sudo apt-get update -qq
-sudo apt-get install -y -qq build-essential cmake libssl-dev openssl mosquitto mosquitto-clients netcat-openbsd iproute2 tcpdump rsync git python3-markdown-it python3-pygments python3-yaml openssh-server >/dev/null
+sudo apt-get install -y -qq build-essential cmake libssl-dev openssl mosquitto mosquitto-clients netcat-openbsd iproute2 tcpdump rsync git python3-markdown-it python3-pygments python3-yaml python3-venv openssh-server >/dev/null
+# what the browser for the visuals needs on Raspberry Pi OS Lite. "playwright install-deps" would bring 68 packages, a whole desktop's worth
+sudo apt-get install -y -qq --no-install-recommends libasound2t64 libatk1.0-0t64 libatspi2.0-0t64 libgbm1 libnss3 libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2 >/dev/null
+
+echo "== a browser for the visuals"              # only for hermes/scripts/visuals.py check. For this user, outside git and outside the system
+python3 -m venv "$COURSE_WORK/visuals-venv"; "$COURSE_WORK/visuals-venv/bin/pip" install -q --disable-pip-version-check playwright
+PLAYWRIGHT_BROWSERS_PATH="$COURSE_WORK/visuals-venv/browsers" "$COURSE_WORK/visuals-venv/bin/playwright" install --only-shell chromium >/dev/null; python3 hermes/scripts/visuals.py browser
 
 echo "== the students' own account"            # no password, no sudo, and no way into your home folder
 id student >/dev/null 2>&1 || sudo useradd --create-home --shell /bin/bash student

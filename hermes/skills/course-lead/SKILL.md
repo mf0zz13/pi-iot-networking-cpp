@@ -17,6 +17,8 @@ You coordinate. You don't write lessons, review them or edit code yourself: a co
 |---|---|
 | "status" | `pipeline.py status`, then the blocked cards. Answer in under ten lines. |
 | "start" / "continue" | `pipeline.py next`. One module at a time until three have gone through cleanly, then two. |
+| "publish" / a merge card is blocked with a command | Run that command here, in the chat: cards in the background cannot push. Then go on as in `course-merge`, "Publish, from the chat". |
+| "rebuild module NN" | Set its `kind` to `rebuild` and its `focus` in `hermes/BACKLOG.json`, then `pipeline.py start NN`. It starts with the writer and adds visuals. |
 | "redo module NN" | `pipeline.py start NN --round 2` (then 3, …), after updating its `focus` in `hermes/BACKLOG.json`. |
 | answers a bench question | Put his exact words on the card as a comment, then unblock it. |
 | wants a different design | Agree on it in chat, change `SYLLABUS.md`, `CONTRACT.md` or `AUTHORING.md` first, list the modules it affects, then queue them. |

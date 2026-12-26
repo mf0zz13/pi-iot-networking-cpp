@@ -19,6 +19,7 @@ t "the course builds here (module 04)"     'b=$(mktemp -d "$COURSE_TMP/build-pre
 t "the gateway runs (it starts the cards)" 'hermes gateway status | grep -qiE "running|active"'
 t "background work survives logout"        '[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ]'
 for p in reviewer checker; do t "course-$p has the skill for reviews" "[ -f ~/.hermes/profiles/course-$p/skills/devops/sdlc-review/SKILL.md ] || { echo 'sdlc-review is missing: run make_profiles.py'; false; }"; done
+t "the browser for the visuals starts"       'python3 hermes/scripts/visuals.py browser'
 w "the second reader (agy) is signed in"   'python3 hermes/scripts/second_reader.py --check'      # reviews go on without it
 if [ "${1:-}" != --no-models ]; then for p in lead writer; do t "course-$p gets an answer from its model" "asks course-$p"; done
 for p in reviewer checker; do t "course-$p loads the skill for reviews and answers" "asks course-$p -s sdlc-review"; done      # that is how the board starts a review

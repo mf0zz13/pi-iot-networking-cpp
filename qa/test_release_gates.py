@@ -123,7 +123,7 @@ class Course(unittest.TestCase):
                     "GIT_CONFIG_GLOBAL": str(self.dir / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         write(self.main, COURSE); (self.main / "hermes/scripts").mkdir()
         for f in SCRIPTS.glob("*.py"): shutil.copy(f, self.main / "hermes/scripts")
-        for f in ("lint.py", "grade.py", "make_pack.py"): shutil.copy(REPO / "qa" / f, self.main / "qa")
+        for f in ("qa/lint.py", "qa/grade.py", "qa/make_pack.py", "site/embed.py"): shutil.copy(REPO / f, self.main / f)
         p = self.main / "hermes/scripts/pipeline.py"; t = p.read_text(); self.assertEqual(t.count(f'"{APPROVED}"'), 1); p.write_text(t.replace(APPROVED, str(self.origin)))   # only this copy may push into our folder
         self.git("init", "-q", at=self.main); self.git("add", "."); self.git("commit", "-qm", "course"); self.git("init", "-q", "--bare", str(self.origin))
         self.git("remote", "add", "origin", str(self.origin)); self.git("push", "-q", "-u", "origin", "main"); write(self.main, {BASELINE: '{"first": "run"}\n'})
@@ -303,6 +303,35 @@ class Evidence(Course):
         self.edit(f"content/m{NN}/lab.md", "plug", "cord"); self.assertNotEqual(a, now()); self.assertEqual(c, now("code")); self.edit("code/netkit/include/nk/base.hpp", "base", "changed"); self.assertNotEqual(c, now("code"))
         self.commit(); self.assertEqual(now(), now("source", "HEAD")); b = now(); (self.tree / f"{CODE}/lab/solution/lab.hpp").chmod(0o755); self.assertNotEqual(b, now())
     def test_the_build_gate_names_its_version(self): self.script("gate.py", NN); g = self.json(f"qa/gates/m{NN}.json"); self.assertEqual((g["gate"], g["passed"], g["hardware_verified"]), ("build", True, False)); self.assertIn("source", g)
+
+class Visuals(Course):
+    """The gate wants the browser's check for exactly the visuals that are there. The browser is replaced by a program that finds what the file says."""
+    BLOCK = "\n```visual\nfile: order.svg\ncaption: Order\ntext: Two comes before one.\n```\n"; NAME = "the visuals passed in a browser, as they are now"
+    def setUp(self):
+        super().setUp(); python = self.dir / "browser/bin/python"; self.env["COURSE_BROWSER"] = str(self.dir / "browser")
+        write(self.dir, {"browser/bin/python": "#!/usr/bin/env python3\nimport json, sys\nbad = 'broken' in open(sys.argv[3]).read()\nprint(json.dumps({'problems': ['script error: x'] if bad else [], 'notes': [], 'shots': []}))\n"}); python.chmod(0o755)
+        lesson = self.tree / f"content/m{NN}/01-idea.md"; lesson.write_text(lesson.read_text() + self.BLOCK); self.draw("two one")
+    def draw(self, text): write(self.tree, {f"content/m{NN}/visuals/order.svg": f"<svg><text>{text}</text></svg>\n"})
+    def look(self, code=0): return self.script("visuals.py", "check", NN, code=code)
+    def test_a_module_with_checked_visuals_is_ready(self):
+        self.script("visuals.py", "made", NN, "order.svg", "a model"); self.look(); self.assertEqual(self.json(f"qa/visuals/m{NN}.json")["made"], {"order.svg": "a model"}); self.ready(); open_, g = self.gate(0); self.assertEqual(open_, {"wired checks done": "deferred"}); self.assertIn(self.NAME, [c["check"] for c in g["checks"]])
+    def test_a_module_without_visuals_needs_no_check(self):
+        self.edit(f"content/m{NN}/01-idea.md", self.BLOCK, ""); shutil.rmtree(self.tree / f"content/m{NN}/visuals"); self.ready(); self.assertNotIn(self.NAME, [c["check"] for c in self.gate(0)[1]["checks"]])
+    def test_a_visual_that_changed_after_its_check_is_refused_and_the_students_stay_current(self):
+        self.look(); self.ready(); self.draw("one two"); self.report(); self.commit(); open_, g = self.gate(2); self.assertEqual(open_, {self.NAME: "stale", "wired checks done": "deferred"}); self.assertIn("order.svg", next(c["detail"] for c in g["checks"] if c["check"] == self.NAME))
+        self.commit("gate"); self.assertIn("not merged", self.pipeline("merge", NN, code=1).stderr); self.look(); self.commit("checked again"); self.assertEqual(self.gate(0)[0], {"wired checks done": "deferred"})      # nobody had to study again
+        self.assertEqual(self.script("evidence.py", NN).stdout.count("current"), 3)
+    def test_other_words_for_a_visual_make_the_students_stale(self):
+        self.look(); self.ready(); self.edit(f"content/m{NN}/01-idea.md", "Two comes before one.", "One is late."); self.report(); self.commit(); open_ = self.gate(2)[0]; self.assertNotIn(self.NAME, open_); self.assertEqual({v for k, v in open_.items() if "student" in k or "blind" in k}, {"stale"})
+    def test_no_check_a_failed_one_and_a_record_that_cannot_be_read(self):
+        self.ready(); self.assertEqual(self.gate(2)[0][self.NAME], "missing"); self.draw("broken"); self.look(1); self.report(); self.commit(); self.assertEqual(self.gate(1)[0][self.NAME], "failed"); record = f"qa/visuals/m{NN}.json"
+        self.draw("two one"); self.look(); self.report(); good = (self.tree / record).read_text()
+        for text in ("{ half", "[1]", '{"checked": ["order.svg"], "passed": true}', '{"checked": {"order.svg": "yes"}, "passed": true}'): write(self.tree, {record: text}); self.commit(); self.assertEqual(self.gate(2)[0][self.NAME], "malformed", text)
+        write(self.tree, {record: good}); self.commit(); self.gate(0)
+    def test_a_visual_without_a_place_or_a_file_is_refused(self):
+        self.look(); write(self.tree, {f"content/m{NN}/visuals/extra.svg": "<svg/>"}); self.look(1); self.script("gate.py", NN, code=1); checks = {c["check"]: c for c in self.json(f"qa/gates/m{NN}.json")["checks"]}; self.assertIn("extra.svg stands in no lesson", checks[self.NAME]["detail"])
+        shutil.rmtree(self.tree / f"content/m{NN}/visuals"); self.script("gate.py", NN, code=1); self.assertIn("missing: ", {c["check"]: c for c in self.json(f"qa/gates/m{NN}.json")["checks"]}[self.NAME]["detail"])
+    def test_without_a_browser_there_is_no_verdict(self): (self.dir / "browser/bin/python").unlink(); self.assertIn("no verdict", self.look(2).stderr); self.assertFalse((self.tree / f"qa/visuals/m{NN}.json").exists())
 
 class Wired(Course):
     """Missing wires hold back the claim, not the release. A failure holds back both."""
@@ -492,6 +521,11 @@ class Release(Course):
         tip = self.git("rev-parse", "main"); self.assertEqual(tip, self.git("rev-parse", "main", at=self.origin)); self.assertIn("Not checked on hardware", self.git("log", "-1", "--format=%B")); self.assertIn("better", (self.main / f"content/m{NN}/01-idea.md").read_text())
         self.assertEqual((self.main / BASELINE).read_bytes(), base); self.assertEqual(self.git("status", "--porcelain", "-uall"), f"?? {BASELINE}"); self.assertEqual(self.git("ls-files", BASELINE), "")
         self.assertFalse(self.tree.exists()); self.assertEqual(self.git("worktree", "list").count("\n"), 0); self.assertFalse(list((self.work / "tmp").glob("*release-*"))); self.assertEqual(self.json(f"qa/wired/m{NN}.json", at=self.main)["checks"][0]["status"], "waiting")
+    def test_a_card_in_the_background_goes_as_far_as_the_push(self):
+        self.ready(); main = self.git("rev-parse", "main"); Evidence.broken_git(self, '" $* " == *" push "*', f"echo sent >> {self.dir}/sent"); r = self.pipeline("merge", NN, "--no-push"); self.assertIn("ready to publish, and NOT published", r.stdout); self.assertNotIn("merged and pushed", r.all)
+        self.assertFalse((self.dir / "sent").exists()); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (main, main)); self.assertTrue(self.tree.exists()); self.assertFalse(list((self.work / "tmp").glob("*release-*")))
+        command = r.stdout.splitlines()[-1].split("  ", 1)[1]; write(self.work, {"settings.sh": "true\n"}); self.assertTrue(command.endswith(f"pipeline.py merge {NN}")); self.assertIn("merged and pushed", self.do("bash", "-c", command, at=self.dir).stdout); self.assertEqual((self.dir / "sent").read_text(), "sent\n")
+    def test_a_card_in_the_background_is_held_by_the_same_checks(self): self.ready(); self.edit(f"content/m{NN}/01-idea.md", "better", "new"); self.wired("block", "--write"); self.commit(); self.assertNotIn("ready to publish", self.pipeline("merge", NN, "--no-push", code=1).all)
     def test_only_the_approved_origin(self):
         self.ready(); bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad)
         self.git("remote", "set-url", "--push", "origin", bad); self.blocked("origin pushes to", bad); self.git("config", "--unset", "remote.origin.pushurl")
