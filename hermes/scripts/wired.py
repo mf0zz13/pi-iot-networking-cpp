@@ -145,21 +145,44 @@ PARTLY = re.compile(r"\b(\d+) of (?:the )?(\d+)\s*$")                 # "3 of 12
 # What a reader doesn't see: *, _ and ` around words. A * between spaces is a bullet, and the _ in snake_case is a letter
 EMPHASIS = re.compile(r"(?<!\s)\*+|\*+(?!\s)|`+|(?<![^\W_])_+|_+(?![^\W_])")
 TAG = re.compile(r"</?(?:b|strong|i|em|u|mark|code|span|a)\b[^<>]*>", re.I); LINK = re.compile(r"!?\[([^\[\]]*)\](?:\([^()]*\)|\[[^\[\]]*\])")   # the same in HTML, and links
+# Where one statement ends and the next begins. Two newlines: another paragraph, heading, item or quote. \v: still the same block, but a new line or clause for the reader.
+# A denial, a plan or a count speaks only for its own statement: "3 of 12" in the quiz result says nothing about the hardware
+BREAK = re.compile(r"<br\s*/?>", re.I); BLOCK = re.compile(r"(?:[-+*]|\d{1,9}[.)])(?:\s|$)|#{1,6}(?:\s|$)"); RULE = re.compile(r"[-=*_\s]+"); FENCE = re.compile(r"```[^`]*$|~~~")
+NEW = re.compile(r"[\W_]*(?:\d+ of (?:the )?\d+\b|(?!(?:Mike|Raspberry|Pi|LEDs?|Linux|GPIO|I2C|TMP102|MQTT|TLS|SSH|TCP|UDP|GitHub)\b)[A-Z])")   # a capital at the start of a line starts a sentence, unless the word always has one
+ONGOING = re.compile(r"(?:,|\b(?:until|before|once|if|unless|whether|when|after|and|or|but|that|the|an?|of|on|with|for|to|by|in))$", re.I)      # or the line before cannot end there: "until", "and"
+CLAUSE = re.compile(rf"((?:\b(?:and|but)|,(?=[^,.;:!?\v\n]*(?:[.;:!?\v\n]|$)))(?=\s(?:we\b|(?:all|every|each)\b(?!{S}{DONE})))|(?<=[\w'\"]) --?(?=\s(?:(?!\s--?\s)[^.;:!?\v\n])*(?:[.;:!?\v\n]|$)))\s", re.I)   # two commas or two dashes hold an aside
+OPEN = re.compile(r"(?:\b(?:until|before|once|if|unless|whether|when|after|will|must|should|shall|can|could|may|might|would)\b|(?<=[\w'\"]) --?\s)[^.;:!?\v\n]*$", re.I)   # "until the LEDs are wired and all checks are done": one condition for both
+EDGE = re.compile(r"\v|\n\n")
+def blocks(text):
+    """The text with its line breaks as Markdown shows them: a soft wrap is a space, and the marks above stand where a statement ends."""
+    out, depth, fenced, gap = "", 0, False, ""
+    for line in BREAK.sub("  \n", text).splitlines():
+        quote = re.match(r"(?:\s*>)*", line)[0]; words = " ".join(line[len(quote):].split()); deeper = quote.count(">") > depth; fence = FENCE.match(words); block = not fenced and BLOCK.match(words)
+        depth = quote.count(">"); fenced ^= bool(fence)
+        if not words or RULE.fullmatch(words): gap = "\n\n"; continue
+        if block or deeper or fence: gap = "\n\n"
+        elif gap == " " and (fenced or NEW.match(TAG.sub("", words)) and not ONGOING.search(out)): gap = "\v"
+        out += gap + words.removesuffix("\\")
+        gap = "\n\n" if fence or block and words[0] == "#" else "\v" if fenced or line.endswith(("  ", "\\")) or "|" in words else " "
+    return out
 def claiming(text, name):
-    """Sentences that say the hardware was checked, whatever words in them are emphasized. A list of wordings: it catches the usual ones, and there will
-    always be others. So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
-    text = EMPHASIS.sub("", text); shown = EMPHASIS.sub("", LINK.sub(r"\1", TAG.sub("", text)))
+    """Sentences that say the hardware was checked, whatever words in them are emphasized and wherever a line ends. A list of wordings: it catches the usual ones,
+    and there will always be others. So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
+    text = EMPHASIS.sub("", blocks(text)); shown = EMPHASIS.sub("", LINK.sub(r"\1", TAG.sub("", text)))
     return wordings(text, name) or wordings(shown, name)   # first with the tags and links, so that taking them out can only find more
 def wordings(text, name):
-    hits, end = [], 0
+    lines = [0, *(m.end() for m in EDGE.finditer(text)), len(text)]; text = CLAUSE.sub(lambda m: m[0] if OPEN.search(text[:m.start()]) else m[1] + "\v", text)
+    edges = [0, *(m.end() for m in EDGE.finditer(text)), len(text)]; text = text.replace("\v", " "); hits, end = [], 0
     def honest(m):
-        before = text[max(0, m.start() - 80):m.start()]
+        before = text[max(m.start() - 80, *(e for e in edges if e <= m.start())):m.start()]
         if DENIAL.search(before): return True
-        if m.re is CLAIM: part = PARTLY.search(before)
+        if m.re is CLAIM: part = not re.match("all|every|each", m[0], re.I) and PARTLY.search(before)   # "3 of 12 all checks" counts something else
         elif AHEAD.search(before): return True
         else: part = re.search(r"\b(\d+) of (?:the )?(\d+)\b", re.split(r"[.;:!?]", before)[-1] + m[0])
         return part and part[1] != part[2]
-    for m in sorted([*CLAIM.finditer(text), *SAID.finditer(text)], key=lambda m: (m.start(), -m.end())):
+    # Every clause and every line for itself, so that an honest one cannot swallow the claim after it. Then the whole text: a claim may begin in a heading
+    parts = [*zip(edges, edges[1:]), *zip(lines, lines[1:]), (0, len(text))]; found = {(m.start(), -m.end(), r is SAID): m for a, b in parts for r in (CLAIM, SAID) for m in r.finditer(text, a, b)}
+    for _, m in sorted(found.items()):
         if m.start() >= end and not honest(m): hits.append(f"{name}: '{text[max(0, m.start() - 30):m.end()].strip()}'"); end = m.end()
     return hits
 def claims(root=None):
