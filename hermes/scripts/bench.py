@@ -37,22 +37,33 @@ def facts():
     if "Raspberry Pi 4" not in out.splitlines()[0]: print("NOTE: the course is written for a Pi 4 Model B; this is:", out.splitlines()[0])
     return out
 
-def test(nn, san=True):
+def test(nn, san=True, failed=lambda runs: None):
+    """failed: called at once when a run fails, because whatever comes next may break."""
     name = module_dir(nn).name; result = {}; root = build_root(nn)
     for label, env in (("plain", ""), ("memory checkers", "SAN=1 "))[: 2 if san else 1]:
         t = time.time(); r = ssh(f"cd {HOME}/code && {env}NK_SIM=1 BUILD_ROOT={root} ./check.sh {nn} solution", 3600)
         state, why = ("no verdict", "the connection to the bench Pi broke") if r.returncode == 255 else evidence.outcome(r)
         result[label] = {"passed": state == "passed", "state": state, "seconds": round(time.time() - t), "tail": (r.stdout + r.stderr)[-2500:] if state == "failed" else "", **({"why": why, "tool_missing": bool(evidence.TOOL.search(r.stdout + r.stderr))} if state == "no verdict" else {})}
         print(f"{name:26} {label:16} {'FAILED' if state == 'failed' else state} in {result[label]['seconds']} s {result[label].get('why', '')}", flush=True)
+        if state == "failed": failed(result)
     return result
 
-def record(nn, runs, code):
-    """Keep the result for the gate. A run that broke off is no result, and must not replace one."""
-    if not any(r["state"] == "failed" for r in runs.values()) and any(r["state"] == "no verdict" and not r["tool_missing"] for r in runs.values()): print("nothing recorded: the run did not finish"); return
-    if evidence.fingerprint(nn, "code") != code: sys.exit("nothing recorded: the code changed during the test")
-    save(ROOT / f"qa/bench/m{nn}-tests.json", {"module": nn, "when": evidence.now(), "revision": evidence.git("rev-parse", "HEAD").strip(), "code": code, "board": board(), "hardware": "pretend (NK_SIM=1)", "runs": runs})
+def record(nn, runs, about):
+    """Keep the result for the gate; False if there is none to keep. A failure always counts. Anything else counts only if the run finished, on a known board, with the code unchanged."""
+    path = ROOT / f"qa/bench/m{nn}-tests.json"; old = load(path) or {}
+    if not any(r["state"] == "failed" for r in runs.values()):
+        why = ("the run did not finish" if any(r["state"] == "no verdict" and not r["tool_missing"] for r in runs.values()) else "nobody knows which board this was" if not about["board"]
+               else "the code changed during the test" if evidence.fingerprint(nn, "code") != about["code"] else "")
+        if why: print(f"nothing recorded: {why}"); return False
+    if old.get("code") == about["code"]:                              # the same code failed here before, and this time that run gave no answer: the failure stands
+        runs = {**runs, **{k: r for k, r in (old.get("runs") or {}).items() if r.get("state") == "failed" and (runs.get(k) or {}).get("state") not in ("passed", "failed")}}
+    save(path, {"module": nn, "when": evidence.now(), **about, "board": about["board"] or "unknown", "hardware": "pretend (NK_SIM=1)", "runs": runs}); return True
 
-def board(): return must(ssh("tr -d '\\0' </proc/device-tree/model"), "reading the board's name").strip()
+def board():
+    """None if the Pi does not say. Asked before the tests, so that a connection lost afterwards takes no result with it."""
+    r = ssh("tr -d '\\0' </proc/device-tree/model")
+    if r.returncode: print(f"reading the board's name failed (exit {r.returncode}): a failure will count all the same, a pass will not", flush=True)
+    return r.stdout.strip() if r.returncode == 0 else None
 
 if __name__ == "__main__":
     a = sys.argv[1:]; cmd = a[0] if a else ""
@@ -67,8 +78,9 @@ if __name__ == "__main__":
             out["modules"][d.name[1:3]] = test(d.name[1:3], san=False); save(target, out)
         bad = [n for n, m in out["modules"].items() if not m["plain"]["passed"]]; print(target); print("failed on the Pi:", ", ".join(bad) or "none"); sys.exit(1 if bad else 0)
     elif cmd == "test" and len(a) == 2:
-        lock = alone(); code = evidence.fingerprint(a[1], "code"); sync(); r = test(a[1]); record(a[1], r, code); [print(v["tail"]) for v in r.values() if v["tail"]]
-        states = {v["state"] for v in r.values()}; sys.exit(1 if "failed" in states else 2 if "no verdict" in states else 0)
+        lock = alone(); about = {"revision": evidence.git("rev-parse", "HEAD").strip(), "code": evidence.fingerprint(a[1], "code")}; sync(); about["board"] = board()
+        r = test(a[1], failed=lambda runs: record(a[1], runs, about)); kept = record(a[1], r, about); [print(v["tail"]) for v in r.values() if v["tail"]]
+        states = {v["state"] for v in r.values()}; sys.exit(1 if "failed" in states else 2 if "no verdict" in states or not kept else 0)
     elif cmd == "run" and len(a) >= 3:
         nn, prog = a[1], a[2]; secs = int(a[3]) if len(a) > 3 and a[3].isdigit() else 20; args = a[4:] if len(a) > 3 and a[3].isdigit() else a[3:]
         if not re.fullmatch(r"[A-Za-z0-9_]+", prog): sys.exit("PROGRAM is the name of a built program, such as lab_bench_check")

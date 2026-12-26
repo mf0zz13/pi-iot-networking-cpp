@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Which version of a module does a result belong to?   evidence.py NN   prints what is current and what is out of date.
+"""Which version of a module does a result belong to?
+  evidence.py NN            what is current and what is out of date
+  evidence.py attest NN     only for whoever may read the hidden task: confirm that it is still the one in the rooms
 
 A result is worth something only for the text and code it was made from. So every record carries fingerprints:
   source    the module's lessons and code, the shared build files and the library up to this module (git's own file hashes)
   code      the same without the lessons: what a build or a test on the Pi depends on
   pack      what a student gets, as qa/make_pack.py makes it from the current files, plus the quiz answers it is graded with
   pack_id   one filled set of rooms: the pack and the hidden task together. A random name, so it says nothing about the task
-The rooms' own list of files stays in $COURSE_WORK/packs, outside git and out of the students' reach."""
+The rooms' own list of files stays in $COURSE_WORK/packs, outside git and out of the students' reach. The hidden task is attested there too:
+pack and attest read it and note size, inode and times of its files. The gate compares only these, so it never opens the task. If they differ,
+the gate cannot know whether the task changed and refuses the results until attest or pack has looked."""
 import datetime, functools, hashlib, pathlib, re, sys, tempfile, uuid
 from common import BOX, EXAM, ROOT, STUDENTS, TMP, WORK, load, module_dir, run, save
 ROOMS = ("blind", *STUDENTS)
@@ -55,7 +59,17 @@ def lesson_pack(nn):
         files = tree(pathlib.Path(d) / "pack")
     return digest([*(f"{h} {p}" for p, h in files.items()), *(f"{sha((ROOT / p).read_bytes())} {p}" for p in ("qa/STUDENT.md", f"content/m{nn}/quiz.json"))])
 
-def exam_print(nn): return digest(f"{h} {p}" for p, h in tree(EXAM / f"m{nn}").items() if p in ("task.md", "starter/answer.hpp", "reference/answer.hpp", "hidden_test.cpp"))
+TASK = ("task.md", "starter/answer.hpp", "reference/answer.hpp", "hidden_test.cpp")
+def exam_print(nn): return digest(f"{h} {p}" for p, h in tree(EXAM / f"m{nn}").items() if p in TASK)
+def exam_state(nn):
+    """{file: size, inode, times} without opening a file, or None if one is missing. The change time moves with every write, also when the other values are put back."""
+    try: return {p: [s.st_size, s.st_ino, s.st_mtime_ns, s.st_ctime_ns] for p in TASK for s in [(EXAM / f"m{nn}" / p).stat()]}
+    except OSError: return None
+def look_at_exam(nn):
+    """(digest, state) of the hidden task. Opens it: only for pack and attest."""
+    before = exam_state(nn); seen = exam_print(nn)
+    if before is None or exam_state(nn) != before: no_verdict(f"the hidden task of module {nn} is incomplete, or changed while it was read")
+    return seen, before
 def manifest_file(nn): return WORK / f"packs/m{nn}.json"
 def manifest(nn): return load(manifest_file(nn)) or {}
 
@@ -67,10 +81,18 @@ def unseal(nn):
     if m: save(manifest_file(nn), {**m, "rooms": None})
 
 def seal(nn, room):
-    old, pack, exam = manifest(nn), lesson_pack(nn), exam_print(nn); same = (old.get("pack"), old.get("exam")) == (pack, exam)
-    save(manifest_file(nn), {"module": nn, "pack_id": old["pack_id"] if same else uuid.uuid4().hex, "pack": pack, "exam": exam, "revision": git("rev-parse", "HEAD").strip(),
+    old, pack, (exam, state) = manifest(nn), lesson_pack(nn), look_at_exam(nn); same = (old.get("pack"), old.get("exam")) == (pack, exam)
+    save(manifest_file(nn), {"module": nn, "pack_id": old["pack_id"] if same else uuid.uuid4().hex, "pack": pack, "exam": exam, "exam_state": state, "revision": git("rev-parse", "HEAD").strip(),
                              "source": fingerprint(nn), "packed": now(), "rooms": {w: tree(room / w) for w in ROOMS}})
     print(f"module {nn}: pack {manifest(nn)['pack_id'][:12]} sealed")
+
+def attest(nn):
+    """The checker's statement after the task's files were touched. It says yes or no, and nothing about the task."""
+    m = manifest(nn)
+    if not m.get("exam"): no_verdict(f"module {nn} has no sealed pack: run box.py pack {nn}")
+    exam, state = look_at_exam(nn)
+    if exam != m["exam"]: no_verdict(f"the hidden task of module {nn} is not the one in the rooms: pack again and let the students work again")
+    save(manifest_file(nn), {**m, "exam_state": state}); print(f"module {nn}: hidden task unchanged since pack {m['pack_id'][:12]}")
 
 def no_verdict(why): print(f"no verdict: {why}", file=sys.stderr); sys.exit(2)
 
@@ -98,16 +120,20 @@ def stamp(nn, who, out):
 
 # --- used by gate.py
 
-def problem(nn, record):
-    """None if a student's record belongs to the current version; otherwise (state, why)."""
+def problem(nn, who, record):
+    """None if this is the record of this student in this module, for the current version; otherwise (state, why)."""
     if not record: return "missing", "no result"
+    if (record.get("student"), record.get("module")) != (who, nn): return "missing", f"no result of {who} in module {nn}: the file holds the record of {record.get('student')} in module {record.get('module')}"
     e = record.get("evidence") or {}; m = manifest(nn)
     if not e.get("pack_id") or not e.get("pack"): return "missing", "the result does not say which pack it belongs to: grade a fresh pack with box.py"
     if e["pack"] != lesson_pack(nn): return "stale", f"made from {e.get('revision', '?')[:10]}; what students get has changed since. Pack again and let them work again"
     if not m: return "missing", f"{manifest_file(nn)} is gone, so the pack cannot be confirmed"
     if e["pack_id"] != m.get("pack_id"): return "stale", "the hidden task or the pack was replaced after this result"
+    if not m.get("exam_state") or m["exam_state"] != exam_state(nn): return "stale", f"the hidden task may have changed since the rooms were filled. A checker looks: evidence.py attest {nn}"
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or not re.fullmatch(r"\d\d", sys.argv[1]): sys.exit(__doc__)
-    nn = sys.argv[1]; print(f"module {nn} at {git('rev-parse', '--short', 'HEAD').strip()}\nsource {fingerprint(nn)}\ncode   {fingerprint(nn, 'code')}\npack   {lesson_pack(nn)}")
-    for who in ROOMS: p = problem(nn, load(ROOT / f"qa/students/m{nn}-{who}.json")); print(f"{who:6} {p[0] + ': ' + p[1] if p else 'current'}")
+    if not re.fullmatch(r"(attest )?\d\d", " ".join(sys.argv[1:])): sys.exit(__doc__)
+    nn = sys.argv[-1]
+    if len(sys.argv) == 3: attest(nn); sys.exit()
+    print(f"module {nn} at {git('rev-parse', '--short', 'HEAD').strip()}\nsource {fingerprint(nn)}\ncode   {fingerprint(nn, 'code')}\npack   {lesson_pack(nn)}")
+    for who in ROOMS: p = problem(nn, who, load(ROOT / f"qa/students/m{nn}-{who}.json")); print(f"{who:6} {p[0] + ': ' + p[1] if p else 'current'}")

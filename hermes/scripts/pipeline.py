@@ -82,29 +82,39 @@ def status():
     for item in BACKLOG:
         nn = item["module"]; mine = [c for c in data if c.get("tenant") == f"m{nn}"]; g = load(MAIN / f"qa/gates/m{nn}.json") or {}
         if g.get("gate") == "ready" and g.get("passed"):
-            waits = sum(i["status"] != "passed" for i in (load(MAIN / f"qa/wired/m{nn}.json") or {}).get("checks", []) if i["status"] != "withdrawn")
-            state = "software ready and merged" if g.get("source") == evidence.fingerprint(nn, root=MAIN) else "merged, but changed since its gate: gate it again"
-            state += ", hardware verified" if g.get("hardware_verified") else f", hardware NOT verified ({waits} checks wait for the wired bench)"
+            source = evidence.fingerprint(nn, root=MAIN); same = g.get("source") == source; n = wired.tally((load(MAIN / f"qa/wired/m{nn}.json") or {}).get("checks", []), source)
+            state = "software ready and merged" if same else "merged, but changed since its gate: gate it again"
+            if same and g.get("hardware_verified") and claim_allowed(MAIN, nn): state += ", hardware verified"     # the gate's answer is old: the records are asked again
+            else: state += ", hardware NOT verified (" + (", ".join(f"{n[k]} {word}" for k, word in (("failed", "FAILED"), ("again", "to check again"), ("waiting", "not checked yet")) if n[k]) or f"see wired.py claim {nn}") + ")"
         elif not mine: state = "not started"
         else: state = ", ".join(f"{c['title'].split(' ', 1)[1]}: {c['status']}{stopped(c)}" for c in mine if c["status"] not in ("done", "todo", "archived")) or "waiting"
         print(f"m{nn} {item['kind']:6} {state}")
 
 def git(*args, at=None): return run(["git", "-C", at or MAIN, *args])
 def out(*args, at=None): return sh(["git", "-C", at or MAIN, *args])
-def dirty(at): return [(l[:2], l[3:].strip('"')) for l in git("status", "--porcelain", "--untracked-files=all", at=at).stdout.splitlines()]
+def dirty(at, bad):
+    """[(state, file)]. If git cannot say it, that is a blocker for the list bad: no answer looks just like a clean tree."""
+    r = git("status", "--porcelain", "--untracked-files=all", at=at)
+    if r.returncode: bad.append(f"git status failed in {at} ({r.returncode}), so nobody knows what is uncommitted there: {r.stderr.strip()[-300:]}")
+    return [(l[:2], l[3:].strip('"')) for l in r.stdout.splitlines()]
 def remote_tip():
     r = git("ls-remote", "origin", "refs/heads/main"); return r.stdout.split()[0] if r.returncode == 0 and r.stdout else None
 
-def main_blockers(changed=()):
-    """What is wrong with main or with the place we push to. changed: files that may differ because we are about to commit them."""
+def wrong_target():
+    """Where git would really fetch from and push to, after every setting that can redirect it."""
     bad = []
     for what, args in (("fetches from", ["--all"]), ("pushes to", ["--push", "--all"])):
         urls = git("remote", "get-url", *args, "origin").stdout.split()
         if urls != [APPROVED]: bad.append(f"origin {what} {', '.join(urls) or 'nowhere'}; approved is only {APPROVED}")
+    return bad
+
+def main_blockers(changed=()):
+    """What is wrong with main or with the place we push to. changed: files that may differ because we are about to commit them."""
+    bad = wrong_target()
     if git("symbolic-ref", "--short", "-q", "HEAD").stdout.strip() != "main": bad.append(f"{MAIN} is not on the branch main")
     for f in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"):
         if (MAIN / git("rev-parse", "--git-path", f).stdout.strip()).exists(): bad.append(f"an unfinished git operation in {MAIN}: {f}")
-    for state, f in dirty(MAIN):
+    for state, f in dirty(MAIN, bad):
         if f == BASELINE and state[0] in " ?" and "D" not in state: continue      # evidence that lies there on purpose
         if f not in changed: bad.append(f"{MAIN} has an uncommitted change: {state} {f}")
     if not bad:                                                       # ask the server only if it is the right one
@@ -113,23 +123,26 @@ def main_blockers(changed=()):
         elif tip != here: bad.append(f"main is {here[:10]}, origin/main is {tip[:10]}: bring them together first (git pull --ff-only), then gate again")
     return bad
 
-def preflight(nn):
-    """Everything that would stop a release, found without changing anything. An empty list means go."""
-    path = WORK / f"m{nn}"; branch = f"course/m{nn}"; bad = main_blockers()
+def preflight(nn, rev=None):
+    """Everything that would stop a release, found without changing anything. An empty list means go. rev: the commit to release, if it is already fixed."""
+    path = WORK / f"m{nn}"; branch = f"course/m{nn}"; bad = main_blockers(); rev = rev or branch
     if not path.is_dir(): return [*bad, f"no worktree {path}"]
     if git("symbolic-ref", "--short", "-q", "HEAD", at=path).stdout.strip() != branch: bad.append(f"{path} is not on the branch {branch}")
-    bad += [f"{path} has an uncommitted change: {s} {f}" for s, f in dirty(path) if f != f"qa/gates/m{nn}.json"]
-    if git("merge-base", "--is-ancestor", "main", branch).returncode: bad.append(f"{branch} does not contain the current main, so its results are for a different whole: merge main into it, then test and gate again")
-    elif BASELINE in out("diff", "--name-only", "main", branch).splitlines(): bad.append(f"{branch} changes {BASELINE}, which is not part of a release")
+    bad += [f"{path} has an uncommitted change: {s} {f}" for s, f in dirty(path, bad) if f != f"qa/gates/m{nn}.json"]
+    if git("merge-base", "--is-ancestor", "main", rev).returncode: bad.append(f"{branch} does not contain the current main, so its results are for a different whole: merge main into it, then test and gate again")
+    elif BASELINE in out("diff", "--name-only", "main", rev).splitlines(): bad.append(f"{branch} changes {BASELINE}, which is not part of a release")
     return bad + [f"claims that the hardware was checked, but it was not: {c}" for c in wired.claims(path) if not claim_allowed(path)]
 
-def claim_allowed(path): return run([sys.executable, MAIN / "hermes/scripts/wired.py", "claim"], env={**os.environ, "COURSE_ROOT": str(path)}).returncode == 0
+def claim_allowed(path, *nn): return run([sys.executable, MAIN / "hermes/scripts/wired.py", "claim", *nn], env={**os.environ, "COURSE_ROOT": str(path)}).returncode == 0
 
-def stop(title, bad): sys.exit(f"{title}\n" + "\n".join(f"  - {b}" for b in bad))
+def stop(title, bad): sys.exit(f"{title}\n" + "\n".join(f"  - {b}" for b in dict.fromkeys(bad)))
 def fingerprint_of(f): return evidence.sha(f.read_bytes()) if f.exists() else None
 
 def push(sha):
-    """Push one commit as the new main and ask the server whether it is there. Only that answer counts."""
+    """Push one commit as the new main and ask the server whether it is there. Only that answer counts.
+    The target was checked at the start, but tests ran since then. What remains is the moment between this look and git's own."""
+    bad = wrong_target()
+    if bad: stop("NOT PUBLISHED: the push target changed during the release. Nothing was sent, and nothing was changed on the local main:", bad)
     r = git("push", "origin", f"{sha}:refs/heads/main"); tip = remote_tip()
     if r.returncode == 0 and tip == sha: return
     there = "origin/main has it all the same: look before you do anything else" if tip == sha else f"origin/main is {tip or 'unknown'}"
@@ -139,15 +152,19 @@ def merge(nn):
     path = WORK / f"m{nn}"; branch = f"course/m{nn}"; record = f"qa/gates/m{nn}.json"; before = fingerprint_of(MAIN / BASELINE)
     bad = preflight(nn)
     if bad: stop(f"module {nn} cannot be released. Nothing was changed:", bad)
+    tested = out("rev-parse", branch)
     r = run([sys.executable, MAIN / "hermes/scripts/gate.py", nn, "--ready"], env={**os.environ, "COURSE_ROOT": str(path)}, timeout=10000); print(r.stdout + r.stderr)   # main's gate: a branch does not bring its own
     if r.returncode: sys.exit("not merged: " + ("evidence is missing, out of date or without a verdict; nothing failed" if r.returncode == 2 else "the ready gate did not pass"))
     g = load(path / record)
-    if dirty(path): out("add", "--", record, at=path); out("commit", "-m", f"Module {nn}: ready gate passed", "--", record, at=path)
-    bad = preflight(nn)                                               # the gate takes minutes; somebody may have worked meanwhile
-    if g["source"] != evidence.fingerprint(nn, rev=branch, root=path): bad.append(f"{branch} is not the version that the gate checked")
+    out("add", "--", record, at=path); out("commit", "-m", f"Module {nn}: ready gate passed", "--", record, at=path)
+    # The gate takes minutes, and somebody may have worked meanwhile. So the release is one fixed commit from here on: the checked one plus the gate's record, nothing else
+    old = out("rev-parse", "main"); tip = out("rev-parse", branch); bad = preflight(nn, tip)
+    def moved(): return [f"{branch} got new commits during the release: gate it again"] if out("rev-parse", branch) != tip else []
+    if g["revision"] != tested or out("rev-parse", f"{tip}^@") != tested or out("diff", "--name-only", tested, tip) != record or json.loads(out("show", f"{tip}:{record}")) != g: bad.append(f"{branch} is not the version that the gate checked ({g['revision'][:10]}) plus its record")
+    if g["source"] != evidence.fingerprint(nn, rev=tip, root=path): bad.append(f"the lessons or the code in {branch} are not the ones that the gate checked")
+    bad += moved()
     if bad: stop(f"module {nn} cannot be released. main was not changed:", bad)
     waits = [c for c in g["checks"] if c["state"] == "deferred"]; note = "".join(f"\n\nNot checked on hardware: {c['check']}: {c['detail']}" for c in waits)
-    old = out("rev-parse", "main"); tip = out("rev-parse", branch)
     sha = out("commit-tree", f"{tip}^{{tree}}", "-p", old, "-p", tip, "-m", f"Merge module {nn}{note}")   # main contains nothing that the branch lacks, so the branch's files are the merge
     trial = TMP / f"release-m{nn}-{sha[:10]}"; out("worktree", "add", "--detach", trial, sha)
     try:
@@ -155,6 +172,8 @@ def merge(nn):
             r = run(cmd, env={**os.environ, "BUILD_ROOT": str(TMP / f"build-{trial.name}")})
             if r.returncode: sys.exit(f"NOT PUBLISHED: {what} fails in the merged version. main was not changed.\n{(r.stdout + r.stderr)[-1500:]}")
     finally: git("worktree", "remove", "--force", trial); run(["rm", "-rf", TMP / f"build-{trial.name}"])
+    bad = moved()
+    if bad: stop("NOT PUBLISHED. main was not changed:", bad)
     push(sha)
     after = []
     def then(what, r):
@@ -168,8 +187,8 @@ def merge(nn):
 def docs(message, files):
     wrong = [f for f in files if f not in DOCS]
     if wrong or not files: sys.exit(f"only {', '.join(DOCS)} can go to main this way")
-    bad = main_blockers(changed=files) + [f"claims that the hardware was checked, but it was not: {c}" for c in wired.claims(MAIN) if not claim_allowed(MAIN)]
-    if not [f for _, f in dirty(MAIN) if f in files]: bad.append(f"no change in {', '.join(files)}")
+    bad = main_blockers(changed=files); bad += [f"claims that the hardware was checked, but it was not: {c}" for c in wired.claims(MAIN) if not claim_allowed(MAIN)]
+    if not [f for _, f in dirty(MAIN, bad) if f in files]: bad.append(f"no change in {', '.join(files)}")
     if bad: stop("nothing was changed:", bad)
     old = out("rev-parse", "main"); out("add", "--", *files); out("commit", "-m", message, "--", *files); sha = out("rev-parse", "main")
     try: push(sha)

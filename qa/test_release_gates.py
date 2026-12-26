@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Do the release scripts hold back what they must, and let through what they may?
-  python3 qa/test_release_gates.py            all tests, under three minutes on the studio Pi
+  python3 qa/test_release_gates.py            all tests, about five minutes on the studio Pi
   python3 qa/test_release_gates.py Wired      one class; add -f to stop at the first failure
   SCRIPTS=/path/to/hermes/scripts python3 qa/test_release_gates.py      test another version of the scripts
 
@@ -44,6 +44,7 @@ FAKE_SSH = """#!/usr/bin/env python3
 import os, pathlib, subprocess, sys
 home = pathlib.Path(__file__).resolve().parent.parent / "bench-home"; cmd = sys.argv[-1]
 with open(home / "calls", "a") as f: f.write(cmd + "\\n")
+if (home / "no-model").exists() and "device-tree/model" in cmd: sys.exit(255)
 if (home / "down").exists() or (home / "breaks").exists() and "check.sh" in cmd: print("ssh: connect: No route to host", file=sys.stderr); sys.exit(255)
 sys.exit(subprocess.run(["bash", "-c", cmd.replace("/proc/device-tree/model", str(home / "model"))], cwd=home, env={**os.environ, "HOME": str(home)}).returncode)
 """
@@ -156,6 +157,39 @@ class Evidence(Course):
         self.edit(f"content/m{NN}/01-idea.md", "better", "new"); refused("changed since its rooms"); self.edit(f"content/m{NN}/01-idea.md", "new", "better")
         q = self.dir / f"box/m{NN}/luna/quiz_questions.json"; t = q.read_text(); q.write_text(t.replace("question 0", "easy")); refused("is not what box.py put there"); q.write_text(t)
         (self.work / f"packs/m{NN}.json").unlink(); refused("nobody knows which version")
+    def test_a_record_counts_only_for_its_own_student_and_module(self):
+        self.ready(); luna, haiku = (self.json(f"qa/students/m{NN}-{w}.json") for w in ("luna", "haiku")); self.put(f"qa/students/m{NN}-haiku.json", luna); self.commit(); open_, g = self.gate(2)
+        self.assertEqual({k: v for k, v in open_.items() if "student" in k}, {"student haiku: lab passed": "missing", "student haiku: quiz 10 of 12 or better": "missing"}); self.assertIn("record of luna", next(c["detail"] for c in g["checks"] if "haiku" in c["check"]))
+        self.put(f"qa/students/m{NN}-haiku.json", {**haiku, "module": "01"}); self.commit(); self.assertEqual(self.gate(2)[0]["student haiku: lab passed"], "missing")
+        self.put(f"qa/students/m{NN}-haiku.json", haiku); self.commit(); self.gate(0)
+    def test_a_changed_hidden_task_counts_without_a_new_pack(self):
+        self.ready(); exam = self.work / f"exam/m{NN}"; old = (exam / "hidden_test.cpp").stat(); self.gate(0); self.commit("gate")
+        write(exam, {"hidden_test.cpp": "// Secret\n"}); os.utime(exam / "hidden_test.cpp", ns=(old.st_atime_ns, old.st_mtime_ns)); self.assertEqual((exam / "hidden_test.cpp").stat().st_size, old.st_size)      # same size and date, other content
+        open_, g = self.gate(2); self.assertEqual({v for k, v in open_.items() if "student" in k or "blind" in k}, {"stale"}); self.assertIn("attest", next(c["detail"] for c in g["checks"] if "luna" in c["check"]))
+        self.assertIn("not the one in the rooms", self.script("evidence.py", "attest", NN, code=2).stderr); self.commit("gate"); self.assertIn("out of date", self.pipeline("merge", NN, code=1).stderr)
+        write(exam, {"hidden_test.cpp": EXAM["hidden_test.cpp"]}); self.gate(2); self.assertIn("unchanged since pack", self.script("evidence.py", "attest", NN).stdout); self.gate(0)      # put back: the checker says so, and nobody has to study again
+        (exam / "task.md").unlink(); self.gate(2); self.script("evidence.py", "attest", NN, code=2)
+    def test_no_attestation_is_no_result(self):
+        self.ready(); f = self.work / f"packs/m{NN}.json"; m = json.loads(f.read_text()); del m["exam_state"]; f.write_text(json.dumps(m)); self.assertEqual(self.gate(2)[0]["a student passed the new task"], "stale")
+    def test_the_gate_never_opens_the_hidden_task(self):
+        self.ready(); files = [p for p in (self.work / f"exam/m{NN}").rglob("*") if p.is_file()]; state = [p.stat().st_ctime_ns for p in files]
+        write(self.dir, {"watch.py": "import runpy, sys\nexam = sys.argv.pop(1)\ndef look(event, args):\n    if event == 'open' and exam in str(args[0]): print('OPENED', args[0], file=sys.stderr)\nsys.addaudithook(look); sys.argv.pop(0); sys.path.insert(0, 'hermes/scripts'); runpy.run_path(sys.argv[0], run_name='__main__')\n"})
+        def opened(*cmd): return self.do(sys.executable, self.dir / "watch.py", self.work / "exam", *cmd, at=self.tree, code=0).stderr.count("OPENED")
+        self.assertEqual(opened("hermes/scripts/gate.py", NN, "--ready"), 0); self.assertEqual(opened("hermes/scripts/evidence.py", NN), 0); self.assertEqual(opened("hermes/scripts/evidence.py", "attest", NN), 4); self.assertEqual([p.stat().st_ctime_ns for p in files], state)
+    def broken_git(self, when, do):
+        """A git that does something else, once or always, when the shell condition `when` is true."""
+        write(self.dir, {"bin/git": f'#!/bin/bash\nif [[ {when} ]]; then {do}; fi\nexec {shutil.which("git")} "$@"\n'}); (self.dir / "bin/git").chmod(0o755)
+    def test_a_git_that_does_not_answer_is_not_a_clean_tree(self):
+        self.ready(); fails = "echo 'index unreadable' >&2; exit 128"
+        for when, names in (('" $* " == *" status "*', {"no files outside this module", "everything is committed"}), ('" $* " == *" ls-files -co --exclude-standard "', {"no compiled programs in git", "no private keys or tokens"})):
+            self.broken_git(when, fails); open_, g = self.gate(2); self.assertFalse(g["passed"]); self.assertLessEqual(names, {k for k, v in open_.items() if v == "no verdict"}); (self.dir / "bin/git").unlink()
+    def test_a_commit_during_the_gate_is_noticed(self):
+        self.ready(); real = shutil.which("git"); start = self.git("rev-parse", "HEAD", at=self.tree); once = self.dir / "once"      # at the first look at git log all student records have been read
+        self.broken_git(f'" $* " == *" log "* && ! -e {once}', f'touch {once}; {real} -C {self.tree} rm -q qa/students/m{NN}-haiku.json; {real} -C {self.tree} commit -qm "QA only"')
+        open_, g = self.gate(1); self.assertTrue(once.exists()); self.assertEqual(open_["nothing changed while the gate ran"], "failed"); self.assertEqual(g["revision"], start)
+    def test_evidence_that_git_ignores_is_not_committed(self):
+        self.ready(); name = f"qa/students/m{NN}-haiku.json"; self.git("rm", "-q", "--cached", name, at=self.tree); self.git("commit", "-qm", "lost", at=self.tree); (self.main / ".git/info/exclude").write_text("qa/students/\n")
+        self.assertEqual(self.git("status", "--porcelain", at=self.tree), ""); self.assertEqual(self.gate(1)[0]["the evidence is in the commit"], "failed")
     def test_uncommitted_work_is_not_ready(self): self.ready(); write(self.tree, {f"content/m{NN}/notes.txt": "x"}); self.assertEqual(self.gate(1)[0]["everything is committed"], "failed")
     def test_fingerprints(self):
         def now(part="source", *rev): return self.do(sys.executable, "-B", self.dir / "fp.py", part, *rev, at=self.tree).stdout
@@ -202,6 +236,30 @@ class Wired(Course):
         self.assertIn("m01", self.wired("claim", code=1).stdout)                                # one module is not the course
         self.edit(f"content/m{NN}/01-idea.md", "better", "new"); self.commit(); self.wired("claim", NN, code=1); self.wiring(False, False); self.students(); self.report(); self.commit()
         self.assertEqual(self.gate(0)[0], {"wired checks done": "deferred"})                    # passed for an old version and the wires are gone: it waits again
+    def verified(self):
+        self.ready(); self.wiring(True, True); self.wired("sort", NN, "90-W01", "leds")
+        for i in ("90-W01", "90-W02"): self.wired("result", NN, i, "passed", "--by", "course-checker", "--evidence", "seen")
+        self.report(); self.commit(); self.assertTrue(self.gate(0)[1]["hardware_verified"]); self.commit("gate")
+    def test_a_changed_question_opens_the_check_again(self):
+        self.verified(); self.wiring(True, False); self.assertIn("no longer counts", self.wired("sort", NN, "90-W01", "sensor").stdout); self.commit(); self.wired("claim", NN, code=1); self.assertIn("90-W01 again", self.wired("list", NN).stdout)
+        self.report(); self.commit(); open_, g = self.gate(0); self.assertEqual((open_, g["hardware_verified"]), ({"wired checks done": "deferred"}, False))      # it waits like any other
+        self.wired("sort", NN, "90-W01", "leds"); self.report(); self.commit(); self.assertTrue(self.gate(0)[1]["hardware_verified"])                      # the question that was answered is back
+        d = self.json(f"qa/wired/m{NN}.json"); d["checks"][0]["what"] = "the blue LED"; self.put(f"qa/wired/m{NN}.json", d); self.commit(); self.wired("claim", NN, code=1); del d["checks"][1]["asked"]; self.put(f"qa/wired/m{NN}.json", d); self.assertIn("90-W02 again", self.wired("list", NN).stdout)
+        self.wired("result", NN, "90-W01", "failed", "--by", "course-checker", "--evidence", "dark"); self.wired("sort", NN, "90-W01", "sensor"); self.assertEqual(self.by_id()["90-W01"]["status"], "failed"); self.commit(); self.gate(1)
+    def test_status_asks_the_records_again(self):
+        write(self.dir, {"bin/hermes": "#!/bin/sh\necho '[]'\n"}); (self.dir / "bin/hermes").chmod(0o755); self.verified(); says = lambda: self.pipeline("status").stdout
+        self.git("merge", "-q", "--ff-only", f"course/m{NN}"); self.assertIn("software ready and merged, hardware verified", says())
+        def then(expected): self.commit(); self.git("merge", "-q", "--ff-only", f"course/m{NN}"); self.assertNotIn(", hardware verified", says()); self.assertIn(expected, says())
+        self.wired("add", NN, "more", "sensor"); then("hardware NOT verified (1 not checked yet)"); self.wired("result", NN, "90-W01", "failed", "--by", "course-checker", "--evidence", "dark"); then("(1 FAILED, 1 not checked yet)")
+        self.edit(f"content/m{NN}/01-idea.md", "better", "new"); then("changed since its gate: gate it again, hardware NOT verified (1 FAILED, 1 to check again, 1 not checked yet)")
+    def test_which_sentences_claim_it(self):
+        write(self.dir, {"claims.py": "import sys; sys.path.insert(0, 'hermes/scripts'); import pathlib, wired; print(len(wired.claims(pathlib.Path(sys.argv[1]))))"})
+        def hits(text): write(self.dir, {"text/STATUS.md": text}); return int(self.do(sys.executable, "-B", self.dir / "claims.py", self.dir / "text", at=self.tree).stdout)
+        for s in ("All hardware checks passed.", "Every wired check has passed.", "Bench tests: all passed", "**Hardware checks** and more. The wired checks are complete.", "All tests on the breadboard passed.", "12 of 12 hardware checks passed", "Nothing is left to do: all hardware checks passed.", "It is hardware-verified."): self.assertEqual(hits(s), 1, s)
+        for s in ("Not all hardware checks passed.", "The ordinary tests passed on the bench Pi.", "3 of 12 hardware checks passed.", "3 of the 12 wired checks passed", "No hardware check has passed yet.", "Wait until all wired checks are done.", "The hardware checks have not passed.", "This is not yet hardware-verified."): self.assertEqual(hits(s), 0, s)
+    def test_only_mike_can_have_waived(self):
+        self.ready(); f = f"qa/bench/m{NN}-tests.json"; t = self.json(f); del t["runs"]["plain"]; self.put(f, t); r = self.json(f"qa/bench/m{NN}.json"); r.update(verdict="waived by Mike", waiver="go"); self.put(f"qa/bench/m{NN}.json", r); self.commit(); open_ = self.gate(1)[0]
+        self.assertEqual((open_["ordinary tests passed on the bench Pi"], open_["bench verdict by a checker"]), ("missing", "failed")); r["by"] = "Mike"; self.put(f"qa/bench/m{NN}.json", r); self.commit(); self.gate(0)
     def test_no_text_may_claim_it(self):
         self.ready(); self.edit("README.md", "# Demo", "# Demo\n\nThis course is not yet hardware-verified."); self.commit(); self.gate(0)
         self.edit("README.md", "not yet ", ""); self.commit(); self.assertEqual(self.gate(1)[0]["no text claims that the hardware was checked"], "failed"); self.assertIn("claims that the hardware", self.pipeline("preflight", NN, code=1).stderr)
@@ -223,6 +281,21 @@ class Bench(Course):
         for how in ("breaks", "down"): (self.home / how).touch(); r = self.bench(code=None); self.assertNotEqual(r.returncode, 0); self.assertNotIn("FAILED", r.stdout); self.assertEqual(self.json(f"qa/bench/m{NN}-tests.json"), old)
     def test_a_missing_tool_is_no_failure(self):
         (self.home / "no-valgrind").touch(); self.bench(code=2); r = self.json(f"qa/bench/m{NN}-tests.json")["runs"]; self.assertEqual((r["plain"]["state"], r["memory checkers"]["state"], r["memory checkers"]["tool_missing"]), ("passed", "no verdict", True))
+    def test_each_run_must_have_left_a_result(self):
+        self.ready(); f = f"qa/bench/m{NN}-tests.json"; good = self.json(f)
+        for name in ("plain", "memory checkers"): t = json.loads(json.dumps(good)); del t["runs"][name]; self.put(f, t); self.commit(); self.assertEqual(self.gate(2)[0]["ordinary tests passed on the bench Pi"], "missing")
+        for excuse, code in (({"state": "no verdict"}, 2), ({"state": "no verdict", "tool_missing": "yes"}, 2), ({"state": "", "tool_missing": True}, 2), ({"state": "no verdict", "tool_missing": True}, 0)): t = {**good, "runs": {**good["runs"], "memory checkers": excuse}}; self.put(f, t); self.report(code=None); self.commit(); self.gate(code)
+    def test_a_failure_survives_whatever_comes_after_it(self):
+        self.edit("code/check.sh", "if grep -q", 'if [ -e "$HOME/memory-fails" ] && [ "${SAN:-0}" = 1 ]; then echo leak; exit 6; fi\nif grep -q'); self.commit(); self.ready(); f = f"qa/bench/m{NN}-tests.json"; good = self.json(f)
+        (self.home / "no-model").touch(); r = self.bench(code=2); self.assertIn("nobody knows which board", r.stdout); self.assertEqual(self.json(f), good); self.gate(0); self.commit("gate")      # passed, but where?
+        (self.home / "memory-fails").touch(); self.assertIn("reading the board", self.bench(code=1).stdout); t = self.json(f); self.assertEqual((t["board"], t["runs"]["memory checkers"]["state"], t["runs"]["plain"]["state"]), ("unknown", "failed", "passed"))
+        self.commit(); self.assertEqual(self.gate(1)[0]["ordinary tests passed on the bench Pi"], "failed")
+        for name in ("no-model", "memory-fails"): (self.home / name).unlink()
+        (self.home / "no-valgrind").touch(); self.bench(code=2); self.assertEqual(self.json(f)["runs"]["memory checkers"]["state"], "failed")      # a tool that is gone now does not undo it
+        (self.home / "no-valgrind").unlink(); self.bench(); self.assertEqual(self.json(f)["runs"]["memory checkers"]["state"], "passed")            # a run that passes does
+    def test_a_failure_is_kept_before_the_next_run_starts(self):
+        self.ready(); self.edit("code/check.sh", "if grep -q", 'if [ -e "$HOME/plain-fails" ]; then [ "${SAN:-0}" = 1 ] && { cp "$HOME/../course-work/m90/qa/bench/m90-tests.json" "$HOME/seen"; } || { echo broken; exit 6; }; fi\nif grep -q'); (self.home / "plain-fails").touch(); self.bench(code=1)
+        self.assertEqual({k: r["state"] for k, r in json.loads((self.home / "seen").read_text())["runs"].items()}, {"plain": "failed"})
     def test_another_board_does_not_count(self): self.ready(); (self.home / "model").write_text("Some PC"); self.bench(); self.commit(); self.assertEqual(self.gate(2)[0]["ordinary tests passed on the bench Pi"], "no verdict")
     def test_pins_are_left_alone_while_nothing_is_wired(self):
         for c in (("run", NN, "blink"), ("i2c",), ("reboot",)): self.assertIn("NEEDS MIKE", self.script("bench.py", *c, code=1).stderr)
@@ -269,6 +342,33 @@ class Release(Course):
         (self.origin / "hooks/pre-receive").unlink(); self.assertIn("merged and pushed", self.pipeline("merge", NN).stdout)      # and the next try works
     def test_a_push_that_goes_nowhere_is_not_believed(self):
         self.ready(); real = shutil.which("git"); write(self.dir, {"bin/git": f'#!/bin/bash\n[[ " $* " == *" push "* ]] && exit 0\nexec {real} "$@"\n'}); (self.dir / "bin/git").chmod(0o755); self.failed_release("NOT CONFIRMED")
+    def shim(self, when, do): Evidence.broken_git(self, when, do)
+    def sent(self): f = self.dir / "sent"; return f.read_text() if f.exists() else ""
+    def on_site_build(self, code): p = self.tree / "site/build.py"; p.write_text(p.read_text() + f"\nimport subprocess\n{code}\n"); self.commit("the build of the website does more")
+    def test_a_target_that_changes_during_the_release_gets_nothing(self):
+        self.ready(); bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); before = self.git("rev-parse", "main")
+        flag = self.dir / "drift"; cfg = self.dir / "drift.json"; self.on_site_build(f"import json, os\nif os.path.exists({str(flag)!r}): subprocess.run(['git', '-C', {str(self.main)!r}, 'config', *json.load(open({str(cfg)!r}))], check=True)"); flag.touch()
+        self.shim('" $* " == *" push "*', f"echo \"$*\" >> {self.dir}/sent")
+        for change, undo in ((["remote.origin.pushurl", bad], ["--unset", "remote.origin.pushurl"]), ([f"url.{bad}.insteadOf", str(self.origin)], ["--unset", f"url.{bad}.insteadOf"]), ([f"url.{bad}.pushInsteadOf", str(self.origin)], ["--unset", f"url.{bad}.pushInsteadOf"]), (["remote.origin.url", bad], ["remote.origin.url", str(self.origin)])):
+            cfg.write_text(json.dumps(change)); self.assertIn("nothing in the way", self.pipeline("preflight", NN).stdout); r = self.pipeline("merge", NN, code=1); self.assertIn("Nothing was sent", r.stderr); self.assertEqual(self.sent(), ""); self.assertEqual(self.git("rev-parse", "main"), before); self.git("config", *undo)
+        self.assertEqual(self.git("for-each-ref", at=bad), ""); flag.unlink(); self.pipeline("merge", NN); self.assertEqual(self.sent().count("\n"), 1)      # and without the change it goes out, once
+    def test_a_target_that_changes_during_docs_gets_nothing(self):
+        bad = str(self.dir / "other.git"); self.git("init", "-q", "--bare", bad); write(self.main, {"STATUS.md": "# News\n"}); old = self.git("rev-parse", "main"); real = shutil.which("git")
+        self.shim('" $* " == *" commit "*', f"{real} -C {self.main} config remote.origin.pushurl {bad}"); r = self.pipeline("docs", "x", "STATUS.md", code=1); self.assertIn("Nothing was sent", r.stderr); self.assertEqual((self.git("rev-parse", "main"), self.git("for-each-ref", at=bad)), (old, "")); self.assertIn("News", (self.main / "STATUS.md").read_text())
+    def test_a_git_that_does_not_answer_blocks(self):
+        self.ready()
+        for at in (self.main, self.tree): self.shim(f'"$2" == "{at}" && "$3" == status', "echo 'index unreadable' >&2; exit 128"); self.blocked(f"git status failed in {at}", "index unreadable"); (self.dir / "bin/git").unlink()
+    def test_only_the_checked_commit_goes_out(self):
+        """Somebody commits to the branch while the release runs, at three different moments. No lesson changes, only a student's record disappears."""
+        self.ready(); real = shutil.which("git"); main = self.git("rev-parse", "main"); start = self.git("rev-parse", "HEAD", at=self.tree); once = self.dir / "once"; gate = self.tree / f"qa/gates/m{NN}.json"
+        drop = f"touch {once}; {real} -C {self.tree} rm -q qa/students/m{NN}-haiku.json; {real} -C {self.tree} commit -qm 'QA only'"
+        for moment, when in (("before the record", f'"$3" == add && -e {gate}'), ("after the record", f'"$3" == status && -e {gate} && "$({real} -C {self.tree} log -1 --format=%s)" == *"gate passed"'), ("during the trial", '" $* " == *" worktree remove --force "*')):
+            with self.subTest(moment):
+                self.shim(f"! -e {once} && {when}", drop); r = self.pipeline("merge", NN, code=1); self.assertTrue(once.exists()); (self.dir / "bin/git").unlink(); once.unlink()
+                self.assertRegex(r.stderr, "is not the version that the gate checked|got new commits during the release"); self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin)), (main, main)); self.git("reset", "-q", "--hard", start, at=self.tree); gate.unlink(missing_ok=True)
+        self.pipeline("merge", NN); self.assertEqual(self.git("ls-tree", "--name-only", "HEAD", f"qa/students/m{NN}-haiku.json"), f"qa/students/m{NN}-haiku.json"); self.assertEqual(self.git("rev-parse", "HEAD^2^"), start)
+    def test_a_claim_in_the_public_status_stops_everything(self):
+        self.ready(); write(self.tree, {"STATUS.md": "All hardware checks passed.\n"}); self.commit(); self.blocked("claims that the hardware was checked"); write(self.main, {"STATUS.md": "All hardware checks passed.\n"}); self.assertIn("claims that the hardware", self.pipeline("docs", "x", "STATUS.md", code=1).stderr)
     def test_a_broken_website_is_found_before_the_push(self): self.ready(); write(self.tree, {"site/broken": ""}); self.commit(); main = self.failed_release("the website fails in the merged version"); self.assertEqual(self.git("rev-parse", "main", at=self.origin), main)
     def test_a_failure_after_the_push_is_not_a_finished_release(self):
         self.ready(); (self.dir / "site-fails-on-main").touch(); r = self.pipeline("merge", NN, code=1); self.assertIn("NOT finished", r.stderr); self.assertNotIn("merged and pushed", r.all); self.assertEqual(self.git("rev-parse", "main"), self.git("rev-parse", "main", at=self.origin))

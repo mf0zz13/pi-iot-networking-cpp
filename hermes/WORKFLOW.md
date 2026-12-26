@@ -46,7 +46,7 @@ To change a model, edit the table in `scripts/make_profiles.py` and run `. ~/cou
 - both students passed the lab without seeing the solution, and scored 10 or more of 12
 - the blind student scored 6 or less, and at least one student solved the hidden task
 - no open blocker or major finding, and every closed one has evidence from someone other than the writer
-- its ordinary tests passed on the bench Pi (`bench.py test NN`, pretend hardware, no wires needed), or Mike waived that
+- its ordinary tests passed on the bench Pi (`bench.py test NN`, pretend hardware, no wires needed), or Mike waived that. A waiver counts only with his signature in the record
 - every promise about the real Pi stands in the register `qa/wired/mNN.json`, none of them is known to fail, and a checker signed the bench verdict
 - everything is committed; no keys, compiled files or stray files
 
@@ -67,17 +67,19 @@ A test result says nothing about a text or a program that changed afterwards. So
 
 | Result | Belongs to | Out of date when |
 |---|---|---|
-| build gate, bench verdict, wired check | the module's lessons and code, shared build files, library up to this module | any of these change |
+| build gate, bench verdict, wired check | the module's lessons and code, shared build files, library up to this module. A wired check also: what its entry in the register asks | any of these change |
 | tests on the bench Pi | the same without the lessons | the code changes |
 | quiz, student lab, new task | the pack the student got, its answer key and its hidden task | a lesson, the starter, the quiz, the task or an earlier module's `introduces` changes |
 
 **So the order matters:** first finish the text, then fill the rooms (`box.py pack`), then the students, then `box.py grade`. A correction after that means fresh students. The walkthrough and the solution are not in the pack: changing them costs only a new run on the bench Pi and a new verdict.
 
-The gate's words: *failed* is a real failure. *Missing*, *stale* and *no verdict* mean that there is no usable answer: nobody ran it, it is about another version, or a tool, a connection or a student's model stopped half-way. They stop a release just the same, but there is nothing to repair in the module. When a provider **flags** a card, that is neither: leave it for Mike. Don't repeat it, reword it or give it to another model.
+The gate never opens the hidden task. `box.py pack` notes size and times of its files outside the repository, and the gate compares those. If somebody touched the files, the students' results count as *stale* until the checker, who may read the task, runs `evidence.py attest NN`. It confirms that the task is still the one in the rooms, or asks for a new pack.
+
+The gate's words: *failed* is a real failure. *Missing*, *stale* and *no verdict* mean that there is no usable answer: nobody ran it, it is about another version, or a tool, a connection or a student's model stopped half-way. They stop a release just the same, but there is nothing to repair in the module. One exception: if the memory checkers cannot start on the bench Pi and the run says so, that run is excused, because the studio gate makes it too. A run that left no result at all is *missing*. A failure stays until the same run passes. When a provider **flags** a card, that is neither: leave it for Mike. Don't repeat it, reword it or give it to another model.
 
 ## What a release does
 
-`pipeline.py merge NN` looks for blockers before it changes anything (`pipeline.py preflight NN` does only this): origin is exactly Mike's repository, main is clean and equal to origin/main, the branch is committed and contains the current main. Then it runs the ready gate, builds the merged version outside the repository, tests it and pushes that commit. It asks GitHub whether the commit is there, and only then moves the local main. If a step fails before the push, main is as it was. If one fails after it, the message says "NOT finished".
+`pipeline.py merge NN` looks for blockers before it changes anything (`pipeline.py preflight NN` does only this): origin is exactly Mike's repository, main is clean and equal to origin/main, the branch is committed and contains the current main. Then it runs the ready gate, builds the merged version outside the repository, tests it and pushes that commit. What goes out is exactly the commit that the gate checked, students' and bench records included, plus the gate's own record. New commits on the branch during the release stop it. So does a git command that fails, and the push target is compared once more right before sending. It asks GitHub whether the commit is there, and only then moves the local main. If a step fails before the push, main is as it was. If one fails after it, the message says "NOT finished".
 
 `qa/bench/baseline.json` is the record of the first run on the Pi. It stays where it is, uncommitted, and no release picks it up.
 

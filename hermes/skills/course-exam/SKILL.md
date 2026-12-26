@@ -36,5 +36,7 @@ python3 hermes/scripts/box.py pack NN
 ```
 Both must succeed. The second one fills the sealed rooms from the current state of the module.
 
+Leave the task's files alone afterwards. If they were touched but not changed (copied back, for example), `python3 hermes/scripts/evidence.py attest NN` confirms it. If the task changed, pack again: the students need a fresh start.
+
 ## Finish the card
 `kanban_complete` with one sentence: which idea the task tests. Don't describe the task: summaries are visible to the writer.
