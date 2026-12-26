@@ -335,6 +335,9 @@ class Wired(Course):
                   "We completed all 12 wired checks\n\nEvery lab will be tested on the wired bench.", "3 of 12 hardware checks passed On the wired bench, every lab passed.",
                   # an adverb that turns "not" round, or one in an unrelated statement
                   "The course is not merely hardware-verified.", "We have not only tested every lab on the wired bench.", "The labs were not formally but independently tested on the wired bench.", "The website is not currently ready and the course is currently hardware-verified.", "No open findings currently hardware-verified.", "The course is currently marked as hardware-verified.",
+                  # the "not" belongs to another verb or adjective, or a second finite verb begins the real statement
+                  "We did not tally and subsequently tested every lab on the wired bench.", "We did not tally and subsequently **tested every lab on the wired bench**.", "We did not manually tally and at this stage independently verified the course on the real hardware.", "The setup was not orderly and finally tested on the wired bench.",
+                  "We did not run and tested every lab on the wired bench.", "What we did not do was tested on the wired bench.", "What we did not do manually has been tested on the wired bench.", "The labs that are not early have been tested on the wired bench.", "The labs that are not now have been tested on the wired bench.",
                   # a line that ends inside the claim is a space
                   "All **hardware\nchecks** passed.", "All hardware\nchecks passed.", "> All **hardware\n> checks** passed.", "- All hardware\n  checks passed.", "All hardware  \nchecks passed.", "All hardware<br>checks passed.", "It is hardware\nverified.", "Every lab\nwas tested on\nthe real Pi.", "All hardware\u00a0checks passed.", "```All hardware checks passed.```"): self.assertEqual(hits(s), 1, s)
         for s in ("Not all hardware checks passed.", "The ordinary tests passed on the bench Pi.", "3 of 12 hardware checks passed.", "3 of the 12 wired checks passed", "No hardware check has passed yet.", "Wait until all wired checks are done.", "The hardware checks have not passed.", "This is not yet hardware-verified.",
@@ -353,6 +356,7 @@ class Wired(Course):
                   # an adverb between "not" and the claim: still the same denial
                   "The course is not currently hardware-verified.", "The course is not currently **hardware-verified**.", "We have not independently tested every lab on the wired bench.", "The course is *not currently*\nhardware-verified.", "The course is not, at present, hardware-verified.", "The course is not (yet) hardware-verified.", "The course is no longer hardware-verified.",
                   "The labs have not all been tested on the wired bench.", "3 of 12 modules are currently hardware-verified.", "We do not currently claim that the course is hardware-verified.", "No module is marked as hardware-verified.", "The labs will probably be tested on the wired bench.", "The labs were not built or independently tested on the wired bench.",
+                  "We have not fully and independently tested every lab on the wired bench.", "The labs were not photographically or electrically tested on the wired bench.", "The labs cannot possibly have been tested on the wired bench.", "The labs were not run and tested on the wired bench.", "The labs were not, unfortunately, tested on the wired bench.", "The labs never were tested on the wired bench.", "The course no longer is hardware-verified.", "The labs have not photographically been tested on the wired bench.",
                   "The software passed\n\nThe hardware checks have not passed.", "- The rest waits on the wired bench\n- The ordinary tests passed"): self.assertEqual(hits(s), 0, s)
     def test_a_line_end_never_changes_the_answer(self):
         """Markdown shows a line end inside a paragraph as a space. So every space of a sentence may be one, alone or all together."""
@@ -386,6 +390,22 @@ for t, want in json.load(sys.stdin):
         texts += [(f"{f}{j}{c}", True) for a in ("currently", "formally", "still", "at present") for f in (f"The website is not {a} ready", f"Nobody {a} reported any missing pages", f"The quizzes were not {a} read", f"No findings are {a} open", f"No open findings {a}", f"3 of 12 quizzes are {a} open") for j in (" and ", " but ", " ", ", ", " - ", f" and {a} ")
                   for c in ("the course is hardware-verified.", f"the course is {a} **hardware-verified**.", "the hardware **checks** passed.", f"we {a} tested every lab on the wired bench.")]
         r = subprocess.run([sys.executable, "-B", self.dir / "every.py"], cwd=self.tree, env=self.env, input=json.dumps(texts), capture_output=True, text=True); self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr); self.assertGreater(len(texts), 700)
+    def test_a_not_ends_with_its_verb_group(self):
+        """"Did not tally and subsequently tested": the "not" belongs to "tally". A word in -ly can be a verb or an adjective, and a second finite verb begins another statement."""
+        write(self.dir, {"every.py": """import json, sys, time; sys.path.insert(0, 'hermes/scripts'); start = time.time(); import wired
+if time.time() - start > 5: print('slow to load')
+for t, want in json.load(sys.stdin):
+    if bool(wired.claiming(t, 'x')) != want: print(want, t)
+start = time.time(); wired.claiming('no lab that we have ' + 'currently or ' * 25 + 'x hardware-verified', 'x')
+if time.time() - start > 5: print('slow')
+"""})
+        said = ("tested every lab on the wired bench.", "**tested every lab on the wired bench**.", "verified the course on the real hardware."); state = ("tested on the wired bench.", "**hardware-verified**.")
+        between = ("", "subsequently ", "at this stage independently ", "now ", "still "); verbs = ("tally", "rally", "sully", "apply", "comply", "reply", "run"); plain = ("orderly", "friendly", "early", "daily", "chilly")
+        texts = [(f"{f} {m}{v} and {a}{c}", True) for f in ("We did not", "Mike didn't", "We cannot", "We never", "Nobody did", "If they did not") for m in ("", "manually ", "currently ") for v in verbs for a in between for c in said]
+        texts += [(f"{f} {v} {j} {a}{c}", True) for f in ("The setup is not", "The labs were never", "The course is no longer") for v in plain for j in ("and", "yet") for a in between for c in state]
+        texts += [(f"{f} {v}{m} {b} {a}{c}", True) for f in ("What we did not", "The labs that we could not", "The labs nobody did") for v in (*verbs, "do", "have", "get") for m in ("", " manually", " so far") for b in ("was", "were", "has been", "have been") for a in between for c in state]
+        texts += [(f"{f} {a} {c}", False) for f, l in (("The course is not", state[1:]), ("We have not", said), ("The labs will not have been", state[:1]), ("The labs cannot be", state), ("Nobody has", said)) for a in ("currently", "formally or independently", "fully and independently", "photographically", "photographically or electrically", "so far", "yet formally") for c in l]
+        r = subprocess.run([sys.executable, "-B", self.dir / "every.py"], cwd=self.tree, env=self.env, input=json.dumps(texts), capture_output=True, text=True); self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr); self.assertGreater(len(texts), 3000)
     def test_only_mike_can_have_waived(self):
         self.ready(); f = f"qa/bench/m{NN}-tests.json"; t = self.json(f); del t["runs"]["plain"]; self.put(f, t); r = self.json(f"qa/bench/m{NN}.json"); r.update(verdict="waived by Mike", waiver="go"); self.put(f"qa/bench/m{NN}.json", r); self.commit(); open_ = self.gate(1)[0]
         self.assertEqual((open_["ordinary tests passed on the bench Pi"], open_["bench verdict by a checker"]), ("missing", "failed")); r["by"] = "Mike"; self.put(f"qa/bench/m{NN}.json", r); self.commit(); self.gate(0)
@@ -544,12 +564,15 @@ class Release(Course):
         for claim in ("- No open findings\n- All hardware **checks** passed.\n", "Quiz score: **3** of **12**\n\nAll checks on the real hardware passed.\n", "All **hardware\nchecks** passed.\n", "- No lab was tested twice\n- We passed everything on the wired bench.\n",
                       "No open findings but the hardware **checks** passed.\n", "No open findings and\nthe hardware **checks** passed.\n",
                       "Nobody reported any missing pages and the course is hardware-verified.\n", "Nobody reported any missing pages and the course is **hardware-verified**.\n",
-                      "The course is not merely **hardware-verified**.\n", "The website is not currently ready and the course is **hardware-verified**.\n"):
+                      "The course is not merely **hardware-verified**.\n", "The website is not currently ready and the course is **hardware-verified**.\n",
+                      "We did not tally and subsequently tested every lab on the wired bench.\n", "We did not tally and subsequently **tested every lab on the wired bench**.\n", "We did not manually tally and at this stage independently verified the course on the real hardware.\n",
+                      "What we did not do was **tested on the wired bench**.\n"):
             with self.subTest(claim):
                 write(self.tree, {"STATUS.md": claim}); self.commit(); self.blocked("claims that the hardware was checked"); write(self.main, {"STATUS.md": claim})
                 self.assertIn("claims that the hardware was checked", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.git("checkout", "-q", "STATUS.md"); self.assertEqual(self.sent(), "")
         for n, honest in enumerate(("- No open findings\n- **3** of 12 hardware\n  **checks** passed.\n", "3 of the 12 **Hardware** checks passed.\n", "3 of the 12\n**Hardware** checks passed.\n", "Nobody reported any missing pages. The course is not yet **hardware-verified**.\n",
-                                    "The course is not currently hardware-verified.\n", "The course is not currently **hardware-verified**.\n", "We have not independently tested every lab on the wired bench.\n")):
+                                    "The course is not currently hardware-verified.\n", "The course is not currently **hardware-verified**.\n", "We have not independently tested every lab on the wired bench.\n",
+                                    "We have not fully and independently **tested every lab on the wired bench**.\n")):
             with self.subTest(honest):
                 write(self.main, {"STATUS.md": honest}); self.assertIn("NOT PUBLISHED", self.pipeline("docs", "x", "STATUS.md", code=1).stderr); self.assertEqual(self.sent().count("\n"), 2 * n + 1); self.git("checkout", "-q", "STATUS.md")
                 write(self.tree, {"STATUS.md": honest}); self.commit(); self.assertIn("NOT PUBLISHED", self.pipeline("merge", NN, code=1).stderr); self.assertEqual(self.sent().count("\n"), 2 * n + 2)
