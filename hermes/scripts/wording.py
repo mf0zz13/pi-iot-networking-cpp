@@ -2,10 +2,10 @@
 This is a list of wordings: it catches the usual ones, and there will always be others. So no hit does not mean that a text is true.
   1. reading()   the text as a reader sees it. A line end inside a paragraph is a space, so wrapping a sentence never changes the answer
   2. CLAIM, SAID the wordings
-  3. excused()   "not", "none", a plan, a condition or a count excuses a claim only if every word from there to the claim is one we know
+  3. excused()   "not", "none", a plan, a condition or a count excuses a claim only if every word from there to the claim is one we know, or an adverb
 Section 3 lists what is allowed, not what is forbidden. A list of forbidden joins is never complete: "Nobody reported any missing pages and the course
 is hardware-verified" went through one. Here an unknown word means: refused. So an honest sentence with unusual words can be refused as well. That costs a
-rewording, a false claim costs more. Short sentences always go out: "3 of 12 wired checks passed", "The labs are not hardware-verified"."""
+rewording, a false claim costs more. Short sentences always go out: "3 of 12 wired checks passed", "The labs are not currently hardware-verified"."""
 import html, re
 from common import ROOT
 PUBLIC = ("README.md", "STATUS.md", "qa/RESULTS.md", "qa/summary.json", "qa/summarize.py", "site/template.html")
@@ -52,31 +52,38 @@ SUBJECT = re.compile(rf"(?:{KIND}[- ](?:checks?|tests?|testing|review|verificati
 # Every pattern describes the whole way from the excuse to the claim, on the text from plain(): one space after each word. No full stop, colon or unknown word fits in.
 def w(*parts): return rf"(?:{words(*parts)} )"
 EVEN = r"(?:even )?"; NUMBER = r"\w*\d\w*"
-IS = w("is are was were be been being has have had having do does did get gets got ever yet still also even already actually really fully completely so\\sfar"); SOME_IS = IS + "+"; ANY_IS = IS + "*"
+IS = w("is are was were be been being has have had having do does did get gets got")
+# An adverb begins no new statement: "not currently hardware-verified" denies as much as "not hardware-verified". So any word in -ly may stand there, except the ones
+# after which "not" no longer denies ("not only tested", "not badly tested") and words that are no adverbs
+TURNS = r"(?:(?:only|merely|simply|solely|exclusively|purely|mainly|mostly|largely|chiefly|primarily|partly|partially|hardly|barely|scarcely|rarely|surprisingly|accidentally|coincidentally|wrongly|falsely|badly|poorly|superficially|carelessly|hastily|un\w+ly" \
+    r"|in(?:correct|complete|adequate|sufficient)ly|improperly|family|assembly|anomaly|reply|supply|apply|rely|imply|comply|multiply|fly|july|italy|ally|friendly|ugly|costly) )"
+ADVERB = rf"(?:(?!{TURNS})\w+ly |(?<=even )(?:partly|partially) |{w('ever yet still also even already now today once')}|(?:so far|as yet|right now|to date|in fact|in any way|by any means|at present|anywhere near|at (?:this|the) (?:point|time|moment|stage)) )"
+SOME_IS = rf"(?:{ADVERB}*{IS}(?:{IS}|{ADVERB}(?:(?:and|or) {ADVERB})*)*)"; ANY_IS = rf"(?:{IS}|{ADVERB}(?:(?:and|or) {ADVERB})*)*"
 THE = w(r"the our its their his her my your these those this a an any some both \w+['’]s"); KNOWN = w(rf"{NUMBER} one two three single other another further more new first last open known planned required remaining outstanding final whole entire real physical wired")
 NOUN = w("labs? modules? lessons? chapters? parts? tutorials? quiz(?:zes)? exercises? demos? examples? programs? solutions? starters? courses? releases? versions? websites? sites? code software LEDs? sensors? buttons? circuits? boards? breadboards? bench raspberry pis? hardware wiring checks? tests? steps? tasks?"); NAME = "(?:mike |hermes )"
 BARE = rf"{KNOWN}*{NOUN}(?:{NOUN}|{NUMBER} )*(?:of {THE}?{KNOWN}*{NOUN}(?:{NUMBER} )?)?"                             # "Raspberry Pi", "module 20", "TMP102 sensors", "part of the course"
 QUANTITY = rf"(?:(?:(?:all|both) (?:of )?|(?:one|any|each|many|most|enough|some) of ){THE}|(?:one|a single|all|every|each|any|both|many|most|enough) )"; THING = rf"(?:(?:{QUANTITY}|{THE})?{BARE}|{NAME})"; WHO = rf"(?:{THING}|{w('we I they it he she you this anybody anyone somebody someone')})"
 ISSUE = rf"{KNOWN}*{OTHER} {SOME_IS}"                                      # "no open findings were verified": only with its own verb
-MADE = w("built wired run tested checked verified compiled connected assembled soldered simulated flashed tried"); CHAIN = rf"(?:{MADE}(?:and|or) )?"      # "not built and tested"
+MADE = w("built wired run tested checked verified compiled connected assembled soldered simulated flashed tried"); CHAIN = rf"(?:{MADE}(?:and |or {ADVERB}*))?"      # "not built and tested"
 ALSO = rf"(?:{CHAIN}|(?:{MADE}|{w('fixed repaired closed changed')})(?:them |it |{THING}|{THE}?{KNOWN}*{OTHER} )or )"                                  # "not fixed the findings or verified them"
-NOT = r"\b(?:not|never|cannot|\w+n['’]t) "; NOBODY = r"\b(?<!: )(?:nobody|no one|nothing|none) (?:of us |here |else |in (?:this|the) (?:course|module) )?"
+NOT = r"\b(?:not|never|cannot|\w+n['’]t) "; NO_LONGER = r"\bno longer "; NOBODY = r"\b(?<!: )(?:nobody|no one|nothing|none) (?:of us |here |else |in (?:this|the) (?:course|module) )?"
 NONE = rf"(?:{NOBODY}{ANY_IS}|\bno (?:{BARE}(?:(?:that|which) (?:we |I |they )?)?{ANY_IS}|{ISSUE})|(?<!\bis )(?<!\bare )(?<!\bwas )(?<!\bwere )(?<!\bhave )(?<!\bhas )(?<!\bwith )\bno {BARE}(?:(?:and|or|nor) (?:no )?{BARE})+{SOME_IS}" \
     rf"|\bnone of (?:{THING}|{w('this it them these those us')}){ANY_IS}|\bnone of {THING}(?:(?:and|or) {THE}?{BARE})+{SOME_IS}|\bneither (?:{THING}(?:nor {THING})*)?{ANY_IS}|\bnor (?:{SOME_IS}{WHO}|{THING})?{ANY_IS})"
 THAT = r"(?:(?:that|whether|if) (?!\w+(?<!s) (?:and|or) ))"                 # not "that lab and …"
 LATER = r"(?:(?:yet|so far|for sure) (?=that|whether|if))?"; MAY = w("can could may will would should") + "?"; SAY = "say claim know mean think believe show prove report confirm state write saying claiming"
-TELL = rf"(?:{NOT}{ANY_IS}(?:{w(SAY)}|(?:the case |{w('said claimed known shown proven proved reported confirmed stated written sure certain true clear correct')})(?=(?:yet |so far |for sure )?(?:that|whether|if) )){LATER}" \
+TELL = rf"(?:(?:{NOT}|{NO_LONGER}){ANY_IS}(?:{w(SAY)}|(?:the case |{w('said claimed known shown proven proved reported confirmed stated written sure certain true clear correct')})(?=(?:yet |so far |for sure )?(?:that|whether|if) )){LATER}" \
     rf"|{NOBODY}{ANY_IS}{MAY}{w(SAY, 'says said claims claimed knows knew means thinks believes believed shows showed shown proves proved reports reported confirms confirmed states stated writes wrote')}{LATER}" \
     rf"|\bno {w('proof evidence claim sign record guarantee confirmation statement')}(?:(?:is|was|exists|has been) (?:made |given )?)?{LATER}|\b(?:unknown|unclear|uncertain|open) (?=whether|if))"
 IF = r"\b(?:until|before|once|if|unless|whether) "; IF_READY = r"\b(?:until|before|once|if|unless) "; READY = rf"(?:{w('wired connected ready built done soldered assembled there complete finished')}and )"
-WILL = rf"\b(?:(?:will|should|could|may|might|would|shall) {{0}}(?:be |get |have )|(?:must|can) {{0}}(?:be |get )|{w('have has had need needs is are yet left ready wait waits waiting remain remains going supposed due')}(?:still |yet )?to {{0}}(?:be |get ))".replace("{0}", w("only still now later first then also soon next finally") + "*")
+WILL = rf"\b(?:(?:will|should|could|may|might|would|shall) {{0}}(?:be |get |have )|(?:must|can) {{0}}(?:be |get )|{w('have has had need needs is are yet left ready wait waits waiting remain remains going supposed due')}(?:still |yet )?to {{0}}(?:be |get ))".replace("{0}", rf"(?:{w('only later first then soon next')}|{ADVERB})*")
 COUNT = r"\b(\d+) of (?:the |our |these )?(\d+) "
 # a claim that only has the verb: "tested on the wired bench", "hardware-verified"
 VERB = re.compile("(?:" + "|".join((
-    rf"{NONE}{CHAIN}", rf"{NOT}(?:even {WHO}|{EVEN}{QUANTITY}{BARE}){ANY_IS}{CHAIN}", rf"{NOT}{WHO}(?:that|who|which) {ANY_IS}",
+    rf"{NONE}{CHAIN}", rf"{NOT}(?:even {WHO}|{EVEN}{QUANTITY}{BARE}|{ANY_IS}(?:all|both) ){ANY_IS}{CHAIN}", rf"{NOT}{WHO}(?:that|who|which) {ANY_IS}",
     rf"{TELL}(?:{THAT}?{WHO}{ANY_IS}|{THAT}{THING}(?:and|or) {THE}?{BARE}(?:are |were |have ){ANY_IS}){CHAIN}",
-    rf"{IF}{WHO}{ANY_IS}{CHAIN}", rf"{IF_READY}{WHO}{ANY_IS}{READY}{WHO}?{ANY_IS}{CHAIN}", r"\b(?:until|before|if|unless|whether) ", rf"{WILL}{ANY_IS}{CHAIN}", rf"\bwithout {w('ever having being')}{ANY_IS}")) + ")$", re.I)
+    rf"{IF}{WHO}{ANY_IS}{CHAIN}", rf"{IF_READY}{WHO}{ANY_IS}{READY}{WHO}?{ANY_IS}{CHAIN}", r"\b(?:until|before|if|unless|whether) ", rf"{WILL}{ANY_IS}{CHAIN}", rf"{NO_LONGER}{ANY_IS}{CHAIN}", rf"\bwithout {w('ever having being')}{ANY_IS}")) + ")$", re.I)
 WORD = re.compile(rf"{NOT}(?:say |write |claim |call {WHO})$", re.I)      # do not say "hardware-verified"
+CALLED = re.compile(rf"(?<= ){w('considered called marked labelled labeled listed described regarded treated declared')}(?:as )?$", re.I)      # "is marked as hardware-verified" says "is hardware-verified"
 NOT_VERB = re.compile(rf"{NOT}{ANY_IS}{ALSO}$", re.I); NOBODY_DID = re.compile(rf"{NONE}$", re.I)   # "there is no lab that was not tested" says the opposite of "not tested"
 COUNT_VERB = re.compile(rf"{COUNT}(?:(?:{BARE}{ANY_IS}|{ISSUE})(?:(?:, |- )?all )?|{SOME_IS}){CHAIN}$", re.I)
 COUNT_INSIDE = re.compile(rf"(?:{DONE} |{PLACE} (?:, )?)(?:only |just |the |our )*{COUNT}{BARE}(?:so far |(?:, |- )?all )?(?:{PLACE}|{ANY_IS}{DONE})", re.I)   # "tested 3 of 12 labs on …", "on …, 3 of 12 labs passed"
@@ -86,10 +93,10 @@ SUBJECT_TOO = re.compile("(?:" + "|".join((
     rf"(?<!\bor ){NOT}(?:yet )?{MINE}", rf"\bno (?:{KNOWN}|{w('lab module LED sensor button')}|\w+['’]s )*(?:(?:or|nor) {KNOWN}*)?", rf"\bnone of {MINE}", rf"\bneither (?:of )?{MINE}", rf"\b(?:neither {THING})?nor {MINE}",
     rf"{TELL}{THAT}?{MINE}", rf"\b(?:until|before|unless|whether) {MINE}", rf"{IF_READY}{WHO}{ANY_IS}{READY}{MINE}")) + ")$", re.I)
 COUNT_SUBJECT = re.compile(rf"{COUNT}{w('planned required remaining outstanding final real physical')}*$", re.I); LABEL = re.compile(rf"\b{OTHER}\s*(?::|=|-|is|was|were|gave)?\s*$", re.I)   # "Quiz score: 3 of 12"
-ASIDE = re.compile(r" (?:-|,) (?:not even the (?:first|last)|wired or not|all in (?:part|module) \d+|so far|as of today|or not yet) (?:-|,) ", re.I)
+ASIDE = re.compile(rf" (?:-|,) (?:(?:not even the (?:first|last)|wired or not|all in (?:part|module) \d+|as of today|or not yet) |{ADVERB})(?:-|,) ", re.I)
 def plain(text):
     """One space between words, no quotes, commas and dashes as words of their own, without the asides that we know."""
-    text = re.sub(r"[\"“”*_`]|(?<!\w)['’]|['’](?!\w)", "", text); text = re.sub(r"\((planned|required)\)", r"\1", text)
+    text = re.sub(r"[\"“”*_`]|(?<!\w)['’]|['’](?!\w)", "", text); text = re.sub(r"\((planned|required|yet|still|\w+ly)\)", r"\1", text)
     text = re.sub(r"(?<=\w)-(?=\w|$)", " ", text); return ASIDE.sub(" ", re.sub(r"\s+", " ", re.sub(r"\s--?\s|\s*[–—]\s*", " - ", text).replace(",", " , ")))
 def partly(count): return bool(count) and int(count[1]) < int(count[2])      # "12 of 12" is the claim itself
 def excused(before, claim, after=""):
@@ -98,7 +105,9 @@ def excused(before, claim, after=""):
     if partly(COUNT_INSIDE.fullmatch(claim)): return True
     place = re.match(PLACE, claim, re.I)
     if place and not re.fullmatch(rf" (?:, )?{ANY_IS}{DONE}", claim[place.end():], re.I): return bool(re.search(NOT + "$", before, re.I))      # "no LED on the breadboard broke and all labs passed": two statements
-    if claim.lower() == "hardware verified" and WORD.search(before): return True
+    if claim.lower() == "hardware verified":
+        if WORD.search(before): return True
+        before = CALLED.sub("", before)
     if denied := NOT_VERB.search(before): return not NOBODY_DID.search(before[:denied.start()])
     if NOBODY_DID.search(before) and re.match(r"\s+(?:(?:has|have|was|were|is|are) )?(?:fail\w*|br[eo]\w+|crash\w*)\b", after, re.I): return False   # "no lab tested on the wired bench failed"
     return bool(VERB.search(before) or claim.lower().startswith("pass ") and re.search(r"\b(?:will|must|should|shall|can|could|may|might|would|to) $", before, re.I)) or partly(COUNT_VERB.search(before))
