@@ -1,0 +1,184 @@
+{
+ "when": "2026-12-25",
+ "facts": [
+  "Raspberry Pi 4 Model B Rev 1.5",
+  "Debian GNU/Linux 13 (trixie)",
+  "Linux 6.18.65+rpt-rpi-v8 aarch64",
+  "g++ (Debian 14.2.0-19) 14.2.0",
+  "cmake version 3.31.6",
+  "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "3794 MB memory",
+  "/dev/gpiochip0",
+  "/dev/gpiochip1",
+  "/dev/gpiochip4",
+  "/dev/i2c-1",
+  "/dev/i2c-20",
+  "/dev/i2c-21",
+  "pi adm dialout cdrom sudo audio video plugdev games users netdev gpio i2c spi render input lpadmin",
+  "temp=27.2'C",
+  "throttled=0x0"
+ ],
+ "modules": {
+  "01": {
+   "plain": {
+    "passed": true,
+    "seconds": 18,
+    "tail": ""
+   }
+  },
+  "02": {
+   "plain": {
+    "passed": true,
+    "seconds": 25,
+    "tail": ""
+   }
+  },
+  "03": {
+   "plain": {
+    "passed": true,
+    "seconds": 31,
+    "tail": ""
+   }
+  },
+  "04": {
+   "plain": {
+    "passed": true,
+    "seconds": 23,
+    "tail": ""
+   }
+  },
+  "05": {
+   "plain": {
+    "passed": true,
+    "seconds": 47,
+    "tail": ""
+   }
+  },
+  "06": {
+   "plain": {
+    "passed": true,
+    "seconds": 23,
+    "tail": ""
+   }
+  },
+  "07": {
+   "plain": {
+    "passed": true,
+    "seconds": 42,
+    "tail": ""
+   }
+  },
+  "08": {
+   "plain": {
+    "passed": true,
+    "seconds": 57,
+    "tail": ""
+   }
+  },
+  "09": {
+   "plain": {
+    "passed": true,
+    "seconds": 39,
+    "tail": ""
+   }
+  },
+  "10": {
+   "plain": {
+    "passed": true,
+    "seconds": 62,
+    "tail": ""
+   }
+  },
+  "11": {
+   "plain": {
+    "passed": true,
+    "seconds": 50,
+    "tail": ""
+   }
+  },
+  "12": {
+   "plain": {
+    "passed": true,
+    "seconds": 74,
+    "tail": ""
+   }
+  },
+  "13": {
+   "plain": {
+    "passed": true,
+    "seconds": 71,
+    "tail": ""
+   }
+  },
+  "14": {
+   "plain": {
+    "passed": true,
+    "seconds": 87,
+    "tail": ""
+   }
+  },
+  "15": {
+   "plain": {
+    "passed": true,
+    "seconds": 47,
+    "tail": ""
+   }
+  },
+  "16": {
+   "plain": {
+    "passed": true,
+    "seconds": 59,
+    "tail": ""
+   }
+  },
+  "17": {
+   "plain": {
+    "passed": true,
+    "seconds": 65,
+    "tail": ""
+   }
+  },
+  "18": {
+   "plain": {
+    "passed": true,
+    "seconds": 33,
+    "tail": ""
+   }
+  },
+  "19": {
+   "plain": {
+    "passed": true,
+    "seconds": 55,
+    "tail": ""
+   }
+  },
+  "20": {
+   "plain": {
+    "passed": true,
+    "seconds": 74,
+    "tail": ""
+   }
+  },
+  "21": {
+   "plain": {
+    "passed": true,
+    "seconds": 50,
+    "tail": ""
+   }
+  },
+  "22": {
+   "plain": {
+    "passed": true,
+    "seconds": 191,
+    "tail": ""
+   }
+  },
+  "23": {
+   "plain": {
+    "passed": true,
+    "seconds": 144,
+    "tail": ""
+   }
+  }
+ }
+}
