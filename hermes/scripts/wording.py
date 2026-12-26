@@ -1,10 +1,12 @@
 """Does a text say that the hardware was checked? gate.py and pipeline.py ask before anything is sent. Whether it is true stands in the records: `wired.py claim`.
 This is a list of wordings: it catches the usual ones, and there will always be others. So no hit does not mean that a text is true.
   1. reading()   the text as a reader sees it. A line end inside a paragraph is a space, so wrapping a sentence never changes the answer
-  2. clauses()   where one statement ends and the next begins
-  3. CLAIM, SAID the wordings
-  4. excused()   a "not", a plan or a count excuses a claim only if it belongs to that claim: "no open findings" says nothing about the hardware"""
-import bisect, html, re
+  2. CLAIM, SAID the wordings
+  3. excused()   "not", "none", a plan, a condition or a count excuses a claim only if every word from there to the claim is one we know
+Section 3 lists what is allowed, not what is forbidden. A list of forbidden joins is never complete: "Nobody reported any missing pages and the course
+is hardware-verified" went through one. Here an unknown word means: refused. So an honest sentence with unusual words can be refused as well. That costs a
+rewording, a false claim costs more. Short sentences always go out: "3 of 12 wired checks passed", "The labs are not hardware-verified"."""
+import html, re
 from common import ROOT
 PUBLIC = ("README.md", "STATUS.md", "qa/RESULTS.md", "qa/summary.json", "qa/summarize.py", "site/template.html")
 def words(*parts): return "(?:" + "|".join(" ".join(parts).split()) + ")"
@@ -30,28 +32,9 @@ def reading(text):
     text = EMPHASIS.sub("", blocks(text)); held = [m[0] for m in TAG.finditer(text)] + [m[0][m.end(1) - m.start():] for m in LINK.finditer(text)]
     return [re.sub(r"[ \t\xa0]+", " ", html.unescape(t)) for t in (EMPHASIS.sub("", LINK.sub(r"\1", TAG.sub("", text))), *held)]
 
-# --- 2. where a statement ends
+# --- 2. the wordings
 S = r"[\s*_`'\"-]+"
-IS = words("is are was were be been has have had does do did will would can could")
 DONE = rf"(?:(?:re)?(?:tested|checked)|verified|validated|confirmed|proven|proved|tried|demonstrated|completed|ran|(?:has|have|been|was|were){S}run|passed|passes|pass|worked|works|succeeded)"
-VERB = re.compile(rf"\b(?:{IS}|{DONE}|(?!wired\b|speed\b|need\b|feed\b)\w{{2,}}ed|built|made|done|found|left|gave|shown|seen|written|fails?)\b", re.I)
-TOLD = words("that whether if say says said saying shows? showed shown proves? means? think thinks claims? claimed know knows knew believes? seen? reports? reported sure certain")   # "we cannot say that …": the denial reaches into the next clause
-OPEN = re.compile(r"\b(?:until|before|once|if|unless|whether|when|after|will|must|should|shall|can|could|may|might|would)\b[^.;:!?\v\n]*$", re.I)   # "until the LEDs are wired and all checks are done": one condition for both
-CONTRAST = re.compile(r"\b(?:but|(?<!\ba )while|whereas|although|though|because|plus|so(?!\s(?:far|much|many)\b))\s", re.I)       # after these the sentence says something of its own
-AND = re.compile(rf"(?:\band|,)\s(?=(?:we|I|they|it|he|she|Mike)\b|(?:(?:the|our|its|their|these|those|both)\s)?(?:(?!(?:and|or|nor|also|then|now|never|not|still|thus|{IS})\b)\w+\s){{1,4}}?(?:{IS}(?:n['’]t)?|{DONE})\b)", re.I)   # "and" or a comma with a new subject
-LAST = re.compile(rf"(?:\band|,(?=[^,.;:!?\v\n]*(?:[.;:!?\v\n]|$)))\s(?=(?:we\b|(?:all|every|each)\b(?!{S}{DONE})))|(?<=[\w'\"]) --?\s(?=(?:(?!--?\s)[^.;:!?\v\n])*(?:[.;:!?\v\n]|$))", re.I)   # two commas or two dashes hold an aside
-CAPITAL = re.compile(r"(?<=[\w,-] )(?=(?:I|We|All|Every|Each|The|There|Our|Both|They|It|This|These|On|In|Everything|No|None|Nobody|Nothing)\b)")             # a full stop is missing. Only words that have no capital inside a sentence
-ONGOING = re.compile(rf"\b(?:have|has|had|is|are|was|were|did|{TOLD}|until|before|once|if|unless|whether|when|after|and|or|nor|but|that|the|an?|of|on|with|for|to|by|in|not|no|even|never|than|\w+n['’]t) $", re.I)   # "Not All Checks" is a title, "not even I" goes on
-def clauses(text):
-    """The places in the text where a new statement begins, apart from the marks of blocks()."""
-    sure = {m.end() for m in re.finditer(r"[.;:!?|\v\n]", text)} | {m.end() for m in CONTRAST.finditer(text)} | {m.start() for m in CAPITAL.finditer(text) if not ONGOING.search(text[:m.start()])}
-    marks = sorted(sure | {0}); cut = {m.end() for m in re.finditer(r"\|", text)} | {c for c in sure if text[c - 1] not in ".;:!?|\v\n"}
-    def before(m): return text[marks[bisect.bisect_right(marks, m.start()) - 1]:m.start()]   # the statement so far
-    cut |= {m.end() for m in LAST.finditer(text) if not OPEN.search(before(m)) and not ("-" in m[0] and re.search(r"\w['\"]? --?\s", before(m)))}   # the second dash ends an aside
-    cut |= {m.end() for m in AND.finditer(text) if not OPEN.search(before(m)) and VERB.search(re.split(rf"\b{TOLD}\b", before(m), flags=re.I)[-1])}   # without a verb before it, "and" only joins two things
-    return cut
-
-# --- 3. the wordings
 KIND = r"(?:hardware|wired|wiring|breadboard|bench|physical)"
 OTHER = words("quiz(?:zes)? scores? points? questions? findings? errors? problems? issues? warnings? bugs? defects? failures? faults? mistakes? remarks? blockers? complaints? doubts? trouble exceptions? delays?")   # "no errors", "3 of 12 quizzes": about something else
 CLAIM = re.compile(r"\b(?:hardware[- ]verified|(?:verified|proven|confirmed) on (?:the )?(?:real )?(?:hardware|breadboard|bench)|every (?:module|lab) (?:was|has been) (?:run|tested|checked) on (?:the|a) real"
@@ -62,52 +45,83 @@ CLAIM = re.compile(r"\b(?:hardware[- ]verified|(?:verified|proven|confirmed) on 
 GAP = rf"(?:,?{S}(?!(?:\w+n['’]t|not|never|nobody|neither|nor|(?:no|without)(?!{S}(?:(?:any|a|single|known){S})*{OTHER}\b)|none|nothing|except|until|before|cannot|waits?|waiting|needs?|remains?|depends?)\b)[^\W_]+)"
 PLACE = rf"(?:on|with|using){S}(?:(?:the|a|an|our|your|this|its){S})?(?:wired{S}(?:hardware|breadboard|bench|board|circuit|setup|(?:Raspberry{S})?Pi)|(?:(?:real|actual|physical){S})?(?:hardware|breadboard|circuit|bench(?!{S}Pi\b)))\b(?!{S}(?:simulated|missing|switched))"
 ALL = rf"(?:(?:(?:all|every|each|the|our|its|their|of|these|remaining|outstanding|required|planned|final){S})+(?:\d+{S})?)?"
-SAID = re.compile(rf"\b(?:{DONE}{GAP}{{0,9}}?{S}{PLACE}|{PLACE}{GAP}{{0,9}}?,?{S}{DONE}\b|(?:passed|completed|finished|did|done|made|ran|performed){S}{ALL}(?:hardware|wired|wiring|breadboard|physical){S}(?:checks?|tests?|testing|review|verification)\b|(?:hardware|breadboard)-(?:tested|checked|proven)\b)", re.I)
+SAID = [re.compile(rf"\b(?:{one})", re.I) for one in (rf"{DONE}{GAP}{{0,9}}?{S}{PLACE}", rf"{PLACE}{GAP}{{0,9}}?,?{S}{DONE}\b", rf"(?:passed|completed|finished|did|done|made|ran|performed){S}{ALL}(?:hardware|wired|wiring|breadboard|physical){S}(?:checks?|tests?|testing|review|verification)\b", r"(?:hardware|breadboard)-(?:tested|checked|proven)\b")]
 SUBJECT = re.compile(rf"(?:{KIND}[- ](?:checks?|tests?|testing|review|verification)|all|every|each)\b", re.I)   # the claim names what passed. The others only have the verb: "tested on …", "hardware-verified"
 
-# --- 4. whose excuse is it?
-DENIAL = re.compile(r"\b(not(?!\W+only\b)|never|nothing|no(?!\W+(?:doubt|question)\b)|none|nobody|neither|nor|cannot|without|\w+n['’]t|until|before)\b", re.I)
-COUNT = re.compile(r"\b(\d+) of (?:the )?(\d+)\b"); LABEL = re.compile(rf"\b{OTHER}\s*(?::|=|-|is|was|were|gave)?\s*$", re.I)   # "Quiz score: 3 of 12"
-AHEAD = re.compile(rf"\b(?:(?:will|must|should|shall|can|could|may|might|would|to|only)(?:{S}(?:only|still|now|later|first|then|also))*(?:{S}(?:be|get))?|(?:once|if|unless|whether)(?:{S}\w+){{0,6}})[\s*_`'\"-]*$", re.I)   # a plan or a condition
-SMALL = r"(?:any|one|a|an|of|this|single|other|another|further|more|most|many|much|enough|even|yet|just|remaining|outstanding|required|planned|final|has|have|had|first|last|two|three|modules?|labs?|LEDs?|sensors?|or|\w*\d\w*|\w+['’]s|\w+s['’])"
-OWN = re.compile(rf"\s*(?:(?:{SMALL}|all|every|each|the|our|its|their|these|those|both)\b['’]?\s*)*", re.I); OWN_NO = re.compile(rf"\s*(?:{SMALL}\b['’]?\s*)*", re.I)   # what may stand between "not" and "hardware checks". "No the checks" is not English
-SAYS = re.compile(rf"\b{TOLD}{OWN.pattern}$", re.I); ABOUT = re.compile(rf"(?:\s*{IS}\b(?:\s(?:{IS}|ever|yet|still|so|far|also|actually)\b)*(?:\s\w+)?(?:\s(?:and|or)\b)?|\s+(?:n?or)\b[^.;:!?]*|\s+and\b)?\s*", re.I)
-def denies(word, rest, claim):
-    """Does this "not" belong to the claim? `rest` is what stands between them."""
-    word = word.lower(); far = len(re.findall(r"\w+", rest)); subject = SUBJECT.match(claim)
-    if re.search(r"[^\w\s*_`'’\"-]", rest) or far > 10: return False
-    if SAYS.search(rest): return True
-    joined = re.search(r"\band\b", rest, re.I)
-    if word in ("until", "before") and joined: return far <= 8                   # "until the LEDs are wired and all hardware checks have passed"
-    if subject: return bool((OWN_NO if word == "no" else OWN).fullmatch(rest)) and (word not in ("none", "nothing", "nobody") or rest.split()[:1] == ["of"])
-    about = [*re.finditer(rf"\b{OTHER}\b", rest, re.I)]
-    if about and (not rest[about[-1].end():].strip() or not ABOUT.fullmatch(rest[about[-1].end():])): return False
-    if re.search(r"\band\s*$", rest, re.I) and (re.match(PLACE, claim, re.I) or word in ("no", "none", "nothing", "nobody", "without") and (not VERB.search(rest) or re.search(r"\b(?:left|found)\s+and\s*$", rest, re.I))): return False
-    return far <= (6 if word in ("until", "before") else 8)
-def excused(before, claim):
-    if any(denies(m[1], before[m.end():], claim) for m in DENIAL.finditer(before)): return True
-    here = re.split(r"[.;!?]", before)[-1]; subject = SUBJECT.match(claim); counts = [*COUNT.finditer(here if subject else here + claim)]
-    if not subject and AHEAD.search(before) and not (claim[:8].lower() == "hardware" and re.search(r"\b(?:only|to)\s*$", before, re.I)): return True   # "only hardware-verified" is no plan
-    if not counts or counts[-1][1] == counts[-1][2]: return False
-    count = counts[-1]; rest = here[count.end():]
-    if LABEL.search(here[:count.start()]): return False
-    if subject: return bool(re.fullmatch(r"\s*(?:(?:planned|required|remaining|outstanding|final)\s+)?", rest))     # "3 of 12 all checks" counts something else
-    about = re.search(rf"\b{OTHER}\b(.*)", rest, re.I)
-    return ":" not in rest and not (about and (not about[1].strip() or not ABOUT.fullmatch(about[1])))
+# --- 3. whose excuse is it?
+# Every pattern describes the whole way from the excuse to the claim, on the text from plain(): one space after each word. No full stop, colon or unknown word fits in.
+def w(*parts): return rf"(?:{words(*parts)} )"
+EVEN = r"(?:even )?"; NUMBER = r"\w*\d\w*"
+IS = w("is are was were be been being has have had having do does did get gets got ever yet still also even already actually really fully completely so\\sfar"); SOME_IS = IS + "+"; ANY_IS = IS + "*"
+THE = w(r"the our its their his her my your these those this a an any some both \w+['’]s"); KNOWN = w(rf"{NUMBER} one two three single other another further more new first last open known planned required remaining outstanding final whole entire real physical wired")
+NOUN = w("labs? modules? lessons? chapters? parts? tutorials? quiz(?:zes)? exercises? demos? examples? programs? solutions? starters? courses? releases? versions? websites? sites? code software LEDs? sensors? buttons? circuits? boards? breadboards? bench raspberry pis? hardware wiring checks? tests? steps? tasks?"); NAME = "(?:mike |hermes )"
+BARE = rf"{KNOWN}*{NOUN}(?:{NOUN}|{NUMBER} )*(?:of {THE}?{KNOWN}*{NOUN}(?:{NUMBER} )?)?"                             # "Raspberry Pi", "module 20", "TMP102 sensors", "part of the course"
+QUANTITY = rf"(?:(?:(?:all|both) (?:of )?|(?:one|any|each|many|most|enough|some) of ){THE}|(?:one|a single|all|every|each|any|both|many|most|enough) )"; THING = rf"(?:(?:{QUANTITY}|{THE})?{BARE}|{NAME})"; WHO = rf"(?:{THING}|{w('we I they it he she you this anybody anyone somebody someone')})"
+ISSUE = rf"{KNOWN}*{OTHER} {SOME_IS}"                                      # "no open findings were verified": only with its own verb
+MADE = w("built wired run tested checked verified compiled connected assembled soldered simulated flashed tried"); CHAIN = rf"(?:{MADE}(?:and|or) )?"      # "not built and tested"
+ALSO = rf"(?:{CHAIN}|(?:{MADE}|{w('fixed repaired closed changed')})(?:them |it |{THING}|{THE}?{KNOWN}*{OTHER} )or )"                                  # "not fixed the findings or verified them"
+NOT = r"\b(?:not|never|cannot|\w+n['’]t) "; NOBODY = r"\b(?<!: )(?:nobody|no one|nothing|none) (?:of us |here |else |in (?:this|the) (?:course|module) )?"
+NONE = rf"(?:{NOBODY}{ANY_IS}|\bno (?:{BARE}(?:(?:that|which) (?:we |I |they )?)?{ANY_IS}|{ISSUE})|(?<!\bis )(?<!\bare )(?<!\bwas )(?<!\bwere )(?<!\bhave )(?<!\bhas )(?<!\bwith )\bno {BARE}(?:(?:and|or|nor) (?:no )?{BARE})+{SOME_IS}" \
+    rf"|\bnone of (?:{THING}|{w('this it them these those us')}){ANY_IS}|\bnone of {THING}(?:(?:and|or) {THE}?{BARE})+{SOME_IS}|\bneither (?:{THING}(?:nor {THING})*)?{ANY_IS}|\bnor (?:{SOME_IS}{WHO}|{THING})?{ANY_IS})"
+THAT = r"(?:(?:that|whether|if) (?!\w+(?<!s) (?:and|or) ))"                 # not "that lab and …"
+LATER = r"(?:(?:yet|so far|for sure) (?=that|whether|if))?"; MAY = w("can could may will would should") + "?"; SAY = "say claim know mean think believe show prove report confirm state write saying claiming"
+TELL = rf"(?:{NOT}{ANY_IS}(?:{w(SAY)}|(?:the case |{w('said claimed known shown proven proved reported confirmed stated written sure certain true clear correct')})(?=(?:yet |so far |for sure )?(?:that|whether|if) )){LATER}" \
+    rf"|{NOBODY}{ANY_IS}{MAY}{w(SAY, 'says said claims claimed knows knew means thinks believes believed shows showed shown proves proved reports reported confirms confirmed states stated writes wrote')}{LATER}" \
+    rf"|\bno {w('proof evidence claim sign record guarantee confirmation statement')}(?:(?:is|was|exists|has been) (?:made |given )?)?{LATER}|\b(?:unknown|unclear|uncertain|open) (?=whether|if))"
+IF = r"\b(?:until|before|once|if|unless|whether) "; IF_READY = r"\b(?:until|before|once|if|unless) "; READY = rf"(?:{w('wired connected ready built done soldered assembled there complete finished')}and )"
+WILL = rf"\b(?:(?:will|should|could|may|might|would|shall) {{0}}(?:be |get |have )|(?:must|can) {{0}}(?:be |get )|{w('have has had need needs is are yet left ready wait waits waiting remain remains going supposed due')}(?:still |yet )?to {{0}}(?:be |get ))".replace("{0}", w("only still now later first then also soon next finally") + "*")
+COUNT = r"\b(\d+) of (?:the |our |these )?(\d+) "
+# a claim that only has the verb: "tested on the wired bench", "hardware-verified"
+VERB = re.compile("(?:" + "|".join((
+    rf"{NONE}{CHAIN}", rf"{NOT}(?:even {WHO}|{EVEN}{QUANTITY}{BARE}){ANY_IS}{CHAIN}", rf"{NOT}{WHO}(?:that|who|which) {ANY_IS}",
+    rf"{TELL}(?:{THAT}?{WHO}{ANY_IS}|{THAT}{THING}(?:and|or) {THE}?{BARE}(?:are |were |have ){ANY_IS}){CHAIN}",
+    rf"{IF}{WHO}{ANY_IS}{CHAIN}", rf"{IF_READY}{WHO}{ANY_IS}{READY}{WHO}?{ANY_IS}{CHAIN}", r"\b(?:until|before|if|unless|whether) ", rf"{WILL}{ANY_IS}{CHAIN}", rf"\bwithout {w('ever having being')}{ANY_IS}")) + ")$", re.I)
+WORD = re.compile(rf"{NOT}(?:say |write |claim |call {WHO})$", re.I)      # do not say "hardware-verified"
+NOT_VERB = re.compile(rf"{NOT}{ANY_IS}{ALSO}$", re.I); NOBODY_DID = re.compile(rf"{NONE}$", re.I)   # "there is no lab that was not tested" says the opposite of "not tested"
+COUNT_VERB = re.compile(rf"{COUNT}(?:(?:{BARE}{ANY_IS}|{ISSUE})(?:(?:, |- )?all )?|{SOME_IS}){CHAIN}$", re.I)
+COUNT_INSIDE = re.compile(rf"(?:{DONE} |{PLACE} (?:, )?)(?:only |just |the |our )*{COUNT}{BARE}(?:so far |(?:, |- )?all )?(?:{PLACE}|{ANY_IS}{DONE})", re.I)   # "tested 3 of 12 labs on …", "on …, 3 of 12 labs passed"
+# a claim that also names what passed: "all hardware checks passed"
+MINE = rf"(?:{EVEN}(?:(?:{QUANTITY}|{THE}){KNOWN}*|\d+ )?)"
+SUBJECT_TOO = re.compile("(?:" + "|".join((
+    rf"(?<!\bor ){NOT}(?:yet )?{MINE}", rf"\bno (?:{KNOWN}|{w('lab module LED sensor button')}|\w+['’]s )*(?:(?:or|nor) {KNOWN}*)?", rf"\bnone of {MINE}", rf"\bneither (?:of )?{MINE}", rf"\b(?:neither {THING})?nor {MINE}",
+    rf"{TELL}{THAT}?{MINE}", rf"\b(?:until|before|unless|whether) {MINE}", rf"{IF_READY}{WHO}{ANY_IS}{READY}{MINE}")) + ")$", re.I)
+COUNT_SUBJECT = re.compile(rf"{COUNT}{w('planned required remaining outstanding final real physical')}*$", re.I); LABEL = re.compile(rf"\b{OTHER}\s*(?::|=|-|is|was|were|gave)?\s*$", re.I)   # "Quiz score: 3 of 12"
+ASIDE = re.compile(r" (?:-|,) (?:not even the (?:first|last)|wired or not|all in (?:part|module) \d+|so far|as of today|or not yet) (?:-|,) ", re.I)
+def plain(text):
+    """One space between words, no quotes, commas and dashes as words of their own, without the asides that we know."""
+    text = re.sub(r"[\"“”*_`]|(?<!\w)['’]|['’](?!\w)", "", text); text = re.sub(r"\((planned|required)\)", r"\1", text)
+    text = re.sub(r"(?<=\w)-(?=\w|$)", " ", text); return ASIDE.sub(" ", re.sub(r"\s+", " ", re.sub(r"\s--?\s|\s*[–—]\s*", " - ", text).replace(",", " , ")))
+def partly(count): return bool(count) and int(count[1]) < int(count[2])      # "12 of 12" is the claim itself
+def excused(before, claim, after=""):
+    before = plain(before)[-400:]; claim = plain(claim)
+    if SUBJECT.match(claim): count = COUNT_SUBJECT.search(before); return bool(SUBJECT_TOO.search(before)) or partly(count) and not LABEL.search(before[:count.start()])
+    if partly(COUNT_INSIDE.fullmatch(claim)): return True
+    place = re.match(PLACE, claim, re.I)
+    if place and not re.fullmatch(rf" (?:, )?{ANY_IS}{DONE}", claim[place.end():], re.I): return bool(re.search(NOT + "$", before, re.I))      # "no LED on the breadboard broke and all labs passed": two statements
+    if claim.lower() == "hardware verified" and WORD.search(before): return True
+    if denied := NOT_VERB.search(before): return not NOBODY_DID.search(before[:denied.start()])
+    if NOBODY_DID.search(before) and re.match(r"\s+(?:(?:has|have|was|were|is|are) )?(?:fail\w*|br[eo]\w+|crash\w*)\b", after, re.I): return False   # "no lab tested on the wired bench failed"
+    return bool(VERB.search(before) or claim.lower().startswith("pass ") and re.search(r"\b(?:will|must|should|shall|can|could|may|might|would|to) $", before, re.I)) or partly(COUNT_VERB.search(before))
+
+TAKEN = re.compile(rf"(?:\b{DONE} (?:(?:only |just )?{COUNT}{BARE}|{THING}|it |them )?(?:so far |twice )?|\b(?:waits?|waiting|needs?|remains?) (?:only )?|{NOT}{ANY_IS}{w('run test build check try verify start use flash')}(?:{THING}|it |them )?)$", re.I)
+def elsewhere(before, claim, after, crossed):
+    """True if these words only look like one statement, because a verb and a place stand near each other. Whatever they really belong to is judged by itself."""
+    verb = re.match(DONE, claim, re.I)
+    if verb and re.search(rf"\b{DONE}\b", claim[verb.end():], re.I): return True          # "the tests passed and the labs will be tested on the wired bench": the nearest verb decides
+    if verb and re.search(r"\b(?:hardware|breadboard)[- ]$", before, re.I): return True    # the end of "hardware-verified"
+    if re.match(PLACE, claim, re.I): return claim[0].islower() and bool(TAKEN.search(plain(before)))             # "we have not tested the labs on the wired bench and the quizzes passed": the place is taken
+    if re.search(r"\s(?:On|With|Using) (?:the|a|our) [\w ]+$", claim) and after.startswith(","): return True      # "… passed On the wired bench, nothing …": a full stop is missing
+    new = crossed or not re.search(PLACE, claim, re.I) and re.match(r"\w+\s(?:(?:--?|[–—])\s|(?:The|All|Every|Each|Our)\s)", claim)      # "the software passed - the hardware checks wait"
+    return bool(verb and new and ("\n\n" in claim or re.match(r"\s*[:,]|\s(?!(?:on|in|at|with|and|but|or|for|by|today|now)\b)\w", after)))
 
 def wordings(text, name):
-    lines = [m.end() for m in EDGE.finditer(text)]; edges = sorted({0, len(text), *lines, *clauses(text)}); lines = [0, *lines, len(text)]; text = text.replace("\v", " "); hits, end = [], 0
-    # Every clause for itself and with the rest of its line, so that an honest one cannot swallow the claim after it. Then the whole text: a claim may begin in a heading
-    parts = [*zip(edges, edges[1:]), *((e, min(l for l in lines if l > e)) for e in edges[:-1]), (0, len(text))]; found = {(m.start(), -m.end()): m for a, b in parts for r in (CLAIM, SAID) for m in r.finditer(text, a, b)}
-    def before(m): return text[max(e for e in edges if e <= m.start()):m.start()]   # only its own statement
-    def borrowed(m):
-        """"the software passed", next line "the hardware checks wait": the verb of one statement with the words of the next. That one is judged by itself."""
-        inside = [e for e in edges if m.start() < e < m.end()]
-        if inside and re.match(PLACE, m[0], re.I): return bool(re.search(r"\b(?:waits?|waiting|needs?|remains?)\s*$", before(m), re.I))   # "the rest waits on the wired bench", next item "the tests passed"
-        if not inside or not re.match(DONE, m[0], re.I): return False
-        return "\n\n" in m[0] or bool(re.search(rf"\b{DONE}\b", text[inside[-1]:m.end()], re.I) or re.match(r"\s*[:,]|\s(?!(?:on|in|at|with|and|but|or|for|by|today|now)\b)\w", text[m.end():]))
-    for _, m in sorted(found.items()):
-        if m.start() >= end and not borrowed(m) and not excused(before(m), m[0]): hits.append(f"{name}: '{text[max(0, m.start() - 30):m.end()].strip()}'"); end = m.end()
+    edges = [0, *(m.end() for m in EDGE.finditer(text)), len(text)]; text = text.replace("\v", " "); found = set(); hits, end = [], 0
+    for r in (CLAIM, *SAID):                                                # from every place where one can begin: an honest claim must not swallow the next one
+        for start, stop in {*zip(edges, edges[1:]), (0, len(text))}:       # every block for itself, then the whole text: a claim may begin in a heading
+            while m := r.search(text, start, stop): found.add((m.start(), m.end())); start = m.start() + 1
+    for a, b in sorted(found, key=lambda f: (f[0], -f[1])):
+        before = text[max(e for e in edges if e <= a):a]; claim, after = text[a:b], text[b:b + 40]      # before: only its own block
+        if a >= end and not elsewhere(before, claim, after, any(a < e < b for e in edges)) and not excused(before, claim, after): hits.append(f"{name}: '{text[max(0, a - 30):b].strip()}'"); end = b
     return hits
 def claiming(text, name):
     """The sentences that say it."""
