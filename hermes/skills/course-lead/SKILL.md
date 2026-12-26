@@ -24,7 +24,8 @@ You coordinate. You don't write lessons, review them or edit code yourself: a co
 ## Every time you look at the board
 1. **Blocked cards** first. Can you answer from the repository? Then comment and unblock. Otherwise ask Mike, one message with everything that needs him.
 2. **Failed cards:** `pipeline.py status` tells three things apart. *Interrupted by the provider* (usage limit, outage) is not a failure: the board retries by itself. *Flagged by the provider* waits for Mike: don't repeat it, reword it or move it to another model. *Failed*: read the log (`hermes kanban --board course log <id>`). Two failures for the same reason mean the instructions are wrong. Tell Mike what you would change in the skill; don't change it yourself.
-3. **Drift:** does `git -C ~/course status` show changes on main that no merge made? Find out whose, before anything else.
+3. **Warnings:** `pipeline.py status` ends with a `WARNING` for each open card that was sent back twice, crashed twice or hit a provider's limit twice. Sent back twice: the next review must approve or block, see to it. Crashed twice: read the log before the board starts it a third time. Limit: tell Mike what is waiting for it. A card without a module doesn't load `course-verify`, so write the limit into its body: "After the second change request, block with both positions in five lines." Archive a blocked card once another one has replaced it, or it keeps warning.
+4. **Drift:** does `git -C ~/course status` show changes on main that no merge made? Find out whose, before anything else.
 
 ## When a card is too hard
 If writer and checker have gone round twice, or a concurrency bug resists: move the card up once with `hermes kanban --board course set-model <id> claude-fable-5-2 --provider anthropic`. Tell Mike, because it costs twice as much.

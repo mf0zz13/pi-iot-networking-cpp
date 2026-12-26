@@ -1,7 +1,7 @@
 # How the course gets made
 
 ## The idea in one paragraph
-A module travels through a chain of cards on the Hermes kanban board. No model checks its own work, the reviewer comes from another company than the writer, students work in a room without the answers, and the last word belongs to scripts and to a real Raspberry Pi.
+A module travels through a chain of cards on the Hermes kanban board. No model checks its own work, the reviewer comes from another company than the writer, a second reader from a third one, students work in a room without the answers, and the last word belongs to scripts and to a real Raspberry Pi.
 
 ## The chain
 
@@ -16,14 +16,17 @@ A module travels through a chain of cards on the Hermes kanban board. No model c
 | Step | Role | Model | Why this one |
 |---|---|---|---|
 | Write, fix | `course-writer` | Claude Opus 5.6, high | Leads the independent coding tests we found, and wrote modules 01-22, so the voice stays the same |
-| Review, continuity | `course-reviewer` | GPT-6.3 Astra, high | Strongest model from the other vendor: it doesn't share the writer's blind spots |
-| Hidden task, verify, bench | `course-checker` | GPT-6.2 Sol, high | Careful tool work at a quarter of Astra's price |
+| Review, continuity | `course-reviewer` | GPT-6.3 Astra, high | Strongest model from the other vendor: it doesn't share the writer's blind spots. No content flag in its three reviews |
+| Second reader | `second_reader.py`, no profile | Gemini 4 Hydrogen, high | A third vendor. It only makes claims, and the reviewer reproduces them |
+| Hidden task, verify, bench | `course-checker` | Claude Sonnet 5.6, high | Careful tool work, and the security checks, which Mike gives only to Anthropic's models |
 | Student, blind student | `course-luna` | GPT-6 Luna, low | Small and cheap: gets stuck where text is unclear |
 | Second student | `course-haiku` | Claude Haiku 5.5, low | Same job, other vendor: different gaps in its knowledge |
-| Coordinate | `course-lead` | GPT-6.2 Sol, medium | Mostly runs scripts and talks to Mike |
+| Coordinate | `course-lead` | Claude Opus 5.6, medium | Runs scripts, decides what comes next, talks to Mike |
 | Hard cases, by hand | any card | Claude Fable 5.2 | Costs twice Opus. Only when a card failed twice |
 
-To change a model, edit the table in `scripts/make_profiles.py` and run `. ~/course-work/settings.sh && python3 hermes/scripts/make_profiles.py`.
+**Writer and checker now share a vendor, and so does the lead.** What the writer doesn't see, the checker may miss too. Four things stand against that: the Astra reviewer, the Gemini reader, the student Luna from OpenAI, and the scripts, which have no vendor. So the reviewer must not move to Anthropic as well.
+
+To change a model, edit the table in `scripts/make_profiles.py` and run `. ~/course-work/settings.sh && python3 hermes/scripts/make_profiles.py` in your own terminal. It changes only its own keys in each `config.yaml` and keeps a copy in the profile's `backups/make_profiles/`.
 
 **These choices are a starting point.** Benchmarks measure coding, not teaching. After five modules, compare: how many findings per module were real, how many fixes came back, how students did on the hidden task. Change what the numbers don't support.
 
@@ -39,6 +42,18 @@ To change a model, edit the table in `scripts/make_profiles.py` and run `. ~/cou
 | Ten agents at once | Usage limits stopped all of them half-way, three times | Two at a time; the board waits and resumes by itself |
 | Commits while others were writing | Half-finished edits and compiled files landed on main | One worktree per module, a commit hook, merge only through the gate |
 | "Tests pass" was a sentence in a report | The first grader reported a pass without running a test | `gate.py` writes a record, and the merge reruns it |
+
+## What changed after the first two days, and why
+
+| Until 26 December | What went wrong | Now |
+|---|---|---|
+| Checker and lead on GPT-6.2 Sol | Of the checker's runs, 4 ended at a content flag and 11 at a usage limit. Modules 20 and 23 stood still | Checker on Claude Sonnet 5.6, lead on Claude Opus 5.6 |
+| Preflight asked only whether a model answers | 6 more checker runs ended after a minute: the profile lacked the skill `sdlc-review`, which the board loads for every review. And the check found its word in its own question, so it passed even without an answer | Preflight loads that skill in both profiles that review, and asks something whose answer is not in the question |
+| Nobody counted the rounds | One tooling card went round six times in a night | Two change requests at most, then the card is blocked with both positions. `pipeline.py status` warns |
+| One reviewer | Gemini read module 10 as a trial: 247 s, about 2% of its weekly limit, two minor findings, one of them false | It reads before every review. A script checks its quotes, the reviewer reproduces its claims |
+| `make_profiles.py` wrote `config.yaml` from scratch | It wiped the lead's Signal connection, plugins, toolsets, working folder and telemetry opt-out | It changes its own keys, keeps the rest, copies the old file first, and refuses to run inside a profile |
+
+**The second reader works behind a wall.** `agy --sandbox` is not one: in a test it read a file outside its folder, and it ran a command outside its sandbox without asking. The hidden tasks and the keys lie on the same machine. So `second_reader.py` lets the kernel close it off: it sees the exported modules, the system's programs and its own sign-in, and no other files. It keeps the network, because its model is out there. If the wall can't be built, it doesn't run.
 
 ## When a module is ready
 `gate.py NN --ready` checks all of this:
@@ -114,10 +129,12 @@ More agents would not make this faster: the models do the thinking elsewhere, an
 | `scripts/pipeline.py` | Creates the cards of a module, shows status, merges |
 | `scripts/box.py` | Fills the sealed rooms and grades what the students did |
 | `scripts/gate.py`, `findings.py` | The checks that need no model |
+| `scripts/second_reader.py` | Has Gemini read a module, and checks its quotes. `--check` tests the sign-in and the wall |
+| `scripts/make_profiles.py` | Sets up the six roles: model, limits, skills |
 | `scripts/evidence.py` | Which version a result belongs to |
 | `scripts/wired.py` | The register of checks that need the wired bench. Also writes the hardware block in `STATUS.md`; `wired.py block --write` renews it, for example after a lesson changed or main was merged into the branch |
 | `scripts/bench.py` | The complete list of what agents may do on the bench Pi |
-| `../qa/test_release_gates.py` | Tests of these scripts on an invented course. Run it after every change to them |
+| `../qa/test_release_gates.py`, `../qa/test_pipeline.py` | Tests of these scripts on an invented course. Run both after every change to them |
 | `setup.sh`, `preflight.sh` | Prepare the studio, and check that it is ready |
 
 Hermes may suggest changes to the skills. They wait for approval (`/skills pending`), because instructions that drift are hard to notice. Lasting changes belong in this folder.

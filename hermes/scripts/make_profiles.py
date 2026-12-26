@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Write config.yaml and SOUL.md for the six roles. Called by setup.sh; run again after changing a model here."""
-import json, os, pathlib, subprocess
+"""Set up the six roles: config.yaml, SOUL.md and the skill for reviews. Called by setup.sh; run again after changing a model here.
+In config.yaml it changes only its own keys (see settings() below) and keeps everything else: messengers, plugins, toolsets, what you set by hand.
+Before it changes a file, it puts a copy into the profile's backups/make_profiles/."""
+import datetime, os, pathlib, shutil, subprocess, sys
 from common import ROOT
+try: import yaml
+except ImportError: sys.exit("PyYAML is missing: sudo apt install python3-yaml")
 O, A = os.environ.get("OPENAI_ROUTE", "openai-codex"), os.environ.get("ANTHROPIC_ROUTE", "anthropic")
-HOME = pathlib.Path(os.environ.get("HERMES_HOME", pathlib.Path.home() / ".hermes"))
+HOME = pathlib.Path(os.environ.get("HERMES_HOME") or pathlib.Path.home() / ".hermes").resolve()
 OFF = ["web", "browser", "image_gen", "tts", "computer_use", "connections", "cronjob", "code_execution", "delegation", "session_search", "memory", "clarify"]
 #  role             provider  model              effort    what it is good at
 ROLES = {
@@ -23,10 +27,14 @@ SOUL = {
  "course-haiku": "You are a student who knows basic C++ and is honest about not understanding. You never pretend, never look for answers outside your folder, and write down exactly where you got lost.",
 }
 DENY = ["git push --force*", "git push -f*", "git push * --force*", "git reset --hard*", "nmcli *", "sudo nmcli *", "ssh * nmcli *", "sudo reboot*", "sudo shutdown*", "sudo ip route*", "sudo nft *", "sudo iptables*", "rm -rf ~*", "rm -rf /*"]
-for name, (provider, model, effort, about) in ROLES.items():
-    folder = HOME / "profiles" / name
-    if not folder.exists(): subprocess.run(["hermes", "profile", "create", name, "--no-skills", "--no-alias", "--description", about], check=True, stdout=subprocess.DEVNULL)
-    student = name in ("course-luna", "course-haiku"); lead = name == "course-lead"
+STUDENTS = ("course-luna", "course-haiku")
+REVIEWERS = ("course-reviewer", "course-checker")   # a card in the review lane starts its worker with this skill, and without it the worker ends at once
+REVIEW_SKILL = "devops/sdlc-review"
+SOMETIMES = (("compression", "threshold_tokens"), ("terminal", "ssh_sync_files"), ("terminal", "ssh_passthrough_env"))   # ours too, but not in every role: removed when a role no longer has them
+
+def settings(name):
+    """Every key that belongs to this script."""
+    provider, model, effort, _ = ROLES[name]; student = name in STUDENTS; lead = name == "course-lead"
     cfg = {
         "model": {"provider": provider, "default": model},
         "agent": {"reasoning_effort": effort, "disabled_toolsets": [t for t in OFF if not (lead and t in ("web", "memory", "session_search", "cronjob", "clarify"))]},
@@ -39,9 +47,51 @@ for name, (provider, model, effort, about) in ROLES.items():
     }
     if student: cfg["terminal"].update({"ssh_sync_files": False, "ssh_passthrough_env": False})
     if model == "gpt-6.3-astra": cfg["compression"] = {"threshold_tokens": 240000}   # above 272,000 input tokens Astra's price doubles
-    (folder / "config.yaml").write_text("# Written by hermes/scripts/make_profiles.py. Change it there.\n" + json.dumps(cfg, indent=2) + "\n")   # JSON is valid YAML
-    (folder / "SOUL.md").write_text(SOUL[name] + "\n")
-    if student:
+    return cfg
+
+def merge(old, own, above=""):
+    """Put own into old, key by key, and return the names of the keys that changed. A list is one value: it is replaced."""
+    changed = []
+    for key, value in own.items():
+        if isinstance(value, dict):
+            if not isinstance(old.get(key), dict): old[key] = {}
+            changed += merge(old[key], value, f"{above}{key}.")
+        elif key not in old or old[key] != value: old[key] = value; changed.append(above + key)
+    return changed
+
+def current(path):
+    if not path.exists(): return {}
+    try: cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (yaml.YAMLError, UnicodeDecodeError) as e: sys.exit(f"{path} cannot be read, so its settings cannot be kept. No profile was changed.\n{e}")
+    if cfg is not None and not isinstance(cfg, dict): sys.exit(f"{path} is not a list of settings. No profile was changed.")
+    return cfg or {}
+
+def replace(path, text):
+    """Write a file in one step, after a copy of the old one."""
+    mode = 0o600
+    if path.exists():
+        mode = path.stat().st_mode & 0o777; to = path.parent / "backups/make_profiles"; to.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, to / f"{path.name}.{datetime.datetime.now():%Y%m%d-%H%M%S-%f}")
+    new = path.with_name(path.name + ".new"); new.touch(mode=0o600); new.write_text(text, encoding="utf-8"); new.chmod(mode); os.replace(new, path)
+
+def set_up(name):
+    provider, model, effort, about = ROLES[name]; folder = HOME / "profiles" / name
+    if not folder.exists(): subprocess.run(["hermes", "profile", "create", name, "--no-skills", "--no-alias", "--description", about], check=True, stdout=subprocess.DEVNULL)
+    path = folder / "config.yaml"; cfg = current(path); own = settings(name); changed = merge(cfg, own)
+    for section, key in SOMETIMES:
+        if key not in own.get(section, {}) and isinstance(cfg.get(section), dict) and key in cfg[section]: del cfg[section][key]; changed.append(f"{section}.{key}")
+    if changed: replace(path, "# hermes/scripts/make_profiles.py sets the models, limits and skills in here. Change those there; it keeps the rest.\n" + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
+    soul = folder / "SOUL.md"
+    if not soul.exists() or soul.read_text(encoding="utf-8") != SOUL[name] + "\n": replace(soul, SOUL[name] + "\n"); changed.append("SOUL.md")
+    if name in STUDENTS:
         env = folder / ".env"; keep = [l for l in (env.read_text().splitlines() if env.exists() else []) if not l.startswith("TERMINAL_SSH_")]
         env.write_text("\n".join(keep + ["TERMINAL_SSH_HOST=localhost", "TERMINAL_SSH_USER=student", f"TERMINAL_SSH_KEY={pathlib.Path.home()}/.ssh/coursebox"]) + "\n"); env.chmod(0o600)
-    print(f"{name:16} {provider}/{model} ({effort})")
+    if name in REVIEWERS and not (folder / "skills" / REVIEW_SKILL / "SKILL.md").exists():
+        source = next((s for s in (HOME / "skills" / REVIEW_SKILL, HOME / "hermes-agent/skills" / REVIEW_SKILL) if (s / "SKILL.md").exists()), None) or sys.exit(f"{name} needs the skill {REVIEW_SKILL}, and Hermes doesn't have it in {HOME}/skills: every review would end at once")
+        shutil.copytree(source, folder / "skills" / REVIEW_SKILL, dirs_exist_ok=True); changed.append(f"skill {REVIEW_SKILL}")
+    print(f"{name:16} {provider}/{model} ({effort}): {'changed ' + ', '.join(changed) if changed else 'nothing to change'}")
+
+if __name__ == "__main__":
+    if HOME.parent.name == "profiles": sys.exit(f"HERMES_HOME is the folder of one profile ({HOME}), so the roles would end up inside it. Nothing was changed. Run this in your own terminal, or with: env -u HERMES_HOME")
+    for name in ROLES: current(HOME / "profiles" / name / "config.yaml")      # a file that cannot be read stops this before the first change
+    for name in ROLES: set_up(name)
