@@ -17,7 +17,9 @@ ROOMS = ("blind", *STUDENTS)
 
 def now(): return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 # The checking tool could not start: installed wrongly or not at all. That says nothing about the course's code.
-TOOL = re.compile(r"install valgrind and matching libc6-dbg|no memory checker selected|sanitizer_allocator_primary64\.h:\d+ .*0x500000000000")
+# CMake's message() breaks lines where it likes, so \s+ stands wherever it may do that. The second text is an echo in check.sh and stays on one line.
+# The third is the failed check in quotes, then the address: only that address, not one somewhere later in the output.
+TOOL = re.compile(r'install\s+valgrind\s+and\s+matching\s+libc6-dbg|no memory checker selected|sanitizer_allocator_primary64\.h:\d+\s+"[^"]*"\s+\(0x500000000000,')
 def outcome(r):
     """(state, why) of a finished command: passed, failed, or no verdict when the machine or the connection is at fault."""
     if r.returncode == 0: return "passed", ""

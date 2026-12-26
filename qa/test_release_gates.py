@@ -20,9 +20,48 @@ META = {"number": NN, "slug": "demo", "title": "Demo", "part": "Part 9", "hours"
 CHECK = """#!/bin/sh
 # Invented: no compiler. It needs BUILD_ROOT, so a script that would build inside the course fails here.
 cd "$(dirname "$0")"; : "${BUILD_ROOT:?a build inside the course}"; mkdir -p "$BUILD_ROOT"; lab=${2:-starter}
-if [ "${SAN:-0}" = 1 ] && [ -e "$HOME/no-valgrind" ]; then echo "SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg"; exit 1; fi
+if [ "${SAN:-0}" = 1 ] && [ -e "$HOME/no-valgrind" ]; then cat "$HOME/no-valgrind"; exit 1; fi
 if grep -q works m$1-*/lab/$lab/lab.hpp; then echo "1/1 passed"; else echo "0/1 passed"; exit 1; fi
 """
+# What check.sh prints when a memory checker cannot start. Copied from real runs with CMake 3.31.6, shortened, the path invented; only the last text is taken from check.sh itself.
+# message(FATAL_ERROR) breaks the lines, and where it does depends on the words before.
+NO_VALGRIND = """CMake Error at /course/code/cmake/Course.cmake:47 (message):
+  SAN=1: ASan cannot start on this kernel; install valgrind and matching
+  libc6-dbg, or provide a local unpacking (see check.sh).
+Call Stack (most recent call first):
+"""
+NO_CHECKER = {
+    "no Valgrind": NO_VALGRIND,
+    "Valgrind stops": """  SAN=1: Valgrind smoke test failed (1); install valgrind and matching
+  libc6-dbg, or provide a local unpacking (see check.sh):
+
+  valgrind: Fatal error at startup: a function redirection
+""",
+    "Valgrind crashes": """  SAN=1: Valgrind smoke test failed (Segmentation fault); install valgrind
+  and matching libc6-dbg, or provide a local unpacking (see check.sh):
+""",
+    "Valgrind hangs": """  SAN=1: Valgrind smoke test failed (Process terminated due to timeout);
+  install valgrind and matching libc6-dbg, or provide a local unpacking (see
+  check.sh):
+""",
+    "ASan, from the program itself": """AddressSanitizer: CHECK failed: sanitizer_allocator_primary64.h:131 "((kSpaceBeg)) == ((address_range.Init(TotalSpaceSize, PrimaryAllocatorName, kSpaceBeg)))" (0x500000000000, 0xfffffffffffffff4) (tid=775087)
+""",
+    "ASan, through CMake": """  SAN=1: ASan + UBSan smoke test failed (1):
+
+  AddressSanitizer: CHECK failed: sanitizer_allocator_primary64.h:131
+  "((kSpaceBeg)) == ((address_range.Init(TotalSpaceSize,
+  PrimaryAllocatorName, kSpaceBeg)))" (0x500000000000, 0xfffffffffffffff4)
+  (tid=775210)
+""",
+    "check.sh finds none": "SAN=1: no memory checker selected (see build/configure.log)\n",
+}
+# Invented: the same words, but the checker did start.
+REAL_FAILURE = {
+    "another check in ASan's allocator, and the address elsewhere": """AddressSanitizer: CHECK failed: sanitizer_allocator_primary64.h:700 "((beg)) == ((end))" (0x1, 0x2) (tid=7)
+0x500000000000 is located 0 bytes after 4-byte region
+""",
+    "the package names in other sentences": "This test needs no install.\nvalgrind found a leak and matching blocks\nsee libc6-dbg\n",
+}
 SITE = """import pathlib, sys
 here = pathlib.Path(__file__).parent
 if (here / "broken").exists() or (here.parent / ".git").is_dir() and (here.parent.parent / "site-fails-on-main").exists(): sys.exit("the website is broken")
@@ -407,7 +446,15 @@ class Bench(Course):
         self.ready(); old = self.json(f"qa/bench/m{NN}-tests.json")
         for how in ("breaks", "down"): (self.home / how).touch(); r = self.bench(code=None); self.assertNotEqual(r.returncode, 0); self.assertNotIn("FAILED", r.stdout); self.assertEqual(self.json(f"qa/bench/m{NN}-tests.json"), old)
     def test_a_missing_tool_is_no_failure(self):
-        (self.home / "no-valgrind").touch(); self.bench(code=2); r = self.json(f"qa/bench/m{NN}-tests.json")["runs"]; self.assertEqual((r["plain"]["state"], r["memory checkers"]["state"], r["memory checkers"]["tool_missing"]), ("passed", "no verdict", True))
+        (self.home / "no-valgrind").write_text(NO_VALGRIND); self.bench(code=2); r = self.json(f"qa/bench/m{NN}-tests.json")["runs"]; self.assertEqual((r["plain"]["state"], r["memory checkers"]["state"], r["memory checkers"]["tool_missing"]), ("passed", "no verdict", True))
+    def test_a_checker_that_cannot_start_is_known_by_its_words_not_its_lines(self):
+        """In the bench's record and in the build gate on the studio Pi."""
+        for texts, state, code in ((NO_CHECKER, "no verdict", 2), (REAL_FAILURE, "failed", 1)):
+            for name, text in texts.items():
+                with self.subTest(name):
+                    (self.home / "no-valgrind").write_text(text); f = self.tree / f"qa/bench/m{NN}-tests.json"; f.unlink(missing_ok=True)      # a failure of the case before would stay in the record
+                    self.bench(code=None); r = self.json(f)["runs"]["memory checkers"]; self.assertEqual((r["state"], r.get("tool_missing", False)), (state, code == 2))
+                    self.script("gate.py", NN, code=None, HOME=str(self.home)); self.assertEqual({c["check"]: c["state"] for c in self.json(f"qa/gates/m{NN}.json")["checks"]}["solution under the memory checkers"], state)
     def test_each_run_must_have_left_a_result(self):
         self.ready(); f = f"qa/bench/m{NN}-tests.json"; good = self.json(f)
         for name in ("plain", "memory checkers"): t = json.loads(json.dumps(good)); del t["runs"][name]; self.put(f, t); self.commit(); self.assertEqual(self.gate(2)[0]["ordinary tests passed on the bench Pi"], "missing")
@@ -418,7 +465,7 @@ class Bench(Course):
         (self.home / "memory-fails").touch(); self.assertIn("reading the board", self.bench(code=1).stdout); t = self.json(f); self.assertEqual((t["board"], t["runs"]["memory checkers"]["state"], t["runs"]["plain"]["state"]), ("unknown", "failed", "passed"))
         self.commit(); self.assertEqual(self.gate(1)[0]["ordinary tests passed on the bench Pi"], "failed")
         for name in ("no-model", "memory-fails"): (self.home / name).unlink()
-        (self.home / "no-valgrind").touch(); self.bench(code=2); self.assertEqual(self.json(f)["runs"]["memory checkers"]["state"], "failed")      # a tool that is gone now does not undo it
+        (self.home / "no-valgrind").write_text(NO_VALGRIND); self.bench(code=2); self.assertEqual(self.json(f)["runs"]["memory checkers"]["state"], "failed")      # a tool that is gone now does not undo it
         (self.home / "no-valgrind").unlink(); self.bench(); self.assertEqual(self.json(f)["runs"]["memory checkers"]["state"], "passed")            # a run that passes does
     def test_a_failure_is_kept_before_the_next_run_starts(self):
         self.ready(); self.edit("code/check.sh", "if grep -q", 'if [ -e "$HOME/plain-fails" ]; then [ "${SAN:-0}" = 1 ] && { cp "$HOME/../course-work/m90/qa/bench/m90-tests.json" "$HOME/seen"; } || { echo broken; exit 6; }; fi\nif grep -q'); (self.home / "plain-fails").touch(); self.bench(code=1)
