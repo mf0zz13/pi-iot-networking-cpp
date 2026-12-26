@@ -13,7 +13,20 @@ metadata:
 
 You did not write this. A different model did, and a third will check that your findings were fixed. Your only product is `qa/findings/mNN.json`.
 
-## First, the facts
+## First, a second reader
+```
+python3 hermes/scripts/second_reader.py NN
+```
+Start it in the background: it takes two to five minutes, at most sixteen. Gather the facts below meanwhile. Gemini reads the committed module and writes what it doubts to `~/course-work/second-reader/mNN.json`. Those are claims, not findings: in the trial on module 10, one of two was false.
+
+- **Reproduce each one** before it enters `qa/findings/mNN.json`: run the command, or open both passages. Then it is your finding, with your evidence and `"from": "second reader"`.
+- `"quote_ok": false` means that the quoted text does not stand in that file. `found_at` has the real line numbers; the model's own can be wrong.
+- List each rejected one under `checked`, with the reason: `"second reader, rejected: … because …"`.
+- Exit 2 means that there is no answer. Write the line it prints under `checked` and go on. Don't try another model.
+
+Then do the whole review below yourself. An empty list from the second reader proves nothing.
+
+## Then, the facts
 ```
 python3 hermes/scripts/box.py grade NN
 python3 hermes/scripts/gate.py NN
@@ -36,6 +49,9 @@ Previous module → every file of this one, as a student would. Look for:
 3. **Seams.** Does "Where we are" match what the previous module really built?
 4. **Code.** Lifetimes, error paths, shutdown, partial reads, what happens when the other side vanishes. Try to break the solution, not to confirm it.
 5. **Teaching.** One idea per lesson, a reason before each rule, a walkthrough for every TODO.
+
+## Security questions go to the checker
+Mike's rule: only Anthropic's models check security. When you wonder whether somebody could abuse a piece of code, don't test it and don't work out how. Add a finding of severity `major` whose claim starts with `Security question:`, with the passage as evidence. The gate holds the module until the checker has answered it. Never use this way for work that a provider has flagged: that waits for Mike.
 
 ## A finding
 ```json

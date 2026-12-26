@@ -7,10 +7,10 @@
   pipeline.py merge NN                           preflight, gate --ready, test the merge, push it, then update main and the site.
                                                  Until the push has succeeded, main stays as it was
   pipeline.py docs "MESSAGE" FILE…               commit and push STATUS.md or hermes/BACKLOG.json on main, by name
-  pipeline.py status                             where every backlog item stands
+  pipeline.py status                             where every backlog item stands, and a warning for every open card that goes in circles
 Checks that wait for the wired bench (qa/wired) don't stop a release. They keep "verified" out of the hardware block in STATUS.md, which
 wired.py writes from the records. preflight, merge and docs make it again and refuse if the one in the commit differs."""
-import contextlib, json, os, pathlib, re, shutil, sys, tempfile
+import collections, concurrent.futures, contextlib, json, os, pathlib, re, shutil, sys, tempfile
 import evidence, wired
 from common import BENCH, BOX, EXAM, ROOT, TMP, WORK, load, module_dir, run
 APPROVED = "https://github.com/mf0zz13/pi-iot-networking-cpp.git"   # the only place Mike allowed. Changing it is his decision
@@ -78,6 +78,15 @@ def stopped(card):
     if re.search(r"rate.?limit|usage.?limit|quota|overloaded|billing|server.?error|connection|\b(429|500|502|503|529)\b", e, re.I): return " (interrupted by the provider, no verdict: the board tries again)"
     return f" (failed: {e[:80]})"
 
+CIRCLES = (("changes_requested", "change requests: the next review approves the card or blocks it with both positions, it doesn't send it back again"),
+           ("crashed", "crashes: read the log before it starts again"), ("rate_limited", "stops at a provider's limit: it waits, and so does everything after it"))
+def circles(card):
+    """What happened to this card twice or more. Counted over all its runs: the board's own counters start again after an unblock."""
+    r = run(["hermes", "kanban", "--board", "course", "runs", card["id"], "--json"], timeout=120)
+    try: n = collections.Counter(x["outcome"] for x in json.loads(r.stdout[r.stdout.index("["):]))
+    except (ValueError, KeyError, TypeError): return [f"its runs cannot be read: {(r.stderr or r.stdout).strip()[-200:]}"]
+    return [f"{n[outcome]} {what}" for outcome, what in CIRCLES if n[outcome] >= 2]
+
 def status():
     data = cards(); data = data.get("tasks", data) if isinstance(data, dict) else data
     for item in BACKLOG:
@@ -90,6 +99,10 @@ def status():
         elif not mine: state = "not started"
         else: state = ", ".join(f"{c['title'].split(' ', 1)[1]}: {c['status']}{stopped(c)}" for c in mine if c["status"] not in ("done", "todo", "archived")) or "waiting"
         print(f"m{nn} {item['kind']:6} {state}")
+    started = [c for c in data if c["status"] not in ("done", "archived") and c.get("started_at")]     # every card, also those that belong to no module. Asking takes seconds per card
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        for c, found in zip(started, pool.map(circles, started)):
+            for what in found: print(f"WARNING {c['id']} ({c['status']}, {c.get('assignee')}) \"{c['title']}\": {what}")
 
 def git(*args, at=None): return run(["git", "-C", at or MAIN, *args])
 def out(*args, at=None): return sh(["git", "-C", at or MAIN, *args])

@@ -9,7 +9,7 @@ mkdir -p "$HOME/course-work"; [ -f "$HOME/course-work/settings.sh" ] || cp herme
 chmod 700 "$COURSE_WORK/exam"
 
 echo "== packages"; sudo apt-get update -qq
-sudo apt-get install -y -qq build-essential cmake libssl-dev openssl mosquitto mosquitto-clients netcat-openbsd iproute2 tcpdump rsync git python3-markdown-it python3-pygments openssh-server >/dev/null
+sudo apt-get install -y -qq build-essential cmake libssl-dev openssl mosquitto mosquitto-clients netcat-openbsd iproute2 tcpdump rsync git python3-markdown-it python3-pygments python3-yaml openssh-server >/dev/null
 
 echo "== the students' own account"            # no password, no sudo, and no way into your home folder
 id student >/dev/null 2>&1 || sudo useradd --create-home --shell /bin/bash student
