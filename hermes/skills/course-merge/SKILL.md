@@ -11,11 +11,15 @@ metadata:
 
 # Merge
 
-1. `python3 hermes/scripts/pipeline.py merge NN`. It runs the ready gate, merges, tests on main, pushes and rebuilds the site.
-2. If it refuses, don't merge by hand. Read which check failed and block the card with that check and the card that should have dealt with it.
-3. After it succeeds, update `STATUS.md` on main: move the module to ready, delete points that are done, add what `not_checked` in `qa/bench/mNN.json` still lists. Commit and push.
-4. If this was the last module of a part, run `pipeline.py part "Part N"`.
-5. Start the next one: `pipeline.py next`.
+1. `python3 hermes/scripts/pipeline.py preflight NN` lists what is in the way and changes nothing. Clear that first, or block the card with the list.
+2. `python3 hermes/scripts/pipeline.py merge NN`. It runs the ready gate, tests the merged version, pushes it, then updates main and the site. Checks that wait for the wired bench don't stop it.
+3. If it refuses, don't merge or push by hand. Block the card with the check and the card that should have dealt with it:
+   - *failed*: something is wrong with the module.
+   - *missing, stale, no verdict*: nothing is wrong yet, but the test has to be run, or run again.
+   - `NOT PUBLISHED`, `NOT CONFIRMED` or `NOT finished`: report exactly that. The module is published only if the last line says "merged and pushed".
+4. After it succeeds, update `STATUS.md` on main: move the module to "software ready", delete points that are done, name the checks that wait (`wired.py list NN`). Never write that the hardware was checked unless `wired.py claim NN` says so. Then `python3 hermes/scripts/pipeline.py docs "Status: module NN" STATUS.md` commits and pushes it.
+5. If this was the last module of a part, run `pipeline.py part "Part N"`.
+6. Start the next one: `pipeline.py next`.
 
 ## Finish the card
-`kanban_complete` with a message for a phone screen, at most six lines: module and title, blind score → score after reading, whether the new task was passed before and after, the most important thing the review caught, what Mike still has to look at.
+`kanban_complete` with a message for a phone screen, at most six lines: module and title, blind score → score after reading, whether the new task was passed before and after, the most important thing the review caught, how many checks wait for the wired bench, what Mike still has to look at.

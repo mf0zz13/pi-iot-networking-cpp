@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Which version of a module does a result belong to?   evidence.py NN   prints what is current and what is out of date.
+
+A result is worth something only for the text and code it was made from. So every record carries fingerprints:
+  source    the module's lessons and code, the shared build files and the library up to this module (git's own file hashes)
+  code      the same without the lessons: what a build or a test on the Pi depends on
+  pack      what a student gets, as qa/make_pack.py makes it from the current files, plus the quiz answers it is graded with
+  pack_id   one filled set of rooms: the pack and the hidden task together. A random name, so it says nothing about the task
+The rooms' own list of files stays in $COURSE_WORK/packs, outside git and out of the students' reach."""
+import datetime, functools, hashlib, pathlib, re, sys, tempfile, uuid
+from common import BOX, EXAM, ROOT, STUDENTS, TMP, WORK, load, module_dir, run, save
+ROOMS = ("blind", *STUDENTS)
+
+def now(): return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+# The checking tool could not start: installed wrongly or not at all. That says nothing about the course's code.
+TOOL = re.compile(r"install valgrind and matching libc6-dbg|no memory checker selected|sanitizer_allocator_primary64\.h:\d+ .*0x500000000000")
+def outcome(r):
+    """(state, why) of a finished command: passed, failed, or no verdict when the machine or the connection is at fault."""
+    if r.returncode == 0: return "passed", ""
+    if r.returncode == 124: return "no verdict", r.stderr.strip()[-200:]
+    if TOOL.search(r.stdout + r.stderr): return "no verdict", "a memory checker is missing or cannot start"
+    return "failed", (r.stdout + r.stderr)[-2500:]
+def sha(data): return hashlib.sha256(data).hexdigest()
+def digest(entries): return "sha256:" + sha("\n".join(sorted(entries)).encode())
+
+def git(*args, root=ROOT):
+    r = run(["git", "-C", root, *args])
+    if r.returncode: sys.exit(f"git {' '.join(map(str, args))} failed in {root}: {r.stderr.strip()}")
+    return r.stdout
+
+def fingerprint(nn, part="source", rev=None, root=ROOT):
+    """Of the files as they are now (also uncommitted ones), or of a commit. Equal content gives an equal result."""
+    contract = git("show", f"{rev}:CONTRACT.md", root=root) if rev else (root / "CONTRACT.md").read_text()
+    later = {f"code/netkit/include/{h}" for m, h in re.findall(r"^M(\d\d) (nk/\S+\.hpp)", contract, re.M) if m > nn}   # this module cannot include them
+    paths = [f"code/{module_dir(nn).name}", "code/cmake", "code/testing", "code/tools", "code/check.sh", "code/netkit/include", *([f"content/m{nn}"] if part == "source" else [])]
+    if rev: found = [(m, h, p) for m, _, h, p in (re.split(r"[ \t]", l, maxsplit=3) for l in git("ls-tree", "-r", "-z", rev, "--", *paths, root=root).split("\0") if l)]
+    else:
+        files = [p for p in dict.fromkeys(git("ls-files", "-co", "--exclude-standard", "-z", "--", *paths, root=root).split("\0")) if p and (root / p).is_file()]
+        hashes = run(["git", "-C", root, "hash-object", "--no-filters", "--stdin-paths"], input="".join(f"{p}\n" for p in files)).stdout.split()
+        if len(hashes) != len(files): sys.exit("git hash-object did not answer for every file")
+        found = [("100755" if (root / p).stat().st_mode & 0o100 else "100644", h, p) for h, p in zip(hashes, files)]
+    if not found: sys.exit(f"module {nn} has no files in {rev or root}")
+    return digest(f"{m} {h} {p}" for m, h, p in found if p not in later)
+
+def tree(folder):
+    """{file: hash} for a folder outside git."""
+    return {str(p.relative_to(folder)): ("x" if p.stat().st_mode & 0o100 else "-") + sha(p.read_bytes()) for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+@functools.cache
+def lesson_pack(nn):
+    """Make the pack again from the current files and take its fingerprint. Needs no compiler and no hidden task."""
+    with tempfile.TemporaryDirectory(dir=TMP, prefix=f"fingerprint-{nn}-") as d:
+        r = run([sys.executable, ROOT / "qa/make_pack.py", nn, f"{d}/pack"])
+        if r.returncode: sys.exit(f"cannot make the pack of module {nn}: {r.stderr[-800:]}")
+        files = tree(pathlib.Path(d) / "pack")
+    return digest([*(f"{h} {p}" for p, h in files.items()), *(f"{sha((ROOT / p).read_bytes())} {p}" for p in ("qa/STUDENT.md", f"content/m{nn}/quiz.json"))])
+
+def exam_print(nn): return digest(f"{h} {p}" for p, h in tree(EXAM / f"m{nn}").items() if p in ("task.md", "starter/answer.hpp", "reference/answer.hpp", "hidden_test.cpp"))
+def manifest_file(nn): return WORK / f"packs/m{nn}.json"
+def manifest(nn): return load(manifest_file(nn)) or {}
+
+# --- used by box.py
+
+def unseal(nn):
+    """The rooms are about to be emptied. The old name stays: results that were already graded still belong to it."""
+    m = manifest(nn)
+    if m: save(manifest_file(nn), {**m, "rooms": None})
+
+def seal(nn, room):
+    old, pack, exam = manifest(nn), lesson_pack(nn), exam_print(nn); same = (old.get("pack"), old.get("exam")) == (pack, exam)
+    save(manifest_file(nn), {"module": nn, "pack_id": old["pack_id"] if same else uuid.uuid4().hex, "pack": pack, "exam": exam, "revision": git("rev-parse", "HEAD").strip(),
+                             "source": fingerprint(nn), "packed": now(), "rooms": {w: tree(room / w) for w in ROOMS}})
+    print(f"module {nn}: pack {manifest(nn)['pack_id'][:12]} sealed")
+
+def no_verdict(why): print(f"no verdict: {why}", file=sys.stderr); sys.exit(2)
+
+@functools.cache
+def check_rooms(nn):
+    """Before grading: do the rooms hold the current version, and are the questions still the ones we put there?"""
+    m = manifest(nn)
+    if not m.get("rooms"): no_verdict(f"nobody knows which version is in the rooms of module {nn}: run box.py pack {nn}, then let the students work again")
+    if m["pack"] != lesson_pack(nn): no_verdict(f"module {nn} changed since its rooms were filled: pack again and let the students work again")
+    if m["exam"] != exam_print(nn): no_verdict(f"the hidden task of module {nn} changed since its rooms were filled: pack again")
+    for who, files in m["rooms"].items():
+        here = tree(BOX / f"m{nn}" / who); fixed = [p for p in files if p in ("quiz_questions.json", "task/task.md", "STUDENT.md") or p.startswith("read/")]
+        changed = [p for p in fixed if here.get(p, "")[1:] != files[p][1:]]
+        if changed: no_verdict(f"room {who}: {', '.join(changed[:4])} is not what box.py put there")
+
+def stamp(nn, who, out):
+    """Add to one student's record what it belongs to, and whether the student handed in anything at all."""
+    m = manifest(nn); first = m["rooms"][who]; here = tree(BOX / f"m{nn}" / who); lab = f"code/{module_dir(nn).name}/lab/starter/"
+    part = lambda files: {p: h[1:] for p, h in files.items() if p.startswith(lab)}
+    task = here.get("task/answer.hpp", "")[1:] != first["task/answer.hpp"][1:]; did_lab = part(here) != part(first); answers = "answers.json" in here
+    out["evidence"] = {"pack_id": m["pack_id"], "pack": m["pack"], "source": m["source"], "revision": m["revision"], "graded": now(), "handed_in": [n for n, yes in (("quiz", answers), ("task", task), ("lab", did_lab)) if yes]}
+    if not answers: out["quiz"] = None                                    # None: there is no result. That is not a wrong answer
+    if not task: out["transfer_passed"] = None; out.pop("transfer_output", None)
+    if who != "blind" and not did_lab: out["lab_verified"] = None
+
+# --- used by gate.py
+
+def problem(nn, record):
+    """None if a student's record belongs to the current version; otherwise (state, why)."""
+    if not record: return "missing", "no result"
+    e = record.get("evidence") or {}; m = manifest(nn)
+    if not e.get("pack_id") or not e.get("pack"): return "missing", "the result does not say which pack it belongs to: grade a fresh pack with box.py"
+    if e["pack"] != lesson_pack(nn): return "stale", f"made from {e.get('revision', '?')[:10]}; what students get has changed since. Pack again and let them work again"
+    if not m: return "missing", f"{manifest_file(nn)} is gone, so the pack cannot be confirmed"
+    if e["pack_id"] != m.get("pack_id"): return "stale", "the hidden task or the pack was replaced after this result"
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or not re.fullmatch(r"\d\d", sys.argv[1]): sys.exit(__doc__)
+    nn = sys.argv[1]; print(f"module {nn} at {git('rev-parse', '--short', 'HEAD').strip()}\nsource {fingerprint(nn)}\ncode   {fingerprint(nn, 'code')}\npack   {lesson_pack(nn)}")
+    for who in ROOMS: p = problem(nn, load(ROOT / f"qa/students/m{nn}-{who}.json")); print(f"{who:6} {p[0] + ': ' + p[1] if p else 'current'}")

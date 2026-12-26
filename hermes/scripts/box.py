@@ -28,7 +28,7 @@ def share(folder):
     for p in [folder, *folder.rglob("*")]: p.chmod(0o2770 if p.is_dir() else (0o770 if p.stat().st_mode & 0o100 else 0o660))
 
 def pack(nn):
-    exam_check(nn); room = BOX / f"m{nn}"; exam = EXAM / f"m{nn}"
+    import evidence; exam_check(nn); evidence.unseal(nn); room = BOX / f"m{nn}"; exam = EXAM / f"m{nn}"
     for who in STUDENTS:
         r = run([sys.executable, ROOT / "qa/make_pack.py", nn, TMP / f"pack-{nn}-{who}/pack"])
         if r.returncode: sys.exit(r.stderr)
@@ -41,6 +41,7 @@ def pack(nn):
         for part, to in (("netkit/include", "task/include"), ("testing", "task/testing")): shutil.copytree(src / "code" / part, dst / to)
         share(dst)
     print(f"module {nn}: rooms ready in {room}")
+    evidence.seal(nn, room)   # from here on a result can say which version it belongs to
 
 def lab(nn, folder):
     """Put the student's starter into a clean copy of the course and run the real tests."""
@@ -54,14 +55,15 @@ def lab(nn, folder):
 def grade(nn):
     from grade import grade as quiz
     for who in ("blind", *STUDENTS):
+        import evidence; evidence.check_rooms(nn)   # stops, without a verdict, if the rooms hold another version
         folder = BOX / f"m{nn}" / who; out = {"student": who, "module": nn}; ans = folder / "answers.json"
         try: out["quiz"] = quiz(nn, ans)
         except Exception as e: out["quiz"] = None; out["quiz_problem"] = str(e)
         ok, why = compile_task(nn, folder / "task/answer.hpp", who); out["transfer_passed"] = ok
         if not ok: out["transfer_output"] = why
         if who != "blind": out["lab_verified"] = lab(nn, folder); out["report"] = load(folder / "student_report.json")
-        save(ROOT / f"qa/students/m{nn}-{who}.json", out)
-        print(f"{nn} {who:6} quiz {(out['quiz'] or {}).get('score', 'none')}/12  new task {'passed' if ok else 'failed'}" + ("" if who == "blind" else f"  lab {'passed' if out['lab_verified'] else 'failed'}"))
+        evidence.stamp(nn, who, out); save(ROOT / f"qa/students/m{nn}-{who}.json", out); word = lambda v: "not handed in" if v is None else "passed" if v else "failed"
+        print(f"{nn} {who:6} quiz {(out['quiz'] or {}).get('score', 'none')}/12  new task {word(out['transfer_passed'])}" + ("" if who == "blind" else f"  lab {word(out['lab_verified'])}"))
 
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] not in ("exam-check", "pack", "grade"): sys.exit(__doc__)

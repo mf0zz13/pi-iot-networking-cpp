@@ -19,7 +19,7 @@ For each finding:
 
 Then look at the change itself. Did a fix break something nearby, contradict another lesson, or leave the old version standing in a second place? Add new findings with new ids.
 
-If the quiz changed, the earlier scores no longer describe it: add a finding of severity `major` with the claim "quiz changed since the students took it". Clear it yourself: run `python3 hermes/scripts/box.py pack NN`, create one card each for `course-luna` and `course-haiku` with the skill `course-student` in the rooms on the first cards, and one for `course-luna` with `course-blind`. Wait for them, run `box.py grade NN`, then close the finding.
+If a lesson, the starter or the quiz changed, the students' results are about an older version: `python3 hermes/scripts/evidence.py NN` says `stale`, and the ready gate will refuse them. First close or return every other finding, so that the text is final. Then add a finding of severity `major` with the claim "module changed since the students took it" and clear it yourself: run `python3 hermes/scripts/box.py pack NN`, create one card each for `course-luna` and `course-haiku` with the skill `course-student` in the rooms on the first cards, and one for `course-luna` with `course-blind`. Wait for them, run `box.py grade NN`, then close the finding. `not handed in` is not a wrong answer: look at the card. If a provider's limit stopped the student, wait. If the provider flagged it, block for Mike.
 
 ## Finish the card
 1. `python3 hermes/scripts/findings.py NN --open` and `python3 hermes/scripts/gate.py NN`.
