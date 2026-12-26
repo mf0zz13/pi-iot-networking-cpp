@@ -75,7 +75,7 @@ A test result says nothing about a text or a program that changed afterwards. So
 
 The gate never opens the hidden task. `box.py pack` notes size and times of its files outside the repository, and the gate compares those. If somebody touched the files, the students' results count as *stale* until the checker, who may read the task, runs `evidence.py attest NN`. It confirms that the task is still the one in the rooms, or asks for a new pack.
 
-The gate's words: *failed* is a real failure. *Malformed* is a student's record that cannot be right: `"false"` as text, 13 of 12, a score for a quiz that was not handed in. Don't repair it by hand, run `box.py grade NN` again. *Missing*, *stale* and *no verdict* mean that there is no usable answer: nobody ran it, it is about another version, or a tool, a connection or a student's model stopped half-way. They stop a release just the same, but there is nothing to repair in the module. One exception: if the memory checkers cannot start on the bench Pi and the run says so, that run is excused, because the studio gate makes it too. A run that left no result at all is *missing*. A failure stays until the same run passes. When a provider **flags** a card, that is neither: leave it for Mike. Don't repeat it, reword it or give it to another model.
+The gate's words: *failed* is a real failure. *Malformed* is a student's record that cannot be right: `"false"` as text, 13 of 12, a score for a quiz that was not handed in. A file of evidence that nobody can read is malformed too: a byte that is not UTF-8, or half a JSON file. The gate names the file and the reason. Don't repair a student's record by hand, run `box.py grade NN` again. Bring back any other file from its last good commit, or let whoever wrote it write it again. *Missing*, *stale* and *no verdict* mean that there is no usable answer: nobody ran it, it is about another version, or a tool, a connection or a student's model stopped half-way. They stop a release just the same, but there is nothing to repair in the module. One exception: if the memory checkers cannot start on the bench Pi and the run says so, that run is excused, because the studio gate makes it too. A run that left no result at all is *missing*. A failure stays until the same run passes. When a provider **flags** a card, that is neither: leave it for Mike. Don't repeat it, reword it or give it to another model.
 
 ## What a release does
 
@@ -89,7 +89,7 @@ The gate's words: *failed* is a real failure. *Malformed* is a student's record 
 | `PUBLISHED, but … NOT finished`, `is on origin/main …, but … NOT finished` | yes | only the local steps it names. Never push again |
 | `PUBLISHED: STATUS.md is on origin/main` | yes | nothing |
 
-`merge` and `docs` also look for sentences in the public texts that say the hardware was checked. That is a list of wordings, and a new wording can get past it. Whether the hardware was checked stands in the records, and `wired.py claim` reads them. "3 of 12 wired checks passed" is always allowed.
+`merge` and `docs` also look for sentences in the public texts that say the hardware was checked. Bold, italics, code marks and links in such a sentence make no difference. That is a list of wordings, and a new wording can get past it. Whether the hardware was checked stands in the records, and `wired.py claim` reads them. "3 of 12 wired checks passed" is always allowed.
 
 `qa/bench/baseline.json` is the record of the first run on the Pi. It stays where it is, uncommitted, and no release picks it up.
 

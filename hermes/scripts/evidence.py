@@ -27,8 +27,8 @@ def outcome(r):
 def sha(data): return hashlib.sha256(data).hexdigest()
 def digest(entries): return "sha256:" + sha("\n".join(sorted(entries)).encode())
 
-def git(*args, root=ROOT):
-    r = run(["git", "-C", root, *args])
+def git(*args, root=ROOT, **kw):
+    r = run(["git", "-C", root, *args], **kw)
     if r.returncode: sys.exit(f"git {' '.join(map(str, args))} failed in {root}: {r.stderr.strip()}")
     return r.stdout
 
@@ -121,10 +121,16 @@ def stamp(nn, who, out):
 # --- used by gate.py
 
 PARTS = {"quiz": "quiz", "transfer_passed": "task", "lab_verified": "lab"}   # field of a record: what the student has to hand in for it
+def unusable(name):
+    """Which file of evidence cannot be used and why, or None. A file that is not there is no problem here: the check that needs it says so."""
+    try: data = load(ROOT / name)
+    except UnicodeDecodeError as e: return f"{name} is not UTF-8 text: byte 0x{e.object[e.start]:02x} at position {e.start}"
+    except ValueError as e: return f"{name} is not JSON: {e}"
+    except OSError as e: return f"{name} cannot be read: {e.strerror}"
+    return None if data is None or isinstance(data, dict) else f"{name} holds {json.dumps(data)[:60]}, not a set of fields"
 def record(nn, who):
-    """What the student's file holds, or None without a file. Text that is not JSON comes back as text, and problem() refuses it."""
-    try: return load(ROOT / f"qa/students/m{nn}-{who}.json")
-    except ValueError as e: return f"not JSON: {e}"
+    """What the student's file holds, or None without a file. For a file that cannot be used, the reason comes back as text, and problem() refuses it."""
+    name = f"qa/students/m{nn}-{who}.json"; return unusable(name) or load(ROOT / name)
 
 def answer(record, field):
     """(state, value, why) of one result in a record that problem() let through. State ok: the value can be used, and may still be a failure.
@@ -150,7 +156,7 @@ def misshapen(e):
 def problem(nn, who, record):
     """None if this is the record of this student in this module, for the current version; otherwise (state, why)."""
     if record is None or record == {}: return "missing", "no result"
-    if not isinstance(record, dict): return "malformed", f"the file does not hold a record ({str(record)[:120]})"
+    if not isinstance(record, dict): return "malformed", f"{str(record)[:200]}. Don't repair it by hand: box.py grade {nn} writes it again"
     if (record.get("student"), record.get("module")) != (who, nn): return "missing", f"no result of {who} in module {nn}: the file holds the record of {record.get('student')} in module {record.get('module')}"
     e = record.get("evidence") or {}; m = manifest(nn)
     if e and (why := misshapen(e)): return "malformed", why

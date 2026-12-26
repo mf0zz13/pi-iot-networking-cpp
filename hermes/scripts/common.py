@@ -13,9 +13,9 @@ if any((p / ".git").exists() for p in (TMP.resolve(), *TMP.resolve().parents)): 
 os.environ["COURSE_TMP"] = str(TMP); TMP.mkdir(parents=True, exist_ok=True)
 
 def run(cmd, **kw):
-    """Run a command, never raise: the caller decides what a failure means."""
-    kw.setdefault("timeout", 3600); text = lambda t: t.decode(errors="replace") if isinstance(t, bytes) else t or ""   # after a timeout it is bytes
-    try: return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
+    """Run a command, never raise: the caller decides what a failure means. text=False gives the output as bytes."""
+    kw.setdefault("timeout", 3600); kw.setdefault("text", True); text = lambda t: t.decode(errors="replace") if isinstance(t, bytes) else t or ""   # after a timeout it is bytes
+    try: return subprocess.run([str(c) for c in cmd], capture_output=True, **kw)
     except subprocess.TimeoutExpired as e: return subprocess.CompletedProcess(cmd, 124, text(e.stdout), f"timed out after {kw['timeout']} s")
 
 def module_dir(nn):
@@ -25,8 +25,8 @@ def module_dir(nn):
 
 def load(path, default=None):
     path = pathlib.Path(path)
-    return json.loads(path.read_text()) if path.exists() else default
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 
 def save(path, data):
     path = pathlib.Path(path); path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

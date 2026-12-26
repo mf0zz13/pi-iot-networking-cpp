@@ -67,7 +67,9 @@ def invalid(nn):
     rel = f"qa/wired/m{nn}.json"
     for rev in evidence.git("log", "--format=%H", "HEAD", "--", rel).split():
         if not evidence.git("ls-tree", rev, "--", rel).strip(): continue   # deleted in this commit
-        for old in json.loads(evidence.git("show", f"{rev}:{rel}")).get("checks", []):
+        try: before = json.loads(evidence.git("show", f"{rev}:{rel}", errors="replace")).get("checks", [])   # a damaged letter in an old version hides no entry
+        except (ValueError, AttributeError): bad.append(f"{rel} cannot be read in {rev[:8]}, so a failure may be lost there. Only a branch without that version can go out"); continue
+        for old in before:
             now = seen.get(old.get("id"))
             if now is None: bad.append(f"{old.get('id')}: was in the register in {rev[:8]} and is gone")
             elif old.get("status") == "failed" and now.get("status") == "waiting": bad.append(f"{old['id']}: failed in {rev[:8]}; a failure is not missing wiring")
@@ -123,7 +125,8 @@ def verdict(checks):
     if states - {"ok", "deferred"}: return "incomplete"
     return VERDICT["waiting"] if "deferred" in states else "passed"
 
-def unproven(nn): return [f"{c}: {d or s}" for c, s, d in assess(nn) if s != "ok"]
+def unusable(nn): return [why for f in (f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json") if (why := evidence.unusable(f))]
+def unproven(nn): return unusable(nn) or [f"{c}: {d or s}" for c, s, d in assess(nn) if s != "ok"]
 
 KIND = r"(?:hardware|wired|wiring|breadboard|bench|physical)"
 CLAIM = re.compile(r"\b(?:hardware[- ]verified|(?:verified|proven|confirmed) on (?:the )?(?:real )?(?:hardware|breadboard|bench)|every (?:module|lab) (?:was|has been) (?:run|tested|checked) on (?:the|a) real"
@@ -139,9 +142,15 @@ SAID = re.compile(rf"\b(?:{DONE}{GAP}{{0,9}}?{S}{PLACE}|{PLACE}{GAP}{{0,9}}?,?{S
 AHEAD = re.compile(rf"\b(?:(?:will|must|should|shall|can|could|may|might|would|to|only)(?:{S}(?:only|still|now|later|first|then|also))*(?:{S}(?:be|get))?|(?:once|if|unless|whether)(?:{S}\w+){{0,6}})[\s*_`'\"-]*$", re.I)   # a plan or a condition
 DENIAL = re.compile(r"\b(?:not(?!\W+only\b)|never|nothing|no|none|nobody|neither|cannot|without|\w+n['’]t|until|before)\b(?:[\s*_`'\"-]+\w+){0,6}[\s*_`'\"-]*$", re.I)   # in the same clause: "nothing is left: all hardware checks passed" is no denial
 PARTLY = re.compile(r"\b(\d+) of (?:the )?(\d+)\s*$")                 # "3 of 12 hardware checks passed" is honest, "12 of 12" is the claim
+# What a reader doesn't see: *, _ and ` around words. A * between spaces is a bullet, and the _ in snake_case is a letter
+EMPHASIS = re.compile(r"(?<!\s)\*+|\*+(?!\s)|`+|(?<![^\W_])_+|_+(?![^\W_])")
+TAG = re.compile(r"</?(?:b|strong|i|em|u|mark|code|span|a)\b[^<>]*>", re.I); LINK = re.compile(r"!?\[([^\[\]]*)\](?:\([^()]*\)|\[[^\[\]]*\])")   # the same in HTML, and links
 def claiming(text, name):
-    """Sentences that say the hardware was checked. A list of wordings: it catches the usual ones, and there will always be others.
-    So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
+    """Sentences that say the hardware was checked, whatever words in them are emphasized. A list of wordings: it catches the usual ones, and there will
+    always be others. So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
+    text = EMPHASIS.sub("", text); shown = EMPHASIS.sub("", LINK.sub(r"\1", TAG.sub("", text)))
+    return wordings(text, name) or wordings(shown, name)   # first with the tags and links, so that taking them out can only find more
+def wordings(text, name):
     hits, end = [], 0
     def honest(m):
         before = text[max(0, m.start() - 80):m.start()]
@@ -157,7 +166,7 @@ def claims(root=None):
     """claiming() for every public text."""
     hits = []
     for name in ("README.md", "STATUS.md", "qa/RESULTS.md", "qa/summary.json", "qa/summarize.py", "site/template.html"):
-        f = (root or ROOT) / name; t = f.read_text() if f.exists() else ""
+        f = (root or ROOT) / name; t = f.read_text(encoding="utf-8", errors="replace") if f.exists() else ""
         hits += claiming(t, name)
     return hits
 
