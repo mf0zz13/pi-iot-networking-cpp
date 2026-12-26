@@ -15,7 +15,7 @@ t "the student cannot read hidden tasks"   '! ssh -i ~/.ssh/coursebox -o BatchMo
 t "the bench Pi answers"                   'python3 hermes/scripts/bench.py facts'
 t "git knows who commits"                  'git config user.email && git config user.name'
 t "GitHub accepts a push"                  'git push --dry-run origin HEAD:main'
-t "the course builds here (module 04)"     'BUILD_ROOT="$COURSE_TMP/build-preflight" code/check.sh 04 solution'
+t "the course builds here (module 04)"     'b=$(mktemp -d "$COURSE_TMP/build-preflight.XXXXXX"); BUILD_ROOT="$b" code/check.sh 04 solution; r=$?; rm -rf "$b"; [ $r = 0 ]'
 t "the gateway runs (it starts the cards)" 'hermes gateway status | grep -qiE "running|active"'
 t "background work survives logout"        '[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ]'
 for p in reviewer checker; do t "course-$p has the skill for reviews" "[ -f ~/.hermes/profiles/course-$p/skills/devops/sdlc-review/SKILL.md ] || { echo 'sdlc-review is missing: run make_profiles.py'; false; }"; done
