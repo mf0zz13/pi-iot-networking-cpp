@@ -43,8 +43,8 @@ def fingerprint(nn, part="source", rev=None, root=ROOT):
     return digest(f"{m} {h} {p}" for m, h, p in found if p not in later)
 
 def tree(folder):
-    """{file: hash} for a folder outside git."""
-    return {str(p.relative_to(folder)): ("x" if p.stat().st_mode & 0o100 else "-") + sha(p.read_bytes()) for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+    """{file: hash} for a folder outside git, without what a student's build leaves in build-lab."""
+    return {str(p.relative_to(folder)): ("x" if p.stat().st_mode & 0o100 else "-") + sha(p.read_bytes()) for p in sorted(folder.rglob("*")) if p.is_file() and not {"__pycache__", "build-lab"} & set(p.relative_to(folder).parts)}
 
 @functools.cache
 def lesson_pack(nn):
