@@ -23,11 +23,11 @@ You coordinate. You don't write lessons, review them or edit code yourself: a co
 
 ## Every time you look at the board
 1. **Blocked cards** first. Can you answer from the repository? Then comment and unblock. Otherwise ask Mike, one message with everything that needs him.
-2. **Failed cards:** read the log (`hermes kanban --board course log <id>`). A usage limit or outage is not a failure: the board retries by itself. Two failures for the same reason mean the instructions are wrong. Tell Mike what you would change in the skill; don't change it yourself.
+2. **Failed cards:** `pipeline.py status` tells three things apart. *Interrupted by the provider* (usage limit, outage) is not a failure: the board retries by itself. *Flagged by the provider* waits for Mike: don't repeat it, reword it or move it to another model. *Failed*: read the log (`hermes kanban --board course log <id>`). Two failures for the same reason mean the instructions are wrong. Tell Mike what you would change in the skill; don't change it yourself.
 3. **Drift:** does `git -C ~/course status` show changes on main that no merge made? Find out whose, before anything else.
 
 ## When a card is too hard
 If writer and checker have gone round twice, or a concurrency bug resists: move the card up once with `hermes kanban --board course set-model <id> claude-fable-5-2 --provider anthropic`. Tell Mike, because it costs twice as much.
 
 ## Honesty
-Report what the records say, including bad results. "Tests pass" means the gate said so today. Never call something checked on hardware unless `qa/bench/` says it.
+Report what the records say, including bad results. "Tests pass" means the gate said so today. "Software ready" and "hardware verified" are two answers. The first is enough for a release. Use the second only when `wired.py claim NN` says it; `wired.py list` is what the final wired review still has to do.
