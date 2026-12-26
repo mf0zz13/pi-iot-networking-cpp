@@ -127,16 +127,38 @@ def unproven(nn): return [f"{c}: {d or s}" for c, s, d in assess(nn) if s != "ok
 
 KIND = r"(?:hardware|wired|wiring|breadboard|bench|physical)"
 CLAIM = re.compile(r"\b(?:hardware[- ]verified|(?:verified|proven|confirmed) on (?:the )?(?:real )?(?:hardware|breadboard|bench)|every (?:module|lab) (?:was|has been) (?:run|tested|checked) on (?:the|a) real"
-    rf"|{KIND}[- ](?:checks?|tests?)[\s:,]+(?:(?:is|are|was|were|has|have|been|now|all|successfully)\s+)*(?:pass(?:ed|es)?|succeeded|done|complete[d]?|successful)"
+    rf"|{KIND}[- ](?:checks?|tests?|testing|review|verification)[\s:,]+(?:(?:is|are|was|were|has|have|been|now|all|successfully)\s+)*(?:pass(?:ed|es)?|succeeded|done|complete[d]?|successful)"
     rf"|(?:all|every|each)\s+(?:(?:of|the|our|its)\s+)*(?:checks?|tests?)\s+on\s+the\s+(?:real\s+)?(?:hardware|breadboard|wired bench)\s+(?:(?:is|are|was|were|has|have|been|now)\s+)*(?:pass(?:ed|es)?|succeeded|done|complete[d]?|successful))\b", re.I)
-DENIAL = re.compile(r"\b(?:not|never|nothing|no|until|before)\b(?:[\s*_`'\"-]+\w+){0,6}[\s*_`'\"-]*$", re.I)   # in the same clause: "nothing is left: all hardware checks passed" is no denial
+# The same in ordinary sentences: "we tested every lab on the wired bench", "on the breadboard, all labs passed", "we completed all wired checks".
+# "On the bench Pi" is no claim: the ordinary tests run there, without wires
+S = r"[\s*_`'\"-]+"; GAP = rf"(?:,?{S}(?!(?:not|never|no|none|nothing|without|except|until|before|cannot|waits?|waiting|needs?|remains?|depends?)\b)[^\W_]+)"
+PLACE = rf"(?:on|with|using){S}(?:(?:the|a|an|our|your|this|its){S})?(?:wired{S}(?:hardware|breadboard|bench|board|circuit|setup|(?:Raspberry{S})?Pi)|(?:(?:real|actual|physical){S})?(?:hardware|breadboard|circuit|bench(?!{S}Pi\b)))\b(?!{S}(?:simulated|missing|switched))"
+DONE = rf"(?:(?:re)?(?:tested|checked)|verified|validated|confirmed|proven|proved|tried|demonstrated|completed|ran|(?:has|have|been|was|were){S}run|passed|passes|pass|worked|works|succeeded)"
+ALL = rf"(?:(?:(?:all|every|each|the|our|its|their|of|these|remaining|outstanding|required|planned|final){S})+(?:\d+{S})?)?"
+SAID = re.compile(rf"\b(?:{DONE}{GAP}{{0,9}}?{S}{PLACE}|{PLACE}{GAP}{{0,9}}?,?{S}{DONE}\b|(?:passed|completed|finished|did|done|made|ran|performed){S}{ALL}(?:hardware|wired|wiring|breadboard|physical){S}(?:checks?|tests?|testing|review|verification)\b|(?:hardware|breadboard)-(?:tested|checked|proven)\b)", re.I)
+AHEAD = re.compile(rf"\b(?:(?:will|must|should|shall|can|could|may|might|would|to|only)(?:{S}(?:only|still|now|later|first|then|also))*(?:{S}(?:be|get))?|(?:once|if|unless|whether)(?:{S}\w+){{0,6}})[\s*_`'\"-]*$", re.I)   # a plan or a condition
+DENIAL = re.compile(r"\b(?:not(?!\W+only\b)|never|nothing|no|none|nobody|neither|cannot|without|\w+n['’]t|until|before)\b(?:[\s*_`'\"-]+\w+){0,6}[\s*_`'\"-]*$", re.I)   # in the same clause: "nothing is left: all hardware checks passed" is no denial
 PARTLY = re.compile(r"\b(\d+) of (?:the )?(\d+)\s*$")                 # "3 of 12 hardware checks passed" is honest, "12 of 12" is the claim
+def claiming(text, name):
+    """Sentences that say the hardware was checked. A list of wordings: it catches the usual ones, and there will always be others.
+    So no hit does not mean that a text is true. What was checked stands in the records: `wired.py claim`."""
+    hits, end = [], 0
+    def honest(m):
+        before = text[max(0, m.start() - 80):m.start()]
+        if DENIAL.search(before): return True
+        if m.re is CLAIM: part = PARTLY.search(before)
+        elif AHEAD.search(before): return True
+        else: part = re.search(r"\b(\d+) of (?:the )?(\d+)\b", re.split(r"[.;:!?]", before)[-1] + m[0])
+        return part and part[1] != part[2]
+    for m in sorted([*CLAIM.finditer(text), *SAID.finditer(text)], key=lambda m: (m.start(), -m.end())):
+        if m.start() >= end and not honest(m): hits.append(f"{name}: '{text[max(0, m.start() - 30):m.end()].strip()}'"); end = m.end()
+    return hits
 def claims(root=None):
-    """Sentences in the public texts that say the hardware was checked. A list of phrases: it catches the usual ones, not every way to say it."""
+    """claiming() for every public text."""
     hits = []
     for name in ("README.md", "STATUS.md", "qa/RESULTS.md", "qa/summary.json", "qa/summarize.py", "site/template.html"):
         f = (root or ROOT) / name; t = f.read_text() if f.exists() else ""
-        hits += [f"{name}: '{t[max(0, m.start() - 30):m.end()].strip()}'" for m in CLAIM.finditer(t) if not DENIAL.search(before := t[max(0, m.start() - 80):m.start()]) and not ((part := PARTLY.search(before)) and part[1] != part[2])]
+        hits += claiming(t, name)
     return hits
 
 def write(nn, checks): save(file(nn), {"module": nn, "checks": checks})

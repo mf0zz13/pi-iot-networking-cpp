@@ -16,8 +16,11 @@ metadata:
 3. If it refuses, don't merge or push by hand. Block the card with the check and the card that should have dealt with it:
    - *failed*: something is wrong with the module.
    - *missing, stale, no verdict*: nothing is wrong yet, but the test has to be run, or run again.
-   - `NOT PUBLISHED`, `NOT CONFIRMED` or `NOT finished`: report exactly that. The module is published only if the last line says "merged and pushed".
-4. After it succeeds, update `STATUS.md` on main: move the module to "software ready", delete points that are done, name the checks that wait (`wired.py list NN`). Never write that the hardware was checked unless `wired.py claim NN` says so. Then `python3 hermes/scripts/pipeline.py docs "Status: module NN" STATUS.md` commits and pushes it.
+   - *malformed*: a student's record cannot be right. The checker grades again; nobody edits the record.
+   - `NOT PUBLISHED`: GitHub doesn't have it. Report the reason.
+   - `NOT CONFIRMED`: nobody knows whether GitHub has it. Report that and don't try again.
+   - `PUBLISHED, but` or `NOT finished`: GitHub has it, local steps are open. Report the steps it names and never push again. The release is finished only if the last line says "merged and pushed".
+4. After it succeeds, update `STATUS.md` on main: move the module to "software ready", delete points that are done, name the checks that wait (`wired.py list NN`). Never write that the hardware was checked unless `wired.py claim NN` says so: the script catches only the usual wordings. Then `python3 hermes/scripts/pipeline.py docs "Status: module NN" STATUS.md` commits and pushes it.
 5. If this was the last module of a part, run `pipeline.py part "Part N"`.
 6. Start the next one: `pipeline.py next`.
 

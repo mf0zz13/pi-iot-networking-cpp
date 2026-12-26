@@ -3,9 +3,10 @@
   gate.py NN            build gate: files, builds, tests, memory checkers, leftovers, secrets
   gate.py NN --ready    also: student results, findings, bench Pi. Needed before a merge.
 Writes qa/gates/mNN.json, with the version it is about. Every check has a state:
-  ok | failed | missing (no result) | stale (a result for another version) | no verdict (a tool, a connection or a student's
-  model stopped half-way: neither passed nor failed) | deferred (waits for the wired bench: not passed, but no reason to hold a release)
-Exit code 0: software ready (ok and deferred only). 1: something failed. 2: nothing failed, but evidence is not there.
+  ok | failed | missing (no result) | stale (a result for another version) | malformed (a student's record that cannot be right: a wrong type,
+  an impossible score, a result for something not handed in) | no verdict (a tool, a connection or a student's model stopped half-way:
+  neither passed nor failed) | deferred (waits for the wired bench: not passed, but no reason to hold a release)
+Exit code 0: software ready (ok and deferred only). 1: something failed. 2: nothing failed, but evidence is not there or cannot be used.
 "hardware_verified" is a separate answer. It is true only if nothing is deferred either."""
 import os, re, sys
 import evidence, findings, wired
@@ -37,18 +38,18 @@ if ready:
     dirty = lambda r: [l[3:] for l in r.stdout.splitlines() if l[3:] != mygate]; listed("everything is committed", r, dirty(r))
     used = [*(f"qa/students/m{nn}-{w}.json" for w in evidence.ROOMS), f"qa/findings/m{nn}.json", f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json"]
     loose = [f for f in used if (ROOT / f).exists() and run(["git", "-C", ROOT, "show", f"{revision}:{f}"]).stdout != (ROOT / f).read_text()]; check("the evidence is in the commit", not loose, ", ".join(loose))   # git status is silent about ignored files
-    s = {w: load(ROOT / f"qa/students/m{nn}-{w}.json") or {} for w in evidence.ROOMS}; other = {w: evidence.problem(nn, w, s[w]) for w in s}   # other: belongs to another student or version, or to none
-    def student(name, w, value, ok, detail):
-        if other[w]: check(name, False, other[w][1], other[w][0])
-        elif value is None: check(name, False, "nothing was handed in: a stopped model or an unfinished card, not a wrong answer. pipeline.py status shows which", "no verdict")
-        else: check(name, ok, detail)
-    q = lambda w: (s[w].get("quiz") or {}).get("score")
+    s = {w: evidence.record(nn, w) for w in evidence.ROOMS}; other = {w: evidence.problem(nn, w, s[w]) for w in s}   # other: belongs to another student or version, to none, or cannot be read
+    def result(w, field): return (other[w][0], None, other[w][1]) if other[w] else evidence.answer(s[w], field)
+    def student(name, w, field, enough, detail):
+        state, value, why = result(w, field)
+        if state == "ok": check(name, enough(value), detail.format(value))   # only a usable value meets the threshold
+        else: check(name, False, why, state)
     for w in STUDENTS:
-        student(f"student {w}: lab passed", w, s[w].get("lab_verified"), s[w].get("lab_verified"), "see qa/students"); student(f"student {w}: quiz 10 of 12 or better", w, q(w), (q(w) or 0) >= 10, f"scored {q(w)}")
-    solved = [w for w in STUDENTS if not other[w] and s[w].get("transfer_passed")]; unsure = [w for w in STUDENTS if other[w] or s[w].get("transfer_passed") is None]
-    if solved or not unsure: check("a student passed the new task", solved, "neither did")
-    else: student("a student passed the new task", unsure[0], None, False, "")
-    student("blind quiz 6 of 12 or less", "blind", q("blind"), 0 <= (q("blind") or 0) <= 6, f"scored {q('blind')}")
+        student(f"student {w}: lab passed", w, "lab_verified", lambda v: v, "see qa/students"); student(f"student {w}: quiz 10 of 12 or better", w, "quiz", lambda v: v >= 10, "scored {}")
+    tries = {w: result(w, "transfer_passed") for w in STUDENTS}; solved = any(state == "ok" and value for state, value, _ in tries.values()); unsure = [state for state, *_ in tries.values() if state != "ok"]
+    if solved or not unsure: check("a student passed the new task", solved, "neither did")   # one real success is enough
+    else: check("a student passed the new task", False, "; ".join(f"{w}: {why or 'did not pass it'}" for w, (_, _, why) in tries.items()), "malformed" if "malformed" in unsure else unsure[0])
+    student("blind quiz 6 of 12 or less", "blind", "quiz", lambda v: v <= 6, "scored {}")
     bad, items = findings.check(nn); check("findings file is valid", not bad, "; ".join(bad))
     left = [f["id"] for f in items if f.get("status") != "closed" and f.get("severity") in ("blocker", "major")]; check("no open blocker or major finding", not bad and not left, ", ".join(left))
     for name, state, detail in wired.assess(nn): check(name, state == "ok", detail, state)

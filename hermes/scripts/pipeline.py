@@ -9,7 +9,7 @@
   pipeline.py docs "MESSAGE" FILE…               commit and push STATUS.md or hermes/BACKLOG.json on main, by name
   pipeline.py status                             where every backlog item stands
 Checks that wait for the wired bench (qa/wired) don't stop a release. They stop every claim that the hardware was checked."""
-import json, os, re, sys
+import contextlib, json, os, pathlib, re, shutil, sys, tempfile
 import evidence, wired
 from common import BENCH, BOX, EXAM, ROOT, TMP, WORK, load, module_dir, run
 APPROVED = "https://github.com/mf0zz13/pi-iot-networking-cpp.git"   # the only place Mike allowed. Changing it is his decision
@@ -97,16 +97,37 @@ def dirty(at, bad):
     r = git("status", "--porcelain", "--untracked-files=all", at=at)
     if r.returncode: bad.append(f"git status failed in {at} ({r.returncode}), so nobody knows what is uncommitted there: {r.stderr.strip()[-300:]}")
     return [(l[:2], l[3:].strip('"')) for l in r.stdout.splitlines()]
-def remote_tip():
-    r = git("ls-remote", "origin", "refs/heads/main"); return r.stdout.split()[0] if r.returncode == 0 and r.stdout else None
-
-def wrong_target():
-    """Where git would really fetch from and push to, after every setting that can redirect it."""
+def wrong_target(ask=git):
+    """Where git would really fetch from and push to, after every setting that can redirect it. An answer counts only if git also says that it succeeded."""
     bad = []
     for what, args in (("fetches from", ["--all"]), ("pushes to", ["--push", "--all"])):
-        urls = git("remote", "get-url", *args, "origin").stdout.split()
-        if urls != [APPROVED]: bad.append(f"origin {what} {', '.join(urls) or 'nowhere'}; approved is only {APPROVED}")
+        r = ask("remote", "get-url", *args, "origin"); urls = r.stdout.splitlines()
+        if r.returncode: bad.append(f"git remote get-url {' '.join(args)} origin failed ({r.returncode}), so nobody knows where origin {what}: {r.stderr.strip()[-300:]}")
+        elif urls != [APPROVED]: bad.append(f"origin {what} {', '.join(urls) or 'nowhere'}; approved is only {APPROVED}")
     return bad
+
+@contextlib.contextmanager
+def server():
+    """git for everything that goes over the network: ask("push", …). Anybody can change main's origin at any moment, also between a check and the push.
+    So main's origin is only compared, never used. This is an empty repository of our own whose origin is APPROVED. It borrows main's commits, and of all
+    settings it takes over only how to log in and how to use HTTP. Nobody else writes here, so what is checked here is what the push uses."""
+    at = pathlib.Path(tempfile.mkdtemp(dir=TMP, prefix="send-")); env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    def ask(*args): return run(["git", "-C", at, *args], env=env)
+    def need(r): return r.stdout if r.returncode == 0 else sys.exit(f"NOT PUBLISHED: git cannot prepare the way to {APPROVED}. Nothing was sent.\n{r.stderr.strip()[-500:]}")
+    try:
+        settings = need(git("config", "--list", "-z")).split("\0"); objects = need(git("rev-parse", "--path-format=absolute", "--git-path", "objects"))
+        need(ask("init", "-q", "--bare", "--template=")); (at / "objects/info").mkdir(exist_ok=True); (at / "objects/info/alternates").write_text(objects)
+        for key, given, value in (s.partition("\n") for s in settings):
+            if key.startswith(("credential.", "http.")) or key == "core.askpass": need(ask("config", "--add", key, value if given else "true"))   # a name without a value means true
+        need(ask("remote", "add", "origin", APPROVED)); bad = wrong_target(ask)
+        if bad: stop("NOT PUBLISHED: something outside the repository redirects git. Nothing was sent:", bad)
+        yield ask
+    finally: shutil.rmtree(at, ignore_errors=True)
+
+def remote_tip(ask):
+    """The commit that is main on the server, or None if there is no clear answer."""
+    r = ask("ls-remote", "origin", "refs/heads/main"); tips = [l.split("\t")[0] for l in r.stdout.splitlines() if l.endswith("\trefs/heads/main")]
+    return tips[0] if r.returncode == 0 and len(tips) == 1 else None
 
 def main_blockers(changed=()):
     """What is wrong with main or with the place we push to. changed: files that may differ because we are about to commit them."""
@@ -118,7 +139,8 @@ def main_blockers(changed=()):
         if f == BASELINE and state[0] in " ?" and "D" not in state: continue      # evidence that lies there on purpose
         if f not in changed: bad.append(f"{MAIN} has an uncommitted change: {state} {f}")
     if not bad:                                                       # ask the server only if it is the right one
-        tip = remote_tip(); here = out("rev-parse", "main")
+        here = out("rev-parse", "main")
+        with server() as ask: tip = remote_tip(ask)
         if tip is None: bad.append("origin does not answer")
         elif tip != here: bad.append(f"main is {here[:10]}, origin/main is {tip[:10]}: bring them together first (git pull --ff-only), then gate again")
     return bad
@@ -138,15 +160,18 @@ def claim_allowed(path, *nn): return run([sys.executable, MAIN / "hermes/scripts
 def stop(title, bad): sys.exit(f"{title}\n" + "\n".join(f"  - {b}" for b in dict.fromkeys(bad)))
 def fingerprint_of(f): return evidence.sha(f.read_bytes()) if f.exists() else None
 
-def push(sha):
-    """Push one commit as the new main and ask the server whether it is there. Only that answer counts.
-    The target was checked at the start, but tests ran since then. What remains is the moment between this look and git's own."""
-    bad = wrong_target()
+def push(sha, old):
+    """Push one commit as the new main, where old was, and ask the server whether it is there. Only that answer counts, not what git push says about itself.
+    Returns "" if both say yes. If only the server says yes, the commit IS published, and this returns what git push complained about. Everything else exits."""
+    bad = wrong_target()   # server() cannot be redirected, but if main's origin moved since the start, somebody is changing things: stop
     if bad: stop("NOT PUBLISHED: the push target changed during the release. Nothing was sent, and nothing was changed on the local main:", bad)
-    r = git("push", "origin", f"{sha}:refs/heads/main"); tip = remote_tip()
-    if r.returncode == 0 and tip == sha: return
-    there = "origin/main has it all the same: look before you do anything else" if tip == sha else f"origin/main is {tip or 'unknown'}"
-    sys.exit(f"{'NOT PUBLISHED' if r.returncode else 'NOT CONFIRMED'}: git push ended with {r.returncode}; {there}. Nothing was changed on the local main.\n{r.stderr[-800:]}")
+    with server() as ask: r = ask("push", "origin", f"{sha}:refs/heads/main"); tip = remote_tip(ask)
+    said = f"git push ended with {r.returncode}"; rest = f"Nothing was changed on the local main.\n{r.stderr[-800:]}"
+    if tip == sha:
+        git("update-ref", "refs/remotes/origin/main", sha)   # a push from main itself would have noted this. Only a note: preflight asks the server
+        return f"{said}, but the server confirms the commit.\n{r.stderr[-800:]}" if r.returncode else ""
+    if r.returncode not in (0, 124) and tip == old: sys.exit(f"NOT PUBLISHED: {said}, and origin/main is still {old}. {rest}")
+    sys.exit(f"NOT CONFIRMED: {said}; origin/main is {tip or 'unknown, the server gave no clear answer'}. The commit may have arrived or not. Don't try again before you know: does origin/main contain {sha}? {rest}")
 
 def merge(nn):
     path = WORK / f"m{nn}"; branch = f"course/m{nn}"; record = f"qa/gates/m{nn}.json"; before = fingerprint_of(MAIN / BASELINE)
@@ -154,7 +179,7 @@ def merge(nn):
     if bad: stop(f"module {nn} cannot be released. Nothing was changed:", bad)
     tested = out("rev-parse", branch)
     r = run([sys.executable, MAIN / "hermes/scripts/gate.py", nn, "--ready"], env={**os.environ, "COURSE_ROOT": str(path)}, timeout=10000); print(r.stdout + r.stderr)   # main's gate: a branch does not bring its own
-    if r.returncode: sys.exit("not merged: " + ("evidence is missing, out of date or without a verdict; nothing failed" if r.returncode == 2 else "the ready gate did not pass"))
+    if r.returncode: sys.exit("not merged: " + ("evidence is missing, out of date, malformed or without a verdict; nothing failed" if r.returncode == 2 else "the ready gate did not pass"))
     g = load(path / record)
     out("add", "--", record, at=path); out("commit", "-m", f"Module {nn}: ready gate passed", "--", record, at=path)
     # The gate takes minutes, and somebody may have worked meanwhile. So the release is one fixed commit from here on: the checked one plus the gate's record, nothing else
@@ -174,7 +199,9 @@ def merge(nn):
     finally: git("worktree", "remove", "--force", trial); run(["rm", "-rf", TMP / f"build-{trial.name}"])
     bad = moved()
     if bad: stop("NOT PUBLISHED. main was not changed:", bad)
-    push(sha)
+    odd = push(sha, old)
+    if odd: sys.exit(f"PUBLISHED, but the release is NOT finished: module {nn} is on origin/main as {sha}. Don't merge or push it again. Not done yet, in this order:\n"
+                     f"  - git -C {MAIN} merge --ff-only {sha}\n  - python3 {MAIN}/site/build.py\n  - git -C {MAIN} worktree remove {path}\n{odd}")
     after = []
     def then(what, r):
         if r.returncode: after.append(f"{what} failed: {(r.stderr or r.stdout).strip()[-300:]}")
@@ -187,12 +214,13 @@ def merge(nn):
 def docs(message, files):
     wrong = [f for f in files if f not in DOCS]
     if wrong or not files: sys.exit(f"only {', '.join(DOCS)} can go to main this way")
-    bad = main_blockers(changed=files); bad += [f"claims that the hardware was checked, but it was not: {c}" for c in wired.claims(MAIN) if not claim_allowed(MAIN)]
+    bad = main_blockers(changed=files); bad += [f"claims that the hardware was checked, but it was not: {c}" for c in [*wired.claims(MAIN), *wired.claiming(message, "the commit message")] if not claim_allowed(MAIN)]
     if not [f for _, f in dirty(MAIN, bad) if f in files]: bad.append(f"no change in {', '.join(files)}")
     if bad: stop("nothing was changed:", bad)
     old = out("rev-parse", "main"); out("add", "--", *files); out("commit", "-m", message, "--", *files); sha = out("rev-parse", "main")
-    try: push(sha)
+    try: odd = push(sha, old)
     except SystemExit: git("reset", "--soft", old); git("restore", "--staged", "--", *files); raise   # the text stays in the files, the commit goes
+    if odd: sys.exit(f"PUBLISHED: {', '.join(files)} is on origin/main as {sha}, and the local main has the same commit. Nothing is left to do; don't send it again.\n{odd}")
     print(f"pushed {', '.join(files)}: {sha[:10]}")
 
 def part(name):

@@ -11,7 +11,7 @@ A result is worth something only for the text and code it was made from. So ever
 The rooms' own list of files stays in $COURSE_WORK/packs, outside git and out of the students' reach. The hidden task is attested there too:
 pack and attest read it and note size, inode and times of its files. The gate compares only these, so it never opens the task. If they differ,
 the gate cannot know whether the task changed and refuses the results until attest or pack has looked."""
-import datetime, functools, hashlib, pathlib, re, sys, tempfile, uuid
+import datetime, functools, hashlib, json, pathlib, re, sys, tempfile, uuid
 from common import BOX, EXAM, ROOT, STUDENTS, TMP, WORK, load, module_dir, run, save
 ROOMS = ("blind", *STUDENTS)
 
@@ -120,11 +120,40 @@ def stamp(nn, who, out):
 
 # --- used by gate.py
 
+PARTS = {"quiz": "quiz", "transfer_passed": "task", "lab_verified": "lab"}   # field of a record: what the student has to hand in for it
+def record(nn, who):
+    """What the student's file holds, or None without a file. Text that is not JSON comes back as text, and problem() refuses it."""
+    try: return load(ROOT / f"qa/students/m{nn}-{who}.json")
+    except ValueError as e: return f"not JSON: {e}"
+
+def answer(record, field):
+    """(state, value, why) of one result in a record that problem() let through. State ok: the value can be used, and may still be a failure.
+    Types are compared exactly, because Python counts the text "false" as true and True as the number 1."""
+    part = PARTS[field]; value = record.get(field); handed = part in record["evidence"]["handed_in"]; bad = lambda why: ("malformed", None, why)
+    if field not in record: return "missing", None, f"the record has no field '{field}'"
+    if value is None and handed: return "no verdict", None, f"the {part} was handed in, but has no result{': ' + str(record['quiz_problem'])[:200] if part == 'quiz' and record.get('quiz_problem') else ''}"
+    if value is None: return "no verdict", None, "nothing was handed in: a stopped model or an unfinished card, not a wrong answer. pipeline.py status shows which"
+    if not handed: return bad(f"there is a result for the {part}, but the record says that it was not handed in")
+    if field != "quiz": return ("ok", value, "") if type(value) is bool else bad(f"'{field}' is {json.dumps(value)[:60]}, not true or false")
+    if not isinstance(value, dict): return bad(f"'quiz' is {json.dumps(value)[:60]}, not a graded quiz")
+    score, of = value.get("score"), value.get("of")
+    if type(score) is not int or type(of) is not int or of != 12 or not 0 <= score <= of: return bad(f"the quiz score is {json.dumps(score)[:30]} of {json.dumps(of)[:30]}, not a whole number from 0 to 12 of 12")
+    return "ok", score, ""
+
+def misshapen(e):
+    """Why the part 'evidence' of a record cannot be read, or None."""
+    if not isinstance(e, dict): return "'evidence' is not a set of fields"
+    wrong = [k for k in ("pack_id", "pack", "revision") if k in e and not isinstance(e[k], str)]; handed = e.get("handed_in"); known = [*PARTS.values()]
+    if wrong: return f"{', '.join(wrong)} in 'evidence' must be text"
+    if not isinstance(handed, list) or any(h not in known for h in handed) or len(handed) != len(set(handed)): return f"'handed_in' must be a list that names each of {', '.join(known)} at most once"
+
 def problem(nn, who, record):
     """None if this is the record of this student in this module, for the current version; otherwise (state, why)."""
-    if not record: return "missing", "no result"
+    if record is None or record == {}: return "missing", "no result"
+    if not isinstance(record, dict): return "malformed", f"the file does not hold a record ({str(record)[:120]})"
     if (record.get("student"), record.get("module")) != (who, nn): return "missing", f"no result of {who} in module {nn}: the file holds the record of {record.get('student')} in module {record.get('module')}"
     e = record.get("evidence") or {}; m = manifest(nn)
+    if e and (why := misshapen(e)): return "malformed", why
     if not e.get("pack_id") or not e.get("pack"): return "missing", "the result does not say which pack it belongs to: grade a fresh pack with box.py"
     if e["pack"] != lesson_pack(nn): return "stale", f"made from {e.get('revision', '?')[:10]}; what students get has changed since. Pack again and let them work again"
     if not m: return "missing", f"{manifest_file(nn)} is gone, so the pack cannot be confirmed"
@@ -136,4 +165,4 @@ if __name__ == "__main__":
     nn = sys.argv[-1]
     if len(sys.argv) == 3: attest(nn); sys.exit()
     print(f"module {nn} at {git('rev-parse', '--short', 'HEAD').strip()}\nsource {fingerprint(nn)}\ncode   {fingerprint(nn, 'code')}\npack   {lesson_pack(nn)}")
-    for who in ROOMS: p = problem(nn, who, load(ROOT / f"qa/students/m{nn}-{who}.json")); print(f"{who:6} {p[0] + ': ' + p[1] if p else 'current'}")
+    for who in ROOMS: p = problem(nn, who, record(nn, who)); print(f"{who:6} {p[0] + ': ' + p[1] if p else 'current'}")
