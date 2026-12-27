@@ -2,6 +2,7 @@
 #include <openssl/err.h>
 
 #include <atomic>
+#include <chrono>
 #include <thread>
 
 #include "helpers.hpp"
@@ -86,6 +87,8 @@ TEST_CASE("the link is replaced with rename(): a reader never finds it missing")
       std::error_code error;
       const auto target = fs::read_symlink(dir.path / "current", error);
       if (error || target.empty()) ++missing;
+      // Valgrind runs one thread at a time. Without this pause the main thread would hardly get a turn.
+      std::this_thread::sleep_for(std::chrono::microseconds(10));
     }
   });
   try {
