@@ -16,7 +16,7 @@
   {"module": "16", "kind": "audit", "focus": "Replaced quiz never taken by a reader; blind score 8/12. Written against OpenSSL 3.0: confirm error texts with the Pi's 3.5."},
   {"module": "01", "kind": "audit", "focus": "Confirm every command on a freshly flashed bench Pi."},
   {"module": "02", "kind": "audit", "focus": ""}, {"module": "06", "kind": "audit", "focus": "nmcli output and cable-pull behaviour are predictions."},
-  {"module": "07", "kind": "audit", "focus": ""}, {"module": "08", "kind": "audit", "focus": ""}, {"module": "09", "kind": "audit", "focus": ""},
+  {"module": "07", "kind": "audit", "focus": ""}, {"module": "08", "kind": "audit", "focus": "Error texts: tcp_listen in nk/tcp_server.hpp (netkit and lab solution) and demos/who_can_knock.cpp call address.to_string() inside throw_errno, and its getnameinfo can change errno first. Make the text before the call, as nk/udp.hpp does since module 10, and update lesson 3 and lab-review.md. test_tcp_server.cpp does not check its fork() for -1."}, {"module": "09", "kind": "audit", "focus": ""},
   {"module": "11", "kind": "audit", "focus": ""}, {"module": "12", "kind": "audit", "focus": "Timings come from a PC: replace them with the bench Pi's."},
   {"module": "15", "kind": "audit", "focus": ""}, {"module": "18", "kind": "audit", "focus": ""}
  ]
