@@ -342,7 +342,9 @@
       "evidence": "evidence.py 10 at d569b9c: blind, luna and haiku are stale, made from 49353ca1e1; what students get has changed since.",
       "suggestion": "box.py pack 10, run the three students again, box.py grade 10.",
       "from": "checker",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py pack 10 (pack ea4c4533cf9e, revision eda4e49), three new student cards t_cdb80ecb, t_afab517c, t_64c4958e, then box.py grade 10: blind quiz 5/12, task passed; luna quiz 10/12, task passed, lab passed; haiku quiz 12/12, task passed, lab passed. evidence.py 10: all three current. Limits: the blind student passed the task as well, so no transfer gain is measured. Neither Luna result is from a fresh reader: her cards' 'Recent work' lists her earlier m10 summaries, among them the one that describes how she solved this task, and the blind card ran after her lesson card."
     }
   ]
 }

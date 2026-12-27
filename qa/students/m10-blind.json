@@ -21,7 +21,7 @@
   },
   "wrong": [
    1,
-   2,
+   3,
    6,
    7,
    8,
@@ -31,11 +31,11 @@
  },
  "transfer_passed": true,
  "evidence": {
-  "pack_id": "2649514582e64c3ab6ddb16d022a02f8",
-  "pack": "sha256:27e673ea61729ad071bedf76d206c1cee5130d0c7e49b5b9a0ab51eaced17dc6",
-  "source": "sha256:5dad61e88120a846a6015b2b0ea630d878908e06b011eef285fbbc7e52f98cb5",
-  "revision": "49353ca1e1c31cede0bae805ab7a2561b64bfd81",
-  "graded": "2026-12-26T22:44:06-05:00",
+  "pack_id": "ea4c4533cf9e4b8eab63a5119f7d1de8",
+  "pack": "sha256:efe3cd965ed50cdca79fc7c72bb24498cf1785f68b76d0ca4fb931be1f936f14",
+  "source": "sha256:f68b60171a1ff4e5f9c466502785cb591afead300fcfa9655e5aaff7be5dc431",
+  "revision": "eda4e49864cf4d53b1b36772fb95915a87b69123",
+  "graded": "2026-12-27T01:25:51-05:00",
   "handed_in": [
    "quiz",
    "task"

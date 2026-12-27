@@ -3,7 +3,7 @@
  "module": "10",
  "quiz": {
   "module": "10",
-  "score": 9,
+  "score": 10,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,7 +11,7 @@
     4
    ],
    "applied": [
-    2,
+    3,
     4
    ],
    "course": [
@@ -21,54 +21,62 @@
   },
   "wrong": [
    2,
-   5,
    6
   ]
  },
  "transfer_passed": true,
- "lab_verified": null,
+ "lab_verified": true,
  "report": {
-  "lab_passed": false,
-  "tests_passed": "0/28",
+  "lab_passed": true,
+  "tests_passed": "28/28 (UDP 11/11, discovery 15/15, responder 2/2)",
   "test_runs": 1,
   "learned": [
-   "UDP preserves each message as a separate datagram, but anything larger than the receive buffer gets cut off and that missing part will not show up in the next read. An empty datagram is still a message, not a signal that the sender hung up.",
-   "Packets can vanish, repeat, or arrive out of order, and a successful send only says the local kernel accepted the data. A sequence number can reveal gaps and duplicates, but a lost final packet can stay invisible unless there is some later traffic or timeout policy.",
-   "If a question needs a reply, use a timeout, a limited number of retries, and an id so late answers do not get mistaken for current ones. Repeated requests should be safe to do more than once, or the receiver must remember which ids it already handled."
+   "UDP sends each message in its own envelope, so the receiver knows where one ends. But if its buffer is too small, the rest disappears instead of showing up on the next read.",
+   "A UDP send succeeding only means the local system accepted it; messages can still be dropped, duplicated, or arrive in a strange order. A counter can reveal many gaps and repeats, but it cannot tell whether a gap is a late message or a lost one until time passes.",
+   "If you need to ask something over UDP, give the question an id, wait for a limited time, and retry only a few times. To find devices without knowing their IPs, ask a multicast group and collect replies until a deadline, using each sender address and its service port."
   ],
+  "explain_back": [
+   "UDP sends each message in its own envelope, so the receiver knows where one ends. But if its buffer is too small, the rest disappears instead of showing up on the next read.",
+   "A UDP send succeeding only means the local system accepted it; messages can still be dropped, duplicated, or arrive in a strange order. A counter can reveal many gaps and repeats, but it cannot tell whether a gap is a late message or a lost one until time passes.",
+   "If you need to ask something over UDP, give the question an id, wait for a limited time, and retry only a few times. To find devices without knowing their IPs, ask a multicast group and collect replies until a deadline, using each sender address and its service port."
+  ],
+  "task_notes": "Lesson 3's sequence numbers and lesson 4's retry/idempotency discussion helped: I used a (session, order number) key to return the same ticket for retries and avoid printing twice. I missed the lesson's specific UDP discovery patterns for this order task; the ByteReader/ByteWriter binary-format material from earlier modules was also needed. I used std::map, which was listed as taught earlier.",
   "confusing": [
    {
+    "where": "read/02-how-big.md — The arithmetic",
+    "what": "I initially had to stop and separate the IP packet size from the bytes of application data; the headers are included in the 1500-byte MTU."
+   },
+   {
     "where": "read/03-lost-doubled-overtaken.md — Number every message",
-    "what": "I got confused about when a gap means late versus lost; the receiver cannot know at that instant, and only later arrival or a chosen waiting period clarifies it."
+    "what": "I had to trace how the missing set changes when a low number arrives after a high one; a late number and a permanently lost number look identical at first."
    },
    {
-    "where": "read/04-ask-again.md — What the demo leaves out",
-    "what": "I was unsure why readiness from poll is not enough to safely use a blocking recvfrom; the lesson says another consumer or a discarded datagram can make the receive block."
-   },
-   {
-    "where": "read/05-who-is-there.md — The two halves of a membership",
-    "what": "It took me a bit to separate binding the receive port from joining the group and choosing the outgoing interface; these are distinct settings."
+    "where": "read/04-ask-again.md — The id",
+    "what": "The fixed deadline was easy to misread: ignored wrong-id packets do not restart the wait, and the same id is reused on each retry."
    }
   ],
   "undefined_terms": [
-   "IP_PMTUDISC_PROBE",
-   "IP_MULTICAST_IF"
+   "MTU (defined in lesson 2)",
+   "EAGAIN (connected to earlier timeout behavior in lesson 3)"
   ],
   "needed_but_not_taught": [
-   "For the new task, I used std::map keyed by (session, number) and std::pair; those exact tools were not taught in this module. The lessons explain retries and caching/deduplication, but not a concrete cache implementation for multiple sessions."
+   "std::map keying by a pair was not explained in this module; I chose it to keep session/order lookup straightforward."
   ],
-  "errors_found": [],
-  "hardest_step": "Lab udp_receive TODO 3: keeping one fixed deadline while handling poll/recvfrom interruptions and EAGAIN."
+  "errors_found": [
+   "My first task compile command omitted -I task, so the compiler could not find answer.hpp; adding the task directory fixed the include path."
+  ],
+  "hardest_step": "Designing the OrderDesk retry cache so repeats return the original ticket without calling print again, while malformed data and paper-out failures return nullopt."
  },
  "evidence": {
-  "pack_id": "2649514582e64c3ab6ddb16d022a02f8",
-  "pack": "sha256:27e673ea61729ad071bedf76d206c1cee5130d0c7e49b5b9a0ab51eaced17dc6",
-  "source": "sha256:5dad61e88120a846a6015b2b0ea630d878908e06b011eef285fbbc7e52f98cb5",
-  "revision": "49353ca1e1c31cede0bae805ab7a2561b64bfd81",
-  "graded": "2026-12-26T22:45:52-05:00",
+  "pack_id": "ea4c4533cf9e4b8eab63a5119f7d1de8",
+  "pack": "sha256:efe3cd965ed50cdca79fc7c72bb24498cf1785f68b76d0ca4fb931be1f936f14",
+  "source": "sha256:f68b60171a1ff4e5f9c466502785cb591afead300fcfa9655e5aaff7be5dc431",
+  "revision": "eda4e49864cf4d53b1b36772fb95915a87b69123",
+  "graded": "2026-12-27T01:27:08-05:00",
   "handed_in": [
    "quiz",
-   "task"
+   "task",
+   "lab"
   ]
  }
 }

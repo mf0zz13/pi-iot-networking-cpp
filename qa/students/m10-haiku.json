@@ -26,49 +26,54 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "28/28",
-  "test_runs": 2,
-  "explain_back": [
-   "UDP sends each message as one datagram: one sendto makes one message, and one recvfrom returns exactly one, never glued to the next. If the data is bigger than the buffer you pass to recvfrom, the rest is silently thrown away, and there is no connection, so every recvfrom also tells you who sent it.",
-   "Datagrams can be lost, doubled or overtaken, and sendto saying success only means it left your program. A receiver can only notice gaps and repeats through sequence numbers, and it can never see a lost last message, so you choose the reaction by the kind of data: repeat harmless things, ask again with a timeout and an id, or use TCP for big transfers.",
-   "Discovery sends a question to a multicast group with a random id, and each device answers straight back to the sender's address. The asker repeats the question over several rounds, collects answers until each round's deadline, ignores anything with the wrong id, and counts each address and port once."
+  "test_runs": 1,
+  "learned": [
+   "UDP sends postcards: one sendto is one whole datagram, one recvfrom returns exactly one datagram, and whatever does not fit the receive buffer is cut off with no error. A successful sendto only means the datagram left my program.",
+   "UDP loses, repeats and reorders on its own, and sequence numbers only show gaps between messages, never a lost last one. For a question I need a timeout, a few tries, an id that the answer repeats, and one fixed deadline from steady_clock that junk cannot extend.",
+   "Devices can be found without addresses: a question goes to a multicast group (bind 0.0.0.0, join with IP_ADD_MEMBERSHIP on the right interface), the answer goes back to the address on the envelope with the service port taken from the message, and the finder collects answers for a fixed time over several rounds, counting each service once."
   ],
-  "task_notes": "Lesson 3 (Lost, doubled, overtaken) helped most: the Counter's idea of 'late versus repeated' and the warning that a lost last message is invisible; I used the same reasoning for the order desk, where a repeat of an order must be answered but not printed again. Lesson 4 (Ask again) gave the 'make the request idempotent or let the server remember the ids it has dealt with' rule, which is exactly the dedup map I wrote. What I missed: the lessons never show a map keyed by a pair of numbers (I used std::map<std::pair<uint32_t,uint32_t>,uint32_t> and emplace, which I knew from C++ but not from the course), and the task does not say whether bytes after the text are an error; I chose to ignore such datagrams and I am not sure that is the intended reading.",
   "confusing": [
    {
-    "where": "read/02-how-big.md, '## See it in C++'",
-    "what": "IP_MTU_DISCOVER with IP_PMTUDISC_WANT and IP_PMTUDISC_PROBE is used in the code, but the prose only says what PROBE does and never explains the difference from WANT in one sentence. I had to guess which one means 'cut if necessary'."
+    "where": "read/05-who-is-there.md, 'The two halves of a membership' and its 'Pi 4B limit' box",
+    "what": "Why the join needs an interface address and why IP_MULTICAST_IF is a second setsockopt on the same socket was clear only after reading the lab tests; the lesson's picture does not show which interface is used when there are two."
    },
    {
-    "where": "read/lab.md, '## Requirements' and 'TODO 4' in code/m10-udp-discovery/lab/starter/include/nk/udp.hpp",
-    "what": "The lab asks for IP_MULTICAST_IF with imr_interface, but no lesson shows that option, only IP_ADD_MEMBERSHIP. I could only infer it from the comment in the starter file."
+    "where": "read/03-lost-doubled-overtaken.md, 'Follow the first seven'",
+    "what": "The rule that the relay lets a held-back datagram go is only in a parenthesis under the table (after another datagram overtakes it, or after 300 ms of silence). I had to re-read it to check step 5."
    },
    {
-    "where": "task/task.md, 'Rules' section",
-    "what": "The spec does not say what happens when there are bytes after the n text bytes. It only says a datagram that does not match the format is ignored. I read that as 'trailing bytes are ignored'; the spec should say so."
+    "where": "read/04-ask-again.md, 'What the demo leaves out'",
+    "what": "The text says poll() can report readable while the datagram is already gone, and that the kernel may discard it as damaged. The cure (MSG_DONTWAIT with EAGAIN) is clear, but the reason is only stated, not shown."
    }
   ],
   "undefined_terms": [
-   "IP_PMTUDISC_WANT / IP_PMTUDISC_PROBE (used in read/02 code, explained only loosely)",
-   "IP_MULTICAST_IF (used in lab TODO 4, never explained in a lesson)",
-   "ssize_t (used in every demo, not explained in the lessons I read)"
+   "ip_mreq and its fields imr_multiaddr and imr_interface: shown in code, but not explained as a struct in the lessons",
+   "std::int64_t inside std::max<std::int64_t>(...) in the lab hint for TODO 3: a casting detail, not explained",
+   "C++20 std::set::contains and std::string::starts_with: used in the finished responder and finder code, not explained"
   ],
   "needed_but_not_taught": [
-   "Ordering of map keys built from a pair of numbers, and std::map::emplace (needed for the order desk; I knew it from general C++)",
-   "Why the lab tests run under check.sh with BUILD_ROOT and where to find the failing output: the first run gave exit 255 with empty output and I had to run it again to get the real result (see errors_found)"
+   "What a responder should do when it has already stored an order but the reply got lost: the lessons say the server must remember ids, not that the same reply must be sent again. I chose to resend the same ticket.",
+   "What to store when the action fails: lesson 4 says remember ids that were dealt with, but not that a failed action must not be remembered. I chose not to store a failed order, so a repeat is printed as new.",
+   "Memory growth: keeping every order forever is fine for a shift of a few thousand orders, but a hostile sender that invents sessions can grow the table without limit. The lessons warn about limits for numbers from outside (max_gap, max_devices) but not for this case."
   ],
   "errors_found": [
-   "First run of 'BUILD_ROOT=$PWD/../build-lab ./check.sh 10' returned exit 255 with no output. A second identical run gave the full result (3/3 ctest, 15/15, 2/2, 11/11). I did not find the cause; the first run is counted as a test run.",
-   "ASan cannot start on this kernel (SAN=1 check was not run, and I could not run the ASan variant of my scratch driver either). I used UBSan only for my own driver.",
-   "Part of read/05-who-is-there.md was cut off in my reading (a truncated tool output of about 41,000 characters). I read the remaining parts of the lesson, but not the omitted middle of that file, so I may have missed something."
+   "The pack's STUDENT.md tells the student to build with BUILD_ROOT=$COURSE_TMP/build-student-NN and to write answers.json and student_report.json, but this run's skill says to build in build-lab/ inside the folder and to put the new task in task/. I followed the skill and the card. No code error was found in the lab starter, the tests, or the lessons' code I read.",
+   "lab.md, Suggested path, expects test counts after each TODO (3/11, 9/11, 11/11, 5/15, 7/15). I filled in all TODOs before the first check.sh run, so I could not confirm those intermediate numbers. Not an error, but the path cannot be followed exactly as written."
   ],
-  "hardest_step": "Lab TODO 3, udp_receive: getting the deadline, the poll timeout, the EINTR and EAGAIN retries and MSG_DONTWAIT to work together in one loop without a busy spin or a lost datagram. The hint about MSG_DONTWAIT in lab.md helped me see why poll alone is not enough."
+  "hardest_step": "TODO 3, udp_receive in nk/udp.hpp: getting the deadline, the poll timeout (ceil, never negative), the EINTR and EAGAIN loop, and the resize of the buffer, all in one loop. The lab passed on the first run, but the reasoning took the most time.",
+  "explain_back": [
+   "UDP is like sending postcards: each sendto is one whole message, each recvfrom gives back exactly one message, and if a message is bigger than the buffer the extra part is thrown away without any error. A successful sendto only tells me the message left my program, not that anyone got it.",
+   "Packets can be lost, repeated or arrive out of order, and nothing tells the receiver about a lost last message. When I ask a question I have to set my own timeout, retry a few times, put an id in the question that the answer repeats, and use one deadline that junk cannot extend.",
+   "A finder can find devices without knowing their addresses: it sends a question to a multicast group, the devices answer to the address on the envelope with the port written in the message, and the finder waits a fixed time over several rounds, counting each service once."
+  ],
+  "task_notes": "Most helpful: read/04-ask-again.md ('Asking twice must be harmless' and 'What the demo leaves out') for the idempotent-retry idea, and read/03-lost-doubled-overtaken.md for the Counter idea that a set of missing numbers can tell repeats from late ones. The OrderDesk needed a map from (session, number) to ticket, and the duplicate reply must carry the same ticket. I missed how to handle a failed print (paper out): nothing in the lessons says to store nothing and reply nothing, so I reasoned it out myself. I also had to decide what to do for an unknown session and for repeats of a reply (both handled as described in the answer). My own check (build-lab/task_check.cpp, not the official test) covers the two examples, a repeat, n = 0, n = 41, wrong lengths, out-of-order numbers, paper out, and a new session: 17 of 17 passed, compiled with -Wall -Wextra -Wpedantic and no warnings."
  },
  "evidence": {
-  "pack_id": "2649514582e64c3ab6ddb16d022a02f8",
-  "pack": "sha256:27e673ea61729ad071bedf76d206c1cee5130d0c7e49b5b9a0ab51eaced17dc6",
-  "source": "sha256:5dad61e88120a846a6015b2b0ea630d878908e06b011eef285fbbc7e52f98cb5",
-  "revision": "49353ca1e1c31cede0bae805ab7a2561b64bfd81",
-  "graded": "2026-12-26T22:48:02-05:00",
+  "pack_id": "ea4c4533cf9e4b8eab63a5119f7d1de8",
+  "pack": "sha256:efe3cd965ed50cdca79fc7c72bb24498cf1785f68b76d0ca4fb931be1f936f14",
+  "source": "sha256:f68b60171a1ff4e5f9c466502785cb591afead300fcfa9655e5aaff7be5dc431",
+  "revision": "eda4e49864cf4d53b1b36772fb95915a87b69123",
+  "graded": "2026-12-27T01:28:31-05:00",
   "handed_in": [
    "quiz",
    "task",
