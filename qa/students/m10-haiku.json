@@ -1,0 +1,78 @@
+{
+ "student": "haiku",
+ "module": "10",
+ "quiz": {
+  "module": "10",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "28/28",
+  "test_runs": 2,
+  "explain_back": [
+   "UDP sends each message as one datagram: one sendto makes one message, and one recvfrom returns exactly one, never glued to the next. If the data is bigger than the buffer you pass to recvfrom, the rest is silently thrown away, and there is no connection, so every recvfrom also tells you who sent it.",
+   "Datagrams can be lost, doubled or overtaken, and sendto saying success only means it left your program. A receiver can only notice gaps and repeats through sequence numbers, and it can never see a lost last message, so you choose the reaction by the kind of data: repeat harmless things, ask again with a timeout and an id, or use TCP for big transfers.",
+   "Discovery sends a question to a multicast group with a random id, and each device answers straight back to the sender's address. The asker repeats the question over several rounds, collects answers until each round's deadline, ignores anything with the wrong id, and counts each address and port once."
+  ],
+  "task_notes": "Lesson 3 (Lost, doubled, overtaken) helped most: the Counter's idea of 'late versus repeated' and the warning that a lost last message is invisible; I used the same reasoning for the order desk, where a repeat of an order must be answered but not printed again. Lesson 4 (Ask again) gave the 'make the request idempotent or let the server remember the ids it has dealt with' rule, which is exactly the dedup map I wrote. What I missed: the lessons never show a map keyed by a pair of numbers (I used std::map<std::pair<uint32_t,uint32_t>,uint32_t> and emplace, which I knew from C++ but not from the course), and the task does not say whether bytes after the text are an error; I chose to ignore such datagrams and I am not sure that is the intended reading.",
+  "confusing": [
+   {
+    "where": "read/02-how-big.md, '## See it in C++'",
+    "what": "IP_MTU_DISCOVER with IP_PMTUDISC_WANT and IP_PMTUDISC_PROBE is used in the code, but the prose only says what PROBE does and never explains the difference from WANT in one sentence. I had to guess which one means 'cut if necessary'."
+   },
+   {
+    "where": "read/lab.md, '## Requirements' and 'TODO 4' in code/m10-udp-discovery/lab/starter/include/nk/udp.hpp",
+    "what": "The lab asks for IP_MULTICAST_IF with imr_interface, but no lesson shows that option, only IP_ADD_MEMBERSHIP. I could only infer it from the comment in the starter file."
+   },
+   {
+    "where": "task/task.md, 'Rules' section",
+    "what": "The spec does not say what happens when there are bytes after the n text bytes. It only says a datagram that does not match the format is ignored. I read that as 'trailing bytes are ignored'; the spec should say so."
+   }
+  ],
+  "undefined_terms": [
+   "IP_PMTUDISC_WANT / IP_PMTUDISC_PROBE (used in read/02 code, explained only loosely)",
+   "IP_MULTICAST_IF (used in lab TODO 4, never explained in a lesson)",
+   "ssize_t (used in every demo, not explained in the lessons I read)"
+  ],
+  "needed_but_not_taught": [
+   "Ordering of map keys built from a pair of numbers, and std::map::emplace (needed for the order desk; I knew it from general C++)",
+   "Why the lab tests run under check.sh with BUILD_ROOT and where to find the failing output: the first run gave exit 255 with empty output and I had to run it again to get the real result (see errors_found)"
+  ],
+  "errors_found": [
+   "First run of 'BUILD_ROOT=$PWD/../build-lab ./check.sh 10' returned exit 255 with no output. A second identical run gave the full result (3/3 ctest, 15/15, 2/2, 11/11). I did not find the cause; the first run is counted as a test run.",
+   "ASan cannot start on this kernel (SAN=1 check was not run, and I could not run the ASan variant of my scratch driver either). I used UBSan only for my own driver.",
+   "Part of read/05-who-is-there.md was cut off in my reading (a truncated tool output of about 41,000 characters). I read the remaining parts of the lesson, but not the omitted middle of that file, so I may have missed something."
+  ],
+  "hardest_step": "Lab TODO 3, udp_receive: getting the deadline, the poll timeout, the EINTR and EAGAIN retries and MSG_DONTWAIT to work together in one loop without a busy spin or a lost datagram. The hint about MSG_DONTWAIT in lab.md helped me see why poll alone is not enough."
+ },
+ "evidence": {
+  "pack_id": "2649514582e64c3ab6ddb16d022a02f8",
+  "pack": "sha256:27e673ea61729ad071bedf76d206c1cee5130d0c7e49b5b9a0ab51eaced17dc6",
+  "source": "sha256:5dad61e88120a846a6015b2b0ea630d878908e06b011eef285fbbc7e52f98cb5",
+  "revision": "49353ca1e1c31cede0bae805ab7a2561b64bfd81",
+  "graded": "2026-12-26T22:48:02-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

@@ -4,6 +4,7 @@
 #include <array>
 #include <chrono>
 #include <iostream>
+#include <string>
 #include <thread>
 
 #include "nk/address.hpp"
@@ -54,9 +55,11 @@ void through_udp() {
   // The sender needs no address of its own, and no connect().
   const nk::UniqueFd sender(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!sender) nk::throw_errno("socket");
+  // The text is ready before the call. Made after a failure, it could change errno.
+  const std::string what = "send to " + to.to_string();
   const auto send = [&](nk::ByteView data) {
     if (::sendto(sender.get(), data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
+      nk::throw_errno(what);
     }
   };
   for (const char* message : messages) send(nk::as_bytes(message));

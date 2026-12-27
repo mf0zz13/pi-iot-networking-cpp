@@ -21,7 +21,7 @@ UDP is a stack of postcards. You write an address on each one and drop it into t
 | receive | `recv` | `recvfrom`: data **and** sender |
 | "the peer has left" | `recv` returns 0 | does not exist |
 
-The sender is even simpler. It makes a socket and calls `sendto` with the destination. There is no `connect`. If the socket has no port yet, the kernel gives it a free one at the first send, and answers come back to that port.
+The sender is even simpler. It makes a socket and calls `sendto` with the destination. It needs no `connect`, because there is nothing to agree on first. If the socket has no port yet, the kernel gives it a free one at the first send, and answers come back to that port.
 
 ```text
  sender                         receiver (bound to a port)
@@ -45,6 +45,7 @@ You don't have to take the table on trust. This program sends the same three mes
 #include <array>
 #include <chrono>
 #include <iostream>
+#include <string>
 #include <thread>
 
 #include "nk/address.hpp"
@@ -95,9 +96,11 @@ void through_udp() {
   // The sender needs no address of its own, and no connect().
   const nk::UniqueFd sender(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!sender) nk::throw_errno("socket");
+  // The text is ready before the call. Made after a failure, it could change errno.
+  const std::string what = "send to " + to.to_string();
   const auto send = [&](nk::ByteView data) {
     if (::sendto(sender.get(), data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
+      nk::throw_errno(what);
     }
   };
   for (const char* message : messages) send(nk::as_bytes(message));
@@ -189,7 +192,9 @@ pi@sentinel:~ $ nc -u -l 9000
 laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 ```
 
-`red on` appears on the Pi. Now stop the listener on the Pi with Ctrl-C and send again. The laptop shows no error. In module 07 the same test with TCP gave `Connection refused`. (macOS has no `-q0`; use `-w1`. On Windows, use a second SSH session on the Pi and the address 127.0.0.1.)
+`red on` appears on the Pi. Now stop the listener on the Pi with Ctrl-C and send again. The laptop shows no error: the send succeeded, and that says nothing about a listener. In module 07 the same test with TCP gave `Connection refused`. (macOS has no `-q0`; use `-w1`. On Windows, use a second SSH session on the Pi and the address 127.0.0.1.)
+
+UDP can report `Connection refused` too, but you cannot count on it. A UDP socket may also call `connect`. That sends nothing. It only notes one address as the partner, so that `send` and `recv` work without an address. If the partner's machine answers "nobody listens on this port", a **later** call on that socket fails with `Connection refused`. A firewall may swallow that answer, and a socket without a partner, like ours, is not told at all.
 
 > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's address.
 
@@ -213,6 +218,7 @@ laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 
 - One `sendto` is one datagram, and one `recvfrom` returns one datagram, never more.
 - What does not fit into the receive buffer is lost. 0 bytes is a legal message.
-- There is no connection, so there is no hang-up, no `Connection refused` and no TIME_WAIT. Leave `SO_REUSEADDR` out.
+- There is no connection, so there is no hang-up and no TIME_WAIT. A successful `sendto` does not prove that anybody listens.
+- Leave `SO_REUSEADDR` out, so that a port that is taken is an error.
 
 A datagram is whole or not at all. That raises the question of how big "whole" may be, and it is the next lesson.

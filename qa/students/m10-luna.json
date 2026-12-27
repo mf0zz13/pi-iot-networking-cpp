@@ -1,0 +1,74 @@
+{
+ "student": "luna",
+ "module": "10",
+ "quiz": {
+  "module": "10",
+  "score": 9,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    2,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   2,
+   5,
+   6
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": null,
+ "report": {
+  "lab_passed": false,
+  "tests_passed": "0/28",
+  "test_runs": 1,
+  "learned": [
+   "UDP preserves each message as a separate datagram, but anything larger than the receive buffer gets cut off and that missing part will not show up in the next read. An empty datagram is still a message, not a signal that the sender hung up.",
+   "Packets can vanish, repeat, or arrive out of order, and a successful send only says the local kernel accepted the data. A sequence number can reveal gaps and duplicates, but a lost final packet can stay invisible unless there is some later traffic or timeout policy.",
+   "If a question needs a reply, use a timeout, a limited number of retries, and an id so late answers do not get mistaken for current ones. Repeated requests should be safe to do more than once, or the receiver must remember which ids it already handled."
+  ],
+  "confusing": [
+   {
+    "where": "read/03-lost-doubled-overtaken.md — Number every message",
+    "what": "I got confused about when a gap means late versus lost; the receiver cannot know at that instant, and only later arrival or a chosen waiting period clarifies it."
+   },
+   {
+    "where": "read/04-ask-again.md — What the demo leaves out",
+    "what": "I was unsure why readiness from poll is not enough to safely use a blocking recvfrom; the lesson says another consumer or a discarded datagram can make the receive block."
+   },
+   {
+    "where": "read/05-who-is-there.md — The two halves of a membership",
+    "what": "It took me a bit to separate binding the receive port from joining the group and choosing the outgoing interface; these are distinct settings."
+   }
+  ],
+  "undefined_terms": [
+   "IP_PMTUDISC_PROBE",
+   "IP_MULTICAST_IF"
+  ],
+  "needed_but_not_taught": [
+   "For the new task, I used std::map keyed by (session, number) and std::pair; those exact tools were not taught in this module. The lessons explain retries and caching/deduplication, but not a concrete cache implementation for multiple sessions."
+  ],
+  "errors_found": [],
+  "hardest_step": "Lab udp_receive TODO 3: keeping one fixed deadline while handling poll/recvfrom interruptions and EAGAIN."
+ },
+ "evidence": {
+  "pack_id": "2649514582e64c3ab6ddb16d022a02f8",
+  "pack": "sha256:27e673ea61729ad071bedf76d206c1cee5130d0c7e49b5b9a0ab51eaced17dc6",
+  "source": "sha256:5dad61e88120a846a6015b2b0ea630d878908e06b011eef285fbbc7e52f98cb5",
+  "revision": "49353ca1e1c31cede0bae805ab7a2561b64bfd81",
+  "graded": "2026-12-26T22:45:52-05:00",
+  "handed_in": [
+   "quiz",
+   "task"
+  ]
+ }
+}

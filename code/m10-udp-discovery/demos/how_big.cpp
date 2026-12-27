@@ -18,7 +18,7 @@
 std::string try_to_send(const nk::SocketAddress& to, std::size_t size, bool may_be_cut) {
   const nk::UniqueFd fd(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!fd) nk::throw_errno("socket");
-  // PROBE: never cut a datagram, and let the link's own limit decide.
+  // WANT: cut what is too big. PROBE: never cut, and refuse what is bigger than the link's MTU.
   const int mode = may_be_cut ? IP_PMTUDISC_WANT : IP_PMTUDISC_PROBE;
   if (::setsockopt(fd.get(), IPPROTO_IP, IP_MTU_DISCOVER, &mode, sizeof mode) < 0) {
     nk::throw_errno("IP_MTU_DISCOVER");

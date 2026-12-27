@@ -14,7 +14,7 @@ IP does the same with large datagrams. Your program does not notice, until piece
 
 ## The arithmetic
 
-The MTU includes the headers:
+The MTU includes the headers. This is the sum for IPv4, on a link with the usual MTU of 1500:
 
 ```text
  |<------------- MTU: 1500 bytes ------------->|
@@ -24,19 +24,19 @@ The MTU includes the headers:
  +-----------+----------+----------------------+
 ```
 
-1500 − 20 − 8 = **1472**. With 1473 bytes, one frame is no longer enough.
+1500 − 20 − 8 = **1472**. With 1473 bytes, one frame is no longer enough. Another MTU moves the border: at 1400 it lies at 1372. IPv6 moves it too, because its header is longer.
 
-There is a second limit. The length field in the headers has 16 bits, so a packet can have at most 65535 bytes. Without the headers, 65507 remain. More than that is impossible.
+There is a second limit. The length field in the IPv4 header has 16 bits, so a packet can have at most 65535 bytes. Without the two headers, 65507 remain. More than that is impossible with IPv4, whatever the MTU.
 
-| Your data | What happens |
+| Your data (IPv4, MTU 1500) | What happens |
 |---|---|
 | up to 1472 bytes | one frame |
-| 1473 to 65507 bytes | cut into pieces, put together at the other end |
+| 1473 to 65507 bytes | cut into pieces, put together at the other end. This is the default, and a socket can forbid it |
 | more than 65507 bytes | `sendto` fails with `EMSGSIZE`, "Message too long" |
 
 ## Why cutting is a bad idea
 
-A lost piece ruins the whole datagram. Nobody sends the piece again, since UDP does not repeat anything. Suppose one frame in a hundred gets lost. A small datagram then arrives 99 times out of 100. The largest datagram, with 65507 bytes, needs 45 pieces. It arrives if all 45 survive, and 0.99 multiplied by itself 45 times is 0.64. More than a third are lost.
+A lost piece ruins the whole datagram. Nobody sends the piece again, since UDP does not repeat anything. Suppose each frame is lost with a chance of 1 in 100, whatever happens to the others. A small datagram then arrives 99 times out of 100. The largest datagram, with 65507 bytes, needs 45 pieces. It arrives if all 45 survive, and 0.99 multiplied by itself 45 times is 0.64. More than a third are lost.
 
 Some firewalls throw pieces away altogether. Only the first piece carries the port numbers, so a filter that looks at ports cannot judge the others. And on the way through the internet, some links have a smaller MTU than yours. A tunnel, for example, needs room for its own headers.
 
@@ -67,7 +67,7 @@ This program sends datagrams of six sizes. Each size goes out twice: once normal
 std::string try_to_send(const nk::SocketAddress& to, std::size_t size, bool may_be_cut) {
   const nk::UniqueFd fd(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!fd) nk::throw_errno("socket");
-  // PROBE: never cut a datagram, and let the link's own limit decide.
+  // WANT: cut what is too big. PROBE: never cut, and refuse what is bigger than the link's MTU.
   const int mode = may_be_cut ? IP_PMTUDISC_WANT : IP_PMTUDISC_PROBE;
   if (::setsockopt(fd.get(), IPPROTO_IP, IP_MTU_DISCOVER, &mode, sizeof mode) < 0) {
     nk::throw_errno("IP_MTU_DISCOVER");
@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-- `IP_MTU_DISCOVER` is a socket option on the level of IP. Its default is `IP_PMTUDISC_WANT`: cut if necessary. With `IP_PMTUDISC_PROBE` the kernel never cuts. It refuses a datagram that is too large for the interface.
+- `IP_MTU_DISCOVER` is a socket option on the level of IP. It decides what happens to a datagram that is too big for one frame. `IP_PMTUDISC_WANT` means "cut it", and is the normal default on Linux. `IP_PMTUDISC_PROBE` means "never cut": the kernel refuses a datagram that is bigger than the MTU of the interface.
 - `try_to_send` returns the text of the error instead of throwing. Here, failure is the result we want to see.
 - Nobody listens on port 7050 of the destination. For this experiment it does not matter.
 
@@ -125,7 +125,7 @@ pi@sentinel:~/course/code $ ./build/m10/how_big 192.168.1.23
 
 (These runs come from the practice network that stands in for your home network in this course.)
 
-The loopback interface has an MTU of 65536, so everything fits. That is a trap. **A test on one machine never shows you this problem.** On the real network, the border lies exactly between 1472 and 1473.
+The loopback interface has an MTU of 65536, so everything fits. That is a trap. **A test on one machine never shows you this problem.** The practice network has an MTU of 1500, and there the border lies exactly between 1472 and 1473.
 
 You can watch the cutting. Record in one session while you run the program in another:
 
@@ -151,7 +151,7 @@ IP 192.168.1.50 > 192.168.1.23: ip-proto-17
 
 1. Your telemetry message has 1400 bytes, and a colleague adds a field of 100 bytes. Every test on the Pi still passes. What do you say?
 
-<details><summary>Answer</summary>1500 bytes of data are more than 1472, so each message now needs two frames in a real network, and is lost if either is lost. The tests ran over loopback, where the MTU is 65536.</details>
+<details><summary>Answer</summary>1500 bytes of data are more than 1472. On a network with an MTU of 1500, each message now needs two frames, and is lost if either is lost. The tests ran over loopback, where the MTU is 65536.</details>
 
 2. A datagram of 3000 bytes is cut into three pieces. The second is lost. What does `recvfrom` return?
 
@@ -163,7 +163,7 @@ IP 192.168.1.50 > 192.168.1.23: ip-proto-17
 
 ## Recap
 
-- 1472 bytes of data fit into one Ethernet frame. The absolute maximum is 65507.
+- With IPv4 and an MTU of 1500, 1472 bytes of data fit into one frame. The absolute maximum with IPv4 is 65507.
 - Bigger datagrams are cut, and one lost piece loses the whole datagram.
 - Loopback hides the problem, so calculate the size, and keep it small.
 

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -39,6 +40,7 @@ inline UniqueFd udp_bind(std::uint16_t port, const std::string& bind_address = "
   // TODO 1: turn bind_address and port into a SocketAddress (resolve with SOCK_DGRAM), make a
   //         socket with udp_socket(), bind it and return it. If bind() fails, throw_errno() with
   //         a text that contains address.to_string(): "which port?" is the first question.
+  //         Make that text BEFORE the call, because to_string() may change errno.
   (void)port, (void)bind_address;   // delete this line
   throw std::logic_error("TODO 1: udp_bind");
 }
@@ -47,7 +49,7 @@ inline UniqueFd udp_bind(std::uint16_t port, const std::string& bind_address = "
 // Success only means that it left this program; it can still be lost on the way.
 inline void udp_send(int fd, const SocketAddress& to, ByteView data) {
   // TODO 2: one sendto() with the flag MSG_NOSIGNAL. Try again after EINTR; any other error:
-  //         throw_errno() with a text that names the destination.
+  //         throw_errno() with a text that names the destination, made before the call again.
   (void)fd, (void)to, (void)data;   // delete this line
   throw std::logic_error("TODO 2: udp_send");
 }
@@ -59,8 +61,10 @@ struct Datagram {
 
 // Waits for one datagram, at most `timeout`. Returns nullopt when none came.
 // One datagram is read per call; if it is longer than max_size, the kernel drops the rest.
+// poll() counts milliseconds in an int, so a timeout above INT_MAX ms (24 days) is refused.
 inline std::optional<Datagram> udp_receive(int fd, std::chrono::milliseconds timeout,
                                            std::size_t max_size = 2048) {
+  if (timeout.count() > INT_MAX) throw std::invalid_argument("udp_receive: timeout too long");
   // TODO 3: wait and receive.
   //   - Calculate ONE end time at the beginning: now + timeout.
   //   - In a loop: poll() for POLLIN for the time that is left, never less than 0.

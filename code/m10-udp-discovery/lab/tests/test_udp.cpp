@@ -99,6 +99,8 @@ TEST_CASE("TODO 3: a timeout of zero or less only looks") {
   CHECK(!nk::udp_receive(fd.get(), -5ms).has_value());
   nk::udp_send(fd.get(), address_of(fd.get()), nk::as_bytes("x"));
   CHECK(nk::udp_receive(fd.get(), 0ms).has_value());
+  // The other end of the range (given): poll() cannot count this far.
+  CHECK_THROWS(nk::udp_receive(fd.get(), std::chrono::milliseconds(4'294'967'297)), std::invalid_argument);
 }
 
 TEST_CASE("TODO 3: signals neither end the wait nor make it longer") {
@@ -109,6 +111,7 @@ TEST_CASE("TODO 3: signals neither end the wait nor make it longer") {
   const nk::UniqueFd fd = nk::udp_bind(0);
   const pid_t target = ::getpid();
   const pid_t child = ::fork();
+  if (child < 0) nk::throw_errno("fork");   // and never kill(-1, ...): that means "every process"
   if (child == 0) {
     for (int i = 0; i < 100; ++i) {
       ::usleep(20'000);

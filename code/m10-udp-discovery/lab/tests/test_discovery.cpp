@@ -171,10 +171,12 @@ TEST_CASE("TODO 8: ignores what is not an answer to this question") {
 TEST_CASE("TODO 8: the same service counts once, another port counts as another device") {
   Lan lan;
   lan.deliver(answer_bytes);
-  lan.deliver(answer_bytes);
   lan.deliver(with(answer_bytes, 9, 0x62));   // port 7010
   lan.deliver(answer_bytes);
-  expect_count(lan.find(2, 50ms), 2);
+  lan.deliver(with(answer_bytes, 11, 'R'));   // the first service again, but now it says "Robot"
+  const auto found = lan.find(2, 50ms);
+  expect_count(found, 2);
+  CHECK_EQ(found[0].name, "robot");           // the first answer counts
 }
 
 TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {

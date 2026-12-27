@@ -1,7 +1,7 @@
 {
  "module": "10",
  "passed": true,
- "when": "2026-12-26T22:26:42-05:00",
+ "when": "2026-12-26T23:29:22-05:00",
  "checked": {
   "full-box.svg": {
    "sha256": "be333bc1a30d2fe5282f50fe9846079e3816d36d3f732f72cfe4aeed0aa5a991",
@@ -9,7 +9,7 @@
    "notes": []
   },
   "late-answer.html": {
-   "sha256": "72cb6839079212a4218bd8e42992dbfa13a1229e63ceb6c87a950ba55c7c885a",
+   "sha256": "15d88e006587ea2170f48d690d1db99862c833ca6c15e69954ce1ed026e1eb2d",
    "problems": [],
    "notes": []
   },
@@ -19,7 +19,7 @@
    "notes": []
   },
   "who-hears.html": {
-   "sha256": "fbb1c72355e1f0c77d51bf8babf58de1e103dc5aea39f04ea49aa38270ff7273",
+   "sha256": "775b8b70ed32c3c9c9408e64d3bbd1ba7fc778fdf28dcd061d1e3963ac951e0d",
    "problems": [],
    "notes": []
   }

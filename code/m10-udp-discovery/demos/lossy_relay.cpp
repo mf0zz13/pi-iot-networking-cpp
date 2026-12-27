@@ -1,7 +1,8 @@
 // A bad network in a box. Stands between two UDP programs and drops, doubles and delays.
 //   lossy_relay PORT TARGET-ADDRESS TARGET-PORT DROP DOUBLE HOLD [SEED]
-// DROP, DOUBLE and HOLD are percentages. "Hold" keeps a datagram back until another one has
-// overtaken it, or for 300 ms. The same SEED gives the same decisions again.
+// DROP, DOUBLE and HOLD are the chances for each datagram, in percent. "Hold" keeps a datagram
+// back until another one has overtaken it, or until nothing has arrived for 300 ms. The same
+// SEED gives the same decisions in the same order; the first datagram to arrive gets the first one.
 #include <poll.h>
 #include <sys/socket.h>
 
@@ -29,7 +30,8 @@ class Relay {
         drop_(drop), twice_(twice), hold_(hold), dice_(seed) {
     if (!fd_) nk::throw_errno("socket");
     const nk::SocketAddress own = nk::resolve("127.0.0.1", port, SOCK_DGRAM).front();
-    if (::bind(fd_.get(), own.data(), own.length) < 0) nk::throw_errno("bind " + own.to_string());
+    const std::string what = "bind " + own.to_string();   // before the call: it may change errno
+    if (::bind(fd_.get(), own.data(), own.length) < 0) nk::throw_errno(what);
   }
 
   void run() {
@@ -94,9 +96,10 @@ class Relay {
   }
 
   void send(const Parcel& parcel) {
+    const std::string what = "send to " + parcel.to.to_string();
     if (::sendto(fd_.get(), parcel.data.data(), parcel.data.size(), 0, parcel.to.data(),
                  parcel.to.length) < 0) {
-      nk::throw_errno("send to " + parcel.to.to_string());
+      nk::throw_errno(what);
     }
   }
 

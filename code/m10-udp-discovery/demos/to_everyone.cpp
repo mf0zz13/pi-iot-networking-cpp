@@ -34,9 +34,8 @@ in_addr to_in_addr(const std::string& text) {
 
 void send(int fd, const std::string& address, const std::string& text) {
   const nk::SocketAddress to = nk::resolve(address, port, SOCK_DGRAM).front();
-  if (::sendto(fd, text.data(), text.size(), 0, to.data(), to.length) < 0) {
-    nk::throw_errno("send to " + to.to_string());
-  }
+  const std::string what = "send to " + to.to_string();   // before the call: it may change errno
+  if (::sendto(fd, text.data(), text.size(), 0, to.data(), to.length) < 0) nk::throw_errno(what);
   std::cout << "sent to " << to.to_string() << "\n";
 }
 
@@ -44,7 +43,8 @@ void listen(const std::string& own_address) {
   const nk::UniqueFd fd = open_socket();
   // 0.0.0.0: accept datagrams whatever address they were sent to, also a group or broadcast one.
   const nk::SocketAddress all = nk::resolve("0.0.0.0", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno("bind " + all.to_string());
+  const std::string what = "bind " + all.to_string();
+  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno(what);
 
   ip_mreq membership{};
   membership.imr_multiaddr = to_in_addr(group);

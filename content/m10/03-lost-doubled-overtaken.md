@@ -124,7 +124,7 @@ So we build a bad network. `lossy_relay` stands between two programs. It receive
   }
 ```
 
-`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, which is what you want from a test tool. If you leave out the seed, the relay takes one from `std::random_device`. That is the standard library's way to ask the system for a number that nobody can predict, and it differs at every start. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
+`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, as long as the datagrams reach the relay in the same order. That is what you want from a test tool. If you leave out the seed, the relay takes one from `std::random_device`. That is the standard library's way to ask the system for a number that nobody can predict, and it differs at every start. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
 
 ## Number every message
 
@@ -144,7 +144,7 @@ The receiver keeps two things: the number it expects next, and the numbers it ha
 ```cpp
 // Sequence numbers: how a receiver notices loss, repeats and overtaking.
 // One datagram carries one number and nothing else: u32, big-endian.
-//   numbered receive PORT                  reports until nothing came for 3 seconds
+//   numbered receive PORT                  reports; after the first number, 3 s of silence end it
 //   numbered send ADDRESS PORT COUNT       sends COUNT numbered datagrams
 #include <poll.h>
 #include <sys/socket.h>
@@ -206,7 +206,8 @@ nk::UniqueFd open_socket() {
 void receive(std::uint16_t port) {
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress own = nk::resolve("127.0.0.1", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno("bind " + own.to_string());
+  const std::string what = "bind " + own.to_string();   // before the call: it may change errno
+  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno(what);
 
   Counter counter;
   while (true) {
@@ -226,10 +227,11 @@ void receive(std::uint16_t port) {
 void send(const std::string& address, std::uint16_t port, std::uint32_t count) {
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress to = nk::resolve(address, port, SOCK_DGRAM).front();
+  const std::string what = "send to " + to.to_string();
   for (std::uint32_t number = 0; number < count; ++number) {
     const nk::Bytes data = nk::ByteWriter().u32(number).take();
     if (::sendto(fd.get(), data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
+      nk::throw_errno(what);
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
@@ -257,9 +259,9 @@ int main(int argc, char** argv) {
 
 - `std::set` holds numbers in order, each at most once. `insert` adds one. `erase` returns how many it removed: 1 if the number was in the set, 0 if not.
 - `received` is the table above as code.
-- `max_gap` is there for strangers. Without it, one datagram with the number 4,000,000,000 would make us store four billion missing numbers. A limit belongs to every number that comes from outside, as in module 09.
+- `max_gap` is there for strangers. Without it, one datagram with the number 4,000,000,000 would make us store four billion missing numbers. An ignored number changes nothing: the receiver still expects the same number as before. A limit belongs to every number that comes from outside, as in module 09.
 - `if (n != 4) continue;` ignores what cannot be ours. For TCP the answer to bad input was "hang up". Here there is nothing to hang up, so we drop the datagram and go on.
-- The receiver has no way of knowing that the sender has finished. It gives up after 3 seconds of silence.
+- The receiver has no way of knowing that the sender has finished. Once a first number has arrived, it gives up after 3 seconds of silence. Before that, `poll` gets -1 and waits without a limit, so that you have time to start the sender. If every datagram is lost, it therefore waits for ever. Then end it with Ctrl-C.
 
 ## Run it
 
@@ -285,6 +287,8 @@ The receiver printed one number per line. Here they are side by side:
 10   9 (late)   11   15   13 (late)   17   17 (again)   18
 highest number 18, late 4, repeated 2, missing 4: 5 12 14 16
 ```
+
+The receiver ends by itself. The relay does not. Stop it with Ctrl-C when you have looked at its window, because the next lesson needs its port.
 
 ### Follow the first seven
 
@@ -318,7 +322,7 @@ text: Three columns: the sender with the numbers 0 to 6, the relay with what it 
   6     passed on -----> 6                 5
 ```
 
-("Lets 1 go" has no line in the relay's window. It happens as soon as another datagram has overtaken, or after 300 ms if none does.)
+("Lets 1 go" has no line in the relay's window. It happens as soon as another datagram has overtaken, or when nothing at all has arrived for 300 ms.)
 
 - **Overtaken.** 2 arrived before 1 and left a gap. When 1 came, the gap closed.
 - **Doubled.** The second 2 is below the expected number, 3, and it is not missing. So it is a repeat.
@@ -355,11 +359,11 @@ If you find yourself building numbering, repeats, ordering and confirmation all 
 
 2. A receiver expects 12 and gets 14, then 13, then 14. What should it report?
 
-<details><summary>Answer</summary>14: number 13 is missing. 13: it was only late. The second 14: a repeat.</details>
+<details><summary>Answer</summary>14: numbers 12 and 13 are missing. 13: it was only late, and 12 is still missing. The second 14: a repeat, and 12 is still missing.</details>
 
 3. The sender restarts and begins again at 0. What does our `Counter` think?
 
-<details><summary>Answer</summary>It takes everything for repeats, until the numbers pass the old ones. A restart needs its own mark, for example a random number chosen at each start. You will do that in the tutorial.</details>
+<details><summary>Answer</summary>It takes the new numbers for old ones, until they pass the highest number so far. A number that it has seen counts as a repeat. A number that is still missing counts as late, so a new 1 closes the gap of an old, lost 1. Both are wrong. A restart needs its own mark, for example a random number chosen at each start. You will do that in the tutorial.</details>
 
 ## Recap
 

@@ -14,6 +14,7 @@ svg text{font-size:15px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stro
 .life{stroke:var(--line);stroke-width:3}
 .wire{fill:none;stroke:var(--soft);stroke-width:2}
 .answer{stroke:var(--blue)} svg text.answer{fill:var(--blue);stroke:var(--bg);font-weight:700}
+svg .sim{fill:var(--soft)}
 svg .bad{fill:var(--red);font-weight:700} svg .good{fill:var(--green);font-weight:700}
 [hidden]{display:none}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
@@ -27,6 +28,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <body>
 <main>
 <svg viewBox="0 0 360 266" role="img" aria-label="Time runs downwards. On the left you, on the right the thermometer. The text below says what happens.">
+<text x="2" y="16" class="sim">Simulation</text>
 <text x="136" y="16" class="name" text-anchor="middle">you</text>
 <text x="352" y="16" class="name" text-anchor="end">thermometer</text>
 <path class="life" d="M136 24V262M326 24V262"/>

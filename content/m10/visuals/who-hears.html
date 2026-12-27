@@ -38,6 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 <path class="net" d="M8 136H352"/>
 <path class="sent" d="M59 186V142M52 151l7 -10l7 10"/>
 <text class="to" id="to" x="72" y="167" style="text-anchor:start"></text>
+<text class="soft" x="357" y="167" style="text-anchor:end">Simulation</text>
 <rect class="box" x="3" y="187" width="112" height="33" rx="8"/><text class="name" x="59" y="209">sender</text>
 <text class="soft" x="126" y="209" style="text-anchor:start">need not be a member</text>
 </svg>
@@ -46,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 <button type="button" aria-pressed="false" data-way="broadcast">Broadcast</button>
 <button type="button" aria-pressed="false" data-way="multicast">Multicast</button>
 </fieldset>
-<label><input type="checkbox" id="joined">A program on the printer joins</label>
+<label><input type="checkbox" id="joined">Start a listener on the printer: it binds the port and joins the group</label>
 <p id="say" aria-live="polite"></p>
 </main>
 <script>
@@ -69,8 +70,8 @@ function paint() {
   $('membership').textContent = joined ? 'member' : 'no member';
   $('say').textContent = {
     unicast: 'One machine: 192.168.1.50 is the address of sentinel. Nobody else gets the datagram, member or not.',
-    broadcast: 'Every machine in the local network. ' + (joined ? 'Now a program on the printer listens as well, so all three hear it.' : 'The printer has to take the datagram out of its network card and look at it, although no program there wants it.'),
-    multicast: 'The machines that joined the group 239.255.42.42. ' + (joined ? 'The printer is a member now, so it hears the datagram, too.' : 'The printer is no member and can skip the datagram early.'),
+    broadcast: 'Every machine in the local network. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0. That is enough for a broadcast. Joining plays no part here.' : 'The printer has to take the datagram out of its network card and look at it, although no program there wants it.'),
+    multicast: 'The machines that joined the group 239.255.42.42. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0 and joined. It needs both to hear this datagram.' : 'The printer is no member and can skip the datagram early.'),
   }[way];
   for (const k of keys) k.setAttribute('aria-pressed', k.dataset.way === way);
 }
