@@ -316,8 +316,10 @@
       "evidence": "Built HEAD's solution with one change at a time and ran test_udp, test_discovery and test_responder (the unchanged baseline passes all three). udp_send with flags 0 instead of MSG_NOSIGNAL: all tests pass. udp_send without the retry after EINTR ('throw_errno(what);' on any failure), which TODO 2 asks for: all tests pass. MSG_DONTWAIT removed and the bind text made after the call: pass, as the sentence says. The text of udp_send belongs to TODO 2, and the sentence says TODO 1.",
       "suggestion": "Do not give a count. For example: 'Some things the tests cannot see. Check these yourself: MSG_DONTWAIT (TODO 3), error texts made before the call (TODO 1 and 2), and in udp_send the retry after EINTR and MSG_NOSIGNAL (TODO 2).'",
       "from": "checker",
-      "status": "fixed",
-      "response": "Reproduced: 'flags 0', 'no EINTR retry' in udp_send, 'no MSG_DONTWAIT' and both late error texts pass test_udp, test_discovery and test_responder. The suggested list was still short: a recvfrom that throws on EINTR and EAGAIN passes all three too, and so does a poll whose errors other than EINTR are ignored. The walkthrough gives no count now. It lists all of these by TODO, says that we took each one out and the tests still passed, and says that the tests cannot see everything. Two other changes are caught by test_udp and are not in the list: no EINTR retry after poll, and floor instead of ceil. Script and log: tmp/fix10/round2.py, round2.log."
+      "status": "closed",
+      "response": "Reproduced: 'flags 0', 'no EINTR retry' in udp_send, 'no MSG_DONTWAIT' and both late error texts pass test_udp, test_discovery and test_responder. The suggested list was still short: a recvfrom that throws on EINTR and EAGAIN passes all three too, and so does a poll whose errors other than EINTR are ignored. The walkthrough gives no count now. It lists all of these by TODO, says that we took each one out and the tests still passed, and says that the tests cannot see everything. Two other changes are caught by test_udp and are not in the list: no EINTR retry after poll, and floor instead of ceil. Script and log: tmp/fix10/round2.py, round2.log.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Repeated with the real ./check.sh 10 solution on a copy of the tree, plain and with SAN=1 (UBSan + Valgrind). Taken out one at a time: bind text made late, send text made late, no EINTR retry in udp_send, no MSG_NOSIGNAL, no MSG_DONTWAIT, recvfrom throwing on EINTR/EAGAIN, poll errors ignored. Each of the 7 passes 15/15, 2/2, 11/11 in both runs, and so do all of them together. Control: removing the EINTR 'continue' after poll fails in both runs, so the changed header is the one tested. Read lab-review.md:3-8: no count, and it says the tests cannot see everything. A second control (floor instead of ceil) fails the plain run and passes under SAN=1; it is not in the list and the text asks for both runs."
     },
     {
       "id": "10-26",
@@ -327,8 +329,20 @@
       "evidence": "strace of 'printf red on | nc -u -q0 127.0.0.1 9000' (netcat-openbsd) in a private namespace: connect(3, {AF_INET, port 9000}) = 0, write, exit 0. Without -q0, three lines typed into 'nc -u' with no listener: it wrote 'one' and then ended silently; 'two' and 'three' were never sent. So nc has a partner and is told; with -q0 it is gone before the answer matters.",
       "suggestion": "Say which socket 'ours' is (three_messages), and that nc does use connect but with -q0 ends right after sending and prints nothing.",
       "from": "checker",
-      "status": "fixed",
-      "response": "Reproduced with strace: nc -u -q0 calls connect, write, shutdown and close, exit 0, prints nothing. On loopback without a listener, the second send of a connected socket fails with Connection refused, and both sends of a socket without connect succeed. Lesson 1 now says that nc does call connect but with -q0 ends right after the send, and that the socket without a partner is the sending one in three_messages."
+      "status": "closed",
+      "response": "Reproduced with strace: nc -u -q0 calls connect, write, shutdown and close, exit 0, prints nothing. On loopback without a listener, the second send of a connected socket fails with Connection refused, and both sends of a socket without connect succeed. Lesson 1 now says that nc does call connect but with -q0 ends right after the send, and that the socket without a partner is the sending one in three_messages.",
+      "closed_by": "course-checker",
+      "closure_evidence": "strace of 'nc -u -q0 127.0.0.1 9000' in a private namespace with no listener: connect, write, shutdown, shutdown, close, exit 0, nothing printed. Loopback probe: a connected socket fails on the second send with Connection refused, a socket without connect sends twice without an error. three_messages.cpp sends with sendto and no connect. grep over content/m10 and code/m10-udp-discovery finds no second copy of the old sentence."
+    },
+    {
+      "id": "10-27",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 10 at d569b9c: blind, luna and haiku are stale, made from 49353ca1e1; what students get has changed since.",
+      "suggestion": "box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "open"
     }
   ]
 }
