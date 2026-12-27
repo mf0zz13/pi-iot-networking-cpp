@@ -49,7 +49,7 @@
    "Nobody, until one of the two has ended"
   ],
   "answer": 1,
-  "explain": "On Linux the second program silently takes the port over. That is why udp_bind does not set the option: a port that is taken should be an error (lab, TODO 1)."
+  "explain": "On Linux the socket that was bound last gets everything sent to that address, and the first one is not told (same_port in lesson 1). Only datagrams to a group are copied to both. That is why udp_bind does not set the option: a port that is taken should be an error."
  },
  {
   "id": 5,

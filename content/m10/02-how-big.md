@@ -36,7 +36,7 @@ There is a second limit. The length field in the headers has 16 bits, so a packe
 
 ## Why cutting is a bad idea
 
-A lost piece ruins the whole datagram. Nobody sends the piece again, since UDP does not repeat anything. Suppose one frame in a hundred gets lost. A small datagram then arrives 99 times out of 100. A datagram in 44 pieces arrives if all 44 survive, and 0.99 multiplied by itself 44 times is 0.64. More than a third are lost.
+A lost piece ruins the whole datagram. Nobody sends the piece again, since UDP does not repeat anything. Suppose one frame in a hundred gets lost. A small datagram then arrives 99 times out of 100. The largest datagram, with 65507 bytes, needs 45 pieces. It arrives if all 45 survive, and 0.99 multiplied by itself 45 times is 0.64. More than a third are lost.
 
 Some firewalls throw pieces away altogether. Only the first piece carries the port numbers, so a filter that looks at ports cannot judge the others. And on the way through the internet, some links have a smaller MTU than yours. A tunnel, for example, needs room for its own headers.
 

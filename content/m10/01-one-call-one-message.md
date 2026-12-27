@@ -158,6 +158,25 @@ Four things to see:
 
 What about framing? For UDP you need no length prefix for the message as a whole: the datagram *is* the frame. You still need the rest of module 09. Magic, version, limits and careful parsing matter more here than before, since any program on the network may drop anything into your box.
 
+## One box, two owners
+
+One TCP habit has to stay behind. In module 08 you set `SO_REUSEADDR` on every listener, because a TIME_WAIT note could otherwise block the port for a minute. UDP has no connections, so it leaves no such notes. A UDP port is free as soon as its socket is closed, and there is nothing for the option to solve.
+
+On Linux it even does harm. For TCP, a port that somebody listens on is refused with or without the option. For UDP, two sockets that **both** set it can bind the same port. Who gets the post then? `demos/same_port.cpp` binds two sockets to one port, sends ten datagrams there and counts:
+
+```text
+pi@sentinel:~/course/code $ ./build/m10/same_port
+without SO_REUSEADDR
+  bind: Address already in use
+with SO_REUSEADDR
+  the second bind works, too
+  10 datagrams sent. first: 0, second: 10
+```
+
+The socket that was bound last gets all of them. The first one gets nothing, and no call tells it so. It waits as if nobody had written. Two separate programs behave the same way.
+
+Suppose an old copy of your program still runs in a forgotten session, and you start a new one. Without the option, the second start fails at once and names the reason. With it, both run, and one of them is deaf. So for UDP we leave `SO_REUSEADDR` out. A port that is taken should be an error.
+
 ## Postcards from your laptop
 
 `nc -u` speaks UDP. Let the Pi listen, and send from the laptop:
@@ -194,6 +213,6 @@ laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 
 - One `sendto` is one datagram, and one `recvfrom` returns one datagram, never more.
 - What does not fit into the receive buffer is lost. 0 bytes is a legal message.
-- There is no connection, so there is no hang-up and no `Connection refused` to warn you.
+- There is no connection, so there is no hang-up, no `Connection refused` and no TIME_WAIT. Leave `SO_REUSEADDR` out.
 
 A datagram is whole or not at all. That raises the question of how big "whole" may be, and it is the next lesson.

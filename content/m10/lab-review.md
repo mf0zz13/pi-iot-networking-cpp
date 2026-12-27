@@ -32,7 +32,7 @@ inline UniqueFd udp_bind(std::uint16_t port, const std::string& bind_address = "
 
 It is `tcp_listen` without the listening, and without `SO_REUSEADDR`. In module 08 you needed that option because of TIME_WAIT. UDP has no connections, so nothing stays behind when a program ends.
 
-**A wrong version people write:** the option is copied from module 08 out of habit. On Linux, two UDP programs that both set it can bind the same port, and neither gets an error. One of them then receives the datagrams and the other one nothing. The test binds a port twice and expects an exception:
+**A wrong version people write:** the option is copied from module 08 out of habit. You saw the result in lesson 1: two UDP programs that both set it can bind the same port, neither gets an error, and the newer one takes everything that is sent to that address. The test binds a port twice and expects an exception:
 
 ```text
   FAIL  TODO 1: a port that is taken is an error, and the message names it
@@ -296,6 +296,13 @@ Two decisions are easy to miss. `known` compares the service address and not the
 ```text
   FAIL  TODO 8: a flood of datagrams cannot hold the finder
         2 rounds of 100 ms took more than 2 s. Use one end time per round, ...
+```
+
+There is a half-right version, and it is harder to notice. The check of the time is there, but `udp_receive` still gets `wait` instead of `left`. A flood ends on time now. A single datagram near the end of the round does not, because the wait after it is a full one:
+
+```text
+  FAIL  TODO 8: one late datagram does not make the round longer
+        a round of 1000 ms took 1805 ms, because rubbish arrived after 800 ms. ...
 ```
 
 **Wrong version 3:** a new id in every round. It works in a fast network. In a slow one, the answer to round 1 arrives in round 2 and is thrown away because its id is "wrong". `asks once per round, with the same id every time` catches it.

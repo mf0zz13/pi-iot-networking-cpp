@@ -37,6 +37,8 @@ From your side, all three look the same. So you do what everybody does: you ask 
 
 Without an id, case 3 is dangerous. You ask question 1, give up, and ask question 2. Now the late answer to question 1 arrives, and you take it for the answer to 2. From then on, every answer belongs to the question before.
 
+<!-- visual: the late answer 1 lands on question 2, once without and once with an id. Remove this line when the picture is in -->
+
 With an id, the rule is short: an answer with another id is not for me. Keep waiting.
 
 "Keep waiting" has a trap. How long? If each wrong datagram starts a fresh wait of 200 ms, then somebody who sends you rubbish every 100 ms keeps you waiting for ever. So calculate **one end time** when you ask, and only wait for the time that is left.

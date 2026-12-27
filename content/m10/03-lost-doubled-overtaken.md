@@ -66,7 +66,7 @@ One flag is new. `MSG_DONTWAIT` says: this one call may not wait. If nothing is 
 ```text
 pi@sentinel:~/course/code $ ./build/m10/overflow
 sent 5000 datagrams, 0 errors
-received 256, the last one is number 255
+received 221, the last one is number 220
 ```
 
 Your number can differ. The size of the box is counted in bytes, including the kernel's own bookkeeping for each datagram, and `cat /proc/sys/net/core/rmem_default` shows it. On the machine of this run it is 212992 bytes.
@@ -74,10 +74,12 @@ Your number can differ. The size of the box is counted in bytes, including the k
 Look closely, because this is worse than it seems:
 
 - **0 errors.** `sendto` succeeded 5000 times. For UDP, success means "it has left this program". Nothing more.
-- **The newest data was lost.** Numbers 0 to 255 are here. If these were temperatures, the program would now work through old readings, and the current one would be gone.
+- **The newest data was lost.** Numbers 0 to 220 are here. If these were temperatures, the program would now work through old readings, and the current one would be gone.
 - Sender and receiver sit in the same machine. No cable, no Wi-Fi, no router.
 
-The kernel does count these cases. `nstat -az UdpRcvbufErrors` shows how many datagrams found a full box since the Pi started.
+The kernel does count these cases. `nstat -az UdpRcvbufErrors` shows how many datagrams found a full box since the Pi started. It said 4779 after this run, exactly 5000 − 221: every missing datagram was lost at the box.
+
+<!-- visual: a box with 221 places fills up, the next ones are turned away, the old ones stay. Remove this line when the picture is in -->
 
 > **Pi 4B limit:** A Pi that is busy with something else for a moment is a receiver that does not look into its box. A thermal slowdown, a slow write to the microSD card or a `sleep` in your loop is enough. The remedy is to read often, and to do slow work somewhere else.
 
@@ -117,8 +119,6 @@ So we build a bad network. `lossy_relay` stands between two programs. It receive
 ```
 
 `dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, which is what you want from a test tool. If you leave out the seed, the relay takes one from `std::random_device`. That is the standard library's way to ask the system for a number that nobody can predict, and it differs at every start. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
-
-You will use this relay for the rest of the module, with your own programs as well.
 
 ## Number every message
 
@@ -280,7 +280,36 @@ The receiver printed one number per line. Here they are side by side:
 highest number 18, late 4, repeated 2, missing 4: 5 12 14 16
 ```
 
-Compare this with the sender: 20 datagrams, numbers 0 to **19**. The receiver says that four are missing. In truth it is five. Number 19 was dropped, nothing came after it, and so there was no gap to see.
+### Follow the first seven
+
+How did `2   2 (again)   1 (late)` come about? The relay's window says what became of each datagram. Here are both windows together, for the numbers 0 to 6. The last column is the receiver's set `missing_`.
+
+<!-- visual: this table in motion, one datagram per step. Doubled, overtaken and lost, all in seven datagrams. Remove this line when the picture is in -->
+
+```text
+ sent   relay            receiver prints   missing
+  0     passed on -----> 0                 -
+  1     held back                          -
+  2     sent twice ----> 2                 1
+                   ----> 2 (again)         1
+        lets 1 go -----> 1 (late)          -
+  3     passed on -----> 3                 -
+  4     passed on -----> 4                 -
+  5     dropped                            -
+  6     passed on -----> 6                 5
+```
+
+("Lets 1 go" has no line in the relay's window. It happens as soon as another datagram has overtaken, or after 300 ms if none does.)
+
+- **Overtaken.** 2 arrived before 1 and left a gap. When 1 came, the gap closed.
+- **Doubled.** The second 2 is below the expected number, 3, and it is not missing. So it is a repeat.
+- **Lost.** While 5 is being dropped, the receiver notices nothing. It learns about it from number 6.
+
+Now compare the first 2 with the 6. Both times one number is missing, and the receiver knows no more than that. Yet 1 arrives a moment later, and 5 never does. **At the moment of the gap, late and lost look the same.** Only time can tell them apart, and how long to wait is your decision.
+
+### The loss that nobody sees
+
+Compare the whole run with the sender: 20 datagrams, numbers 0 to **19**. The receiver says that four are missing. In truth it is five. Number 19 was dropped, nothing came after it, and so there was no gap to see.
 
 > **Common mistake:** Believing that sequence numbers find every loss. They show gaps *between* messages. The last message can vanish without a trace, and so can all of them. Silence is not a message.
 

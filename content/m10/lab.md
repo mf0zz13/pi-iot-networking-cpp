@@ -75,9 +75,9 @@ Port 7012 is separate because our `udp_bind` lets only one program have a port. 
 1. **TODO 1 and 2.** Expect 3/11 in `test_udp`.
 2. **TODO 3, `udp_receive`.** The heart of the lab. Take your time. Expect 9/11.
 3. **TODO 4, `join_multicast`.** Expect 11/11.
-4. **TODO 5 and 6, the format.** Expect 5/14 in `test_discovery`.
-5. **TODO 7, `answer_to`.** Expect 7/14. The responder works now.
-6. **TODO 8, `find_devices`.** Expect 14/14, and 2/2 in `test_responder`.
+4. **TODO 5 and 6, the format.** Expect 5/15 in `test_discovery`.
+5. **TODO 7, `answer_to`.** Expect 7/15. The responder works now.
+6. **TODO 8, `find_devices`.** Expect 15/15, and 2/2 in `test_responder`.
 
 When you fill a TODO in, delete its `throw` and its `(void)…;` line.
 
@@ -104,7 +104,7 @@ Did you call <code>setsockopt</code> twice? The membership is for receiving. <co
 </details>
 
 <details><summary>TODO 8: how do the loops fit together?</summary>
-A <code>for</code> loop over the rounds. In it: send, calculate the deadline, and a <code>while (true)</code> loop that receives. The inner loop has two ways out: no time left, or <code>udp_receive</code> returned <code>nullopt</code>.
+A <code>for</code> loop over the rounds. In it: send, calculate the deadline, and a <code>while (true)</code> loop that receives. The inner loop has two ways out: no time left, or <code>udp_receive</code> returned <code>nullopt</code>. Give <code>udp_receive</code> the time that is left, not <code>wait</code>.
 </details>
 
 <details><summary>TODO 8: rubbish ends my round</summary>
