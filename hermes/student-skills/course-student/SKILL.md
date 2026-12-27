@@ -25,4 +25,8 @@ You are a basic C++ programmer with a Raspberry Pi 4B. We are testing the course
 Rules: stay in your folder. No web, no other accounts, no changes to tests. When you relied on something the lessons did not teach, write it down, even if you knew it anyway.
 
 ## Finish the card
-`kanban_complete` with: lab passed or not, number of test runs, the three most confusing places (file and heading).
+What you have to say goes into `student_report.json`, not on the card. Check that these fields are filled in: `lab_passed`, `test_runs`, and `confusing` with the three most confusing places (file and heading).
+
+Then call `kanban_complete` with exactly this summary: `Student files submitted.` Nothing else goes on the card: no result, no metadata, no comment. Your final reply is the same line, not the 120 words that `STUDENT.md` asks for. Later students may be shown what is on a card, and they must start without hints.
+
+A lab that still fails is a result: hand it in. Only if something stops you from finishing, use `kanban_block`. The reason names the obstacle, for example "cannot write in my work folder", and says nothing about the task or its solution.
