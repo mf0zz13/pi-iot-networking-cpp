@@ -31,7 +31,7 @@ hermes gateway install
 |---|---|---|
 | Anthropic | **API key** from the Console, with a monthly spend limit | Hermes' own documentation says a Claude Pro plan can't be used this way, and a Max plan is charged as extra usage, not from its allowance |
 | OpenAI | **ChatGPT sign-in**, or an API key | Both work. With an API key: `hermes auth add openai-api --type api-key`, then set `OPENAI_ROUTE="openai-api"` in `~/course-work/settings.sh` after step 5 and run setup again |
-| Google | Optional: the program `agy` (Antigravity CLI) in `~/.local/bin`, signed in once | The second reader. Without it, reviews go on and say that it was missing |
+| Google | Optional: the program `agy` (Antigravity CLI) in `~/.local/bin`, signed in once | The second reader, and drafts of visuals. Without it, reviews and visuals go on and say that it was missing |
 
 > **Set the spend limit before the first run.** The writer is the expensive role. Let one module go through, look at the real cost in both consoles, then decide how many to queue.
 
@@ -53,7 +53,7 @@ Restart the studio with `sudo reboot`: logging out is not enough, because Hermes
 ```
 cd ~/course && bash hermes/preflight.sh
 ```
-Every line should say `ok`. It makes six tiny model calls to prove that each role can answer.
+Every line should say `ok`. If the browser for the visuals doesn't start, run `bash hermes/setup.sh` again: it installs what is missing. It makes six tiny model calls to prove that each role can answer.
 
 ## 6. Hand over
 ```

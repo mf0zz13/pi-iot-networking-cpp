@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>Networked devices in C++ on a Raspberry Pi 4B</title>
 <meta name="claude:search" content="A self-paced programming course in {{MODS}} modules that goes from basic C++ to an IoT device on a Raspberry Pi 4B and breadboard. Each module opens into lessons, a guided tutorial, a lab, a lab walkthrough, a quiz and its code files, and the page remembers progress. White page with red and blue breadboard rails and a wiring drawing. Similar to a Udemy or online coding course.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--hero:light-dark(#1b3fb8,#14265e)}
@@ -52,6 +53,7 @@ table{border-collapse:collapse;width:100%;font-size:15.5px;margin:18px 0}th,td{t
 details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:11px 0;font-weight:600}
 .next{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}.next button,.next a{background:var(--hero);color:#fff;border:0;border-radius:6px;padding:12px 20px;font-weight:600;text-decoration:none;min-height:48px}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:22px 0}legend{float:left;width:100%;font-weight:600;padding:0 0 10px}legend+*{clear:both}.opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:6px;align-items:start;cursor:pointer;min-height:44px}.opt:hover{background:var(--field)}.opt input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--blue)}.opt.right{outline:2px solid var(--blue)}.opt.wrong{outline:2px solid var(--red)}.why{margin:12px 0 0;padding:12px 16px;background:var(--field);border-radius:6px}
+/*VISUAL_CSS*/
 .files{display:grid;gap:6px;margin:20px 0}select{font:inherit;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;width:100%}
 .k,.kt,.kd,.kc,.kr,.kn,.ow{color:light-dark(#a3141f,#ff9aa8)}.s,.s1,.s2,.sb,.se,.cpf,.sc{color:light-dark(#0b6b57,#7fdcc0)}.c,.c1,.cm,.ch{color:light-dark(#5f6b7a,#94a1b5);font-style:italic}.cp{color:light-dark(#7a3fb0,#d0a6ff)}.mi,.mh,.mf,.mb,.mo{color:light-dark(#8a4b00,#ffc27a)}.nf,.nc,.fm{color:light-dark(#1d44c8,#9fb8ff)}.go{}.gp{color:var(--red)}
 </style>
@@ -92,5 +94,6 @@ function quiz(b,n,m,d){
     $('score').textContent=`${right} of ${seen} right so far.`;if(seen===d.quiz.length){$('score').textContent=`${right} of ${seen} right.`+(right<9?' Look back at the lessons behind the ones you missed before moving on.':' You are ready for the next module.');done[n+'-'+m.steps.length]=1;save();const k=MODS[MODS.indexOf(m)+1];b.querySelector('.next').innerHTML=k?`<a href="#m${k.number}">Go to module ${k.number}</a>`:'<a href="#home">All modules</a>'}}}
 document.addEventListener('click',async e=>{const c=e.target.closest('.copy');if(!c)return;try{await navigator.clipboard.writeText(c.parentNode.querySelector('code').textContent);c.textContent='Copied'}catch{c.textContent='Select and copy'}setTimeout(()=>c.textContent='Copy',1500)});
 function route(h=location.hash.slice(1)){const r=/^m(\d\d)(?:-(\d+|code))?$/.exec(h);if(r)return show(r[1],r[2]);$('mod').hidden=true;$('home').hidden=false;document.title='Networked devices in C++ on a Raspberry Pi 4B';home();if(h==='home')scrollTo(0,0)}
+/*VISUAL_SCRIPT*/
 addEventListener('hashchange',()=>route());route();
 }</script></body></html>

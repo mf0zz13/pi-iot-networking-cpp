@@ -4,8 +4,9 @@
   pipeline.py next [N]                           start the next N backlog items (default 1)
   pipeline.py part "Part 2"                      a continuity read across one part, after its modules are merged
   pipeline.py preflight NN                       what would stop a release now? Changes nothing
-  pipeline.py merge NN                           preflight, gate --ready, test the merge, push it, then update main and the site.
-                                                 Until the push has succeeded, main stays as it was
+  pipeline.py merge NN [--no-push]               preflight, gate --ready, test the merge, push it, then update main and the site.
+                                                 Until the push has succeeded, main stays as it was. --no-push stops right before
+                                                 it and prints the command that publishes: that is as far as a card in the background goes
   pipeline.py docs "MESSAGE" FILE…               commit and push STATUS.md or hermes/BACKLOG.json on main, by name
   pipeline.py status                             where every backlog item stands, and a warning for every open card that goes in circles
 Checks that wait for the wired bench (qa/wired) don't stop a release. They keep "verified" out of the hardware block in STATUS.md, which
@@ -21,7 +22,8 @@ BACKLOG = load(ROOT / "hermes/BACKLOG.json")["items"]
 #  key      profile          skill(s)                         after              hours  where
 STAGES = [
  ("write",  "course-writer",   ["course-write"],                (),                3, "tree"),
- ("exam",   "course-checker",  ["course-exam"],                 ("write",),        2, "tree"),
+ ("visuals", "course-writer",  ["course-visuals"],              ("write",),        3, "tree"),
+ ("exam",   "course-checker",  ["course-exam"],                 ("write", "visuals"), 2, "tree"),
  ("blind",  "course-luna",     ["course-blind"],                ("exam",),         1, "blind"),
  ("luna",   "course-luna",     ["course-student"],              ("exam",),         2, "luna"),
  ("haiku",  "course-haiku",    ["course-student"],              ("exam",),         2, "haiku"),
@@ -30,7 +32,8 @@ STAGES = [
  ("bench",  "course-checker",  ["course-bench"],                ("fix",),          3, "tree"),
  ("merge",  "course-lead",     ["course-merge"],                ("bench",),        1, "main"),
 ]
-TITLE = {"write": "write what is missing", "exam": "set a hidden task and fill the student rooms", "blind": "quiz and task without the lessons", "luna": "take the module (Luna)",
+LEFT_OUT = {"finish": ("visuals",), "rebuild": (), "audit": ("write", "visuals")}      # which steps a kind of work in BACKLOG.json does without
+TITLE = {"write": "write what is missing", "visuals": "draw and check the visuals", "exam": "set a hidden task and fill the student rooms", "blind": "quiz and task without the lessons", "luna": "take the module (Luna)",
          "haiku": "take the module (Haiku)", "review": "review, change nothing", "fix": "fix the findings, then hand to the checker", "bench": "run it on the bench Pi", "merge": "gate, merge, publish"}
 
 def sh(cmd, cwd=None):
@@ -47,15 +50,17 @@ def tree(nn, dry):
 def body(key, nn, item, path, slug):
     who = "" if key in ("blind", "luna", "haiku") else f"\nModule folder: content/m{nn}/ and code/{slug}/\nFocus for this round: {item['focus'] or 'nothing special; judge it as a whole'}\nHidden task folder: {EXAM}/m{nn} (never mention its content in the repository)\nBench Pi: ssh name '{BENCH}', only through hermes/scripts/bench.py" 
     note = "\nThis card has two roles. In the ready lane you are the writer: follow the skill course-fix. In the review lane you are the checker: follow the skill course-verify, not the general review skill." if key == "fix" else ""
-    if key in ("write", "fix"): who = "\n".join(l for l in who.splitlines() if not l.startswith("Hidden task"))
+    if key == "merge": note = "\nThis card runs in the background, and background work cannot push. Go as far as 'pipeline.py merge NN --no-push', then block the card with the command it prints. The lead publishes from the chat with Mike.".replace("NN", nn)
+    if key in ("write", "visuals", "fix"): who = "\n".join(l for l in who.splitlines() if not l.startswith("Hidden task"))
     if key in ("blind", "luna", "haiku"): note = f"\nYour terminal opens somewhere else. Your very first command is: cd {path}\nUse full paths that start with {path}/ in the file tools."
     return f"Module {nn}, step '{key}'. Follow the skill attached to this card exactly; its last section says how to finish the card.\nWork folder: {path}{who}{note}"
 
 def start(nn, round_="1", dry=False):
     item = next((i for i in BACKLOG if i["module"] == nn), None) or sys.exit(f"module {nn} is not in hermes/BACKLOG.json")
+    if item["kind"] not in LEFT_OUT: sys.exit(f"module {nn}: '{item['kind']}' is no kind of work, only {', '.join(LEFT_OUT)}")
     slug = module_dir(nn).name; path = tree(nn, dry); ids = {}
     for key, profile, skills, after, hours, where in STAGES:
-        if key == "write" and item["kind"] != "finish": continue
+        if key in LEFT_OUT[item["kind"]]: continue
         ws = {"tree": path, "main": MAIN}.get(where) or BOX / f"m{nn}" / where
         if not dry: ws.mkdir(parents=True, exist_ok=True)
         if where in ("blind", "luna", "haiku") and not dry: ws.chmod(0o2770)
@@ -98,7 +103,7 @@ def status():
             else: state += ", hardware NOT verified (" + (", ".join(f"{n[k]} {word}" for k, word in (("failed", "FAILED"), ("again", "to check again"), ("waiting", "not checked yet")) if n[k]) or f"see wired.py claim {nn}") + ")"
         elif not mine: state = "not started"
         else: state = ", ".join(f"{c['title'].split(' ', 1)[1]}: {c['status']}{stopped(c)}" for c in mine if c["status"] not in ("done", "todo", "archived")) or "waiting"
-        print(f"m{nn} {item['kind']:6} {state}")
+        print(f"m{nn} {item['kind']:7} {state}")
     started = [c for c in data if c["status"] not in ("done", "archived") and c.get("started_at")]     # every card, also those that belong to no module. Asking takes seconds per card
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for c, found in zip(started, pool.map(circles, started)):
@@ -191,7 +196,7 @@ def push(sha, old):
     if r.returncode not in (0, 124) and tip == old: sys.exit(f"NOT PUBLISHED: {said}, and origin/main is still {old}. {rest}")
     sys.exit(f"NOT CONFIRMED: {said}; origin/main is {tip or 'unknown, the server gave no clear answer'}. The commit may have arrived or not. Don't try again before you know: does origin/main contain {sha}? {rest}")
 
-def merge(nn):
+def merge(nn, send=True):
     path = WORK / f"m{nn}"; branch = f"course/m{nn}"; record = f"qa/gates/m{nn}.json"; before = fingerprint_of(MAIN / BASELINE)
     bad = preflight(nn)
     if bad: stop(f"module {nn} cannot be released. Nothing was changed:", bad)
@@ -217,6 +222,7 @@ def merge(nn):
     finally: git("worktree", "remove", "--force", trial); run(["rm", "-rf", TMP / f"build-{trial.name}"])
     bad = moved()
     if bad: stop("NOT PUBLISHED. main was not changed:", bad)
+    if not send: print(f"module {nn} is ready to publish, and NOT published: gate and merged version passed, nothing was sent, main was not changed.\nFrom the chat:  . {WORK}/settings.sh && cd {MAIN} && python3 hermes/scripts/pipeline.py merge {nn}"); return
     odd = push(sha, old)
     if odd: sys.exit(f"PUBLISHED, but the release is NOT finished: module {nn} is on origin/main as {sha}. Don't merge or push it again. Not done yet, in this order:\n"
                      f"  - git -C {MAIN} merge --ff-only {sha}\n  - python3 {MAIN}/site/build.py\n  - git -C {MAIN} worktree remove {path}\n{odd}")
@@ -256,7 +262,7 @@ if __name__ == "__main__":
     elif a[:1] == ["next"]:
         data = cards(); data = data.get("tasks", data) if isinstance(data, dict) else data; used = {c.get("tenant") for c in data}
         for i in [i for i in BACKLOG if f"m{i['module']}" not in used][: int(a[1]) if len(a) > 1 else 1]: print(f"module {i['module']}"); start(i["module"])
-    elif a[:1] == ["merge"] and len(a) == 2: merge(a[1])
+    elif a[:1] == ["merge"] and len(a) == 2: merge(a[1], "--no-push" not in sys.argv)
     elif a[:1] == ["preflight"] and len(a) == 2:
         bad = preflight(a[1])
         if bad: stop(f"module {a[1]} cannot be released:", bad)

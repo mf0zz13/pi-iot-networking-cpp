@@ -1,5 +1,5 @@
 {
- "note": "Work in order. kind: 'finish' starts with the writer, 'audit' starts with fresh students and a cross-vendor review of what exists. 'focus' is added to the cards.",
+ "note": "Work in order. kind: 'finish' starts with the writer, 'rebuild' too and adds visuals, 'audit' starts with fresh students and a cross-vendor review of what exists. 'focus' is added to the cards.",
  "items": [
   {"module": "23", "kind": "finish", "focus": "The code is complete and its 5 test programs pass on x86. Five lessons and lab.md exist. Missing: tutorial.md (built around code/m23-capstone-prove/tutorial/soak.cpp), lab-review.md, quiz.json, meta.json. Close the course at the end of the last lesson."},
   {"module": "20", "kind": "audit", "focus": "The last review was cut off. field_node.cpp was changed to fix a use-after-free and now explains its adjtimex() call: check that lessons, tutorial and walkthrough still match the code. The blind quiz score was 10/12."},
@@ -9,7 +9,7 @@
   {"module": "19", "kind": "audit", "focus": "Its Pi-as-router steps have never run. The bench Pi may lose its connection: this bench card always waits for Mike with a screen and keyboard attached. Lesson 2 cites an ICMP code that module 18 does not list."},
   {"module": "21", "kind": "audit", "focus": "Service, sandbox, watchdog, update and rollback ran only under systemd 255 on x86. Confirm on the bench with real /dev/gpiochip0 and /dev/i2c-1. Quiz question 8 rests on inference."},
   {"module": "04", "kind": "audit", "focus": "Uses offsetof, std::endian, std::is_signed_v and std::invalid_argument without teaching them."},
-  {"module": "10", "kind": "audit", "focus": "Quiz question 4 (SO_REUSEADDR on UDP) is not answered in the text."},
+  {"module": "10", "kind": "rebuild", "focus": "Visuals for lost, doubled and overtaken datagrams. Confirm that quiz question 4 (SO_REUSEADDR on UDP) is answered in the text. Judge everything else again as a whole."},
   {"module": "17", "kind": "audit", "focus": "Quiz questions 8 and 11 rest on inference."},
   {"module": "13", "kind": "audit", "focus": "Hardest module, split into six lessons late; not re-read since. Its replaced quiz was never taken by a reader."},
   {"module": "14", "kind": "audit", "focus": "Replaced quiz never taken by a reader; blind score 9/12."},

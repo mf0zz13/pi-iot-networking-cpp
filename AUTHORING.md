@@ -13,6 +13,7 @@ content/mNN/tutorial.md                            guided build, follow along
 content/mNN/lab.md                                 self-paced, no solution
 content/mNN/lab-review.md                          full walkthrough of the solution
 content/mNN/quiz.json                              12 questions
+content/mNN/visuals/<name>.svg or <name>.html      pictures, only where one is worth it
 code/mNN-S/CMakeLists.txt
 code/mNN-S/demos/*.cpp                             one program per lesson idea
 code/mNN-S/tutorial/*.cpp                          finished tutorial program(s)
@@ -51,6 +52,32 @@ Minutes are honest estimates for reading, typing the code and doing the activiti
 8. **Recap** — 3 bullets, then one sentence that hands over to the next lesson.
 
 Callouts are blockquotes starting with one of exactly these labels: `> **Key term — name:** …`, `> **Pi 4B limit:** …`, `> **Common mistake:** …`, `> **Coming from C#:** …` (use where C# habits mislead, mostly modules 01–05 and 12), `> **On the bench:** …`, `> **Safety:** …`. Use tables for comparisons.
+
+## Visuals
+A picture is worth its place when the reader has to imagine something that text shows badly: an order in time, a position, a change of state. If a table or a ```text diagram does it, take that. One idea each, at most two or three per lesson, and none is fine.
+
+| | File | For |
+|---|---|---|
+| Still | `visuals/<name>.svg` | something to look at: a layout, a path, one moment |
+| Interactive | `visuals/<name>.html` | something to try or to step through |
+
+Place it in the lesson with a block of its own, without indent:
+
+````
+```visual
+file: overtaken.html
+caption: One line, shown under the picture.
+text: Everything the picture shows, in words, and what follows from it.
+  It may go on over several lines, until the block ends.
+```
+````
+
+- **The lesson is complete without it.** The student rooms get the description in place of the picture, and the site offers it under the picture. A picture never carries a fact that the text lacks.
+- **Everything is in the one file.** No network, no library, no external font. The site shows it in a closed frame whose policy blocks every request. A missing file, caption or description stops the build.
+- **It works at 360 px width,** by touch and by keyboard, in light and dark, and with reduced motion. An animation has play, pause, step and reset, and never starts by itself.
+- **It is true.** Pins, colours and values as in `AGENTS.md`. An invented run or output carries the word "Simulation" in the picture.
+- `python3 hermes/scripts/visuals.py rules` prints the full list with the colours, and `visuals.py check NN` opens every visual in a real browser. The gate wants that check for the exact files.
+- **Videos:** none for now. Later only real clips of the wired board, never generated or simulated ones.
 
 ## tutorial.md (1,200–2,000 words)
 Build one useful program together, in 4–7 numbered steps. Every step: goal → code to add → run it → what you should see → why. The student ends with a working program, and at least one step uses the breadboard (or `NK_SIM=1` without it). It rehearses the skills of the lab without giving the lab away.

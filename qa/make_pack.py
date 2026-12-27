@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a sealed student pack: lessons, tutorial, lab and starter only.
-No solution, no lab walkthrough, no quiz answers, and netkit only as far as earlier modules built it."""
+No solution, no lab walkthrough, no quiz answers, and netkit only as far as earlier modules built it.
+A visual becomes its description in words: the lesson must be complete without the picture, and here that is tested."""
 import json, re, shutil, sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 TMP = pathlib.Path(__import__("os").environ.get("COURSE_TMP", "/tmp"))
@@ -10,6 +11,10 @@ c = root / f"content/m{nn}"
 (out / "read").mkdir()
 for f in sorted(c.glob("*.md")):
     if f.name != "lab-review.md": shutil.copy(f, out / "read")
+    if f.name != "lab-review.md" and re.search(r"^ *(```|~~~)[`~]*[ \t]*visual\b", f.read_text(), re.M | re.I):
+        sys.path.insert(0, str(root / "site")); import embed
+        try: (out / "read" / f.name).write_text(embed.in_words(f.read_text()))
+        except embed.Wrong as e: sys.exit(f"{f.name}: {e}")
 know = ["# What you already learned in earlier modules", "Don't report these as undefined or untaught.", ""]
 for e in sorted((root / "content").glob("m*")):
     if e.name[1:] < nn and (e / "meta.json").exists():

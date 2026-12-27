@@ -9,7 +9,7 @@ Writes qa/gates/mNN.json, with the version it is about. Every check has a state:
 Exit code 0: software ready (ok and deferred only). 1: something failed. 2: nothing failed, but evidence is not there or cannot be used.
 "hardware_verified" is a separate answer. It is true only if nothing is deferred either."""
 import os, re, sys
-import evidence, findings, wired
+import evidence, findings, visuals, wired
 from common import ROOT, STUDENTS, TMP, load, module_dir, run, save
 nn = sys.argv[1]; ready = "--ready" in sys.argv; checks = []
 def check(name, ok, detail="", state=None):
@@ -35,10 +35,12 @@ secret = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----\s*\n[A-Za-z0-9+/]{40}|s
 leaks = [f for f in tracked if (ROOT / f).is_file() and (ROOT / f).stat().st_size < 2_000_000 and secret.search((ROOT / f).read_text(errors="ignore"))]; listed("no private keys or tokens", files, leaks)
 text = {p.name: p.read_text() for p in content.glob("*.md")}
 unfinished = [n for n, t in text.items() if re.search(r"\b(TBD|FIXME|XXX|lorem ipsum)\b", t)]; check("no unfinished text", not unfinished, unfinished)
+lost = evidence.unusable(f"qa/visuals/m{nn}.json"); seen = ("malformed", lost) if lost else visuals.state(nn)      # None: the module has no visuals
+if seen: check("the visuals passed in a browser, as they are now", seen[0] == "ok", seen[1], seen[0])
 
 if ready:
     dirty = lambda r: [l[3:] for l in r.stdout.splitlines() if l[3:] != mygate]; listed("everything is committed", r, dirty(r))
-    used = [*(f"qa/students/m{nn}-{w}.json" for w in evidence.ROOMS), f"qa/findings/m{nn}.json", f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json"]
+    used = [*(f"qa/students/m{nn}-{w}.json" for w in evidence.ROOMS), f"qa/findings/m{nn}.json", f"qa/bench/m{nn}.json", f"qa/bench/m{nn}-tests.json", f"qa/wired/m{nn}.json", f"qa/visuals/m{nn}.json"]
     broken = {f: why for f in used if (why := evidence.unusable(f))}; check("the evidence can be read", not broken, "; ".join(broken.values()), "malformed" if broken else None)
     def committed(f):
         """Compared as bytes: whether they are text at all is another question, answered above."""
