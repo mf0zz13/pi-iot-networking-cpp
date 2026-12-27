@@ -76,7 +76,8 @@ class RingLog {
 void listen(std::uint16_t port) {
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress all = nk::resolve("0.0.0.0", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno("bind " + all.to_string());
+  const std::string what = "bind " + all.to_string();
+  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno(what);
   ip_mreq membership{};   // imr_interface stays 0.0.0.0: the kernel chooses
   membership.imr_multiaddr.s_addr = htonl(nk::Ipv4Addr::parse(group).value().value);
   if (::setsockopt(fd.get(), IPPROTO_IP, IP_ADD_MEMBERSHIP, &membership, sizeof membership) < 0) {
@@ -90,7 +91,8 @@ void listen(std::uint16_t port) {
     const ssize_t n = ::recvfrom(fd.get(), buffer, sizeof buffer, 0, nullptr, nullptr);
     if (n < 0) nk::throw_errno("recvfrom");
     try {
-      log.received(parse_ring(nk::ByteView(buffer, static_cast<std::size_t>(n))));
+      const Ring ring = parse_ring(nk::ByteView(buffer, static_cast<std::size_t>(n)));
+      log.received(ring);
     } catch (const nk::ParseError& problem) {
       std::cout << "ignored a datagram: " << problem.what() << std::endl;
     }
@@ -101,11 +103,10 @@ void listen(std::uint16_t port) {
 
 void send_ring(int fd, const nk::SocketAddress& to, const Ring& ring) {
   const nk::Bytes data = encode_ring(ring);
+  const std::string what = "send to " + to.to_string();   // before the call: it may change errno
   for (int copy = 0; copy < 3; ++copy) {
     if (copy > 0) std::this_thread::sleep_for(std::chrono::milliseconds(60));
-    if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
-    }
+    if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) nk::throw_errno(what);
   }
 }
 

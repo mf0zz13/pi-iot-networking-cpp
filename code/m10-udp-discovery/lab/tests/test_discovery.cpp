@@ -171,16 +171,25 @@ TEST_CASE("TODO 8: ignores what is not an answer to this question") {
 TEST_CASE("TODO 8: the same service counts once, another port counts as another device") {
   Lan lan;
   lan.deliver(answer_bytes);
-  lan.deliver(answer_bytes);
   lan.deliver(with(answer_bytes, 9, 0x62));   // port 7010
   lan.deliver(answer_bytes);
-  expect_count(lan.find(2, 50ms), 2);
+  lan.deliver(with(answer_bytes, 11, 'R'));   // the first service again, but now it says "Robot"
+  const auto found = lan.find(2, 50ms);
+  expect_count(found, 2);
+  CHECK_EQ(found[0].name, "robot");           // the first answer counts
 }
 
 TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
-  Lan lan;
-  for (std::uint8_t i = 0; i < 120; ++i) lan.deliver(with(answer_bytes, 9, i));
-  expect_count(lan.find(1, 200ms), 100);
+  std::vector<FoundDevice> found;
+  // A slow machine, or a memory checker, may not get through 120 answers in 200 ms. That is no
+  // mistake of yours, so there is a second try with more time.
+  for (const auto wait : {200ms, 5000ms}) {
+    Lan lan;
+    for (std::uint8_t i = 0; i < 120; ++i) lan.deliver(with(answer_bytes, 9, i));
+    found = lan.find(1, wait);
+    if (found.size() >= 100) break;
+  }
+  expect_count(found, 100);
 }
 
 // A jthread stops and joins by itself at the end of the test, also when the test fails.
@@ -210,6 +219,22 @@ TEST_CASE("TODO 8: a flood of datagrams cannot hold the finder") {
   if (Clock::now() - start > 2s) {
     throw nktest::Failure{"2 rounds of 100 ms took more than 2 s. Use one end time per round, and "
                           "calculate the rest of the time again before every udp_receive"};
+  }
+}
+
+TEST_CASE("TODO 8: one late datagram does not make the round longer") {
+  Lan lan;
+  const std::jthread stranger([&lan] {
+    std::this_thread::sleep_for(800ms);
+    lan.deliver(nk::as_bytes("rubbish"));
+  });
+  const auto start = Clock::now();
+  lan.find(1, 1000ms);
+  const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
+  if (took > 1500ms) {
+    throw nktest::Failure{"a round of 1000 ms took " + std::to_string(took.count()) +
+                          " ms, because rubbish arrived after 800 ms. Give udp_receive the time "
+                          "that is left, not the full wait"};
   }
 }
 

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -37,16 +38,18 @@ inline UniqueFd udp_socket() {
 // program take over the port without an error.
 inline UniqueFd udp_bind(std::uint16_t port, const std::string& bind_address = "127.0.0.1") {
   const SocketAddress address = resolve(bind_address, port, SOCK_DGRAM).front();
+  const std::string what = "bind " + address.to_string();   // before the call: it may change errno
   UniqueFd fd = udp_socket();
-  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno("bind " + address.to_string());
+  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno(what);
   return fd;
 }
 
 // Sends one datagram. It goes out whole or not at all, so no loop for the rest is needed.
 // Success only means that it left this program; it can still be lost on the way.
 inline void udp_send(int fd, const SocketAddress& to, ByteView data) {
+  const std::string what = "send to " + to.to_string();   // before the call: it may change errno
   while (::sendto(fd, data.data(), data.size(), MSG_NOSIGNAL, to.data(), to.length) < 0) {
-    if (errno != EINTR) throw_errno("send to " + to.to_string());
+    if (errno != EINTR) throw_errno(what);
   }
 }
 
@@ -57,8 +60,10 @@ struct Datagram {
 
 // Waits for one datagram, at most `timeout`. Returns nullopt when none came.
 // One datagram is read per call; if it is longer than max_size, the kernel drops the rest.
+// poll() counts milliseconds in an int, so a timeout above INT_MAX ms (24 days) is refused.
 inline std::optional<Datagram> udp_receive(int fd, std::chrono::milliseconds timeout,
                                            std::size_t max_size = 2048) {
+  if (timeout.count() > INT_MAX) throw std::invalid_argument("udp_receive: timeout too long");
   using Clock = std::chrono::steady_clock;
   // A fixed end time, so that interruptions cannot make the total wait longer.
   const Clock::time_point deadline = Clock::now() + timeout;

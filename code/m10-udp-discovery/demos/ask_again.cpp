@@ -31,26 +31,26 @@ nk::UniqueFd open_socket() {
 }
 
 void send(int fd, const nk::SocketAddress& to, nk::ByteView data) {
-  if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) {
-    nk::throw_errno("send to " + to.to_string());
-  }
+  const std::string what = "send to " + to.to_string();
+  if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) nk::throw_errno(what);
 }
 
 void serve(std::uint16_t port) {
   nk::Bench bench = nk::open_bench();
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress own = nk::resolve("127.0.0.1", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno("bind " + own.to_string());
+  const std::string what = "bind " + own.to_string();   // before the call: it may change errno
+  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno(what);
   std::cout << "thermometer on " << own.to_string() << std::endl;
   while (true) {
-    std::uint8_t question[4];
+    std::uint8_t question[5];   // one byte more than a question, so that a longer datagram shows
     nk::SocketAddress from;
     from.length = sizeof from.storage;
     const ssize_t n = ::recvfrom(fd.get(), question, sizeof question, 0,
                                  reinterpret_cast<sockaddr*>(&from.storage), &from.length);
     if (n < 0) nk::throw_errno("recvfrom");
     if (n != 4) continue;   // not a question: say nothing
-    const std::uint32_t id = nk::ByteReader(question).u32();
+    const std::uint32_t id = nk::ByteReader(nk::ByteView(question, 4)).u32();
     const auto thousandths = static_cast<std::int32_t>(std::lround(bench.temperature->read().value * 1000));
     std::cout << "question " << id << std::endl;
     send(fd.get(), from,
@@ -69,11 +69,11 @@ std::optional<double> wait_for_answer(int fd, std::uint32_t id, Clock::time_poin
     if (ready < 0) nk::throw_errno("poll");
     if (ready == 0) return std::nullopt;
 
-    std::uint8_t answer[8];
+    std::uint8_t answer[9];   // one byte more, for the same reason
     const ssize_t n = ::recvfrom(fd, answer, sizeof answer, 0, nullptr, nullptr);
     if (n < 0) nk::throw_errno("recvfrom");
     if (n != 8) continue;
-    nk::ByteReader reader(answer);
+    nk::ByteReader reader(nk::ByteView(answer, 8));
     const std::uint32_t answered = reader.u32();
     if (answered == id) return nk::sign_extend(reader.u32(), 32) / 1000.0;
     std::cout << "  (ignored a late answer to question " << answered << ")\n";

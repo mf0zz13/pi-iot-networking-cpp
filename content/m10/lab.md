@@ -55,10 +55,10 @@ Port 7012 is separate because our `udp_bind` lets only one program have a port. 
 
 **`nk/udp.hpp`**
 
-1. `udp_bind` returns a socket bound to the given address and port. Port 0 means any free port. If it fails, it throws `std::system_error`, and the message contains the port. Do not set `SO_REUSEADDR`.
+1. `udp_bind` returns a socket bound to the given address and port. The address is an IPv4 address in numbers, such as `127.0.0.1` or `0.0.0.0`. Port 0 means any free port. If `bind` fails, it throws `std::system_error`, and the message contains the port. Do not set `SO_REUSEADDR`.
 2. `udp_send` sends one datagram with one successful `sendto`. Errors throw `std::system_error`, for example for 65508 bytes.
 3. `udp_receive` returns the next datagram with its sender. An empty datagram is a datagram. If there are more than `max_size` bytes, it returns the first `max_size`, and the rest is lost.
-4. If nothing comes within `timeout`, it returns `nullopt`, and not earlier. With a timeout of 0 or less it only looks. Signals (`EINTR`) neither end the wait nor make it longer.
+4. If nothing comes within `timeout`, it returns `nullopt`, and not earlier. With a timeout of 0 or less it only looks. A timeout of more than `INT_MAX` ms, about 24 days, throws `std::invalid_argument` (given), because `poll` cannot count that far. Signals (`EINTR`) neither end the wait nor make it longer.
 5. `join_multicast` joins the group on the interface with the address `iface_addr`, and makes the socket **send** to groups through the same interface. Text that is not an address throws `std::invalid_argument` (given). An address outside the multicast range throws `std::system_error`; the kernel notices that for you.
 
 **`discovery.hpp`**
@@ -75,13 +75,21 @@ Port 7012 is separate because our `udp_bind` lets only one program have a port. 
 1. **TODO 1 and 2.** Expect 3/11 in `test_udp`.
 2. **TODO 3, `udp_receive`.** The heart of the lab. Take your time. Expect 9/11.
 3. **TODO 4, `join_multicast`.** Expect 11/11.
-4. **TODO 5 and 6, the format.** Expect 5/14 in `test_discovery`.
-5. **TODO 7, `answer_to`.** Expect 7/14. The responder works now.
-6. **TODO 8, `find_devices`.** Expect 14/14, and 2/2 in `test_responder`.
+4. **TODO 5 and 6, the format.** Expect 5/15 in `test_discovery`.
+5. **TODO 7, `answer_to`.** Expect 7/15. The responder works now.
+6. **TODO 8, `find_devices`.** Expect 15/15, and 2/2 in `test_responder`.
 
 When you fill a TODO in, delete its `throw` and its `(void)…;` line.
 
 ## Hints
+
+<details><summary>TODO 1 and 2: why must the text be ready before the call?</summary>
+<code>throw_errno</code> reads <code>errno</code>, and has to do so directly after the failure (module 02). In <code>throw_errno("bind " + address.to_string())</code>, C++ makes the text first. <code>to_string()</code> calls the system library, which may change <code>errno</code>. You would then report a wrong reason.
+</details>
+
+<details><summary>TODO 2: what is MSG_NOSIGNAL for, when nobody can hang up?</summary>
+For nothing, here. In module 07 it kept <code>SIGPIPE</code> from ending your program when a TCP peer had left. A UDP socket does not send that signal, so the demos pass 0. Our library sets the flag on every send, so that nobody has to think about which kind of socket needs it. It does not tell you whether anybody listens.
+</details>
 
 <details><summary>TODO 3: how do I begin?</summary>
 Look at <code>wait_for_answer</code> in <code>demos/ask_again.cpp</code>. The deadline goes before the loop, the time that is left into the loop. One thing is different: with a timeout of 0 you still have to look once. So do not leave when nothing is left, but call <code>poll</code> with 0.
@@ -104,7 +112,7 @@ Did you call <code>setsockopt</code> twice? The membership is for receiving. <co
 </details>
 
 <details><summary>TODO 8: how do the loops fit together?</summary>
-A <code>for</code> loop over the rounds. In it: send, calculate the deadline, and a <code>while (true)</code> loop that receives. The inner loop has two ways out: no time left, or <code>udp_receive</code> returned <code>nullopt</code>.
+A <code>for</code> loop over the rounds. In it: send, calculate the deadline, and a <code>while (true)</code> loop that receives. The inner loop has two ways out: no time left, or <code>udp_receive</code> returned <code>nullopt</code>. Give <code>udp_receive</code> the time that is left, not <code>wait</code>.
 </details>
 
 <details><summary>TODO 8: rubbish ends my round</summary>
@@ -122,7 +130,7 @@ The tests use the loopback interface only. If a test hangs, the program stops it
 
 ## On the bench
 
-Build, and start the responder with the breadboard. No `sudo` is needed. The green LED says "I can be found", and yellow flashes while it announces itself:
+Stop the doorbell from the tutorial if it still runs, because only one program can have the breadboard. Then build, and start the responder. No `sudo` is needed. The green LED says "I can be found", and yellow flashes while it announces itself:
 
 ```text
 pi@sentinel:~/course/code $ cmake -S m10-udp-discovery -B build/m10
@@ -155,7 +163,19 @@ $ ./build/m09/lab_snp_hub 192.168.1.50 7009 "green on"
 
 If you skipped the lab of module 09, leave this step out. In module 22 all of this becomes one program.
 
-Last, look for your Pi through a bad network. Start `lossy_relay 7030 127.0.0.1 7011 40 10 10` and ask it with `lab_finder ask 127.0.0.1 7030`. How often do three rounds fail?
+Last, look for your Pi through a bad network. The relay only listens on 127.0.0.1, so do this in two more sessions **on the Pi**, while the responder runs. First the relay:
+
+```text
+pi@sentinel:~/course/code $ ./build/m10/lossy_relay 7030 127.0.0.1 7011 40 10 10
+```
+
+Then ask it, several times:
+
+```text
+pi@sentinel:~/course/code $ ./build/m10/lab_finder ask 127.0.0.1 7030
+```
+
+How often do three rounds fail? Stop the relay with Ctrl-C at the end.
 
 > **Safety:** The responder tells everybody in your network its name and port. Do not run it in networks that are not yours, and stop it with Ctrl-C when you are done.
 

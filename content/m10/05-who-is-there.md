@@ -44,6 +44,19 @@ A receiver has to do two things, and forgetting one is the classic multicast bug
 1. **Join the group** with the socket option `IP_ADD_MEMBERSHIP`. This tells the kernel, and through it the network, that this machine wants the datagrams.
 2. **Bind to the port on `0.0.0.0`.** A socket bound to `127.0.0.1` or `192.168.1.50` only takes datagrams that were sent to *that* address. A datagram to the group was sent to `239.255.42.42`.
 
+```visual
+file: who-hears.html
+caption: One datagram, three kinds of address. Who hears it?
+text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address.
+  Unicast, to 192.168.1.50: only sentinel hears it, because that is its address. It is not for the laptop or the printer, member or not.
+  Broadcast, to 192.168.1.255: sentinel and laptop hear it. The printer has to take it out of its network card and look at it, although no program there wants it.
+  Multicast, to 239.255.42.42: sentinel and laptop hear it, because they are members. The printer can skip it early.
+  You can also start a listener on the printer. It does two things: it binds to the port on 0.0.0.0, and it joins the group. The first is enough to hear the broadcast datagram. The multicast datagram needs both. The unicast datagram still goes to sentinel alone.
+  The picture is a simulation and not a recording.
+```
+
+One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason: if two sockets on a port set `SO_REUSEADDR`, bind to `0.0.0.0` and join, each gets its own copy of what is sent to the **group**. The same goes for a **broadcast** datagram, and there without joining. But a datagram to the Pi's own address still reaches only the newer one. Our devices will accept questions both ways, so we stay with the rule and give each kind of listener its own port.
+
 > **Pi 4B limit:** The Pi has two network interfaces, a cable and Wi-Fi. A membership belongs to **one** of them, and so does sending: a datagram to a group leaves through one interface only. If you do not choose, the kernel takes the one its routes prefer, normally the cable if both are connected. That is why the join takes a second address, *our own* address on the interface that we want. If a Pi with two connections "cannot be found", look here first.
 
 ## See it in C++
@@ -87,9 +100,8 @@ in_addr to_in_addr(const std::string& text) {
 
 void send(int fd, const std::string& address, const std::string& text) {
   const nk::SocketAddress to = nk::resolve(address, port, SOCK_DGRAM).front();
-  if (::sendto(fd, text.data(), text.size(), 0, to.data(), to.length) < 0) {
-    nk::throw_errno("send to " + to.to_string());
-  }
+  const std::string what = "send to " + to.to_string();   // before the call: it may change errno
+  if (::sendto(fd, text.data(), text.size(), 0, to.data(), to.length) < 0) nk::throw_errno(what);
   std::cout << "sent to " << to.to_string() << "\n";
 }
 
@@ -97,7 +109,8 @@ void listen(const std::string& own_address) {
   const nk::UniqueFd fd = open_socket();
   // 0.0.0.0: accept datagrams whatever address they were sent to, also a group or broadcast one.
   const nk::SocketAddress all = nk::resolve("0.0.0.0", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno("bind " + all.to_string());
+  const std::string what = "bind " + all.to_string();
+  if (::bind(fd.get(), all.data(), all.length) < 0) nk::throw_errno(what);
 
   ip_mreq membership{};
   membership.imr_multiaddr = to_in_addr(group);

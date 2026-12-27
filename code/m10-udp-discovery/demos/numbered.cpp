@@ -1,6 +1,6 @@
 // Sequence numbers: how a receiver notices loss, repeats and overtaking.
 // One datagram carries one number and nothing else: u32, big-endian.
-//   numbered receive PORT                  reports until nothing came for 3 seconds
+//   numbered receive PORT                  reports; after the first number, 3 s of silence end it
 //   numbered send ADDRESS PORT COUNT       sends COUNT numbered datagrams
 #include <poll.h>
 #include <sys/socket.h>
@@ -62,7 +62,8 @@ nk::UniqueFd open_socket() {
 void receive(std::uint16_t port) {
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress own = nk::resolve("127.0.0.1", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno("bind " + own.to_string());
+  const std::string what = "bind " + own.to_string();   // before the call: it may change errno
+  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno(what);
 
   Counter counter;
   while (true) {
@@ -82,10 +83,11 @@ void receive(std::uint16_t port) {
 void send(const std::string& address, std::uint16_t port, std::uint32_t count) {
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress to = nk::resolve(address, port, SOCK_DGRAM).front();
+  const std::string what = "send to " + to.to_string();
   for (std::uint32_t number = 0; number < count; ++number) {
     const nk::Bytes data = nk::ByteWriter().u32(number).take();
     if (::sendto(fd.get(), data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
+      nk::throw_errno(what);
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }

@@ -1,0 +1,33 @@
+{
+ "module": "10",
+ "passed": true,
+ "when": "2026-12-26T23:29:22-05:00",
+ "checked": {
+  "full-box.svg": {
+   "sha256": "be333bc1a30d2fe5282f50fe9846079e3816d36d3f732f72cfe4aeed0aa5a991",
+   "problems": [],
+   "notes": []
+  },
+  "late-answer.html": {
+   "sha256": "15d88e006587ea2170f48d690d1db99862c833ca6c15e69954ce1ed026e1eb2d",
+   "problems": [],
+   "notes": []
+  },
+  "seven-datagrams.html": {
+   "sha256": "248ff342c99fd4eebec6da0d11e704f1ac8aef1e2b0ad43100256e113ef628d1",
+   "problems": [],
+   "notes": []
+  },
+  "who-hears.html": {
+   "sha256": "775b8b70ed32c3c9c9408e64d3bbd1ba7fc778fdf28dcd061d1e3963ac951e0d",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "full-box.svg": "claude-opus-5-6 drew it alone",
+  "seven-datagrams.html": "claude-opus-5-6 drew it alone, from the same brief as a second version by gemini-helium-xhigh that is not used",
+  "late-answer.html": "claude-opus-5-6 drew it; gemini-helium-xhigh found that the wait for question 2 was longer than the timeout, claude-opus-5-6 corrected it",
+  "who-hears.html": "claude-opus-5-6 drew it alone"
+ }
+}

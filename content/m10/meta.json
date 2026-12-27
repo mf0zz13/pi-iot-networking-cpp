@@ -28,6 +28,7 @@
   "UDP sockets (SOCK_DGRAM)",
   "sendto and recvfrom",
   "truncated and empty datagrams",
+  "SO_REUSEADDR on UDP sockets",
   "MTU and fragmentation",
   "EMSGSIZE",
   "receive buffer overflow",
@@ -51,7 +52,7 @@
   {
    "file": "01-one-call-one-message.md",
    "title": "One call, one message: UDP sockets",
-   "minutes": 20,
+   "minutes": 23,
    "demo": "code/m10-udp-discovery/demos/three_messages.cpp"
   },
   {
@@ -63,7 +64,7 @@
   {
    "file": "03-lost-doubled-overtaken.md",
    "title": "Lost, doubled, overtaken",
-   "minutes": 25,
+   "minutes": 28,
    "demo": "code/m10-udp-discovery/demos/numbered.cpp"
   },
   {

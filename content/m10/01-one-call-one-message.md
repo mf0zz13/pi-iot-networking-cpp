@@ -21,7 +21,7 @@ UDP is a stack of postcards. You write an address on each one and drop it into t
 | receive | `recv` | `recvfrom`: data **and** sender |
 | "the peer has left" | `recv` returns 0 | does not exist |
 
-The sender is even simpler. It makes a socket and calls `sendto` with the destination. There is no `connect`. If the socket has no port yet, the kernel gives it a free one at the first send, and answers come back to that port.
+The sender is even simpler. It makes a socket and calls `sendto` with the destination. It needs no `connect`, because there is nothing to agree on first. If the socket has no port yet, the kernel gives it a free one at the first send, and answers come back to that port.
 
 ```text
  sender                         receiver (bound to a port)
@@ -45,6 +45,7 @@ You don't have to take the table on trust. This program sends the same three mes
 #include <array>
 #include <chrono>
 #include <iostream>
+#include <string>
 #include <thread>
 
 #include "nk/address.hpp"
@@ -95,9 +96,11 @@ void through_udp() {
   // The sender needs no address of its own, and no connect().
   const nk::UniqueFd sender(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
   if (!sender) nk::throw_errno("socket");
+  // The text is ready before the call. Made after a failure, it could change errno.
+  const std::string what = "send to " + to.to_string();
   const auto send = [&](nk::ByteView data) {
     if (::sendto(sender.get(), data.data(), data.size(), 0, to.data(), to.length) < 0) {
-      nk::throw_errno("send to " + to.to_string());
+      nk::throw_errno(what);
     }
   };
   for (const char* message : messages) send(nk::as_bytes(message));
@@ -158,6 +161,25 @@ Four things to see:
 
 What about framing? For UDP you need no length prefix for the message as a whole: the datagram *is* the frame. You still need the rest of module 09. Magic, version, limits and careful parsing matter more here than before, since any program on the network may drop anything into your box.
 
+## One box, two owners
+
+One TCP habit has to stay behind. In module 08 you set `SO_REUSEADDR` on every listener, because a TIME_WAIT note could otherwise block the port for a minute. UDP has no connections, so it leaves no such notes. A UDP port is free as soon as its socket is closed, and there is nothing for the option to solve.
+
+On Linux it even does harm. For TCP, a port that somebody listens on is refused with or without the option. For UDP, two sockets that **both** set it can bind the same port. Who gets the post then? `demos/same_port.cpp` binds two sockets to one port, sends ten datagrams there and counts:
+
+```text
+pi@sentinel:~/course/code $ ./build/m10/same_port
+without SO_REUSEADDR
+  bind: Address already in use
+with SO_REUSEADDR
+  the second bind works, too
+  10 datagrams sent. first: 0, second: 10
+```
+
+The socket that was bound last gets all of them. The first one gets nothing, and no call tells it so. It waits as if nobody had written. Two separate programs behave the same way.
+
+Suppose an old copy of your program still runs in a forgotten session, and you start a new one. Without the option, the second start fails at once and names the reason. With it, both run, and one of them is deaf. So for UDP we leave `SO_REUSEADDR` out. A port that is taken should be an error.
+
 ## Postcards from your laptop
 
 `nc -u` speaks UDP. Let the Pi listen, and send from the laptop:
@@ -170,7 +192,9 @@ pi@sentinel:~ $ nc -u -l 9000
 laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 ```
 
-`red on` appears on the Pi. Now stop the listener on the Pi with Ctrl-C and send again. The laptop shows no error. In module 07 the same test with TCP gave `Connection refused`. (macOS has no `-q0`; use `-w1`. On Windows, use a second SSH session on the Pi and the address 127.0.0.1.)
+`red on` appears on the Pi. Now stop the listener on the Pi with Ctrl-C and send again. The laptop shows no error: the send succeeded, and that says nothing about a listener. In module 07 the same test with TCP gave `Connection refused`. (macOS has no `-q0`; use `-w1`. On Windows, use a second SSH session on the Pi and the address 127.0.0.1.)
+
+UDP can report `Connection refused` too, but you cannot count on it. A UDP socket may also call `connect`. That sends nothing. It only notes one address as the partner, so that `send` and `recv` work without an address. If the partner's machine answers "nobody listens on this port", a **later** call on that socket fails with `Connection refused`. `nc` does call `connect`, but with `-q0` it ends right after the send, so there is no later call. The sending socket in `three_messages` has no partner, and such a socket is not told at all. Besides, a firewall may swallow the answer.
 
 > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's address.
 
@@ -194,6 +218,7 @@ laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 
 - One `sendto` is one datagram, and one `recvfrom` returns one datagram, never more.
 - What does not fit into the receive buffer is lost. 0 bytes is a legal message.
-- There is no connection, so there is no hang-up and no `Connection refused` to warn you.
+- There is no connection, so there is no hang-up and no TIME_WAIT. A successful `sendto` does not prove that anybody listens.
+- Leave `SO_REUSEADDR` out, so that a port that is taken is an error.
 
 A datagram is whole or not at all. That raises the question of how big "whole" may be, and it is the next lesson.

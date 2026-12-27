@@ -5,8 +5,8 @@
 #include <chrono>
 #include <cstdint>
 #include <iostream>
-#include <map>
 #include <random>
+#include <set>
 #include <string>
 
 #include "discovery.hpp"
@@ -28,7 +28,7 @@ void listen(const std::string& own_address) {
   const nk::UniqueFd fd = nk::udp_bind(announcement_port, "0.0.0.0");
   nk::join_multicast(fd.get(), discovery_group, own_address);
   std::cout << "waiting for announcements" << std::endl;
-  std::map<std::string, std::uint32_t> last_id;   // per device: the id of its latest announcement
+  std::set<std::string> seen;   // service and id of each announcement: its copies are not news
   while (true) {
     const auto datagram = nk::udp_receive(fd.get(), std::chrono::minutes(1));
     if (!datagram) continue;
@@ -36,10 +36,10 @@ void listen(const std::string& own_address) {
       const DiscoveryMessage message = parse_discovery(datagram->data);
       if (message.kind != DiscoveryKind::Announcement) continue;
       const std::string service = with_port(datagram->from, message.service_port).to_string();
-      const auto entry = last_id.find(service);
-      if (entry != last_id.end() && entry->second == message.id) continue;   // another copy
-      if (last_id.size() >= 1000) last_id.clear();   // a limit, in case somebody invents devices
-      last_id[service] = message.id;
+      const std::string key = service + " " + std::to_string(message.id);
+      if (seen.contains(key)) continue;        // another copy
+      if (seen.size() >= 1000) seen.clear();   // a limit, in case somebody invents devices
+      seen.insert(key);
       std::cout << message.name << " is at " << service << std::endl;
     } catch (const nk::ParseError& problem) {
       std::cout << "ignored a datagram: " << problem.what() << std::endl;

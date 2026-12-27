@@ -1,6 +1,13 @@
 # Lab walkthrough: find your devices
 
-If `./check.sh 10` passes with and without `SAN=1`, your version is right, whatever it looks like. The full reference solution is in `m10-udp-discovery/lab/solution/`. We go through it TODO by TODO.
+If `./check.sh 10` passes with and without `SAN=1`, your version does what the tests ask, and it may look quite different from ours. That is a checkpoint and not a proof, because the tests cannot see everything. Look at these points in `nk/udp.hpp` yourself. We took each one out of our solution, and all tests still passed:
+
+- TODO 1 and 2: the error text is made before the call.
+- TODO 2: `sendto` is repeated after `EINTR`, and it has the flag `MSG_NOSIGNAL`.
+- TODO 3: `recvfrom` has the flag `MSG_DONTWAIT`, and after `EINTR` or `EAGAIN` you go back to the top of the loop.
+- TODO 3: any error of `poll` other than `EINTR` is thrown.
+
+The full reference solution is in `m10-udp-discovery/lab/solution/`. We go through it TODO by TODO.
 
 ## The given parts of udp.hpp
 
@@ -24,15 +31,18 @@ One line of work, and `SOCK_CLOEXEC` as always. `enable_broadcast` is the `setso
 // program take over the port without an error.
 inline UniqueFd udp_bind(std::uint16_t port, const std::string& bind_address = "127.0.0.1") {
   const SocketAddress address = resolve(bind_address, port, SOCK_DGRAM).front();
+  const std::string what = "bind " + address.to_string();   // before the call: it may change errno
   UniqueFd fd = udp_socket();
-  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno("bind " + address.to_string());
+  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno(what);
   return fd;
 }
 ```
 
 It is `tcp_listen` without the listening, and without `SO_REUSEADDR`. In module 08 you needed that option because of TIME_WAIT. UDP has no connections, so nothing stays behind when a program ends.
 
-**A wrong version people write:** the option is copied from module 08 out of habit. On Linux, two UDP programs that both set it can bind the same port, and neither gets an error. One of them then receives the datagrams and the other one nothing. The test binds a port twice and expects an exception:
+The text of the error is ready before `bind` is called. `throw_errno("bind " + address.to_string())` looks shorter, but C++ makes the text before `throw_errno` can read `errno`, and `to_string()` calls the system library. If that changes `errno`, a port that is taken is reported with some other reason. We put this to the test with a replacement for the library function `getnameinfo` that works and also changes `errno`: the short version then reported "Inappropriate ioctl for device".
+
+**A wrong version people write:** the option is copied from module 08 out of habit. You saw the result in lesson 1: two UDP programs that both set it can bind the same port, neither gets an error, and the newer one takes everything that is sent to that address. The test binds a port twice and expects an exception:
 
 ```text
   FAIL  TODO 1: a port that is taken is an error, and the message names it
@@ -46,13 +56,14 @@ It is `tcp_listen` without the listening, and without `SO_REUSEADDR`. In module 
 // Sends one datagram. It goes out whole or not at all, so no loop for the rest is needed.
 // Success only means that it left this program; it can still be lost on the way.
 inline void udp_send(int fd, const SocketAddress& to, ByteView data) {
+  const std::string what = "send to " + to.to_string();   // before the call: it may change errno
   while (::sendto(fd, data.data(), data.size(), MSG_NOSIGNAL, to.data(), to.length) < 0) {
-    if (errno != EINTR) throw_errno("send to " + to.to_string());
+    if (errno != EINTR) throw_errno(what);
   }
 }
 ```
 
-The loop repeats after `EINTR` only. It does not continue after a partial send, because there is none.
+The loop repeats after `EINTR` only. It does not continue after a partial send, because there is none. `MSG_NOSIGNAL` is a habit from module 07. It has nothing to prevent here, and it does not notice a missing listener either.
 
 **A wrong version:** `send_all` from module 07, rebuilt with `sendto`, with a `while (!data.empty())` around it. It works, except for one message: an empty one is never sent. The test with three messages, the second of them empty, finds that.
 
@@ -66,8 +77,10 @@ struct Datagram {
 
 // Waits for one datagram, at most `timeout`. Returns nullopt when none came.
 // One datagram is read per call; if it is longer than max_size, the kernel drops the rest.
+// poll() counts milliseconds in an int, so a timeout above INT_MAX ms (24 days) is refused.
 inline std::optional<Datagram> udp_receive(int fd, std::chrono::milliseconds timeout,
                                            std::size_t max_size = 2048) {
+  if (timeout.count() > INT_MAX) throw std::invalid_argument("udp_receive: timeout too long");
   using Clock = std::chrono::steady_clock;
   // A fixed end time, so that interruptions cannot make the total wait longer.
   const Clock::time_point deadline = Clock::now() + timeout;
@@ -100,6 +113,7 @@ inline std::optional<Datagram> udp_receive(int fd, std::chrono::milliseconds tim
 
 Read it as three steps in a loop: how much time is left, is something there, take it.
 
+- **The first line** is given. `poll` takes an `int`. A count that does not fit would be cut down to some other number, perhaps 1 ms, and we would report silence far too early. An error is better than a wrong wait.
 - **One deadline.** It is calculated before the loop. Every way back to the top of the loop finds less time than before.
 - **`std::max(…, 0)`** has two jobs. A negative value would make `poll` wait for ever. And with a timeout of 0, `poll` still looks once, so a datagram that is already waiting is returned.
 - **`received >= 0`**, not `> 0`. An empty datagram is a result.
@@ -115,7 +129,7 @@ It passes ten of eleven tests. (Without the `max` it does worse: the test with a
 
 ```text
   FAIL  TODO 3: signals neither end the wait nor make it longer
-        test_udp.cpp:133: expected waited < 1200ms
+        test_udp.cpp:136: expected waited < 1200ms
 ```
 
 **Wrong version 2:** `if (received > 0)`. The message is odd:
@@ -296,6 +310,13 @@ Two decisions are easy to miss. `known` compares the service address and not the
 ```text
   FAIL  TODO 8: a flood of datagrams cannot hold the finder
         2 rounds of 100 ms took more than 2 s. Use one end time per round, ...
+```
+
+There is a half-right version, and it is harder to notice. The check of the time is there, but `udp_receive` still gets `wait` instead of `left`. A flood ends on time now. A single datagram near the end of the round does not, because the wait after it is a full one:
+
+```text
+  FAIL  TODO 8: one late datagram does not make the round longer
+        a round of 1000 ms took 1805 ms, because rubbish arrived after 800 ms. ...
 ```
 
 **Wrong version 3:** a new id in every round. It works in a fast network. In a slow one, the answer to round 1 arrives in round 2 and is thrown away because its id is "wrong". `asks once per round, with the same id every time` catches it.

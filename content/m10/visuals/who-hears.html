@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who hears a datagram?</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:500px;margin:auto;padding:8px 6px 10px}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:15px;fill:var(--ink);text-anchor:middle}
+.name{font-weight:700}
+svg .soft{fill:var(--soft)}
+.box{fill:var(--field);stroke:var(--line);stroke-width:1.5}
+.net{stroke:var(--ink);stroke-width:4}
+.way{fill:none;stroke:var(--soft);stroke-width:2.5}
+.hears .box{stroke:var(--green);stroke-width:3} .hears .way{stroke:var(--green)} .hears .result{fill:var(--green);font-weight:700}
+.looks .box{stroke:var(--yellow);stroke-width:2;stroke-dasharray:6 4} .looks .way{stroke:var(--yellow);stroke-dasharray:6 4} .looks .result{fill:var(--yellow);font-weight:700}
+.quiet .head{display:none} .quiet .way{stroke:var(--line)} .quiet .result{fill:var(--soft)}
+.sent{fill:none;stroke:var(--blue);stroke-width:2.5} svg .to{fill:var(--blue);font-weight:700}
+fieldset{border:0;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+legend{padding:0 0 4px}
+button{min-height:48px;padding:2px;font:600 15px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+label{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
+input{width:22px;height:22px;margin:0;accent-color:var(--blue);flex:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#say{margin:0;min-height:5.6em}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 360 224" role="img" aria-label="Three machines on one network, and a sender. The text below says who hears the datagram.">
+<g id="sentinel"><rect class="box" x="3" y="4" width="112" height="86" rx="8"/><text class="name" x="59" y="25">sentinel</text><text class="soft" x="59" y="45">member</text><text class="result" x="59" y="74"></text><path class="way" d="M59 134V96"/><path class="way head" d="M52 105l7 -10l7 10"/></g>
+<g id="laptop"><rect class="box" x="124" y="4" width="112" height="86" rx="8"/><text class="name" x="180" y="25">laptop</text><text class="soft" x="180" y="45">member</text><text class="result" x="180" y="74"></text><path class="way" d="M180 134V96"/><path class="way head" d="M173 105l7 -10l7 10"/></g>
+<g id="printer"><rect class="box" x="245" y="4" width="112" height="86" rx="8"/><text class="name" x="301" y="25">printer</text><text class="soft" x="301" y="45" id="membership">no member</text><text class="result" x="301" y="74"></text><path class="way" d="M301 134V96"/><path class="way head" d="M294 105l7 -10l7 10"/></g>
+<path class="net" d="M8 136H352"/>
+<path class="sent" d="M59 186V142M52 151l7 -10l7 10"/>
+<text class="to" id="to" x="72" y="167" style="text-anchor:start"></text>
+<text class="soft" x="357" y="167" style="text-anchor:end">Simulation</text>
+<rect class="box" x="3" y="187" width="112" height="33" rx="8"/><text class="name" x="59" y="209">sender</text>
+<text class="soft" x="126" y="209" style="text-anchor:start">need not be a member</text>
+</svg>
+<fieldset><legend>Send one datagram:</legend>
+<button type="button" aria-pressed="true" data-way="unicast">Unicast</button>
+<button type="button" aria-pressed="false" data-way="broadcast">Broadcast</button>
+<button type="button" aria-pressed="false" data-way="multicast">Multicast</button>
+</fieldset>
+<label><input type="checkbox" id="joined">Start a listener on the printer: it binds the port and joins the group</label>
+<p id="say" aria-live="polite"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id), keys = document.querySelectorAll('button');
+const words = {hears: '✓ hears it', looks: 'has to look', skips: 'skips it early', none: 'not for it'};
+let way = 'unicast';
+function paint() {
+  const joined = $('joined').checked;
+  const to = {unicast: '192.168.1.50', broadcast: '192.168.1.255', multicast: '239.255.42.42'}[way];
+  const result = {
+    unicast: ['hears', 'none', 'none'],
+    broadcast: ['hears', 'hears', joined ? 'hears' : 'looks'],
+    multicast: ['hears', 'hears', joined ? 'hears' : 'skips'],
+  }[way];
+  ['sentinel', 'laptop', 'printer'].forEach((name, i) => {
+    $(name).setAttribute('class', {hears: 'hears', looks: 'looks'}[result[i]] ?? 'quiet');
+    $(name).querySelector('.result').textContent = words[result[i]];
+  });
+  $('to').textContent = 'to ' + to;
+  $('membership').textContent = joined ? 'member' : 'no member';
+  $('say').textContent = {
+    unicast: 'One machine: 192.168.1.50 is the address of sentinel. Nobody else gets the datagram, member or not.',
+    broadcast: 'Every machine in the local network. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0. That is enough for a broadcast. Joining plays no part here.' : 'The printer has to take the datagram out of its network card and look at it, although no program there wants it.'),
+    multicast: 'The machines that joined the group 239.255.42.42. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0 and joined. It needs both to hear this datagram.' : 'The printer is no member and can skip the datagram early.'),
+  }[way];
+  for (const k of keys) k.setAttribute('aria-pressed', k.dataset.way === way);
+}
+for (const k of keys) k.addEventListener('click', () => { way = k.dataset.way; paint(); });
+$('joined').addEventListener('change', paint);
+paint();
+</script>
+</body>
+</html>

@@ -31,11 +31,21 @@ From your side, all three look the same. So you do what everybody does: you ask 
 
 **Timeout.** It must be longer than a normal answer needs, or you ask twice for nothing. In a home network an answer takes a few milliseconds, and on Wi-Fi sometimes tens. 200 ms is comfortable.
 
-**Tries.** Both the question and the answer must get through. If a quarter of all datagrams is lost, one try works in 0.75 × 0.75 = 56 % of the cases, and fails in 44 %. Four tries all fail in 0.44⁴, about 4 % of the cases. On a normal network, where perhaps 1 % is lost, four failures in a row are so rare that something else must be wrong. After that, more tries do not help. Tell the user.
+**Tries.** Both the question and the answer must get through. Suppose each datagram is lost with a chance of 25 %, whatever happens to the others, and none is late. Then one try works in 0.75 × 0.75 = 56 % of the cases, and fails in 44 %. Four tries all fail in 0.44⁴, about 4 % of the cases. Real losses often come together, so take this as a guide and not as a promise. On a normal network, where perhaps 1 % is lost, four failures in a row are so rare that something else must be wrong. After that, more tries do not help. Tell the user.
 
 ## The id
 
 Without an id, case 3 is dangerous. You ask question 1, give up, and ask question 2. Now the late answer to question 1 arrives, and you take it for the answer to 2. From then on, every answer belongs to the question before.
+
+```visual
+file: late-answer.html
+caption: The same late answer, without and with an id. Choose what the datagrams carry.
+text: Time runs downwards, with you on the left and the thermometer on the right. You ask question 1, give up on it, and ask question 2. While you wait for answer 2, a datagram arrives. It is the late answer 1.
+  Without an id, nothing says that it is late, so you take it for answer 2. You ask question 3. Now answer 2 arrives, and you take it for answer 3. From then on every answer belongs to the question before.
+  With an id, the datagram carries id 1, and you wait for id 2. You ignore it and keep waiting, but only for the time that is left. The answer with id 2 arrives before that time is up, and you take it. Only now do you ask question 3.
+  The first two questions and answers travel at exactly the same times in both cases. Only what you can read in the datagram is different.
+  The picture is a simulation: ask_again always sends an id, so it cannot show the first case.
+```
 
 With an id, the rule is short: an answer with another id is not for me. Keep waiting.
 
@@ -85,26 +95,26 @@ nk::UniqueFd open_socket() {
 }
 
 void send(int fd, const nk::SocketAddress& to, nk::ByteView data) {
-  if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) {
-    nk::throw_errno("send to " + to.to_string());
-  }
+  const std::string what = "send to " + to.to_string();
+  if (::sendto(fd, data.data(), data.size(), 0, to.data(), to.length) < 0) nk::throw_errno(what);
 }
 
 void serve(std::uint16_t port) {
   nk::Bench bench = nk::open_bench();
   const nk::UniqueFd fd = open_socket();
   const nk::SocketAddress own = nk::resolve("127.0.0.1", port, SOCK_DGRAM).front();
-  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno("bind " + own.to_string());
+  const std::string what = "bind " + own.to_string();   // before the call: it may change errno
+  if (::bind(fd.get(), own.data(), own.length) < 0) nk::throw_errno(what);
   std::cout << "thermometer on " << own.to_string() << std::endl;
   while (true) {
-    std::uint8_t question[4];
+    std::uint8_t question[5];   // one byte more than a question, so that a longer datagram shows
     nk::SocketAddress from;
     from.length = sizeof from.storage;
     const ssize_t n = ::recvfrom(fd.get(), question, sizeof question, 0,
                                  reinterpret_cast<sockaddr*>(&from.storage), &from.length);
     if (n < 0) nk::throw_errno("recvfrom");
     if (n != 4) continue;   // not a question: say nothing
-    const std::uint32_t id = nk::ByteReader(question).u32();
+    const std::uint32_t id = nk::ByteReader(nk::ByteView(question, 4)).u32();
     const auto thousandths = static_cast<std::int32_t>(std::lround(bench.temperature->read().value * 1000));
     std::cout << "question " << id << std::endl;
     send(fd.get(), from,
@@ -123,11 +133,11 @@ std::optional<double> wait_for_answer(int fd, std::uint32_t id, Clock::time_poin
     if (ready < 0) nk::throw_errno("poll");
     if (ready == 0) return std::nullopt;
 
-    std::uint8_t answer[8];
+    std::uint8_t answer[9];   // one byte more, for the same reason
     const ssize_t n = ::recvfrom(fd, answer, sizeof answer, 0, nullptr, nullptr);
     if (n < 0) nk::throw_errno("recvfrom");
     if (n != 8) continue;
-    nk::ByteReader reader(answer);
+    nk::ByteReader reader(nk::ByteView(answer, 8));
     const std::uint32_t answered = reader.u32();
     if (answered == id) return nk::sign_extend(reader.u32(), 32) / 1000.0;
     std::cout << "  (ignored a late answer to question " << answered << ")\n";
@@ -173,8 +183,9 @@ The client is where the thinking is:
 
 - `ask` sends the same id on every try. A slow answer to the first try is then still welcome during the second.
 - `deadline` is calculated once per try, with the `steady_clock`, which only runs forwards. `wait_for_answer` works out `left` in every round of its loop.
-- `std::chrono::ceil<milliseconds>` rounds up. `poll` counts in whole milliseconds. Rounding 0.4 ms down to 0 would make the loop spin without waiting.
+- `std::chrono::ceil<milliseconds>` rounds up. `poll` counts in whole milliseconds. Rounded down, a rest of 0.4 ms would become 0, and `wait_for_answer` would give up before the deadline.
 - A datagram with the wrong size is ignored with `continue`. So is one with the wrong id. Both leave the deadline as it is.
+- Both buffers have room for one byte more than we expect. `recvfrom` cuts off what does not fit and does not say so (lesson 1). With exactly 8 bytes of room, an answer of 9 bytes would look like a correct one.
 - The id is 4 bytes, and the value is the i32 in thousandths from the SNP telemetry in module 09.
 
 The server is short, because it keeps no list of clients. It reads a question, answers to the address it came from, and forgets both.
@@ -239,9 +250,11 @@ question 5: 22.902 C after 3 tries
 question 6: 22.956 C after 1 try
 ```
 
-A quarter of the datagrams was dropped, others were doubled or held back, and all six questions have the right answer. Two of them needed all four tries, so the next one may well fail. Without the id, `question 3` would have received the temperature that belongs to question 2. It would have looked perfectly normal.
+The relay was set to drop each datagram with a chance of 25 %. In this run it dropped 9 of 29, and doubled or held back others. All six questions still have the right answer. Two of them needed all four tries, so the next one may well fail. Without the id, `question 3` would have received the temperature that belongs to question 2. It would have looked perfectly normal.
 
 The server's window shows `question 3` three times. It was asked four times, one was lost, and the server answered the other three without knowing that they were repeats.
+
+Your run may look different, even with seed 1. The seed fixes the order of the dice, but not which datagram gets which roll. If a question and an answer reach the relay at almost the same moment, they can change places, and from there on everything is different. In some of our own runs, question 4 failed after 4 tries.
 
 Last, ask on a port where nobody listens:
 
@@ -250,13 +263,15 @@ pi@sentinel:~/course/code $ ./build/m10/ask_again ask 127.0.0.1 7999 1
 question 1: gave up after 4 tries
 ```
 
-It takes 0.8 seconds and tells you nothing about the reason. No server, a cable pulled out, or four times bad luck: with UDP it is all silence.
+It takes 0.8 seconds and tells you nothing about the reason. No server, a cable pulled out, or four times bad luck: for our client it is all silence.
 
 > **Common mistake:** Retrying without a limit and without a pause. If the server is down because it is overloaded, a hundred clients that repeat as fast as they can will keep it down. Wait for the timeout, and stop after a few tries.
 
 > **Pi 4B limit:** Your Pi has no clock that keeps running without power, so after a start its time can be wrong, and can jump when the network corrects it. A deadline from the ordinary clock could then lie an hour in the future. That is why all waiting in this course uses `steady_clock`, which never jumps.
 
-> **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then raise the drop rate to 50 and see how often it gives up.
+> **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the client gives up.
+
+When you are done, stop the relay **and the server** with Ctrl-C. The relay keeps its port, and the server keeps the breadboard: no other program can open it until the server ends.
 
 ## Check yourself
 

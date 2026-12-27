@@ -1,0 +1,125 @@
+{
+ "module": "10",
+ "checks": [
+  {
+   "id": "10-W01",
+   "place": "01-one-call-one-message.md › Postcards from your laptop › 1",
+   "what": "> **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W02",
+   "place": "02-how-big.md › Run it › 1",
+   "what": "> **On the bench:** Let `how_big` send to your laptop over Wi-Fi and then over a cable. The sizes are the same. The MTU belongs to the network and not to the speed.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W03",
+   "place": "03-lost-doubled-overtaken.md › What do you do about it? › 1",
+   "what": "> **On the bench:** Run the receiver on the Pi and send without the relay, from a second Linux machine if you have one. Replace `127.0.0.1` in `receive` by `0.0.0.0` in the source first. Walk away with the Wi-Fi machine until the gaps begin",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W04",
+   "place": "04-ask-again.md › Run it › 1",
+   "what": "> **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the clie",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W05",
+   "place": "05-who-is-there.md › Building discovery from it › 1",
+   "what": "> **On the bench:** Run `ip maddr show eth0` (or `wlan0`) while the listener runs and again after you stopped it. The line `inet 239.255.42.42` appears and disappears. The membership ends when the socket is closed.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W06",
+   "place": "lab.md › On the bench › 1",
+   "what": "## On the bench",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W07",
+   "place": "tutorial.md › Step 4: The button › 1",
+   "what": "**What you should see.** Expected on the Pi: each press gives a short flash of the yellow LED and one line in the listener. Now unplug the network cable (or, on Wi-Fi, look at the box below), wait ten seconds and press again. The red LED go",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:18-05:00"
+  },
+  {
+   "id": "10-W08",
+   "what": "Tutorial steps 4 and 5 (send_ring sends once): can the promised short flash of the yellow LED be seen at all, in normal room light? The pin is on only around one sendto: 0.6 to 1.9 ms under strace on the studio with pretend pins, not measured on real pins. Look at the LED while pressing, and compare with the listener line.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:19-05:00"
+  },
+  {
+   "id": "10-W09",
+   "what": "Tutorial, end of step 6: on the breadboard without the relay, 'doorbell listen' and 'doorbell ring' on the Pi: one press gives one ring (three copies sent, one reported).",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:19-05:00"
+  },
+  {
+   "id": "10-W10",
+   "what": "Lesson 1, 'Postcards from your laptop': 'nc -u -l 9000' on the Pi shows 'red on' sent from another machine; with the listener stopped, the sender shows no error.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:20-05:00"
+  },
+  {
+   "id": "10-W11",
+   "what": "Lesson 2: eth0 and wlan0 of the Pi have MTU 1500, and how_big to a real neighbour refuses 1473 bytes 'in one piece' but accepts 1472.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:20-05:00"
+  },
+  {
+   "id": "10-W12",
+   "what": "Lesson 5, 'Run it': to_everyone broadcast and multicast from the Pi are heard by listeners on the Pi and on a second machine of the real network; without SO_BROADCAST the send says Permission denied.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-27T01:36:22-05:00"
+  }
+ ]
+}
