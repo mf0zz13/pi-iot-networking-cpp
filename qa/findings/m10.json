@@ -1,0 +1,155 @@
+{
+  "checked": [
+    "Reviewed 49353ca1e1c31cede0bae805ab7a2561b64bfd81. Read m09 for the handoff, then all m10 lessons, tutorial, lab, review, metadata, quiz, visuals and code including starter, tests, solution and build file. Checked all eight TODOs against the walkthrough, and the interfaces against SYLLABUS.md and CONTRACT.md. The solution udp.hpp matches netkit; discovery.hpp matches the later m22 and m23 copies.",
+    "python3 hermes/scripts/second_reader.py 10 returned six claims. Five reproduced below.",
+    "second reader, rejected: the claim that stopping and resuming this demo makes poll fail with EINTR without a handler, because the stop/resume list in man 7 signal has epoll_wait/epoll_pwait, not poll, and the demo has no SO_RCVTIMEO on recvfrom. Twice stopped ask_again ask 127.0.0.1 7999 1 with SIGSTOP during the wait, resumed with SIGCONT: both printed 'question 1: gave up after 4 tries', exit 0.",
+    "python3 hermes/scripts/box.py grade 10; python3 hermes/scripts/gate.py 10; python3 hermes/scripts/evidence.py 10. Starter failed as expected; solution passed plain and with UBSan + Valgrind (ASan cannot start here). Separately built under COURSE_TMP with -DLAB=solution, -j2; ctest --test-dir build/m10 --output-on-failure: 3/3 programs passed, 15/15 + 2/2 + 11/11 cases. No fork failure injected.",
+    "Read all three graded reports. Blind 5/12, Luna 9/12 (missed 2, 5, 6; course 4/4), Haiku 12/12. Blind and Luna both passed transfer, so it proves no gain from reading; Haiku also passed. Luna reported one starter run, 0/28, no completed lab to verify (lab_verified null); Haiku verified 28/28. Luna's explanation correctly describes truncation and empty datagrams despite Q5. Both blind and Luna missed Q2 and Q6: the capture below and numbered receive with 0,1,5000,2 ('5000 (ignored)', 'highest number 2, late 0, repeated 0, missing 0:') support the keys. Q5 actually printed '4 0 2 '.",
+    "Q4 IS answered in 01-one-call-one-message.md:161-178 and 05-who-is-there.md:57. ./build/m10/same_port: without reuse 'bind: Address already in use'; with reuse '10 datagrams sent. first: 0, second: 10'. All three got Q4 right. Keep the key; see 10-05 about the extra sentence. Checked reported gaps: IP_MULTICAST_IF is in lesson 5:148-155,180 and lab.md:103; WANT/PROBE are discussed at lesson 2:101; std::map appeared in m05.",
+    "Ran all eight demos in private Linux network namespaces (loopback and a two-host veth LAN, 192.168.1.50 and .23/24). three_messages under strace: TCP 24, UDP 5,9,9,0; nc -u -q0 delivered 'red on' and showed no error after listener exit. how_big on loopback and at MTU 1500 reproduced the 1472/1473 and 65507/65508 boundaries. Same capture: tcpdump 'ip proto 17' 54 frames vs 'port 7050' 7, only the first of the three for 4000. Checked 45 fragments for 65507 and the loss calculations under independent trials.",
+    "overflow: 'sent 5000 datagrams, 0 errors', 'received 221, the last one is number 220'; nstat -az UdpRcvbufErrors went from 0 to 4779, matching full-box.svg. numbered via lossy_relay 7030 127.0.0.1 7020 20 10 15 1: 'highest number 18, late 4, repeated 2, missing 4: 5 12 14 16'; 19 lost without a gap. ask_again direct, via 25 and 50 percent relays and with no server; an answer delayed 250 ms succeeded on try 2, 450 ms on try 3.",
+    "python3 hermes/scripts/visuals.py check 10 passed all four; opened each 360 px light/dark start and all step screenshots, including both id choices, all address choices, the printer toggle and the paused replay. Read HTML/JS/SVG and compared to the text alternatives. Restored qa/visuals. seven-datagrams.html matches the actual seeded run and lesson 3:296-318 in all nine steps: 0, hold 1, 2, 2 again, 1 late crossing both copies, 3, 4, drop 5, 6. The gaps open on 2 and 6, not on hold/drop; expected ends at 7 with only 5 missing. This and the 221-slot queue are replays of measured examples, not invented output.",
+    "to_everyone: both hosts received broadcast and multicast; without SO_BROADCAST 'Permission denied'. tcpdump showed ff:ff:ff:ff:ff:ff vs 01:00:5e:7f:2a:2a; ip maddr show eth0 gained and lost 239.255.42.42. Compiled and ran tutorial edits in scratch. Two listeners received rings 1–3. Link down gave 'Network is unreachable' on send and 'No such device' on join. Seed 5 gave rings 3,4,6,7 before repeats and 1,2,3,4,6,8 after.",
+    "Ran lab_responder, lab_finder locally, across the veth and through the relay. Announcement, 'sentinel  192.168.1.50:7009', '1 found', then m09 lab_snp_node and lab_snp_hub returned 'Hello from sentinel', '[green] ON', 'Ack'. Ten-second strace -c of simulated responder: 194 ppoll, 297 total calls. Checked ND sizes, 1b 61 = 7009, ports 7011/7012, and bench.hpp GPIO 17/27/22/23 and sensor fallback. NK_SIM=1; no physical Pi bench, button, TMP102, cable, Wi-Fi range, macOS or Windows verification."
+  ],
+  "findings": [
+    {
+      "id": "10-01", "severity": "blocker", "where": "code/m10-udp-discovery/lab/tests/test_udp.cpp:104-129, TODO 3 signals test",
+      "claim": "If fork fails, the test can kill unrelated processes and lose the student's unsaved work.",
+      "evidence": "Static review only. After 'const pid_t child = ::fork();' only child == 0 branches away; the parent path reaches '::kill(child, SIGKILL);'. man 2 fork: 'On failure, -1 is returned in the parent, no child process is created'. man 2 kill: 'If pid equals -1, then sig is sent to every process for which the calling process has permission to send signals, except for process 1 (init)' (Linux also excludes the caller).",
+      "suggestion": "Check child < 0 immediately, as test_responder.cpp:24-25 already does. Only signal and reap a positive child PID. Check this path by inspection or a stub, not a live broadcast signal.", "status": "open"
+    },
+    {
+      "id": "10-02", "severity": "blocker", "where": "content/m10/03-lost-doubled-overtaken.md:356-362, Check yourself 2 and 3",
+      "claim": "The answers omit missing number 12 and misclassify a restarted sender's numbers that fill old gaps as repeats.",
+      "evidence": "The answer for expected 12 says '14: number 13 is missing.' But lines 170-175 insert every skipped number starting at next_ and erase a filled gap as late. Sent big-endian u32 datagrams 0 through 11,14,13,14 to numbered receive 7020: 'highest number 14, late 1, repeated 1, missing 1: 12'. For 'It takes everything for repeats', sent 0,2 then restarted at 0,1,2: '0 (again)', '1 (late)', '2 (again)'.",
+      "suggestion": "Show {12,13} then {12} then {12}; distinguish seen numbers from outstanding gaps in the restart answer.", "status": "open"
+    },
+    {
+      "id": "10-03", "severity": "blocker", "where": "content/m10/04-ask-again.md:109-116,135-141,186 and code/m10-udp-discovery/demos/ask_again.cpp",
+      "claim": "The demo accepts oversized questions and answers despite teaching that it ignores wrong sizes.",
+      "evidence": "'A datagram with the wrong size is ignored with continue.' recvfrom with flags 0 into question[4] and answer[8] loses the tail exactly as lesson 1:153 demonstrates. Sent 00 00 00 02 78 to NK_SIM=1 ./build/m10/ask_again serve 7020: 'question 2', reply 00000002000052d9. A loopback respondent echoed id 1, i32 21000 and an extra X (9 bytes) to ./build/m10/ask_again ask 127.0.0.1 7020 1: 'question 1: 21 C after 1 try'.",
+      "suggestion": "Receive one extra byte and still require exactly 4 or 8 before parsing, or use Linux MSG_TRUNC to check the datagram length. Keep the lesson and demo in sync.", "status": "open"
+    },
+    {
+      "id": "10-04", "severity": "blocker", "where": "content/m10/01-one-call-one-message.md:24,192,216",
+      "claim": "The recap turns the unconnected demo's silence into a false rule that UDP cannot report Connection refused.",
+      "evidence": "'There is no connect' and 'no Connection refused'. In a private namespace, Python AF_INET/SOCK_DGRAM connect(('127.0.0.1',7999)) with no listener, send(b'red on') returned 6, recv(32) raised '[Errno 111] Connection refused'. man 7 udp lists ECONNREFUSED: 'No receiver was associated with the destination address.'",
+      "suggestion": "Say these senders need no connect or handshake and their successful send is not evidence of a listener. UDP connect can select a peer and a later operation can report an error.", "from": "second reader", "status": "open"
+    },
+    {
+      "id": "10-05", "severity": "blocker", "where": "content/m10/quiz.json:44-52, Q4 explanation; content/m10/05-who-is-there.md:45,57",
+      "claim": "The correct unicast answer is followed by a false claim that only group datagrams are copied to both sockets.",
+      "evidence": "'Only datagrams to a group are copied to both.' The question binds 127.0.0.1; lesson 5:45 correctly says that excludes the group. With two Linux UDP sockets, both SO_REUSEADDR, bound to 0.0.0.0:7060 and joined to 239.255.42.42 on loopback, sent ten each with IP_MULTICAST_IF=127.0.0.1 and SO_BROADCAST: 127.0.0.1 got [0,10], 127.255.255.255 got [10,10], 239.255.42.42 got [10,10]. Bound specifically to 127.0.0.1, even the joined socket got no group traffic.",
+      "suggestion": "Keep answer index 1. Delete the 'Only' sentence or contrast this unicast bind with wildcard listeners receiving broadcast and joined-group traffic.", "status": "open"
+    },
+    {
+      "id": "10-06", "severity": "major", "where": "content/m10/tutorial.md:84,142,213,278,379, Run it after each edit",
+      "claim": "The only compile command builds the hexdump, so following the later run commands literally keeps running the old program.",
+      "evidence": "Step 1 runs g++ once. Step 2 replaces main and says 'Start ./doorbell in one session.' The step 1 executable printed '0000  42 45 4c 4c aa bb cc dd  00 00 00 07              |BELL........|' and exited; only after rebuilding did it print 'listening on port 7040' and accept ring 7. Steps 3, 4 and 6 also change code and go straight to running it.",
+      "suggestion": "Make rebuilding after every edit an explicit standing instruction and refer back to the step 1 g++ command at each changed step.", "from": "second reader", "status": "open"
+    },
+    {
+      "id": "10-07", "severity": "major", "where": "content/m10/03-lost-doubled-overtaken.md:266-287; 04-ask-again.md:221-239,268; tutorial.md:142,213,278-308,403",
+      "claim": "The sequence leaves long-running programs holding the next exercise's ports or GPIO lines without telling the reader when to stop them.",
+      "evidence": "After numbered printed its summary the lesson 3 relay was still running. Starting lesson 4's ./build/m10/lossy_relay 7030 127.0.0.1 7020 25 10 15 1 gave 'lossy_relay: bind 127.0.0.1:7030: Address already in use'. With the step 2 listener still running, step 3 listen gave 'doorbell: bind 0.0.0.0:7040: Address already in use'. Lesson 4:103,108 also opens the bench in an endless server; tutorial:295 warns that a second owner gets 'Device or resource busy'.",
+      "suggestion": "Add Ctrl-C checkpoints before changing relay parameters, replacing listeners and handing the bench from server to bell to responder. Reconnect the cable before proceeding to the next session.", "status": "open"
+    },
+    {
+      "id": "10-08", "severity": "major", "where": "content/m10/03-lost-doubled-overtaken.md:147,190,214,262,333",
+      "claim": "The receiver does not give up after three seconds of silence if no number has been accepted yet.",
+      "evidence": "'It gives up after 3 seconds of silence.' The code uses 'counter.started() ? 3000 : -1', and started means next_ > 0. With no datagrams, ./build/m10/numbered receive 7020 was still running after 3.3 seconds and produced no summary. The lesson explicitly considers losing all messages.",
+      "suggestion": "Distinguish waiting indefinitely for the first accepted number from the subsequent inactivity timer; say how to end an all-lost run.", "status": "open"
+    },
+    {
+      "id": "10-09", "severity": "major", "where": "content/m10/03-lost-doubled-overtaken.md:321; code/m10-udp-discovery/demos/lossy_relay.cpp:3-4,38-44,74-76",
+      "claim": "The relay's 300 ms release is an idle timeout, not a limit on how long a datagram can be held without being overtaken.",
+      "evidence": "'or after 300 ms if none does'. Every dropped arrival goes back to poll with another 300 ms. Ran lossy_relay 7030 127.0.0.1 7020 40 0 10 1 and sent two one-byte datagrams 190 ms apart: '-> held back', '-> dropped'. First byte arrived at the 7020 listener 0.492 s after sending; nothing overtook it.",
+      "suggestion": "Say 'after 300 ms with no arrivals' in both places, or keep a fixed release deadline as lesson 4 teaches.", "status": "open"
+    },
+    {
+      "id": "10-10", "severity": "major", "where": "content/m10/lab.md:61,90-91; lab-review.md:73-78,104; code/m10-udp-discovery/lab/solution/include/nk/udp.hpp:64-69",
+      "claim": "Narrowing a long millisecond count to int can return nullopt almost immediately despite requirement 4's 'not earlier'.",
+      "evidence": "The code takes max(left.count(), 0) before static_cast<int> and returns nullopt on the first poll timeout. In a C++20 probe on an empty nk::udp_bind(0), nk::udp_receive(fd.get(), 4294967297ms) under timeout 5 strace -e trace=ppoll,poll showed '{tv_sec=0, tv_nsec=1000000}' then '4294967297ms: has_value=0 elapsed=1ms'.",
+      "suggestion": "Define and enforce a supported range or bound each poll slice to INT_MAX and recheck the deadline after a slice. Keep netkit, solution and walkthrough consistent.", "status": "open"
+    },
+    {
+      "id": "10-11", "severity": "major", "where": "content/m10/lab.md:58; code/m10-udp-discovery/lab/starter/include/nk/udp.hpp:38-41 and solution/include/nk/udp.hpp:38-41",
+      "claim": "Requirement 1 promises a system_error containing the port for every udp_bind failure, while the starter and solution only do that for bind itself.",
+      "evidence": "'If it fails, it throws std::system_error, and the message contains the port.' Calling nk::udp_bind(7000, \"not an address\") produced 'resolve not an address: Name or service not known', a runtime_error, not system_error, with no port (address.hpp:61). Here 'localhost' selected [::1] and gave 'bind [::1]:7000: Address family not supported by protocol', while 127.0.0.1 bound successfully. CONTRACT.md:63 specifies IPv4 only.",
+      "suggestion": "State the numeric IPv4 input assumption and restrict the port/error promise to failed bind calls, as TODO 1 does.", "status": "open"
+    },
+    {
+      "id": "10-12", "severity": "major", "where": "code/m10-udp-discovery/lab/solution/include/nk/udp.hpp:41,49; content/m10/lab-review.md, TODO 1 and 2",
+      "claim": "The reference error paths format a socket address before saving errno and can therefore report the wrong failure.",
+      "evidence": "nk/error.hpp:9-12: 'Call this immediately after a system call fails. It reads errno, and almost any other library call in between (even printing) is allowed to overwrite errno.' In 'throw_errno(\"bind \" + address.to_string())' and 'throw_errno(\"send to \" + to.to_string())', nk/address.hpp:37-44 calls getnameinfo and constructs strings before throw_errno reads errno. This is a broken preservation rule, not an observed wrong errno on this libc.",
+      "suggestion": "Capture errno at the failure site before formatting, or prepare the description before the syscall. Show the same pattern in the demos and walkthrough.", "status": "open"
+    },
+    {
+      "id": "10-13", "severity": "major", "where": "content/m10/tutorial.md:331,353-361,400-408 and code/m10-udp-discovery/tutorial/doorbell.cpp, RingLog",
+      "claim": "Remembering only the last session does not prevent double rings when copies from before and after a restart interleave.",
+      "evidence": "The goal says 'no double ones' and the recap says 'a receiver that counts it once'. Sent valid BELL packets with (session,number) (10,1),(10,2),(11,2),(10,2),(11,2) from one UDP socket to doorbell listen on 7040: after the initial 'ring 1' and 'ring 2', the listener printed 'a bell has started / missed 1 / ring 2' three times. Each change resets last_. Even in one session, 1,3,2 printed 'ring 1 / missed 1 / ring 3' and silently discarded the late 2.",
+      "suggestion": "Explain the single active session and increasing-number policy, including what 'missed' means and what happens to late copies, or retain bounded recent history if promising stronger deduplication.", "status": "open"
+    },
+    {
+      "id": "10-14", "severity": "major", "where": "content/m10/lab.md:47,140; code/m10-udp-discovery/lab/{starter,solution}/finder.cpp:31-43",
+      "claim": "The supplied announcement listener can print more than one line per press when copies of consecutive announcements overtake one another.",
+      "evidence": "'One press, one line'. responder.cpp:20-32 sends three copies per event. The listener compares only the latest id for a service. Sent valid ND version 1 announcements from the same socket to lab_finder listen 127.0.0.1 on port 7012, service robot:7009, ids 1,1,2,1,2. Two distinct announcements produced 'robot is at 127.0.0.1:7009' four times.",
+      "suggestion": "Limit the claim to the normal in-order bench run and teach the limitation, or deduplicate a bounded set of recent ids per service in both supplied copies.", "status": "open"
+    },
+    {
+      "id": "10-15", "severity": "major", "where": "content/m10/lab-review.md:3,106; code/m10-udp-discovery/lab/tests/test_discovery.cpp:171-178",
+      "claim": "The walkthrough tells readers that passing the tests proves correctness even though it identifies an important omission the same tests miss.",
+      "evidence": "Line 3: 'If ./check.sh 10 passes with and without SAN=1, your version is right, whatever it looks like.' Line 106 on MSG_DONTWAIT: 'No test can produce this, so if you left it out, you still pass. Put it in.' Also lab.md:71 requires keeping the first name when names differ, while the duplicate-service test repeats answer_bytes, changes only a port and checks the count.",
+      "suggestion": "Treat passing as a checkpoint. Ask readers to inspect the receive flags and add a same-service, different-name assertion for first answer wins.", "status": "open"
+    },
+    {
+      "id": "10-16", "severity": "major", "where": "content/m10/02-how-big.md:17-35,101,128,154,166-167",
+      "claim": "The lesson states the 1472-byte frame boundary and 65507-byte UDP ceiling as universal instead of specifying the IPv4 header, MTU and fragmentation policy used here.",
+      "evidence": "'On the real network, the border lies exactly between 1472 and 1473' and 'The absolute maximum is 65507.' The example worked at MTU 1500. In a fresh network namespace with an IPv4 interface at MTU 1400, ./build/m10/how_big 192.168.1.23 printed '1472 bytes: sent  |  in one piece: Message too long'. On IPv6 loopback, SOCK_DGRAM sendto to ::1:7050 returned 65508 and 65527 for those payload sizes. man 7 ip describes WANT as 'Use per-route settings', not an unconditional promise to fragment.",
+      "suggestion": "Label the arithmetic IPv4 without options, MTU 1500, fragmentation allowed. Carry those assumptions into the answer and recap; distinguish the route default from PROBE.", "status": "open"
+    },
+    {
+      "id": "10-17", "severity": "major", "where": "content/m10/02-how-big.md:39; 04-ask-again.md:34,251; tutorial.md:398-399",
+      "claim": "The loss calculations treat successive losses as independent without saying so and treat the relay's drop probability as a measured fraction.",
+      "evidence": "Step 6 says 'all three copies are lost in 0.5 × 0.5 × 0.5 = 12.5 % of the cases', then 'Loss often comes in bursts' and 'would be lost together'. Likewise 0.99 to the 45th and four failed tries assume independent trials. Lesson 4 says 'A quarter of the datagrams was dropped'. Twice ran the two direct questions then six via lossy_relay 7030 127.0.0.1 7020 25 10 15 1 with NK_SIM=1. Matched the printed answers and tries, counted 9 'dropped' lines in 29 relay decisions both times.",
+      "suggestion": "State the independence and timely-delivery assumptions before multiplying probabilities. Say 'set to drop each datagram with 25% probability' and distinguish that from the observed result.", "status": "open"
+    },
+    {
+      "id": "10-18", "severity": "major", "where": "content/m10/lab.md:158, final bench experiment",
+      "claim": "Neither bare command in the last exercise runs from the documented code directory on the course PATH.",
+      "evidence": "From code, 'lossy_relay 7030 127.0.0.1 7011 40 10 10' gave 'lossy_relay: command not found' and 'lab_finder ask 127.0.0.1 7030' gave 'lab_finder: command not found'. With ./build/m10/ on both and the responder running on that machine, the finder printed 'sentinel  127.0.0.1:7009' and '1 found' in my run.",
+      "suggestion": "Show both ./build/m10/ paths and specify two sessions on the responder machine, not the optional second machine from line 133.", "from": "second reader", "status": "open"
+    },
+    {
+      "id": "10-19", "severity": "minor", "where": "content/m10/05-who-is-there.md:16,42-54 and visuals/who-hears.html:49,61-62,72",
+      "claim": "The printer toggle makes a multicast join appear to enable broadcast reception as well.",
+      "evidence": "The checkbox says 'A program on the printer joins', but broadcast uses joined ? 'hears' : 'looks' and the fallback says 'Then the printer hears the multicast and the broadcast datagram as well.' The table correctly requires only a wildcard bind for broadcast. Two SO_REUSEADDR wildcard listeners on 7060 received all ten broadcasts each even with only the first joined. On this Linux default both also got the group packets in that setup (man 7 ip, IP_MULTICAST_ALL: groups joined globally).",
+      "suggestion": "Make the two actions explicit in the label and fallback: a listener binds the port and also joins the group. Explain which action accounts for broadcast. Keep explicit membership as the reliable practice rather than relying on another listener.", "status": "open"
+    },
+    {
+      "id": "10-20", "severity": "minor", "where": "content/m10/visuals/late-answer.html:34-73 and who-hears.html:35-73",
+      "claim": "The hypothetical message exchanges lack the visible Simulation label required for invented runs.",
+      "evidence": "AUTHORING.md:78: 'An invented run or output carries the word \"Simulation\" in the picture.' The interactive late answer trace can show 'give up on 1', '✗ taken for 2', '✗ taken for 3' in a no-id version the demo does not run. The printer example computes '✓ hears it' or 'skips it early' for a hypothetical third machine. Neither the HTML nor the rendered choices show 'Simulation'.",
+      "suggestion": "Label these hypothetical scenarios in-frame, distinct from the actual seeded replay in lesson 3.", "status": "open"
+    },
+    {
+      "id": "10-21", "severity": "minor", "where": "content/m10/04-ask-again.md:128-133,185",
+      "claim": "Rounding the remaining fraction down would end this wait early, not spin the loop.",
+      "evidence": "'Rounding 0.4 ms down to 0 would make the loop spin without waiting.' The very next statement after computing left is 'if (left.count() <= 0) return std::nullopt;' and even the ready == 0 path returns rather than continuing.",
+      "suggestion": "Explain ceil as avoiding an early timeout for a positive fraction of a millisecond.", "status": "open"
+    },
+    {
+      "id": "10-22", "severity": "minor", "where": "content/m10/tutorial.md:120-121,369-376",
+      "claim": "Replacing just the print line as instructed parses each ring twice and leaves the first result unused.",
+      "evidence": "The instruction says 'instead of the line that prints the ring', leaving 'const Ring ring = parse_ring(...)' above 'log.received(parse_ring(...))'. Compiled the literal step 6 edit with g++ -std=c++20 -Wall -Wextra -Wpedantic: 'step6.cpp:86:18: warning: variable ‘ring’ set but not used [-Wunused-but-set-variable]'.",
+      "suggestion": "Replace both lines or replace only the print with `log.received(ring);`.", "from": "second reader", "status": "open"
+    },
+    {
+      "id": "10-23", "severity": "minor", "where": "code/m10-udp-discovery/lab/starter/include/nk/udp.hpp:49; content/m10/lab-review.md:49-55",
+      "claim": "TODO 2 requires MSG_NOSIGNAL without explaining why the UDP lab switches from the demos' zero flags.",
+      "evidence": "Lesson 1:99 uses sendto(..., 0, ...); TODO 2 requires 'one sendto() with the flag MSG_NOSIGNAL' and the walkthrough repeats it. The earlier TCP reason in man 2 send is 'Don't generate a SIGPIPE signal if the peer on a stream-oriented socket has closed the connection.' Lesson 1:22 says that peer departure does not exist in this UDP example.",
+      "suggestion": "Connect the flag to module 07 and explain that it is a convention here, not protection against a missing UDP listener.", "from": "second reader", "status": "open"
+    }
+  ]
+}
