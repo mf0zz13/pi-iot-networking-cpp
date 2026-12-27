@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <csignal>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -40,6 +41,11 @@ int main(int argc, char** argv) {
   };
 
   const pid_t child = ::fork();   // from here on there are two processes
+  if (child < 0) {                // no child: kill(-1, ...) below would mean every process of ours
+    std::perror("fork");
+    ::unlink(path.c_str());
+    return 1;
+  }
   if (child == 0) {               // this one becomes PROGRAM
     ::setenv("NOTIFY_SOCKET", path.c_str(), 1);
     ::setenv("WATCHDOG_USEC", std::to_string(limit_ms * 1000L).c_str(), 1);
