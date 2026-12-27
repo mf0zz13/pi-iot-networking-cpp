@@ -1,0 +1,33 @@
+{
+ "facts": [
+  "bench.py facts, 2026-12-27: Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB; matches SYLLABUS.md",
+  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 25.3 C, throttled=0x0",
+  "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
+ ],
+ "confirmed": [
+  "bench.py test 10 at cfac938 with NK_SIM=1: the solution passed plain (64 s) and with SAN=1 (99 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
+  "not shown by this run: which memory checker SAN=1 selected, case counts, compiler warnings (bench.py keeps output of failed runs only)",
+  "no demo, tutorial or lab program was run on the bench Pi, and no pin or sensor was touched"
+ ],
+ "changed": [],
+ "module": "10",
+ "by": "course-checker",
+ "when": "2026-12-27T01:36:36-05:00",
+ "source": "sha256:f68b60171a1ff4e5f9c466502785cb591afead300fcfa9655e5aaff7be5dc431",
+ "revision": "cfac938d0920c61bdd38c83e01810d83d3485c93",
+ "verdict": "wired checks deferred",
+ "not_checked": [
+  "10-W01: > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",
+  "10-W02: > **On the bench:** Let `how_big` send to your laptop over Wi-Fi and then over a cable. The sizes are the same. The MTU belongs to the network and not to the speed.",
+  "10-W03: > **On the bench:** Run the receiver on the Pi and send without the relay, from a second Linux machine if you have one. Replace `127.0.0.1` in `receive` by `0.0.0.0` in the source first. Walk away with the Wi-Fi machine until the gaps begin",
+  "10-W04: > **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the clie",
+  "10-W05: > **On the bench:** Run `ip maddr show eth0` (or `wlan0`) while the listener runs and again after you stopped it. The line `inet 239.255.42.42` appears and disappears. The membership ends when the socket is closed.",
+  "10-W06: ## On the bench",
+  "10-W07: **What you should see.** Expected on the Pi: each press gives a short flash of the yellow LED and one line in the listener. Now unplug the network cable (or, on Wi-Fi, look at the box below), wait ten seconds and press again. The red LED go",
+  "10-W08: Tutorial steps 4 and 5 (send_ring sends once): can the promised short flash of the yellow LED be seen at all, in normal room light? The pin is on only around one sendto: 0.6 to 1.9 ms under strace on the studio with pretend pins, not measured on real pins. Look at the LED while pressing, and compare with the listener line.",
+  "10-W09: Tutorial, end of step 6: on the breadboard without the relay, 'doorbell listen' and 'doorbell ring' on the Pi: one press gives one ring (three copies sent, one reported).",
+  "10-W10: Lesson 1, 'Postcards from your laptop': 'nc -u -l 9000' on the Pi shows 'red on' sent from another machine; with the listener stopped, the sender shows no error.",
+  "10-W11: Lesson 2: eth0 and wlan0 of the Pi have MTU 1500, and how_big to a real neighbour refuses 1473 bytes 'in one piece' but accepts 1472.",
+  "10-W12: Lesson 5, 'Run it': to_everyone broadcast and multicast from the Pi are heard by listeners on the Pi and on a second machine of the real network; without SO_BROADCAST the send says Permission denied."
+ ]
+}
