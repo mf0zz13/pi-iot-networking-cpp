@@ -1,11 +1,11 @@
 {
  "module": "10",
  "gate": "build",
- "passed": false,
+ "passed": true,
  "hardware_verified": false,
- "revision": "5c69a567744ab57dc2c36b3cc09ee55dae04bb66",
- "source": "sha256:0839255bf41f244851b02e68cef045dc0ad43765d2bf808a204194174ef0fb2a",
- "when": "2026-12-26T21:36:34-05:00",
+ "revision": "bdfaba8660c16f7206daea06b5e917f263c0b17c",
+ "source": "sha256:eb41e20b9f9c48d44057ac5fda702144025609b4cb109c4070dc3d4ec52e5852",
+ "when": "2026-12-26T21:52:02-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -16,9 +16,9 @@
   },
   {
    "check": "solution under the memory checkers",
-   "ok": false,
-   "state": "no verdict",
-   "detail": "a memory checker is missing or cannot start"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "no files outside this module",
