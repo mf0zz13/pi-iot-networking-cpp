@@ -316,7 +316,8 @@
       "evidence": "Built HEAD's solution with one change at a time and ran test_udp, test_discovery and test_responder (the unchanged baseline passes all three). udp_send with flags 0 instead of MSG_NOSIGNAL: all tests pass. udp_send without the retry after EINTR ('throw_errno(what);' on any failure), which TODO 2 asks for: all tests pass. MSG_DONTWAIT removed and the bind text made after the call: pass, as the sentence says. The text of udp_send belongs to TODO 2, and the sentence says TODO 1.",
       "suggestion": "Do not give a count. For example: 'Some things the tests cannot see. Check these yourself: MSG_DONTWAIT (TODO 3), error texts made before the call (TODO 1 and 2), and in udp_send the retry after EINTR and MSG_NOSIGNAL (TODO 2).'",
       "from": "checker",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: 'flags 0', 'no EINTR retry' in udp_send, 'no MSG_DONTWAIT' and both late error texts pass test_udp, test_discovery and test_responder. The suggested list was still short: a recvfrom that throws on EINTR and EAGAIN passes all three too, and so does a poll whose errors other than EINTR are ignored. The walkthrough gives no count now. It lists all of these by TODO, says that we took each one out and the tests still passed, and says that the tests cannot see everything. Two other changes are caught by test_udp and are not in the list: no EINTR retry after poll, and floor instead of ceil. Script and log: tmp/fix10/round2.py, round2.log."
     },
     {
       "id": "10-26",
@@ -326,7 +327,8 @@
       "evidence": "strace of 'printf red on | nc -u -q0 127.0.0.1 9000' (netcat-openbsd) in a private namespace: connect(3, {AF_INET, port 9000}) = 0, write, exit 0. Without -q0, three lines typed into 'nc -u' with no listener: it wrote 'one' and then ended silently; 'two' and 'three' were never sent. So nc has a partner and is told; with -q0 it is gone before the answer matters.",
       "suggestion": "Say which socket 'ours' is (three_messages), and that nc does use connect but with -q0 ends right after sending and prints nothing.",
       "from": "checker",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with strace: nc -u -q0 calls connect, write, shutdown and close, exit 0, prints nothing. On loopback without a listener, the second send of a connected socket fails with Connection refused, and both sends of a socket without connect succeed. Lesson 1 now says that nc does call connect but with -q0 ends right after the send, and that the socket without a partner is the sending one in three_messages."
     }
   ]
 }

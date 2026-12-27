@@ -1,6 +1,13 @@
 # Lab walkthrough: find your devices
 
-If `./check.sh 10` passes with and without `SAN=1`, your version does what the tests ask, and it may look quite different from ours. That is a checkpoint and not a proof. Two things the tests cannot see: whether your `recvfrom` has the flag `MSG_DONTWAIT` (TODO 3), and whether your error texts are made before the call (TODO 1). Look at both yourself. The full reference solution is in `m10-udp-discovery/lab/solution/`. We go through it TODO by TODO.
+If `./check.sh 10` passes with and without `SAN=1`, your version does what the tests ask, and it may look quite different from ours. That is a checkpoint and not a proof, because the tests cannot see everything. Look at these points in `nk/udp.hpp` yourself. We took each one out of our solution, and all tests still passed:
+
+- TODO 1 and 2: the error text is made before the call.
+- TODO 2: `sendto` is repeated after `EINTR`, and it has the flag `MSG_NOSIGNAL`.
+- TODO 3: `recvfrom` has the flag `MSG_DONTWAIT`, and after `EINTR` or `EAGAIN` you go back to the top of the loop.
+- TODO 3: any error of `poll` other than `EINTR` is thrown.
+
+The full reference solution is in `m10-udp-discovery/lab/solution/`. We go through it TODO by TODO.
 
 ## The given parts of udp.hpp
 

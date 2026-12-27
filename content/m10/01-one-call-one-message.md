@@ -194,7 +194,7 @@ laptop$ printf 'red on' | nc -u -q0 sentinel.local 9000
 
 `red on` appears on the Pi. Now stop the listener on the Pi with Ctrl-C and send again. The laptop shows no error: the send succeeded, and that says nothing about a listener. In module 07 the same test with TCP gave `Connection refused`. (macOS has no `-q0`; use `-w1`. On Windows, use a second SSH session on the Pi and the address 127.0.0.1.)
 
-UDP can report `Connection refused` too, but you cannot count on it. A UDP socket may also call `connect`. That sends nothing. It only notes one address as the partner, so that `send` and `recv` work without an address. If the partner's machine answers "nobody listens on this port", a **later** call on that socket fails with `Connection refused`. A firewall may swallow that answer, and a socket without a partner, like ours, is not told at all.
+UDP can report `Connection refused` too, but you cannot count on it. A UDP socket may also call `connect`. That sends nothing. It only notes one address as the partner, so that `send` and `recv` work without an address. If the partner's machine answers "nobody listens on this port", a **later** call on that socket fails with `Connection refused`. `nc` does call `connect`, but with `-q0` it ends right after the send, so there is no later call. The sending socket in `three_messages` has no partner, and such a socket is not told at all. Besides, a firewall may swallow the answer.
 
 > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's address.
 
