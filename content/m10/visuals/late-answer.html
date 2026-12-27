@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A late answer, without and with an id</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:500px;margin:auto;padding:8px 6px 10px}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:15px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.name{font-weight:700}
+.life{stroke:var(--line);stroke-width:3}
+.wire{fill:none;stroke:var(--soft);stroke-width:2}
+.answer{stroke:var(--blue)} svg text.answer{fill:var(--blue);stroke:var(--bg);font-weight:700}
+svg .bad{fill:var(--red);font-weight:700} svg .good{fill:var(--green);font-weight:700}
+[hidden]{display:none}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
+button{min-height:46px;font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button[aria-pressed=true]::before{content:"✓ "}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#say{margin:0;min-height:7em}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 360 266" role="img" aria-label="Time runs downwards. On the left you, on the right the thermometer. The text below says what happens.">
+<text x="136" y="16" class="name" text-anchor="middle">you</text>
+<text x="352" y="16" class="name" text-anchor="end">thermometer</text>
+<path class="life" d="M136 24V262M326 24V262"/>
+
+<text x="124" y="45" text-anchor="end">ask 1</text>
+<path class="wire" d="M138 40L322 48M314 43l9 5l-9 4"/>
+<text x="124" y="125" text-anchor="end">give up on 1</text>
+<path class="wire answer" d="M324 52L140 166M145 158l-6 9l11 -1"/>
+<text x="320" y="112" class="answer" text-anchor="end">answer 1</text>
+
+<text x="124" y="146" text-anchor="end">ask 2</text>
+<path class="wire" d="M138 140L322 148M314 143l9 5l-9 4"/>
+
+<g id="open"><text x="124" y="171" text-anchor="end" class="name">what is this?</text></g>
+
+<g id="without" hidden>
+<text x="124" y="171" text-anchor="end" class="bad">✗ taken for 2</text>
+<text x="124" y="196" text-anchor="end">ask 3</text>
+<path class="wire answer" d="M324 152L140 213M147 206l-8 7l11 3"/>
+<path class="wire" d="M138 192L322 200M314 195l9 5l-9 4"/>
+<text x="320" y="191" class="answer" text-anchor="end">answer 2</text>
+<text x="124" y="219" text-anchor="end" class="bad">✗ taken for 3</text>
+</g>
+
+<g id="with" hidden>
+<text x="124" y="171" text-anchor="end" class="name">id 1: ignored</text>
+<text x="124" y="195" text-anchor="end">keep waiting</text>
+<path class="wire answer" d="M324 152L140 213M147 206l-8 7l11 3"/>
+<text x="320" y="191" class="answer" text-anchor="end">answer 2</text>
+<text x="124" y="219" text-anchor="end" class="good">✓ id 2: taken</text>
+<text x="124" y="246" text-anchor="end">ask 3</text>
+<path class="wire" d="M138 240L322 248M314 243l9 5l-9 4"/>
+</g>
+</svg>
+<div class="keys">
+<button type="button" aria-pressed="false" data-shows="without">Without id</button>
+<button type="button" aria-pressed="false" data-shows="with">With id</button>
+</div>
+<p id="say" aria-live="polite">You wait for the answer to 2, and a temperature arrives. It is the late answer to 1. Can you tell? Choose what the datagrams carry.</p>
+</main>
+<script>
+const say = {
+  without: 'Nothing says that it is late, so you take it for answer 2. Answer 2 then counts for question 3, and so on: every answer belongs to the question before.',
+  with: 'The datagram carries id 1, and you wait for id 2. So it is not for you: ignore it and wait for the time that is left. The answer with id 2 comes before the time is up.',
+};
+const keys = document.querySelectorAll('button');
+for (const key of keys) key.addEventListener('click', () => {
+  const chosen = key.dataset.shows;
+  for (const k of keys) k.setAttribute('aria-pressed', k === key);
+  document.getElementById('open').setAttribute('hidden', '');
+  for (const id of Object.keys(say)) document.getElementById(id).toggleAttribute('hidden', id !== chosen);
+  document.getElementById('say').textContent = say[chosen];
+});
+</script>
+</body>
+</html>

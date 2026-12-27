@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seven datagrams through a bad network</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:500px;margin:auto;padding:8px 6px 10px}
+svg{display:block;width:100%;height:auto}
+svg text{font-size:15px;fill:var(--ink)}
+.name{font-weight:700}
+svg .sub,svg .ghost{fill:var(--soft)}
+.box{fill:var(--field);stroke:var(--line)}
+.place{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+.trail{fill:none;stroke:var(--soft);stroke-width:1.8}
+.card rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
+.card text{font-weight:700;text-anchor:middle}
+.card,.fade{transition:transform .38s ease-in-out,opacity .2s}
+.still .card,.still .fade{transition:none}
+.k1 rect{stroke:var(--yellow)} .k1 text,svg text.k1{fill:var(--yellow)} .trail.k1{stroke:var(--yellow)}
+.k2 rect{stroke:var(--blue)}   .k2 text,svg text.k2{fill:var(--blue)}   .trail.k2{stroke:var(--blue)}
+.k5 rect{stroke:var(--red);stroke-dasharray:4 3} svg text.k5{fill:var(--red)} .trail.k5{stroke:var(--red)}
+.k5.wait rect{stroke:var(--ink);stroke-dasharray:none}
+.k1.wait rect,.k2.wait rect{stroke:var(--ink)} .k1.wait text,.k2.wait text{fill:var(--ink)}
+.state{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:6px 0 8px}
+.state div{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:5px 10px}
+.state b{font-size:19px;margin-left:4px}
+.state .gap{border:2px solid var(--ink);padding:4px 9px}
+#say{margin:0 0 8px;min-height:5.6em}
+#count{color:var(--soft)}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{min-height:46px;font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
+button[data-control=step]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button[aria-disabled=true]{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.card,.fade{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<svg id="stage" viewBox="0 0 360 262" role="img" aria-label="Datagrams 0 to 6 go from the sender through the relay to the receiver. The line of text below says what happens."></svg>
+<div class="state"><span>receiver:</span><div>expects <b id="expects">0</b></div><div id="missingBox">missing <b id="missing">-</b></div></div>
+<p id="say" aria-live="polite"></p>
+<div class="keys">
+<button type="button" data-control="step">Step</button>
+<button type="button" data-control="play">Play</button>
+<button type="button" data-control="pause">Pause</button>
+<button type="button" data-control="reset">Reset</button>
+</div>
+</main>
+<script>
+// The run from the lesson: lossy_relay with 20 10 15 and seed 1, the numbers 0 to 6.
+const steps = [
+  {expects: 0, missing: '-', say: 'Seven datagrams wait at the sender. Before each step, guess: what will the receiver print?'},
+  {expects: 1, missing: '-', say: '0 is passed on and arrives. In order.'},
+  {expects: 1, missing: '-', say: '1 is held back in the relay. The receiver notices nothing.'},
+  {expects: 3, missing: '1', say: '2 is sent twice. The first copy arrives and has overtaken 1. The receiver sees a gap: 1 is missing. Late or lost? It cannot know.'},
+  {expects: 3, missing: '1', say: 'Doubled: the second copy of 2 arrives. 2 is below 3 and is not missing, so it is a repeat.'},
+  {expects: 3, missing: '-', say: 'Overtaken: the relay lets 1 go. It arrives late, and the gap closes.'},
+  {expects: 4, missing: '-', say: '3 is passed on and arrives. In order.'},
+  {expects: 5, missing: '-', say: '4 is passed on and arrives. In order.'},
+  {expects: 5, missing: '-', say: 'Lost: 5 is dropped in the relay. The receiver notices nothing.'},
+  {expects: 7, missing: '5', say: 'Missing: 5. In step 3 it was 1, and 1 still came. 5 never will. The receiver cannot tell the two apart.'},
+];
+// into: the step in which a card reaches the relay. out: the step in which it leaves. slot: its line at the receiver.
+const cards = [
+  {n: 0, into: 1, out: 1, slot: 0, relay: 'passed on'},
+  {n: 1, into: 2, out: 5, slot: 3, relay: 'held back', prints: '(late)'},
+  {n: 2, into: 3, out: 3, slot: 1, relay: 'sent twice'},
+  {n: 2, into: 3, out: 4, slot: 2, copy: true, prints: '(again)'},
+  {n: 3, into: 6, out: 6, slot: 4, relay: 'passed on'},
+  {n: 4, into: 7, out: 7, slot: 5, relay: 'passed on'},
+  {n: 5, into: 8, out: Infinity, relay: 'dropped'},
+  {n: 6, into: 9, out: 9, slot: 6, relay: 'passed on'},
+];
+const X = {sender: 24, relay: 96, receiver: 284}, y = row => 66 + row * 29;
+const $ = id => document.getElementById(id), stage = $('stage');
+const draw = (tag, attributes, parent = stage, words) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
+  if (words !== undefined) e.textContent = words;
+  parent.append(e);
+  return e;
+};
+const kind = c => [1, 2, 5].includes(c.n) ? ' k' + c.n : '';
+
+draw('text', {x: 2, y: 15, class: 'name'}, stage, 'sender');
+draw('text', {x: 78, y: 15, class: 'name'}, stage, 'relay');
+draw('text', {x: 78, y: 33, class: 'sub'}, stage, 'what happened');
+draw('text', {x: 264, y: 15, class: 'name'}, stage, 'receiver');
+draw('text', {x: 264, y: 33, class: 'sub'}, stage, 'prints');
+draw('rect', {x: 77, y: 43, width: 120, height: 212, rx: 8, class: 'box'});
+draw('rect', {x: 263, y: 43, width: 95, height: 212, rx: 8, class: 'box'});
+for (let i = 0; i < 7; ++i) {
+  draw('rect', {x: X.sender - 13, y: y(i) - 12, width: 26, height: 24, rx: 5, class: 'place'});
+  draw('text', {x: X.sender, y: y(i) + 5, class: 'ghost', 'text-anchor': 'middle'}, stage, i);
+}
+for (const c of cards) {
+  const from = y(c.n);
+  if (c.relay) {
+    c.word = draw('text', {x: 115, y: from + 5, class: 'fade' + kind(c)}, stage, c.relay);
+    c.first = draw('path', {d: `M41 ${from}H72M66 ${from - 4}l6 4l-6 4`, class: 'trail fade'});
+  }
+  if (c.slot !== undefined) {
+    const to = y(c.slot), angle = Math.atan2(to - from, 56) * 180 / Math.PI;
+    c.trail = draw('g', {class: 'fade'});
+    draw('path', {d: `M200 ${from}L257 ${to}`, class: 'trail' + kind(c)}, c.trail);
+    draw('path', {d: 'M-7 -4L0 0L-7 4', transform: `translate(258 ${to}) rotate(${angle})`, class: 'trail' + kind(c)}, c.trail);
+    if (c.prints) c.note = draw('text', {x: 302, y: to + 5, class: 'fade' + kind(c)}, stage, c.prints);
+  } else {
+    c.end = draw('path', {d: `M200 ${from}H218M222 ${from - 6}l12 12m0 -12l-12 12`, class: 'trail fade' + kind(c), 'stroke-width': 2.4});
+  }
+}
+for (const c of cards) {
+  c.card = draw('g', {class: 'card' + kind(c)});
+  draw('rect', {x: -13, y: -12, width: 26, height: 24, rx: 5}, c.card);
+  draw('text', {x: 0, y: 5.5}, c.card, c.n);
+}
+
+let now = 0, timers = [], playing = false;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const show = (e, yes) => { if (e) e.style.opacity = yes ? 1 : 0; };
+
+// The whole picture after step n. half: the card of this step has only come as far as the relay.
+function paint(n, half) {
+  for (const c of cards) {
+    const inside = n >= c.into, gone = n > c.out || (n === c.out && !half);
+    const [px, py] = gone ? [X.receiver - 1, y(c.slot)] : [inside ? X.relay : X.sender, y(c.n)];
+    c.card.style.transform = `translate(${px}px,${py}px)`;
+    c.card.classList.toggle('wait', !inside);
+    show(c.card, !c.copy || n > c.into || (n === c.into && !half));
+    show(c.word, inside); show(c.first, inside); show(c.trail, gone); show(c.note, gone); show(c.end, inside);
+  }
+  if (half) return;
+  const s = steps[n];
+  $('expects').textContent = s.expects;
+  $('missing').textContent = s.missing;
+  $('missingBox').classList.toggle('gap', s.missing !== '-');
+  $('say').innerHTML = `<span id="count">Step ${n} of 9.</span> `;
+  $('say').append(s.say);
+}
+function settle() {      // end a movement at once, so that a quick second press starts from a finished picture
+  timers.forEach(clearTimeout); timers = [];
+  stage.classList.add('still'); paint(now, false); stage.getBoundingClientRect(); stage.classList.remove('still');
+}
+function buttons() {
+  const off = {step: now === 9, play: playing || now === 9, pause: !playing, reset: now === 0};
+  for (const [k, v] of Object.entries(off)) document.querySelector(`[data-control=${k}]`).setAttribute('aria-disabled', v);
+}
+function step() {
+  if (now === 9) return;
+  settle(); ++now;
+  const c = cards.find(c => c.into === now);
+  if (calm.matches || !c || c.out !== now) paint(now, false);
+  else { paint(now, true); timers.push(setTimeout(paint, 390, now, false)); }
+}
+function tick() {
+  if (!playing) return;
+  step();
+  if (now === 9) playing = false; else timers.push(setTimeout(tick, 3200));
+  buttons();
+}
+const press = {
+  step() { playing = false; step(); },
+  play() { if (!playing && now < 9) { playing = true; tick(); } },
+  pause() { if (playing) { playing = false; const n = timers.pop(); clearTimeout(n); } },
+  reset() { playing = false; now = 0; settle(); },
+};
+for (const [k, f] of Object.entries(press)) document.querySelector(`[data-control=${k}]`).addEventListener('click', () => { f(); buttons(); });
+settle(); buttons();
+</script>
+</body>
+</html>

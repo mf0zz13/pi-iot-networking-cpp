@@ -79,7 +79,13 @@ Look closely, because this is worse than it seems:
 
 The kernel does count these cases. `nstat -az UdpRcvbufErrors` shows how many datagrams found a full box since the Pi started. It said 4779 after this run, exactly 5000 − 221: every missing datagram was lost at the box.
 
-<!-- visual: a box with 221 places fills up, the next ones are turned away, the old ones stay. Remove this line when the picture is in -->
+```visual
+file: full-box.svg
+caption: A full box keeps the old datagrams and turns the new ones away.
+text: The receive buffer is drawn as a box with 221 places, and all of them are full. The numbers 0 to 220 found a place. Number 0 lies next to the way out and 220 under the lid, as the last to fit.
+  The numbers 221 to 4999 are turned away at the lid. That is 4779 datagrams. The sender has called sendto 5000 times and seen 0 errors.
+  The receiver looks for the first time only now. Number 0 comes out first, the oldest of all. The new ones do not push the old ones out: they are the ones that are lost.
+```
 
 > **Pi 4B limit:** A Pi that is busy with something else for a moment is a receiver that does not look into its box. A thermal slowdown, a slow write to the microSD card or a `sleep` in your loop is enough. The remedy is to read often, and to do slow work somewhere else.
 
@@ -284,7 +290,20 @@ highest number 18, late 4, repeated 2, missing 4: 5 12 14 16
 
 How did `2   2 (again)   1 (late)` come about? The relay's window says what became of each datagram. Here are both windows together, for the numbers 0 to 6. The last column is the receiver's set `missing_`.
 
-<!-- visual: this table in motion, one datagram per step. Doubled, overtaken and lost, all in seven datagrams. Remove this line when the picture is in -->
+```visual
+file: seven-datagrams.html
+caption: The first seven datagrams, one event per step. Guess what the receiver prints, then press Step.
+text: Three columns: the sender with the numbers 0 to 6, the relay with what it did to each of them, and the receiver with what it prints, in the order of arrival. Below stand the number that the receiver expects next and the numbers that are missing. Each datagram leaves its path behind as an arrow. There are nine steps.
+  Step 1: 0 is passed on and arrives. The receiver expects 1.
+  Step 2: 1 is held back in the relay. The receiver notices nothing.
+  Step 3: 2 is sent twice, and its first copy arrives. It has overtaken 1. The receiver expects 3, and 1 is missing.
+  Step 4: the second copy of 2 arrives and is printed as "2 (again)". This is the doubled one. 1 is still missing.
+  Step 5: the relay lets 1 go. It is printed as "1 (late)", and nothing is missing any more. Its arrow crosses the two arrows of 2.
+  Steps 6 and 7: 3 and 4 are passed on and arrive in order. The receiver expects 5.
+  Step 8: 5 is dropped. Its arrow ends behind the relay. The receiver notices nothing and still expects 5.
+  Step 9: 6 is passed on. The receiver expects 7, and 5 is missing.
+  In step 3 and in step 9 the receiver is in the same position: one number is missing. 1 still came, and 5 never will. The receiver cannot tell the two apart.
+```
 
 ```text
  sent   relay            receiver prints   missing

@@ -44,7 +44,15 @@ A receiver has to do two things, and forgetting one is the classic multicast bug
 1. **Join the group** with the socket option `IP_ADD_MEMBERSHIP`. This tells the kernel, and through it the network, that this machine wants the datagrams.
 2. **Bind to the port on `0.0.0.0`.** A socket bound to `127.0.0.1` or `192.168.1.50` only takes datagrams that were sent to *that* address. A datagram to the group was sent to `239.255.42.42`.
 
-<!-- visual: who hears a datagram: unicast, broadcast, multicast, with one machine that is no member. Remove this line when the picture is in -->
+```visual
+file: who-hears.html
+caption: One datagram, three kinds of address. Who hears it?
+text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address.
+  Unicast, to 192.168.1.50: only sentinel hears it, because that is its address. It is not for the laptop or the printer, member or not.
+  Broadcast, to 192.168.1.255: sentinel and laptop hear it. The printer has to take it out of its network card and look at it, although no program there wants it.
+  Multicast, to 239.255.42.42: sentinel and laptop hear it, because they are members. The printer can skip it early.
+  You can also let a program on the printer join the group. Then the printer hears the multicast and the broadcast datagram as well. The unicast datagram still goes to sentinel alone.
+```
 
 One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason: if two sockets on a port set `SO_REUSEADDR` and both join, each gets its own copy of what is sent to the **group**. But a datagram to the Pi's own address still reaches only the newer one. Our devices will accept questions both ways, so we stay with the rule and give each kind of listener its own port.
 
