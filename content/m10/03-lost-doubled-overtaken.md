@@ -297,14 +297,14 @@ How did `2   2 (again)   1 (late)` come about? The relay's window says what beca
 ```visual
 file: seven-datagrams.html
 caption: The first seven datagrams, one event per step. Guess what the receiver prints, then press Step.
-text: Three columns: the sender with the numbers 0 to 6, the relay with what it did to each of them, and the receiver with what it prints, in the order of arrival. Below stand the number that the receiver expects next and the numbers that are missing. Each datagram leaves its path behind as an arrow. There are nine steps.
+text: Three columns: the sender with the numbers 0 to 6, the relay with what it does to the datagram of this step and with one place each for a datagram held back and a dropped one, and the receiver with what it prints, in the order of arrival. Below stand the number that the receiver expects next and the numbers that are missing. A dashed line separates what really happened from what the receiver can know. There are nine steps.
   Step 1: 0 is passed on and arrives. The receiver expects 1.
   Step 2: 1 is held back in the relay. The receiver notices nothing.
   Step 3: 2 is sent twice, and its first copy arrives. It has overtaken 1. The receiver expects 3, and 1 is missing.
   Step 4: the second copy of 2 arrives and is printed as "2 (again)". This is the doubled one. 1 is still missing.
-  Step 5: the relay lets 1 go. It is printed as "1 (late)", and nothing is missing any more. Its arrow crosses the two arrows of 2.
+  Step 5: the relay lets 1 go. It is printed as "1 (late)", and nothing is missing any more.
   Steps 6 and 7: 3 and 4 are passed on and arrive in order. The receiver expects 5.
-  Step 8: 5 is dropped. Its arrow ends behind the relay. The receiver notices nothing and still expects 5.
+  Step 8: 5 is dropped and stays in the relay. The receiver notices nothing and still expects 5.
   Step 9: 6 is passed on. The receiver expects 7, and 5 is missing.
   In step 3 and in step 9 the receiver is in the same position: one number is missing. 1 still came, and 5 never will. The receiver cannot tell the two apart.
 ```
