@@ -28,52 +28,49 @@
   "tests_passed": "28/28",
   "test_runs": 1,
   "learned": [
-   "UDP sends postcards: one sendto is one whole datagram, one recvfrom returns exactly one datagram, and whatever does not fit the receive buffer is cut off with no error. A successful sendto only means the datagram left my program.",
-   "UDP loses, repeats and reorders on its own, and sequence numbers only show gaps between messages, never a lost last one. For a question I need a timeout, a few tries, an id that the answer repeats, and one fixed deadline from steady_clock that junk cannot extend.",
-   "Devices can be found without addresses: a question goes to a multicast group (bind 0.0.0.0, join with IP_ADD_MEMBERSHIP on the right interface), the answer goes back to the address on the envelope with the service port taken from the message, and the finder collects answers for a fixed time over several rounds, counting each service once."
+   "UDP keeps message boundaries: one sendto is one datagram, and one recvfrom returns exactly one datagram, cut short if my buffer is too small and never joined with the next one.",
+   "A UDP receive buffer that fills up drops the newest datagrams silently, and the sender still gets success back, so loss has to be detected or tolerated by the program itself.",
+   "Discovery works by asking a multicast group (bind to 0.0.0.0, then join the group), answering only to the sender's address, repeating the question over several rounds with one id, and de-duplicating the answers."
   ],
   "confusing": [
    {
-    "where": "read/05-who-is-there.md, 'The two halves of a membership' and its 'Pi 4B limit' box",
-    "what": "Why the join needs an interface address and why IP_MULTICAST_IF is a second setsockopt on the same socket was clear only after reading the lab tests; the lesson's picture does not show which interface is used when there are two."
+    "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, TODO 5 comment in encode_discovery() (cross-checked with lab.md, section Requirements, rule 6)",
+    "what": "The TODO says to check the name with valid_name() before writing, but lab.md rule 6 says that for a Question the name and port are not looked at. I could not tell which applies to a Question. I followed rule 6 and only validate the name for non-Question kinds."
    },
    {
-    "where": "read/03-lost-doubled-overtaken.md, 'Follow the first seven'",
-    "what": "The rule that the relay lets a held-back datagram go is only in a parenthesis under the table (after another datagram overtakes it, or after 300 ms of silence). I had to re-read it to check step 5."
+    "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, TODO 8 in find_devices() (lab.md, Hints, 'TODO 8: how do the loops fit together?')",
+    "what": "The hint says to give udp_receive the time that is left, but it does not say what to do when the time has already passed while datagrams are still queued. I chose to break out of the round as soon as the time left is <= 0 instead of draining the queue. The lessons do not discuss this case."
    },
    {
-    "where": "read/04-ask-again.md, 'What the demo leaves out'",
-    "what": "The text says poll() can report readable while the datagram is already gone, and that the kernel may discard it as damaged. The cure (MSG_DONTWAIT with EAGAIN) is clear, but the reason is only stated, not shown."
+    "where": "read/01-one-call-one-message.md, 'Postcards from your laptop' (the paragraph about connect() and a later ECONNREFUSED)",
+    "what": "The paragraph mixes what happens to a connected UDP socket with what happens to the nc test, and the sentence about sockets that do not call connect() is hard to follow. I did not need any of it for the lab, so I skipped it and could not tell which parts matter for module 10."
    }
   ],
   "undefined_terms": [
-   "ip_mreq and its fields imr_multiaddr and imr_interface: shown in code, but not explained as a struct in the lessons",
-   "std::int64_t inside std::max<std::int64_t>(...) in the lab hint for TODO 3: a casting detail, not explained",
-   "C++20 std::set::contains and std::string::starts_with: used in the finished responder and finder code, not explained"
+   "EWOULDBLOCK (only EAGAIN is explained in lesson 03 and in lab.md; I took EWOULDBLOCK to be the same value on Linux, which I knew before)",
+   "std::set::contains (a C++20 member function used in lab/finder.cpp; not explained in the lessons)"
   ],
   "needed_but_not_taught": [
-   "What a responder should do when it has already stored an order but the reply got lost: the lessons say the server must remember ids, not that the same reply must be sent again. I chose to resend the same ticket.",
-   "What to store when the action fails: lesson 4 says remember ids that were dealt with, but not that a failed action must not be remembered. I chose not to store a failed order, so a repeat is printed as new.",
-   "Memory growth: keeping every order forever is fine for a shift of a few thousand orders, but a hostile sender that invents sessions can grow the table without limit. The lessons warn about limits for numbers from outside (max_gap, max_devices) but not for this case."
+   "Whether a restarted sensor's numbers can ever exceed the 'few thousand readings' limit, and what to do with an absurd number such as 4 billion (task.md does not say whether to cap it or ignore it)",
+   "Whether number 0 is a legal reading; task.md says numbers count from 1, so I ignore 0, but no rule says so explicitly"
   ],
   "errors_found": [
-   "The pack's STUDENT.md tells the student to build with BUILD_ROOT=$COURSE_TMP/build-student-NN and to write answers.json and student_report.json, but this run's skill says to build in build-lab/ inside the folder and to put the new task in task/. I followed the skill and the card. No code error was found in the lab starter, the tests, or the lessons' code I read.",
-   "lab.md, Suggested path, expects test counts after each TODO (3/11, 9/11, 11/11, 5/15, 7/15). I filled in all TODOs before the first check.sh run, so I could not confirm those intermediate numbers. Not an error, but the path cannot be followed exactly as written."
+   "lab/starter/discovery.hpp, TODO 5 vs lab.md rule 6: the TODO asks for name validation on every message, while rule 6 says a Question carries no name. Following the TODO literally would reject every Question with an empty or missing name, so I followed rule 6 (the lab tests pass that way)."
   ],
-  "hardest_step": "TODO 3, udp_receive in nk/udp.hpp: getting the deadline, the poll timeout (ceil, never negative), the EINTR and EAGAIN loop, and the resize of the buffer, all in one loop. The lab passed on the first run, but the reasoning took the most time.",
-  "explain_back": [
-   "UDP is like sending postcards: each sendto is one whole message, each recvfrom gives back exactly one message, and if a message is bigger than the buffer the extra part is thrown away without any error. A successful sendto only tells me the message left my program, not that anyone got it.",
-   "Packets can be lost, repeated or arrive out of order, and nothing tells the receiver about a lost last message. When I ask a question I have to set my own timeout, retry a few times, put an id in the question that the answer repeats, and use one deadline that junk cannot extend.",
-   "A finder can find devices without knowing their addresses: it sends a question to a multicast group, the devices answer to the address on the envelope with the port written in the message, and the finder waits a fixed time over several rounds, counting each service once."
-  ],
-  "task_notes": "Most helpful: read/04-ask-again.md ('Asking twice must be harmless' and 'What the demo leaves out') for the idempotent-retry idea, and read/03-lost-doubled-overtaken.md for the Counter idea that a set of missing numbers can tell repeats from late ones. The OrderDesk needed a map from (session, number) to ticket, and the duplicate reply must carry the same ticket. I missed how to handle a failed print (paper out): nothing in the lessons says to store nothing and reply nothing, so I reasoned it out myself. I also had to decide what to do for an unknown session and for repeats of a reply (both handled as described in the answer). My own check (build-lab/task_check.cpp, not the official test) covers the two examples, a repeat, n = 0, n = 41, wrong lengths, out-of-order numbers, paper out, and a new session: 17 of 17 passed, compiled with -Wall -Wextra -Wpedantic and no warnings."
+  "hardest_step": "TODO 3, udp_receive(): keeping one end time, recomputing the remaining time on each loop, and deciding which errors (EINTR, EAGAIN, others) go back to the top of the loop and which throw. The poll-then-recvfrom-with-MSG_DONTWAIT pattern in lesson 04 made it possible, but I had to re-read it twice.",
+  "explain_back": {
+   "idea_1": "UDP sends whole messages with no connection, so each datagram arrives complete or not at all, and nothing tells the sender when a datagram was dropped. A receive buffer that is full throws away the new datagrams, and the sender still sees success.",
+   "idea_2": "The program has to deal with loss, duplicates and reordering itself: sequence numbers show gaps but never a lost last message, so a question needs a timeout, a limited number of retries, and an id so that a late answer is not taken for a newer one.",
+   "idea_3": "A device is found by asking a multicast group that the finder and devices know, with the device bound to 0.0.0.0 and joined to the group; answers go back only to the question's sender address, and the finder collects them over a few rounds, counting each device once."
+  },
+  "task_notes": "Helpful lessons: 03 (the Counter's missing set and the restart/session idea, which I used to decide that a boot value seen before is ignored), 01 (recvfrom returns one datagram, and a buffer one byte bigger shows a longer datagram), and 04 (the single end time, and recalculating the time left on every round). The missed item: I could not find an explicit lesson on how to handle an absurd sequence number from a restarted sensor, so I left it uncapped and ignored only 0. Also I used std::set::contains (C++20) without a lesson on it. My own scratch check with a restart case in build-lab/ matched the expected output (480/1, 480/0, 320/1, 1/0)."
  },
  "evidence": {
-  "pack_id": "ea4c4533cf9e4b8eab63a5119f7d1de8",
-  "pack": "sha256:efe3cd965ed50cdca79fc7c72bb24498cf1785f68b76d0ca4fb931be1f936f14",
-  "source": "sha256:f68b60171a1ff4e5f9c466502785cb591afead300fcfa9655e5aaff7be5dc431",
-  "revision": "eda4e49864cf4d53b1b36772fb95915a87b69123",
-  "graded": "2026-12-27T01:28:31-05:00",
+  "pack_id": "2c66c023a0424973b8957f7779ba3518",
+  "pack": "sha256:26ef6095116d1b50670bdbb864fa357f308f935f80f53c1d8f3b8ad710a79cea",
+  "source": "sha256:d17c47c977a1fb6fc9cc229bbc4af81257f1395e444778f4f8c16444e6c34131",
+  "revision": "35e4aad175d0f800edfc839bef0b3ba804c8d47a",
+  "graded": "2026-12-28T11:52:10-05:00",
   "handed_in": [
    "quiz",
    "task",
