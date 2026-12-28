@@ -11,7 +11,7 @@ metadata:
 
 # Visuals for a module
 
-You are the author, and you answer for every picture. Gemini proposes, drafts and looks. A browser checks what a script can check. You decide.
+You are the author, and you answer for every picture. Gemini proposes, drafts and looks. A browser checks what a script can check. You correct, integrate and decide.
 
 Read first: the section "Visuals" in `AUTHORING.md`, `python3 hermes/scripts/visuals.py rules`, and the whole module.
 
@@ -29,7 +29,9 @@ Write `~/course-work/visuals/mNN/NAME.brief.md`: the lesson, the one idea, the f
 python3 hermes/scripts/visuals.py draft NN NAME.html
 python3 hermes/scripts/visuals.py check NN --drafts
 ```
-Read the draft's code line by line: does each step do what the lesson says? Then correct it, or write it again yourself. A bad draft costs more to repair than to replace.
+Gemini drafts the animations by default. You correct the draft and integrate it. The draft knows only the module, the rules and your brief, so put the style into the brief too ("The style to follow" in `AUTHORING.md`).
+
+Read the draft's code line by line: does each step do what the lesson says, also while something is moving? Correct real faults and keep its look and its way of explaining. If the draft is unusable, improve the brief and ask once more. Draw an animation yourself only if Gemini still gives no usable draft, and say so in your summary.
 
 ## 3. Integrate
 1. Copy the file to `content/mNN/visuals/` and put the block into the lesson (format in `AUTHORING.md`).

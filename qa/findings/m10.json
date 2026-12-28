@@ -345,6 +345,18 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "box.py pack 10 (pack ea4c4533cf9e, revision eda4e49), three new student cards t_cdb80ecb, t_afab517c, t_64c4958e, then box.py grade 10: blind quiz 5/12, task passed; luna quiz 10/12, task passed, lab passed; haiku quiz 12/12, task passed, lab passed. evidence.py 10: all three current. Limits: the blind student passed the task as well, so no transfer gain is measured. Neither Luna result is from a fresh reader: her cards' 'Recent work' lists her earlier m10 summaries, among them the one that describes how she solved this task, and the blind card ran after her lesson card."
+    },
+    {
+      "id": "10-28",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "At 35e4aad the seven-datagrams visual and its description in lesson 3 differ from what the students had read; evidence.py 10 reported all three stale (t_554b0c1f).",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (pack 2c66c023a042, revision 35e4aad), three new student cards t_b767e68c, t_fa0ecccd, t_d826f226, box.py grade 10 once: blind quiz 5/12, task passed; luna quiz 12/12, task passed, lab passed; haiku quiz 12/12, task passed, lab passed. No trial or grade was repeated. The three sessions' tool calls named no path outside the student's own room, and none used a memory or session search tool. Limits: the blind student passed the new task as well, so no transfer gain is measured. Neither reader is new to the module: the 'Recent work' on their cards lists their earlier m10 summaries, cut off at about 200 characters (for blind and Luna these include that they solved the earlier hidden task and what it did; for Haiku that it passed the lab). Blind and Luna are the same model and profile; the blind card ran first."
     }
   ]
 }
