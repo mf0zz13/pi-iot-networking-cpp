@@ -1,7 +1,7 @@
 {
  "module": "10",
  "passed": true,
- "when": "2026-12-28T10:15:32-05:00",
+ "when": "2026-12-28T10:48:07-05:00",
  "checked": {
   "full-box.svg": {
    "sha256": "be333bc1a30d2fe5282f50fe9846079e3816d36d3f732f72cfe4aeed0aa5a991",
@@ -14,7 +14,7 @@
    "notes": []
   },
   "seven-datagrams.html": {
-   "sha256": "580050510471ddf05bf824b0c4cc68a11c4dbb9070f0bb01243803b08a33dc16",
+   "sha256": "62a9987f12d01535eebb168b95edd1be078c9b8122ee4b0f0caaedf95c4c939b",
    "problems": [],
    "notes": []
   },
@@ -26,7 +26,7 @@
  },
  "made": {
   "full-box.svg": "claude-opus-5-6 drew it alone",
-  "seven-datagrams.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: cards get their mark only in the relay, pause completes the step, the label 'second copy' fits its box",
+  "seven-datagrams.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: cards get their mark only in the relay, pause completes the step, the label 'second copy' fits its box, Play goes on after the phone is turned, the legend says 'held, overtaken' (the last two found by the reviewer)",
   "late-answer.html": "claude-opus-5-6 drew it; gemini-helium-xhigh found that the wait for question 2 was longer than the timeout, claude-opus-5-6 corrected it",
   "who-hears.html": "claude-opus-5-6 drew it alone"
  }

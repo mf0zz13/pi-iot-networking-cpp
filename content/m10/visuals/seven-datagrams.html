@@ -211,7 +211,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       <span class="swatch swatch-overtaken" aria-hidden="true">
         <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </span>
-      <span>overtaken</span>
+      <span>held, overtaken</span>
     </span>
     <span class="legend-item">
       <span class="swatch swatch-lost" aria-hidden="true">
@@ -771,6 +771,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     lastStageWidth = w;
     if (activeFlight) {
       flushActive();
+      scheduleNext();   // the flight that would have called it is gone: without this, Play stops for good
       updateButtons();
     }
   });
