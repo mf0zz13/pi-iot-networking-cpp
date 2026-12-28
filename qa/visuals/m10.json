@@ -1,7 +1,7 @@
 {
  "module": "10",
  "passed": true,
- "when": "2026-12-26T23:29:22-05:00",
+ "when": "2026-12-28T09:52:03-05:00",
  "checked": {
   "full-box.svg": {
    "sha256": "be333bc1a30d2fe5282f50fe9846079e3816d36d3f732f72cfe4aeed0aa5a991",
@@ -14,7 +14,7 @@
    "notes": []
   },
   "seven-datagrams.html": {
-   "sha256": "248ff342c99fd4eebec6da0d11e704f1ac8aef1e2b0ad43100256e113ef628d1",
+   "sha256": "580050510471ddf05bf824b0c4cc68a11c4dbb9070f0bb01243803b08a33dc16",
    "problems": [],
    "notes": []
   },
@@ -26,7 +26,7 @@
  },
  "made": {
   "full-box.svg": "claude-opus-5-6 drew it alone",
-  "seven-datagrams.html": "claude-opus-5-6 drew it alone, from the same brief as a second version by gemini-helium-xhigh that is not used",
+  "seven-datagrams.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: cards get their mark only in the relay, pause completes the step, the label 'second copy' fits its box",
   "late-answer.html": "claude-opus-5-6 drew it; gemini-helium-xhigh found that the wait for question 2 was longer than the timeout, claude-opus-5-6 corrected it",
   "who-hears.html": "claude-opus-5-6 drew it alone"
  }

@@ -1,175 +1,783 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Seven datagrams through a bad network</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seven datagrams</title>
 <style>
 :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{max-width:500px;margin:auto;padding:8px 6px 10px}
-svg{display:block;width:100%;height:auto}
-svg text{font-size:15px;fill:var(--ink)}
-.name{font-weight:700}
-svg .sub,svg .ghost{fill:var(--soft)}
-.box{fill:var(--field);stroke:var(--line)}
-.place{fill:none;stroke:var(--line);stroke-dasharray:3 3}
-.trail{fill:none;stroke:var(--soft);stroke-width:1.8}
-.card rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.8}
-.card text{font-weight:700;text-anchor:middle}
-.card,.fade{transition:transform .38s ease-in-out,opacity .2s}
-.still .card,.still .fade{transition:none}
-.k1 rect{stroke:var(--yellow)} .k1 text,svg text.k1{fill:var(--yellow)} .trail.k1{stroke:var(--yellow)}
-.k2 rect{stroke:var(--blue)}   .k2 text,svg text.k2{fill:var(--blue)}   .trail.k2{stroke:var(--blue)}
-.k5 rect{stroke:var(--red);stroke-dasharray:4 3} svg text.k5{fill:var(--red)} .trail.k5{stroke:var(--red)}
-.k5.wait rect{stroke:var(--ink);stroke-dasharray:none}
-.k1.wait rect,.k2.wait rect{stroke:var(--ink)} .k1.wait text,.k2.wait text{fill:var(--ink)}
-.state{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:6px 0 8px}
-.state div{border:1px solid var(--line);border-radius:8px;background:var(--field);padding:5px 10px}
-.state b{font-size:19px;margin-left:4px}
-.state .gap{border:2px solid var(--ink);padding:4px 9px}
-#say{margin:0 0 8px;min-height:5.6em}
-#count{color:var(--soft)}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-button{min-height:46px;font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
-button[data-control=step]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
-button[aria-disabled=true]{opacity:.45;cursor:default}
-button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.card,.fade{transition:none}}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:1.3}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:6px 2px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;padding:0 2px}
+.title{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em}
+.step-badge{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) 10px minmax(0,1fr);align-items:stretch}
+.zone{display:flex;flex-direction:column;border-radius:6px;padding:5px 4px;min-width:0}
+.zone-truth{background:var(--field);border:1px solid var(--line)}
+.zone-receiver{background:var(--bg);border:2px solid var(--ink)}
+.zone-head{margin:0 0 4px;font-size:13px;font-weight:700;line-height:1.15;min-height:45px;display:flex;align-items:flex-end}
+.zone-receiver .zone-head{color:var(--ink)}
+.zone-truth .zone-head{color:var(--soft)}
+.zone-divider{position:relative;display:flex;align-items:center;justify-content:center}
+.zone-divider::before{content:"";position:absolute;top:2px;bottom:2px;left:50%;transform:translateX(-50%);border-left:2px dashed var(--soft)}
+.bridge-arrow{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:14px;height:18px;margin-top:4px;background:var(--bg);color:var(--soft)}
+.cols-truth{display:grid;grid-template-columns:58px 10px minmax(0,1fr);flex:1;align-items:stretch}
+.col{display:flex;flex-direction:column;min-width:0}
+.col-head{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--soft);line-height:1.2;text-align:center}
+.col-receiver .col-head{text-align:left}
+.lane-link{display:flex;align-items:flex-start;justify-content:center;padding-top:44px;color:var(--soft)}
+.sender-grid{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;justify-content:center;padding-top:2px}
+.sender-slot{width:26px;height:25px;border:1px dashed var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.relay-stack{display:flex;flex-direction:column;gap:5px;flex:1}
+.relay-main,.relay-held,.relay-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;background:var(--bg);min-width:0}
+.relay-main{border:1px solid var(--line);padding:4px 0;gap:3px;min-height:58px}
+.relay-held{border:1.5px dashed var(--line);padding:3px;gap:2px;min-height:54px}
+.relay-held.is-occupied{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,var(--bg))}
+.relay-drop{border:1px dotted var(--line);padding:3px;gap:2px;min-height:53px}
+.relay-drop.is-occupied{border:1.5px dashed var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.relay-action,.slot-label{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.15;min-height:18px;max-width:100%;text-align:center;color:var(--soft);white-space:nowrap}
+.relay-action{min-height:20px;font-weight:500}
+.relay-action.act-pass{color:var(--green);font-weight:600}
+.relay-action.act-hold{color:var(--yellow);font-weight:600}
+.relay-action.act-double{color:var(--blue);font-weight:600}
+.relay-action.act-drop{color:var(--red);font-weight:600}
+.relay-held.is-occupied .slot-label{color:var(--yellow);font-weight:600}
+.relay-drop.is-occupied .slot-label{color:var(--red);font-weight:600}
+.slot-anchor{width:26px;height:25px;display:flex;align-items:center;justify-content:center}
+.card{width:26px;height:25px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);user-select:none}
+.card-waiting{border-color:var(--soft);background:var(--bg)}
+.card-passed{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--bg))}
+.card-overtaken{border-style:dashed;border-width:2px;border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,var(--bg))}
+.card-doubled{border-style:double;border-width:3px;border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--bg));box-shadow:3px -3px 0 -1px var(--bg),3px -3px 0 0.5px var(--blue)}
+.card-lost{border-style:dashed;border-width:2px;border-color:var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 4px,var(--bg) 4px 8px)}
+.is-sent,.is-departing{visibility:hidden}
+.is-hidden{display:none}
+.flying-card{position:absolute;left:0;top:0;z-index:12;margin:0;pointer-events:none;will-change:transform,opacity}
+.flight-layer{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:visible}
+.rx-stack{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.rx-prints-wrap{display:flex;flex-direction:column;gap:2px;flex:1}
+.rx-label{font-size:13px;font-weight:600;color:var(--soft);line-height:1.2}
+.prints-box{border:1px solid var(--line);border-radius:4px;background:var(--field);padding:4px;min-height:95px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;min-width:0}
+.print-item{display:inline-flex;align-items:center;padding:0 4px;border-radius:3px;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+.print-item.print-latest{border-color:var(--ink);font-weight:700}
+.stat-row{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:25px}
+.stat-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--ink);min-width:18px;text-align:center}
+.stat-val.is-muted{color:var(--soft);font-weight:600}
+.stat-val.is-gap{padding:1px 5px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);font-weight:700}
+.status-line{margin:8px 0 0;padding:6px 8px;min-height:66px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-size:13px;line-height:1.32;display:flex;align-items:center}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.controls button{appearance:none;min-height:44px;padding:6px 4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.controls button:hover:not(:disabled){background:var(--field)}}
+.controls button:active:not(:disabled){background:var(--line)}
+.controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls button:disabled{opacity:0.45;cursor:default}
+.legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin-top:6px;padding:0 2px;font-size:13px;color:var(--soft);line-height:1.2}
+.legend-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.swatch{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;color:var(--ink)}
+.swatch-doubled{border:2px double var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--bg))}
+.swatch-overtaken{border:1.5px dashed var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,var(--bg))}
+.swatch-lost{border:1.5px dashed var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 3px,var(--bg) 3px 6px)}
+.ico{width:12px;height:12px;flex:0 0 auto;display:block}
+@media (min-width:520px){
+  .wrap{padding:12px 14px}
+  .top{margin-bottom:8px}
+  .title{font-size:17px}
+  .stage{grid-template-columns:minmax(0,1.48fr) 24px minmax(0,1fr)}
+  .zone{padding:10px 10px 10px}
+  .zone-head{min-height:22px;margin-bottom:8px;align-items:center}
+  .bridge-arrow{width:20px;height:20px;margin-top:-20px}
+  .cols-truth{grid-template-columns:minmax(96px,0.72fr) 26px minmax(140px,1fr)}
+  .col-head{margin-bottom:8px}
+  .lane-link{padding-top:34px}
+  .sender-grid{gap:6px;padding-top:4px}
+  .sender-slot,.slot-anchor,.card{width:34px;height:30px}
+  .card{font-size:14px}
+  .relay-stack{gap:8px}
+  .relay-main{min-height:70px;padding:8px 8px 6px;gap:6px}
+  .relay-held{min-height:62px;padding:6px;gap:4px}
+  .relay-drop{min-height:62px;padding:6px;gap:4px}
+  .prints-box{min-height:110px;padding:8px;gap:5px}
+  .print-item{padding:2px 6px}
+  .stat-row{padding:4px 8px;min-height:32px}
+  .status-line{margin-top:10px;padding:10px 12px;min-height:52px;font-size:14px}
+  .controls{max-width:440px;margin:10px auto 0;gap:10px}
+  .legend{gap:8px 18px;margin-top:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
 </style>
 </head>
 <body>
-<main>
-<svg id="stage" viewBox="0 0 360 262" role="img" aria-label="Datagrams 0 to 6 go from the sender through the relay to the receiver. The line of text below says what happens."></svg>
-<div class="state"><span>receiver:</span><div>expects <b id="expects">0</b></div><div id="missingBox">missing <b id="missing">-</b></div></div>
-<p id="say" aria-live="polite"></p>
-<div class="keys">
-<button type="button" data-control="step">Step</button>
-<button type="button" data-control="play">Play</button>
-<button type="button" data-control="pause">Pause</button>
-<button type="button" data-control="reset">Reset</button>
-</div>
+<main class="wrap">
+  <header class="top">
+    <h1 class="title">Seven datagrams</h1>
+    <span class="step-badge" id="step-badge">Ready</span>
+  </header>
+
+  <section class="stage" id="stage" data-step="0" role="region" aria-label="Seven datagrams moving through sender, relay and receiver">
+    <div class="zone zone-truth">
+      <p class="zone-head">What really happened</p>
+      <div class="cols-truth">
+        <div class="col col-sender">
+          <p class="col-head">sender</p>
+          <div class="sender-grid" id="sender-grid" aria-label="Datagrams waiting at sender">
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-0">0</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-1">1</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-2">2</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-3">3</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-4">4</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-5">5</div></div>
+            <div class="sender-slot"><div class="card card-waiting" id="sender-card-6">6</div></div>
+          </div>
+        </div>
+        <div class="lane-link" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 6h8.5M7 2.5L10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="col col-relay">
+          <p class="col-head">relay</p>
+          <div class="relay-stack">
+            <div class="relay-main" id="relay-main">
+              <div class="relay-action" id="relay-action"></div>
+              <div class="slot-anchor" id="lane-anchor">
+                <div class="card card-doubled is-hidden" id="lane-card">2</div>
+              </div>
+            </div>
+            <div class="relay-held" id="held-box">
+              <div class="slot-label" id="held-label">held</div>
+              <div class="slot-anchor" id="held-anchor">
+                <div class="card card-overtaken is-hidden" id="held-card">1</div>
+              </div>
+            </div>
+            <div class="relay-drop" id="drop-box">
+              <div class="slot-label" id="drop-label">drop</div>
+              <div class="slot-anchor" id="drop-anchor">
+                <div class="card card-lost is-hidden" id="drop-card">5</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="zone-divider" aria-hidden="true">
+      <span class="bridge-arrow">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 6h8.5M7 2.5L10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+
+    <div class="zone zone-receiver">
+      <p class="zone-head">What the receiver can know</p>
+      <div class="col col-receiver">
+        <p class="col-head">receiver</p>
+        <div class="rx-stack">
+          <div class="rx-prints-wrap">
+            <span class="rx-label">prints</span>
+            <div class="prints-box" id="prints-box" aria-label="nothing printed yet"></div>
+          </div>
+          <div class="stat-row">
+            <span class="rx-label">expects</span>
+            <span class="stat-val" id="expects-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="rx-label">missing</span>
+            <span class="stat-val is-muted" id="missing-val">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <p class="status-line" id="status-line" aria-live="polite" aria-atomic="true">Nothing sent yet. Cards wait at the sender.</p>
+
+  <div class="controls" role="group" aria-label="Animation controls">
+    <button type="button" data-control="play" id="btn-play">Play</button>
+    <button type="button" data-control="pause" id="btn-pause" disabled>Pause</button>
+    <button type="button" data-control="step" id="btn-step">Step</button>
+    <button type="button" data-control="reset" id="btn-reset">Reset</button>
+  </div>
+
+  <div class="legend" aria-label="Card marks">
+    <span class="legend-item">
+      <span class="swatch swatch-doubled" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><rect x="1.5" y="4" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.2 4V2.7c0-.6.5-1.2 1.2-1.2h4c.6 0 1.1.6 1.1 1.2v4c0 .7-.5 1.3-1.1 1.3H8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </span>
+      <span>doubled</span>
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-overtaken" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <span>overtaken</span>
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-lost" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span>lost</span>
+    </span>
+  </div>
 </main>
 <script>
-// The run from the lesson: lossy_relay with 20 10 15 and seed 1, the numbers 0 to 6.
-const steps = [
-  {expects: 0, missing: '-', say: 'Seven datagrams wait at the sender. Before each step, guess: what will the receiver print?'},
-  {expects: 1, missing: '-', say: '0 is passed on and arrives. In order.'},
-  {expects: 1, missing: '-', say: '1 is held back in the relay. The receiver notices nothing.'},
-  {expects: 3, missing: '1', say: '2 is sent twice. The first copy arrives and has overtaken 1. The receiver sees a gap: 1 is missing. Late or lost? It cannot know.'},
-  {expects: 3, missing: '1', say: 'Doubled: the second copy of 2 arrives. 2 is below 3 and is not missing, so it is a repeat.'},
-  {expects: 3, missing: '-', say: 'Overtaken: the relay lets 1 go. It arrives late, and the gap closes.'},
-  {expects: 4, missing: '-', say: '3 is passed on and arrives. In order.'},
-  {expects: 5, missing: '-', say: '4 is passed on and arrives. In order.'},
-  {expects: 5, missing: '-', say: 'Lost: 5 is dropped in the relay. The receiver notices nothing.'},
-  {expects: 7, missing: '5', say: 'Missing: 5. In step 3 it was 1, and 1 still came. 5 never will. The receiver cannot tell the two apart.'},
-];
-// into: the step in which a card reaches the relay. out: the step in which it leaves. slot: its line at the receiver.
-const cards = [
-  {n: 0, into: 1, out: 1, slot: 0, relay: 'passed on'},
-  {n: 1, into: 2, out: 5, slot: 3, relay: 'held back', prints: '(late)'},
-  {n: 2, into: 3, out: 3, slot: 1, relay: 'sent twice'},
-  {n: 2, into: 3, out: 4, slot: 2, copy: true, prints: '(again)'},
-  {n: 3, into: 6, out: 6, slot: 4, relay: 'passed on'},
-  {n: 4, into: 7, out: 7, slot: 5, relay: 'passed on'},
-  {n: 5, into: 8, out: Infinity, relay: 'dropped'},
-  {n: 6, into: 9, out: 9, slot: 6, relay: 'passed on'},
-];
-const X = {sender: 24, relay: 96, receiver: 284}, y = row => 66 + row * 29;
-const $ = id => document.getElementById(id), stage = $('stage');
-const draw = (tag, attributes, parent = stage, words) => {
-  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
-  if (words !== undefined) e.textContent = words;
-  parent.append(e);
-  return e;
-};
-const kind = c => [1, 2, 5].includes(c.n) ? ' k' + c.n : '';
+(function () {
+  const INITIAL_TEXT = 'Nothing sent yet. Cards wait at the sender.';
 
-draw('text', {x: 2, y: 15, class: 'name'}, stage, 'sender');
-draw('text', {x: 78, y: 15, class: 'name'}, stage, 'relay');
-draw('text', {x: 78, y: 33, class: 'sub'}, stage, 'what happened');
-draw('text', {x: 264, y: 15, class: 'name'}, stage, 'receiver');
-draw('text', {x: 264, y: 33, class: 'sub'}, stage, 'prints');
-draw('rect', {x: 77, y: 43, width: 120, height: 212, rx: 8, class: 'box'});
-draw('rect', {x: 263, y: 43, width: 95, height: 212, rx: 8, class: 'box'});
-for (let i = 0; i < 7; ++i) {
-  draw('rect', {x: X.sender - 13, y: y(i) - 12, width: 26, height: 24, rx: 5, class: 'place'});
-  draw('text', {x: X.sender, y: y(i) + 5, class: 'ghost', 'text-anchor': 'middle'}, stage, i);
-}
-for (const c of cards) {
-  const from = y(c.n);
-  if (c.relay) {
-    c.word = draw('text', {x: 115, y: from + 5, class: 'fade' + kind(c)}, stage, c.relay);
-    c.first = draw('path', {d: `M41 ${from}H72M66 ${from - 4}l6 4l-6 4`, class: 'trail fade'});
-  }
-  if (c.slot !== undefined) {
-    const to = y(c.slot), angle = Math.atan2(to - from, 56) * 180 / Math.PI;
-    c.trail = draw('g', {class: 'fade'});
-    draw('path', {d: `M200 ${from}L257 ${to}`, class: 'trail' + kind(c)}, c.trail);
-    draw('path', {d: 'M-7 -4L0 0L-7 4', transform: `translate(258 ${to}) rotate(${angle})`, class: 'trail' + kind(c)}, c.trail);
-    if (c.prints) c.note = draw('text', {x: 302, y: to + 5, class: 'fade' + kind(c)}, stage, c.prints);
-  } else {
-    c.end = draw('path', {d: `M200 ${from}H218M222 ${from - 6}l12 12m0 -12l-12 12`, class: 'trail fade' + kind(c), 'stroke-width': 2.4});
-  }
-}
-for (const c of cards) {
-  c.card = draw('g', {class: 'card' + kind(c)});
-  draw('rect', {x: -13, y: -12, width: 26, height: 24, rx: 5}, c.card);
-  draw('text', {x: 0, y: 5.5}, c.card, c.n);
-}
+  const EVENTS = [
+    {
+      step: 1,
+      num: 0,
+      kind: 'pass',
+      relayLabel: 'passed on',
+      print: '0',
+      expects: 1,
+      missing: '-',
+      text: 'Step 1: Datagram 0 passed on. Receiver prints 0.'
+    },
+    {
+      step: 2,
+      num: 1,
+      kind: 'hold',
+      relayLabel: 'held back',
+      print: null,
+      expects: 1,
+      missing: '-',
+      text: 'Step 2: Datagram 1 held back in the relay. Receiver prints nothing.'
+    },
+    {
+      step: 3,
+      num: 2,
+      kind: 'double-first',
+      relayLabel: 'doubled',
+      print: '2',
+      expects: 3,
+      missing: '1',
+      text: 'Step 3: Datagram 2 doubled; first copy arrives, 1 is overtaken. Receiver prints 2.'
+    },
+    {
+      step: 4,
+      num: 2,
+      kind: 'double-second',
+      relayLabel: 'second copy',
+      print: '2 (again)',
+      expects: 3,
+      missing: '1',
+      text: 'Step 4: Doubled datagram 2, second copy arrives. Receiver prints 2 (again).'
+    },
+    {
+      step: 5,
+      num: 1,
+      kind: 'release',
+      relayLabel: 'lets 1 go',
+      print: '1 (late)',
+      expects: 3,
+      missing: '-',
+      text: 'Step 5: Relay lets overtaken datagram 1 go. Receiver prints 1 (late).'
+    },
+    {
+      step: 6,
+      num: 3,
+      kind: 'pass',
+      relayLabel: 'passed on',
+      print: '3',
+      expects: 4,
+      missing: '-',
+      text: 'Step 6: Datagram 3 passed on. Receiver prints 3.'
+    },
+    {
+      step: 7,
+      num: 4,
+      kind: 'pass',
+      relayLabel: 'passed on',
+      print: '4',
+      expects: 5,
+      missing: '-',
+      text: 'Step 7: Datagram 4 passed on. Receiver prints 4.'
+    },
+    {
+      step: 8,
+      num: 5,
+      kind: 'drop',
+      relayLabel: 'dropped',
+      print: null,
+      expects: 5,
+      missing: '-',
+      text: 'Step 8: Datagram 5 lost (dropped at the relay). Receiver sees nothing.'
+    },
+    {
+      step: 9,
+      num: 6,
+      kind: 'pass',
+      relayLabel: 'passed on',
+      print: '6',
+      expects: 7,
+      missing: '5',
+      text: 'Missing: 5. In step 3 it was 1, and 1 still came. 5 never will. The receiver cannot tell the two apart.'
+    }
+  ];
 
-let now = 0, timers = [], playing = false;
-const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const show = (e, yes) => { if (e) e.style.opacity = yes ? 1 : 0; };
+  const ICONS = {
+    pass: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h8.5M7 2.5L10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    hold: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    double: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="1.5" y="4" width="6.5" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.2 4V2.7c0-.6.5-1.2 1.2-1.2h4c.6 0 1.1.6 1.1 1.2v4c0 .7-.5 1.3-1.1 1.3H8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    drop: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+  };
 
-// The whole picture after step n. half: the card of this step has only come as far as the relay.
-function paint(n, half) {
-  for (const c of cards) {
-    const inside = n >= c.into, gone = n > c.out || (n === c.out && !half);
-    const [px, py] = gone ? [X.receiver - 1, y(c.slot)] : [inside ? X.relay : X.sender, y(c.n)];
-    c.card.style.transform = `translate(${px}px,${py}px)`;
-    c.card.classList.toggle('wait', !inside);
-    show(c.card, !c.copy || n > c.into || (n === c.into && !half));
-    show(c.word, inside); show(c.first, inside); show(c.trail, gone); show(c.note, gone); show(c.end, inside);
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const stepBadge = document.getElementById('step-badge');
+  const senderCards = [];
+  for (let i = 0; i <= 6; i += 1) {
+    senderCards.push(document.getElementById('sender-card-' + i));
   }
-  if (half) return;
-  const s = steps[n];
-  $('expects').textContent = s.expects;
-  $('missing').textContent = s.missing;
-  $('missingBox').classList.toggle('gap', s.missing !== '-');
-  $('say').innerHTML = `<span id="count">Step ${n} of 9.</span> `;
-  $('say').append(s.say);
-}
-function settle() {      // end a movement at once, so that a quick second press starts from a finished picture
-  timers.forEach(clearTimeout); timers = [];
-  stage.classList.add('still'); paint(now, false); stage.getBoundingClientRect(); stage.classList.remove('still');
-}
-function buttons() {
-  const off = {step: now === 9, play: playing || now === 9, pause: !playing, reset: now === 0};
-  for (const [k, v] of Object.entries(off)) document.querySelector(`[data-control=${k}]`).setAttribute('aria-disabled', v);
-}
-function step() {
-  if (now === 9) return;
-  settle(); ++now;
-  const c = cards.find(c => c.into === now);
-  if (calm.matches || !c || c.out !== now) paint(now, false);
-  else { paint(now, true); timers.push(setTimeout(paint, 390, now, false)); }
-}
-function tick() {
-  if (!playing) return;
-  step();
-  if (now === 9) playing = false; else timers.push(setTimeout(tick, 3200));
-  buttons();
-}
-const press = {
-  step() { playing = false; step(); },
-  play() { if (!playing && now < 9) { playing = true; tick(); } },
-  pause() { if (playing) { playing = false; const n = timers.pop(); clearTimeout(n); } },
-  reset() { playing = false; now = 0; settle(); },
-};
-for (const [k, f] of Object.entries(press)) document.querySelector(`[data-control=${k}]`).addEventListener('click', () => { f(); buttons(); });
-settle(); buttons();
+  const relayActionEl = document.getElementById('relay-action');
+  const laneAnchorEl = document.getElementById('lane-anchor');
+  const laneCardEl = document.getElementById('lane-card');
+  const heldBoxEl = document.getElementById('held-box');
+  const heldLabelEl = document.getElementById('held-label');
+  const heldAnchorEl = document.getElementById('held-anchor');
+  const heldCardEl = document.getElementById('held-card');
+  const dropBoxEl = document.getElementById('drop-box');
+  const dropLabelEl = document.getElementById('drop-label');
+  const dropAnchorEl = document.getElementById('drop-anchor');
+  const dropCardEl = document.getElementById('drop-card');
+  const printsBoxEl = document.getElementById('prints-box');
+  const expectsValEl = document.getElementById('expects-val');
+  const missingValEl = document.getElementById('missing-val');
+  const statusEl = document.getElementById('status-line');
+  const playBtn = document.getElementById('btn-play');
+  const pauseBtn = document.getElementById('btn-pause');
+  const stepBtn = document.getElementById('btn-step');
+  const resetBtn = document.getElementById('btn-reset');
+
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  let committedStep = 0;
+  let playing = false;
+  let playTimer = null;
+  let activeFlight = null;
+  let activeAnims = [];
+  let lastStageWidth = stageEl.clientWidth;
+
+  function prefersReduced() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function actionMeta(kind) {
+    if (kind === 'hold') return { cls: 'act-hold', icon: ICONS.hold };
+    if (kind === 'double-first' || kind === 'double-second') return { cls: 'act-double', icon: ICONS.double };
+    if (kind === 'drop') return { cls: 'act-drop', icon: ICONS.drop };
+    return { cls: 'act-pass', icon: ICONS.pass };
+  }
+
+  function setRelayAction(ev) {
+    relayActionEl.style.opacity = '';
+    if (!ev) {
+      relayActionEl.className = 'relay-action';
+      relayActionEl.innerHTML = '';
+      return;
+    }
+    const meta = actionMeta(ev.kind);
+    relayActionEl.className = 'relay-action ' + meta.cls;
+    relayActionEl.innerHTML = meta.icon + '<span>' + ev.relayLabel + '</span>';
+  }
+
+  function stopTimer() {
+    if (playTimer !== null) {
+      window.clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelAnims() {
+    for (let i = 0; i < activeAnims.length; i += 1) {
+      const anim = activeAnims[i];
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = '';
+    relayActionEl.style.opacity = '';
+  }
+
+  function updateButtons() {
+    const atEnd = committedStep >= EVENTS.length && !activeFlight;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+  }
+
+  function renderCommitted(stepCount) {
+    stageEl.setAttribute('data-step', String(stepCount));
+    stepBadge.textContent = stepCount === 0 ? 'Ready' : 'Step ' + stepCount + ' of 9';
+
+    const sentNums = {};
+    const printed = [];
+    for (let i = 0; i < stepCount; i += 1) {
+      const ev = EVENTS[i];
+      if (ev.kind === 'pass' || ev.kind === 'hold' || ev.kind === 'double-first' || ev.kind === 'drop') {
+        sentNums[ev.num] = true;
+      }
+      if (ev.print !== null) {
+        printed.push(ev.print);
+      }
+    }
+
+    for (let n = 0; n <= 6; n += 1) {
+      senderCards[n].classList.toggle('is-sent', Boolean(sentNums[n]));
+      senderCards[n].classList.remove('is-departing');
+    }
+
+    const lastEv = stepCount > 0 ? EVENTS[stepCount - 1] : null;
+    setRelayAction(lastEv);
+
+    laneCardEl.classList.remove('is-departing');
+    laneCardEl.classList.toggle('is-hidden', stepCount !== 3);
+
+    heldCardEl.classList.remove('is-departing');
+    const isHeld = stepCount >= 2 && stepCount <= 4;
+    heldBoxEl.classList.toggle('is-occupied', isHeld);
+    heldCardEl.classList.toggle('is-hidden', !isHeld);
+    if (stepCount === 2) {
+      heldLabelEl.innerHTML = ICONS.hold + '<span>held</span>';
+    } else if (stepCount === 3 || stepCount === 4) {
+      heldLabelEl.innerHTML = ICONS.hold + '<span>overtaken</span>';
+    } else {
+      heldLabelEl.textContent = 'held';
+    }
+
+    const isDropped = stepCount >= 8;
+    dropBoxEl.classList.toggle('is-occupied', isDropped);
+    dropCardEl.classList.toggle('is-hidden', !isDropped);
+    if (isDropped) {
+      dropLabelEl.innerHTML = ICONS.drop + '<span>lost</span>';
+    } else {
+      dropLabelEl.textContent = 'drop';
+    }
+
+    printsBoxEl.innerHTML = '';
+    const lastPrintedNow = Boolean(lastEv && lastEv.print !== null);
+    for (let j = 0; j < printed.length; j += 1) {
+      if (j > 0) {
+        printsBoxEl.appendChild(document.createTextNode(' '));
+      }
+      const span = document.createElement('span');
+      span.className = 'print-item';
+      if (lastPrintedNow && j === printed.length - 1) {
+        span.classList.add('print-latest');
+      }
+      span.textContent = printed[j];
+      printsBoxEl.appendChild(span);
+    }
+    printsBoxEl.setAttribute('aria-label', printed.length ? printed.join(', ') : 'nothing printed yet');
+
+    const expects = lastEv ? String(lastEv.expects) : '0';
+    const missing = lastEv ? lastEv.missing : '-';
+    expectsValEl.textContent = expects;
+    missingValEl.textContent = missing;
+    missingValEl.classList.toggle('is-muted', missing === '-');
+    missingValEl.classList.toggle('is-gap', missing !== '-');
+
+    statusEl.textContent = lastEv ? lastEv.text : INITIAL_TEXT;
+  }
+
+  function flushActive() {
+    if (!activeFlight) return;
+    const target = activeFlight.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep);
+  }
+
+  function relCenter(el) {
+    const sr = stageEl.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    return {
+      x: er.left - sr.left + er.width / 2,
+      y: er.top - sr.top + er.height / 2
+    };
+  }
+
+  function ptTransform(pt, scale) {
+    const s = scale === undefined ? 1 : scale;
+    return 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0) translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  function makeFlyingCard(num, variantClass) {
+    const el = document.createElement('div');
+    el.className = 'card flying-card ' + variantClass;
+    el.textContent = String(num);
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  // The sender knows nothing of a card's fate: it travels unmarked, and the marked card takes its place in the relay.
+  function flyToRelay(num, fromPt, lanePt, arrival, duration) {
+    activeAnims.push(makeFlyingCard(num, 'card-waiting').animate([
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0 },
+      { transform: ptTransform(lanePt, 1), opacity: 1, offset: arrival },
+      { transform: ptTransform(lanePt, 1), opacity: 0, offset: arrival },
+      { transform: ptTransform(lanePt, 1), opacity: 0, offset: 1 }
+    ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' }));
+  }
+
+  function cardVariantForKind(kind) {
+    if (kind === 'hold' || kind === 'release') return 'card-overtaken';
+    if (kind === 'double-first' || kind === 'double-second') return 'card-doubled';
+    if (kind === 'drop') return 'card-lost';
+    return 'card-passed';
+  }
+
+  function scheduleNext() {
+    stopTimer();
+    if (!playing) return;
+    if (committedStep >= EVENTS.length) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    const lastEv = EVENTS[committedStep - 1];
+    const delay = (lastEv && (lastEv.step === 3 || lastEv.step === 4 || lastEv.step === 5 || lastEv.step === 8)) ? 1750 : 1250;
+    playTimer = window.setTimeout(function () {
+      playTimer = null;
+      if (!playing) return;
+      startEvent(committedStep + 1);
+    }, delay);
+  }
+
+  function finishFlight(token) {
+    if (activeFlight !== token) return;
+    const target = token.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep);
+    if (committedStep >= EVENTS.length) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  function startEvent(targetStep) {
+    if (targetStep < 1 || targetStep > EVENTS.length) return;
+    const ev = EVENTS[targetStep - 1];
+    const canAnimate = !prefersReduced() && typeof stageEl.animate === 'function';
+
+    if (!canAnimate) {
+      committedStep = targetStep;
+      renderCommitted(committedStep);
+      if (committedStep >= EVENTS.length) {
+        playing = false;
+      }
+      updateButtons();
+      if (playing) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    const token = { targetStep: targetStep };
+    activeFlight = token;
+
+    const lanePt = relCenter(laneAnchorEl);
+    const heldPt = relCenter(heldAnchorEl);
+    const dropPt = relCenter(dropAnchorEl);
+    const rxPt = relCenter(printsBoxEl);
+    const variant = cardVariantForKind(ev.kind);
+
+    let duration = 760;
+    let primaryAnim = null;
+
+    if (ev.kind === 'pass') {
+      const fromPt = relCenter(senderCards[ev.num]);
+      senderCards[ev.num].classList.add('is-departing');
+      setRelayAction(ev);
+      const card = makeFlyingCard(ev.num, variant);
+      flyToRelay(ev.num, fromPt, lanePt, 0.4, duration);
+      primaryAnim = card.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0.4 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.4 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.56 },
+        { transform: ptTransform(rxPt, 1), opacity: 1, offset: 0.88 },
+        { transform: ptTransform(rxPt, 0.82), opacity: 0.2, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      const labelAnim = relayActionEl.animate([
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.34 },
+        { opacity: 1, offset: 0.44 },
+        { opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      activeAnims.push(primaryAnim, labelAnim);
+    } else if (ev.kind === 'hold') {
+      duration = 720;
+      const fromPt = relCenter(senderCards[ev.num]);
+      senderCards[ev.num].classList.add('is-departing');
+      setRelayAction(ev);
+      const card = makeFlyingCard(ev.num, variant);
+      flyToRelay(ev.num, fromPt, lanePt, 0.46, duration);
+      primaryAnim = card.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0.46 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.46 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.62 },
+        { transform: ptTransform(heldPt, 1), opacity: 1, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      const labelAnim = relayActionEl.animate([
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.4 },
+        { opacity: 1, offset: 0.52 },
+        { opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      activeAnims.push(primaryAnim, labelAnim);
+    } else if (ev.kind === 'double-first') {
+      duration = 820;
+      const fromPt = relCenter(senderCards[ev.num]);
+      senderCards[ev.num].classList.add('is-departing');
+      setRelayAction(ev);
+      const firstCard = makeFlyingCard(ev.num, variant);
+      const secondCard = makeFlyingCard(ev.num, variant);
+      flyToRelay(ev.num, fromPt, lanePt, 0.38, duration);
+      primaryAnim = firstCard.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0.38 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.38 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.56 },
+        { transform: ptTransform(rxPt, 1), opacity: 1, offset: 0.88 },
+        { transform: ptTransform(rxPt, 0.82), opacity: 0.2, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      const copyAnim = secondCard.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0.42 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.5 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      const labelAnim = relayActionEl.animate([
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.34 },
+        { opacity: 1, offset: 0.44 },
+        { opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      activeAnims.push(primaryAnim, copyAnim, labelAnim);
+    } else if (ev.kind === 'double-second') {
+      duration = 560;
+      laneCardEl.classList.add('is-departing');
+      setRelayAction(ev);
+      const card = makeFlyingCard(ev.num, variant);
+      primaryAnim = card.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.14 },
+        { transform: ptTransform(rxPt, 1), opacity: 1, offset: 0.84 },
+        { transform: ptTransform(rxPt, 0.82), opacity: 0.2, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      activeAnims.push(primaryAnim);
+    } else if (ev.kind === 'release') {
+      duration = 720;
+      heldCardEl.classList.add('is-departing');
+      setRelayAction(ev);
+      const card = makeFlyingCard(ev.num, variant);
+      primaryAnim = card.animate([
+        { transform: ptTransform(heldPt, 1), opacity: 1, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.34 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.48 },
+        { transform: ptTransform(rxPt, 1), opacity: 1, offset: 0.88 },
+        { transform: ptTransform(rxPt, 0.82), opacity: 0.2, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      const labelAnim = relayActionEl.animate([
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.22 },
+        { opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      activeAnims.push(primaryAnim, labelAnim);
+    } else if (ev.kind === 'drop') {
+      duration = 700;
+      const fromPt = relCenter(senderCards[ev.num]);
+      senderCards[ev.num].classList.add('is-departing');
+      setRelayAction(ev);
+      const card = makeFlyingCard(ev.num, variant);
+      flyToRelay(ev.num, fromPt, lanePt, 0.48, duration);
+      primaryAnim = card.animate([
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0 },
+        { transform: ptTransform(lanePt, 1), opacity: 0, offset: 0.48 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.48 },
+        { transform: ptTransform(lanePt, 1), opacity: 1, offset: 0.66 },
+        { transform: ptTransform(dropPt, 1), opacity: 1, offset: 1 }
+      ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+      const labelAnim = relayActionEl.animate([
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: 0.42 },
+        { opacity: 1, offset: 0.52 },
+        { opacity: 1, offset: 1 }
+      ], { duration: duration, fill: 'forwards' });
+      activeAnims.push(primaryAnim, labelAnim);
+    }
+
+    primaryAnim.onfinish = function () {
+      finishFlight(token);
+    };
+    updateButtons();
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (committedStep >= EVENTS.length) return;
+    playing = true;
+    updateButtons();
+    if (!activeFlight) {
+      startEvent(committedStep + 1);
+    }
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    flushActive();   // complete this step at once: a card between two places would contradict the text below
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    if (activeFlight) {
+      flushActive();
+    }
+    if (committedStep < EVENTS.length) {
+      startEvent(committedStep + 1);
+    }
+    updateButtons();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = 0;
+    renderCommitted(0);
+    updateButtons();
+  });
+
+  window.addEventListener('resize', function () {
+    const w = stageEl.clientWidth;
+    if (Math.abs(w - lastStageWidth) < 2) return;
+    lastStageWidth = w;
+    if (activeFlight) {
+      flushActive();
+      updateButtons();
+    }
+  });
+
+  renderCommitted(0);
+  updateButtons();
+}());
 </script>
 </body>
 </html>

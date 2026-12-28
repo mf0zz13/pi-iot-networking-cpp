@@ -77,6 +77,8 @@ text: Everything the picture shows, in words, and what follows from it.
 - **It works at 360 px width,** by touch and by keyboard, in light and dark, and with reduced motion. An animation has play, pause, step and reset, and never starts by itself.
 - **It is true.** Pins, colours and values as in `AGENTS.md`. An invented run or output carries the word "Simulation" in the picture.
 - `python3 hermes/scripts/visuals.py rules` prints the full list with the colours, and `visuals.py check NN` opens every visual in a real browser. The gate wants that check for the exact files.
+- **Gemini drafts the animations,** and the writer corrects and integrates them. The writer (Opus) draws one alone only if Gemini gives no usable draft, and says so in the card's summary.
+- **The style to follow** is `content/m10/visuals/seven-datagrams.html`. Things are cards that move between fixed, named places, and a visible border separates what really happened from what the program can know. The picture shows only the present state, with the values as labelled fields, instead of a diagram that fills up with arrows. Each step gets one or two short sentences that say what happened, and the conclusion comes at the last step.
 - **Videos:** none for now. Later only real clips of the wired board, never generated or simulated ones.
 
 ## tutorial.md (1,200–2,000 words)
