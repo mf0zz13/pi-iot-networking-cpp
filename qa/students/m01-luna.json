@@ -3,7 +3,7 @@
  "module": "01",
  "quiz": {
   "module": "01",
-  "score": 10,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,71 +11,65 @@
     4
    ],
    "applied": [
-    2,
+    4,
     4
    ],
    "course": [
-    4,
+    3,
     4
    ]
   },
   "wrong": [
-   5,
-   6
+   12
   ]
  },
  "transfer_passed": true,
- "lab_verified": true,
+ "lab_verified": null,
  "report": {
-  "lab_passed": true,
-  "tests_passed": "14/14",
+  "lab_passed": false,
+  "tests_passed": "0/14",
   "test_runs": 1,
   "learned": [
-   "A descriptor is a number the kernel uses to remember an open file or channel for one running program. The number is local to that process and can be reused after closing.",
-   "A read can return fewer bytes than requested without being finished; zero means the input ended. A write can also accept only part, so I need to continue from the next unwritten byte.",
-   "System calls report a failure with -1, and errno only explains that failure right then. Memory bugs may not show in normal output, so tools like Valgrind and UBSan check different kinds of mistakes."
+   "A command sends results and errors through different channels, and gives a number back when it finishes. That lets another program tell whether it worked without guessing from the printed words.",
+   "The kernel keeps track of open files using small descriptor numbers. A descriptor is only meaningful to its process, so keeping and closing the right number matters.",
+   "A read can return fewer bytes than requested without reaching the end. Likewise a write can accept only part, so code has to continue from the exact byte count returned."
   ],
+  "explain_back": [
+   "Programs can print normal results and errors separately, and return a small status number. Scripts can use that number to decide what to do next.",
+   "When a program needs a file or device, it asks Linux through system calls. Linux gives it a descriptor number to refer to that open thing, and the number can be reused after close.",
+   "Reads and writes might only move part of the requested data, so a short count is not automatically a problem or the end. Keep looping until read says zero, and keep writing from where the last write stopped."
+  ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-files-and-system-calls.md — File descriptors",
-    "what": "It took me a few passes to follow how descriptor 3 could later name a different file after close and reopen."
+    "what": "I had to reread how a descriptor can be reused after close, because a saved integer can then point at a different file."
    },
    {
-    "where": "read/05-errors-and-short-counts.md — \"Partly yes\": short counts",
-    "what": "The distinction between a short count and an error was easy to blur, especially remembering to move the pointer by the returned count."
+    "where": "read/05-errors-and-short-counts.md — 'Partly yes': short counts",
+    "what": "It took me a while to separate a short read from end-of-input; only zero means the input ended."
    },
    {
     "where": "read/06-bugs-that-hide.md — What Valgrind does not see",
-    "what": "I had to sort out which tool catches heap/array access problems versus signed overflow, and why silence is not proof."
+    "what": "I found it confusing that Valgrind and UBSan catch different categories, so silence from one tool cannot establish safety."
    }
   ],
-  "undefined_terms": [
-   "CMake",
-   "errno",
-   "file descriptor"
-  ],
+  "undefined_terms": [],
   "needed_but_not_taught": [
-   "For the new task, I relied on knowing that EINTR can interrupt read and should be retried; the lessons mention EINTR but explicitly defer handling it."
+   "withheld: about the hidden task"
   ],
   "errors_found": [],
-  "hardest_step": "TODO 3: keeping the read loop distinct from the write_all loop and using only the count returned by read.",
-  "explain_back": [
-   "The kernel is the part that actually touches devices and files, and programs ask it to do that work. It gives each open thing a small number called a descriptor, and closing lets that number be used again.",
-   "Reads and writes move bytes in chunks, not guaranteed whole buffers. Keep looping until read says zero, and when write takes part of a chunk, continue at the remaining bytes.",
-   "Failure is signaled separately from ordinary short progress, and errno is meaningful only after failure. Memory-checking tools can expose bugs that look fine in an ordinary run, but different tools catch different issues."
-  ],
-  "task_notes": "Lessons 4 and 5 helped most: descriptors and read counts gave me the structure, and lesson 5 explained short reads. The new task required reading exactly the length byte and then precisely the stated number of content bytes; I was not taught the EINTR retry rule and used that knowledge anyway. I first tripped over the compile command because task/answer.hpp was not found with the requested include roots alone; including task/answer.hpp from the pack root compiled cleanly."
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "597be0008f0c44f29b9eb537a5c10d1a",
-  "pack": "sha256:44336e4accfc6526f537d22ac1b17c693c4f37617edd4cc68f125b210898d5d3",
-  "source": "sha256:ca80ba20180db818738cffcb6eca9f781de6bab4512d51868157d7c235fa9b27",
-  "revision": "011052c72073c606c5b77b0e5316bc2eca198880",
-  "graded": "2026-12-29T14:08:31-05:00",
+  "pack_id": "404e53af0f7e463b9299a59a0fac51e5",
+  "pack": "sha256:f6014ad27559734529429eed7392be8326ca82fc78312879d28b3108769914bc",
+  "source": "sha256:527f8cc67e8414540fcad96345bc63676dff6209f5830b625b80acefce1b6243",
+  "revision": "52637d025524e8260641d3c93eb1f2ed6927c0c2",
+  "graded": "2026-12-29T15:00:17-05:00",
   "handed_in": [
    "quiz",
-   "task",
-   "lab"
+   "task"
   ]
  }
 }

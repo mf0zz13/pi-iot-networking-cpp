@@ -306,10 +306,21 @@
     {
       "id": "01-25",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "where": "qa/students/m01-*.json",
       "claim": "module changed since the students took it",
-      "evidence": "content/m01/04-files-and-system-calls.md changed for 01-24 after the students' run with pack 597be0008f0c."
+      "evidence": "content/m01/04-files-and-system-calls.md changed for 01-24 after the students' run with pack 597be0008f0c.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py pack 01 (pack 404e53af0f7e, from 52637d0), cards t_2d664494 (blind), t_354e9868 (Luna), t_02a30af2 (Haiku), then box.py grade 01 on the studio Pi with UBSan + Valgrind: blind 7/12 and passed the new task; Luna 11/12, passed the task, lab not handed in; Haiku 11/12, lab passed, task passed. evidence.py 01: blind, luna and haiku current. The finding is only that the results were old. What the new results miss is 01-26."
+    },
+    {
+      "id": "01-26",
+      "severity": "major",
+      "status": "open",
+      "where": "content/m01/quiz.json",
+      "claim": "The quiz can be answered too well without the lessons: the blind student scored 7 of 12, the ready gate allows 6.",
+      "evidence": "qa/students/m01-blind.json, pack 404e53af0f7e, graded once: right 1, 3, 5, 7, 8, 9, 11; wrong 2, 4, 6, 10, 12. The same quiz scored 5 of 12 one run earlier (pack 597be0008f0c, commit 8ca6e98: right 1, 4, 8, 9, 11). In the same round Luna's card ended without the lab (starter unchanged, one test run, 0/14), so the gate has no lab result for Luna; on the run before, Luna passed the lab and only one lesson sentence differs.",
+      "suggestion": "Rework the guessable questions, then one new round with all three students and a new hidden task. Do not repeat a trial on the unchanged module."
     }
   ]
 }

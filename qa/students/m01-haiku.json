@@ -30,49 +30,53 @@
   "tests_passed": "14/14",
   "test_runs": 2,
   "learned": [
-   "Every program reaches the outside world only through system calls, and it refers to open files by small numbers (descriptors) that are only meaningful inside that one process.",
-   "A failing system call returns -1 and leaves the reason in errno, which must be copied at once; a short read or short write is not a failure, and for read only 0 means the input has ended.",
-   "C++ does not check array bounds or integer overflow, so a bug can stay silent; Valgrind watches heap memory, UBSan watches arrays and arithmetic, and strace shows the kernel conversation."
+   "A file descriptor is just a small number the kernel hands out for one open file; closing one frees the number for the next open, so an old number can point at the wrong file.",
+   "read() and write() may move fewer bytes than asked: only read() returning 0 means the input has ended, and after a short write you must continue at the first byte not yet written.",
+   "On failure a Linux call returns -1 and sets errno, which must be copied straight away, before any other call can change it."
   ],
-  "explain_back": "The module's first idea is that a program cannot touch the disk, sensors or network itself; it asks the kernel with system calls, and it refers to what it opened by a small number called a file descriptor. Open, read, write and close cover almost every device, and the number only means something inside that process. The second idea is that failures and partial answers look different: -1 means failure and the reason is in errno, which you copy at once, while a short read or short write just means carry on, since only a read that returns 0 means the end. The third idea is that C++ gives no warning for overflows or writes past an array, so silent output proves nothing; you use Valgrind, UBSan and strace to look at what really happened.",
-  "task_notes": "Lesson 05 (read/05-errors-and-short-counts.md) helped most: the rule that only read returning 0 means the end, and the picture of carrying on at data + written. Lesson 04 (descriptors and the four calls) gave the read/close pattern. I missed how a length-prefixed protocol is built on top of these: I had to decide myself to read the length byte with a one-byte read and then loop for the content. I also used unsigned char for the length byte and brace initialisation of the struct in return {...}, which the lessons do not teach. I relied on how read behaves on a pipe when the writer has closed (returns 0), which the lessons only show in the keyboard and pipe example of lesson 5.",
   "confusing": [
    {
-    "where": "read/06-bugs-that-hide.md, heading 'The tool that does not start here' and the earlier 'Run it' sections",
-    "what": "The lab and check.sh tell you to run SAN=1 ./check.sh 01, but on this Pi valgrind is not installed, so SAN=1 stops at configure with 'ASan cannot start on this kernel'. The lessons present the fix as sudo apt install, and do not say what to do when sudo is not allowed in your pack. I could not run the sanitizer pass."
+    "where": "read/04-files-and-system-calls.md, 'File descriptors' (the five-step picture)",
+    "what": "The picture is only described in words, so I had to rebuild the table of descriptors 0 to 4 myself to follow why the old 3 pointed at the wrong file."
    },
    {
-    "where": "read/05-errors-and-short-counts.md, heading 'See it in C++' (short_write demo)",
-    "what": "setrlimit and mkstemp appear in the demo and are said to be 'not today's subject', but the lesson never explains what they do; the reader has to trust the demo's set-up."
+    "where": "read/06-bugs-that-hide.md, the part about the sanitizer and libc6-dbg table",
+    "what": "My first read of this lesson was cut off in the middle, so I could not find the table that is named as the cure for the SAN=1 configure error. I had to rely on the text of lab.md and check.sh instead."
    },
    {
-    "where": "quiz_questions.json, question 10 (and tutorial read/tutorial.md, Step 2)",
-    "what": "Question 10 asks what cputemp prints 'at the end of step 2', but Step 2's program deliberately uses thermal_zone9 and the text tells you to change it to 0 afterwards. The question is only answerable by remembering the deliberate error, which is not stated in the question."
+    "where": "read/lab.md, 'Test it' (the paragraph about 'Configuring incomplete')",
+    "what": "It tells me the cure is in the lesson 6 table, but it does not say that SAN=1 needs packages this student account may not be able to install, so the sanitizer run stays blocked for me."
    }
   ],
   "undefined_terms": [
-   "aggregate brace initialisation, as in return {Next::End, 0, 0};",
-   "unsigned char used as a byte value 0 to 255",
-   "pragma once in a header that defines inline functions",
-   "ssize_t in the task header (only the return type of read was named in lesson 4)"
+   "libc6-dbg (named in check.sh and in lab.md only; no lesson explains what it is)",
+   "ctest (explained in lesson 3 only in passing, as a helper that counts programs)",
+   "Valgrind report wording such as '0 bytes after a block' (used in quiz and lesson 6 without a full explanation)"
   ],
   "needed_but_not_taught": [
-   "How to read a length-prefixed message from a descriptor: one read for the length byte, then a loop for the content with the same short-read rule as before.",
-   "Unsigned byte types for a value from 0 to 255, and why a signed char would be wrong for lengths above 127.",
-   "What read returns on a pipe when the writer has closed: 0, the same as the end of a file.",
-   "What to do when the sanitizer cannot run because valgrind is missing and sudo is not available in your work folder."
+   "How to get valgrind and libc6-dbg onto a Pi when the account cannot use sudo, which SAN=1 needs.",
+   "withheld: about the hidden task",
+   "withheld: about the hidden task",
+   "Pointer arithmetic with signed ssize_t (data += put) inside write_all: I relied on general C++ knowledge, not on any lesson."
   ],
   "errors_found": [
-   "SAN=1 ./check.sh 01 failed at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed on this Pi (command not found). The lesson's table covers the 'Configuring incomplete' case, but the pack gives no way for a student to install it without sudo. The normal check.sh run passed 14/14 with no problem."
+   "check.sh with SAN=1 stops at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg', so the sanitizer tests could not run for me at all.",
+   "withheld: about the hidden task"
   ],
-  "hardest_step": "The message header (task/answer.hpp): deciding the three read calls and the exact return value for each case, especially the length byte being read on its own, the TooLong case that must not touch buffer, and telling a real end (0) from a cut message. The lab itself was easy once read/05 was clear."
+  "hardest_step": "Getting the SAN=1 run to work: the sanitizer check stops at configure because valgrind and libc6-dbg are missing, and I could not install them from inside this folder. The plain run passed, so the lab is done, but the memory checkers were never exercised.",
+  "explain_back": [
+   "The Raspberry Pi is a computer you drive from your laptop over SSH, with no screen or keyboard, and it runs Linux, which is what lets your programs reach its pins and sensors. Everything it does goes through the operating system's kernel.",
+   "A program cannot touch the hardware or files itself: it asks the kernel with system calls, and it refers to each open file by a small number, a file descriptor. Calls can answer with fewer bytes than asked, or with -1 and a reason in errno, so a correct loop keeps going until the data is really done.",
+   "C++ does not check indexes or memory for you, so a bug can stay quiet; tools such as Valgrind, the UBSan checker, gdb and strace show the hidden mistakes, and warnings plus a checked build tell you early when something looks wrong."
+  ],
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "597be0008f0c44f29b9eb537a5c10d1a",
-  "pack": "sha256:44336e4accfc6526f537d22ac1b17c693c4f37617edd4cc68f125b210898d5d3",
-  "source": "sha256:ca80ba20180db818738cffcb6eca9f781de6bab4512d51868157d7c235fa9b27",
-  "revision": "011052c72073c606c5b77b0e5316bc2eca198880",
-  "graded": "2026-12-29T14:08:55-05:00",
+  "pack_id": "404e53af0f7e463b9299a59a0fac51e5",
+  "pack": "sha256:f6014ad27559734529429eed7392be8326ca82fc78312879d28b3108769914bc",
+  "source": "sha256:527f8cc67e8414540fcad96345bc63676dff6209f5830b625b80acefce1b6243",
+  "revision": "52637d025524e8260641d3c93eb1f2ed6927c0c2",
+  "graded": "2026-12-29T15:00:53-05:00",
   "handed_in": [
    "quiz",
    "task",
