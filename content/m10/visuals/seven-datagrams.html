@@ -542,7 +542,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       return;
     }
     const lastEv = EVENTS[committedStep - 1];
-    const delay = (lastEv && (lastEv.step === 3 || lastEv.step === 4 || lastEv.step === 5 || lastEv.step === 8)) ? 1750 : 1250;
+    const delay = (lastEv && (lastEv.step === 3 || lastEv.step === 4 || lastEv.step === 5 || lastEv.step === 8)) ? 3500 : 2500;
     playTimer = window.setTimeout(function () {
       playTimer = null;
       if (!playing) return;
@@ -593,7 +593,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     const rxPt = relCenter(printsBoxEl);
     const variant = cardVariantForKind(ev.kind);
 
-    let duration = 760;
+    let duration = 1520;
     let primaryAnim = null;
 
     if (ev.kind === 'pass') {
@@ -618,7 +618,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       ], { duration: duration, fill: 'forwards' });
       activeAnims.push(primaryAnim, labelAnim);
     } else if (ev.kind === 'hold') {
-      duration = 720;
+      duration = 1440;
       const fromPt = relCenter(senderCards[ev.num]);
       senderCards[ev.num].classList.add('is-departing');
       setRelayAction(ev);
@@ -639,7 +639,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       ], { duration: duration, fill: 'forwards' });
       activeAnims.push(primaryAnim, labelAnim);
     } else if (ev.kind === 'double-first') {
-      duration = 820;
+      duration = 1640;
       const fromPt = relCenter(senderCards[ev.num]);
       senderCards[ev.num].classList.add('is-departing');
       setRelayAction(ev);
@@ -668,7 +668,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       ], { duration: duration, fill: 'forwards' });
       activeAnims.push(primaryAnim, copyAnim, labelAnim);
     } else if (ev.kind === 'double-second') {
-      duration = 560;
+      duration = 1120;
       laneCardEl.classList.add('is-departing');
       setRelayAction(ev);
       const card = makeFlyingCard(ev.num, variant);
@@ -680,7 +680,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       ], { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
       activeAnims.push(primaryAnim);
     } else if (ev.kind === 'release') {
-      duration = 720;
+      duration = 1440;
       heldCardEl.classList.add('is-departing');
       setRelayAction(ev);
       const card = makeFlyingCard(ev.num, variant);
@@ -698,7 +698,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       ], { duration: duration, fill: 'forwards' });
       activeAnims.push(primaryAnim, labelAnim);
     } else if (ev.kind === 'drop') {
-      duration = 700;
+      duration = 1400;
       const fromPt = relCenter(senderCards[ev.num]);
       senderCards[ev.num].classList.add('is-departing');
       setRelayAction(ev);

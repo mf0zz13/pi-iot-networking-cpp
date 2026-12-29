@@ -29,7 +29,7 @@ Write `~/course-work/visuals/mNN/NAME.brief.md`: the lesson, the one idea, the f
 python3 hermes/scripts/visuals.py draft NN NAME.html
 python3 hermes/scripts/visuals.py check NN --drafts
 ```
-Gemini drafts the animations by default. You correct the draft and integrate it. The draft knows only the module, the rules and your brief, so put the style into the brief too ("The style to follow" in `AUTHORING.md`).
+Gemini drafts the animations by default. You correct the draft and integrate it. The draft knows only the module, the rules and your brief, so put the style into the brief too ("The style to follow" in `AUTHORING.md`). Put Mike's default times there as well: 1.1 to 1.6 seconds for a movement, then under Play 2.5 seconds to read, or 3.5 seconds after a step that needs more thought.
 
 Read the draft's code line by line: does each step do what the lesson says, also while something is moving? Correct real faults and keep its look and its way of explaining. If the draft is unusable, improve the brief and ask once more. Draw an animation yourself only if Gemini still gives no usable draft, and say so in your summary.
 
