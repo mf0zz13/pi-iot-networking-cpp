@@ -192,15 +192,28 @@ TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
   expect_count(found, 100);
 }
 
+// For the helper threads below. An exception that leaves a thread ends the whole program, and you
+// would see no results at all. A TODO that is not written yet throws one.
+template <class Work>
+static void in_thread(Work work) {
+  try {
+    work();
+  } catch (const std::exception&) {
+    // The test itself fails, too, and says why.
+  }
+}
+
 // A jthread stops and joins by itself at the end of the test, also when the test fails.
 TEST_CASE("TODO 8: two lost questions do no harm") {
   Lan lan;
   const std::jthread device([&lan](std::stop_token stop) {
-    int number = 0;
-    while (!stop.stop_requested()) {
-      const auto question = nk::udp_receive(lan.network.get(), 20ms);
-      if (question && ++number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
-    }
+    in_thread([&] {
+      int number = 0;
+      while (!stop.stop_requested()) {
+        const auto question = nk::udp_receive(lan.network.get(), 20ms);
+        if (question && ++number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
+      }
+    });
   });
   expect_count(lan.find(3, 400ms), 1);
 }
@@ -208,11 +221,13 @@ TEST_CASE("TODO 8: two lost questions do no harm") {
 TEST_CASE("TODO 8: a flood of datagrams cannot hold the finder") {
   Lan lan;
   const std::jthread flood([&lan](std::stop_token stop) {
-    const auto give_up = Clock::now() + 5s;
-    while (!stop.stop_requested() && Clock::now() < give_up) {
-      lan.deliver(nk::as_bytes("rubbish"));
-      std::this_thread::sleep_for(1ms);
-    }
+    in_thread([&] {
+      const auto give_up = Clock::now() + 5s;
+      while (!stop.stop_requested() && Clock::now() < give_up) {
+        lan.deliver(nk::as_bytes("rubbish"));
+        std::this_thread::sleep_for(1ms);
+      }
+    });
   });
   const auto start = Clock::now();
   lan.find(2, 100ms);
@@ -226,7 +241,7 @@ TEST_CASE("TODO 8: one late datagram does not make the round longer") {
   Lan lan;
   const std::jthread stranger([&lan] {
     std::this_thread::sleep_for(800ms);
-    lan.deliver(nk::as_bytes("rubbish"));
+    in_thread([&] { lan.deliver(nk::as_bytes("rubbish")); });
   });
   const auto start = Clock::now();
   lan.find(1, 1000ms);

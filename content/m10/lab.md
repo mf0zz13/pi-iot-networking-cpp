@@ -19,6 +19,8 @@ Build `nk/udp.hpp`, your UDP toolbox, and on top of it a small discovery protoco
 | `responder.cpp` | complete: answers questions, announces itself at the start and at every press of the button |
 | `finder.cpp` | complete: asks, or listens for announcements |
 
+**Two files need your work:** first `include/nk/udp.hpp`, then `discovery.hpp`, which is built on it. After TODO 4 the first file is finished, and half of the lab is still open.
+
 ## The discovery protocol, version 1
 
 **Purpose.** A *finder* learns the name, address and service port of every *device* in the local network. One datagram carries exactly one message. All numbers are big-endian.
@@ -72,9 +74,14 @@ Port 7012 is separate because our `udp_bind` lets only one program have a port. 
 
 ## Suggested path
 
+In `include/nk/udp.hpp`:
+
 1. **TODO 1 and 2.** Expect 3/11 in `test_udp`.
 2. **TODO 3, `udp_receive`.** The heart of the lab. Take your time. Expect 9/11.
-3. **TODO 4, `join_multicast`.** Expect 11/11.
+3. **TODO 4, `join_multicast`.** `test_udp` passes now, with 11/11. A program that passes shows only `Passed`; the counts of all three appear when the whole lab passes.
+
+In `discovery.hpp`:
+
 4. **TODO 5 and 6, the format.** Expect 5/15 in `test_discovery`.
 5. **TODO 7, `answer_to`.** Expect 7/15. The responder works now.
 6. **TODO 8, `find_devices`.** Expect 15/15, and 2/2 in `test_responder`.
@@ -124,6 +131,15 @@ Then the <code>try</code> is around the loop. It belongs inside, around the pars
 ```text
 pi@sentinel:~/course/code $ ./check.sh 10
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 10
+```
+
+Three test programs run: `test_discovery`, `test_responder` and `test_udp`. Each one that fails ends with a summary of what is open, and in which file. This is `test_discovery` after TODO 4:
+
+```text
+0/15 passed
+Not passed yet in this test program:
+  lab/starter/discovery.hpp: TODO 5, 6, 7, 8
+The lab is finished when test_udp, test_discovery and test_responder all pass.
 ```
 
 The tests use the loopback interface only. If a test hangs, the program stops itself after 25 seconds and tells you where to look.
