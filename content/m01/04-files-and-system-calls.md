@@ -33,7 +33,7 @@ When a process opens a file, the kernel remembers which file, whether it may be 
 
 > **Key term — file descriptor:** a small whole number, starting at 0, that names one open file or channel of this process. The number means nothing in any other process.
 
-Three are already open when `main` starts:
+When you start a program from the shell in the usual way, three are already open before `main` begins:
 
 | Descriptor | Channel | C++ stream |
 |---|---|---|
@@ -41,17 +41,17 @@ Three are already open when `main` starts:
 | 1 | standard output | `std::cout` |
 | 2 | standard error | `std::cerr` |
 
-The kernel always gives out the lowest free number, so the first file you open is usually 3. Follow the table of one process while it opens and closes files:
+The kernel always gives out the lowest free number, so after a usual start the first file you open gets 3. A program should never count on a certain number, though: whoever starts it can open more channels, or leave one closed. Use what `open` returned. Follow the table of one process while it opens and closes files:
 
 ```visual
 file: descriptor-table.html
 caption: One call per step. Before step 4, guess which number c.txt will get.
-text: On the left is what your program holds: the call it makes, what comes back, and the number it remembers for each file. On the right is what the kernel keeps: a table with the places 0 to 4. The places 0, 1 and 2 hold standard input, standard output and standard error the whole time. There are five steps.
+text: On the left is what your program holds: the call it makes, what comes back, what is in its buffer, and the number it remembers for each file. On the right is what the kernel keeps: a table with the places 0 to 4. The places 0, 1 and 2 hold standard input, standard output and standard error the whole time. There are five steps.
   Step 1: open("a.txt"). 3 is the lowest free number. The kernel puts a.txt there and gives the program a 3.
   Step 2: open("b.txt"). 3 is taken, so b.txt gets 4.
   Step 3: close(3) returns 0, which means that it worked. Place 3 is free again, and b.txt stays at 4. The program still remembers 3 for a.txt, but this 3 is now old.
   Step 4: open("c.txt"). 3 is the lowest free number again, so now it stands for c.txt.
-  Step 5: the program wants to read a.txt and uses its old 3. It gets bytes of c.txt, and no call complains.
+  Step 5: the program wants to read a.txt and uses its old 3. read returns 6, which looks like any good answer. But the 6 bytes in the buffer come from c.txt, and no call complains.
   The picture is a simulation.
 ```
 
@@ -66,7 +66,7 @@ The same calls as a table:
  open("c.txt", …)       3        0 1 2 3 4
 ```
 
-After the last line, 3 stands for another file than before. A program that still uses its old 3 for `a.txt` now reads `c.txt`, and no call complains.
+After the last line, 3 stands for another file than before. A program that still uses its old 3 for `a.txt` now reads `c.txt`. `read` returns a normal count, the buffer holds bytes of the wrong file, and no call complains.
 
 "File" is meant broadly. On Linux, a keyboard, a temperature sensor, a pin and a network connection are all reached through descriptors. Learn these four calls and you have the base for every one of them:
 
@@ -173,7 +173,7 @@ exit_group(0)                           = ?
 
 - `open` shows up as `openat`, a newer form that the C library uses for you. `AT_FDCWD` means "relative to the current folder".
 - `std::cerr` ends in `write(2, …)`. Every stream you ever used was built on calls like this.
-- `exit_group` is the last request of every program: "end this process, with exit code 0". It never returns, so strace prints `?` for the answer.
+- `exit_group` is the last request of a program that ends normally: "end this process, with exit code 0". It never returns, so strace prints `?` for the answer.
 
 The whole file has 84 lines. Most of the others load the program, before `main` starts. That is why we look at the end.
 
@@ -183,7 +183,7 @@ To record only some calls, name them: `strace -e trace=openat,read,write,close -
 
 ## Check yourself
 
-1. A program opens two files, closes the **second**, then opens a third. Which descriptor does the third file get?
+1. You start a program from the shell in the usual way. It opens two files, closes the **second**, then opens a third. Which descriptor does the third file get?
 
 <details><summary>Answer</summary>4. The first two files got 3 and 4, and closing the second frees 4 again. 3 is still taken, so 4 is the lowest free number.</details>
 
@@ -198,7 +198,7 @@ To record only some calls, name them: `strace -e trace=openat,read,write,close -
 ## Recap
 
 - A process can only reach the outside world by asking the kernel, through system calls.
-- A file descriptor is a small number for one open file or channel; 0, 1 and 2 are open from the start.
+- A file descriptor is a small number for one open file or channel; 0, 1 and 2 are normally open from the start.
 - `strace` shows every request and every answer.
 
 Our demo said "open failed" without saying why, and it hoped that one `read` was enough. Next you learn how the kernel gives its reasons, and why one call is often not enough.

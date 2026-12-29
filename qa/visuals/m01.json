@@ -1,15 +1,15 @@
 {
  "module": "01",
  "passed": true,
- "when": "2026-12-29T11:41:31-05:00",
+ "when": "2026-12-29T13:05:13-05:00",
  "checked": {
   "descriptor-table.html": {
-   "sha256": "ca26cf1bc7f76deb5f2bdecc48cdbc63d74af554a3ca75a684297bb0dd6abbd0",
+   "sha256": "cbdf602629fa0eaca02d15487bd197017800bdaa874baeb76acc6b1467a456d1",
    "problems": [],
    "notes": []
   },
   "ninth-byte.html": {
-   "sha256": "4f444887fd44bed78ab6fb72aefdd5a29de74d5b9e3004859dcb6a682f15e24a",
+   "sha256": "1605c79497af28fc8a97bf64706a336f5a64be368470b86601c0613267184663",
    "problems": [],
    "notes": []
   },
@@ -25,9 +25,9 @@
   }
  },
  "made": {
-  "descriptor-table.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: free places are visible, the height no longer jumps, the label and 'wrong' no longer touch, the bytes are marked wrong only when they reach the program",
+  "descriptor-table.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: free places are visible, the height no longer jumps, the label and 'wrong' no longer touch, read returns a count and the wrong bytes stand in a buffer field of their own",
   "write-the-rest.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: empty places are visible, the badge has a fixed width",
-  "ninth-byte.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: empty places are visible, no empty lines on a computer, the badge has a fixed width",
+  "ninth-byte.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: empty places are visible, no empty lines on a computer, the badge has a fixed width, the input shows the newline of echo",
   "pi-board.svg": "claude-opus-5-6 drew it alone"
  }
 }

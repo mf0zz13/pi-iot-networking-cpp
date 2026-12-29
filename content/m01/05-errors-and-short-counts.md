@@ -28,7 +28,7 @@ Two rules cover it:
 1. Look at `errno` only after the return value said that the call failed.
 2. Copy it into your own variable before calling anything else. Printing or closing can replace the value. Passing `errno` to a function as an `int` argument also makes a copy.
 
-You will also meet `EINTR`, "Interrupted system call", in the manual. It can only happen in a program that has asked Linux to interrupt it with notices. Nothing in this module does, so you don't need to handle it yet. Module 07 does.
+You will also meet `EINTR`, "Interrupted system call", in the manual. It means that a notice from Linux broke off a call that was waiting. The programs of this module don't ask for such notices, and they use none of the few special calls that can be broken off without asking. So you don't need to handle it yet. Module 07 does.
 
 > **Common mistake:** Writing `close(fd); std::cerr << std::strerror(errno);` after a failed `read`. If `close` fails too, you report the wrong reason.
 
@@ -39,10 +39,10 @@ You will also meet `EINTR`, "Interrupted system call", in the manual. It can onl
 | `read` returned | Meaning | What to do |
 |---|---|---|
 | more than 0 | that many bytes, maybe fewer than you asked for | use them, then read again |
-| 0 | the end of the input | stop |
+| 0 | the input has ended | stop |
 | -1 | failure | look at `errno` |
 
-Getting fewer bytes than you asked for is called a **short read**. It does not mean the file has ended. It means "this is what I have right now". Only 0 means the end.
+Getting fewer bytes than you asked for is called a **short read**. It does not mean the file has ended. It means "this is what I have right now". Only 0 means the end. (That holds when you ask for at least one byte. Ask for none, and you always get 0.)
 
 `write` can come up short as well. If you offer 600 bytes and it returns 400, the first 400 are written. The other 200 are your job:
 
@@ -108,7 +108,7 @@ int main(int argc, char** argv) {
       return 1;
     }
     std::cout << "asked for " << sizeof buffer << ", got " << got << std::endl;  // endl: show it now
-    if (got == 0) break;  // the end: nothing more will ever come
+    if (got == 0) break;  // 0: the input has ended
     total += got;
   }
   std::cout << "total " << total << " bytes\n";
@@ -147,7 +147,7 @@ total 8 bytes
 
 The first `read` returned 3 of 4096 bytes, and the input had not ended. A program that stopped there would have lost `defgh`.
 
-Start `./build/m01/count_reads` with no argument and it reads your keyboard. Type a line and press Enter: one short read per line. Press **Ctrl-D** on an empty line to say "no more input", and `read` returns 0.
+Start `./build/m01/count_reads` with no argument and it reads your keyboard. Type a line and press Enter: one short read per line. Press **Ctrl-D** on an empty line to say "no more input", and `read` returns 0. A keyboard is special here: Ctrl-D ends the input once, not for good. A program that calls `read` again after the 0 waits for new typing. A file or a pipe that has ended keeps answering 0.
 
 A short write is harder to catch, so `demos/short_write.cpp` arranges one. It first asks the kernel, with a call named `setrlimit`, to allow this program files of at most 1000 bytes, as if the disk were nearly full. That set-up is at the top of the file and is not today's subject. A small helper makes one `write` and prints the answer:
 
@@ -162,7 +162,7 @@ ssize_t write_and_report(int fd, const char* data, std::size_t size) {
 }
 ```
 
-`main` opens a file and then offers 600 bytes twice:
+`main` first makes a file of its own. `mkstemp` creates one in `/tmp` under a name that did not exist before, so no file of yours can be hit, and at the end the program deletes it. Then it offers 600 bytes twice:
 
 ```cpp
   const std::string text(600, 'x');

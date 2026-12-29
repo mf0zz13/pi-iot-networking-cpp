@@ -58,14 +58,14 @@ The idea was reasonable. It only goes wrong when the input is long enough.
 
 ## Run it
 
-You built it in lesson 3. First without any help:
+You built it in lesson 3. The input comes from `echo`, which adds a newline to its text. So `echo raspberry` sends ten bytes: nine letters and the newline. First without any help:
 
 ```text
 pi@sentinel:~/course/code $ echo raspberry | ./build/m01/off_by_one
 you typed: raspberr
 ```
 
-No crash and no complaint. The word was cut to eight letters, because `read` asked for no more than eight bytes. That looks like a design choice. So looking at the output is not enough.
+No crash and no complaint. The word was cut to eight letters, because `read` asked for no more than eight bytes. The `y` and the newline stayed behind. That looks like a design choice. So looking at the output is not enough.
 
 Now with Valgrind in front. `-q` leaves out its greeting:
 
@@ -99,13 +99,14 @@ Valgrind did not prevent anything. The wrong byte was written in both runs, and 
 file: ninth-byte.html
 caption: The same bug, without and with Valgrind. Switch between the two at step 2 and at step 3.
 text: On the left is what really happens in memory: the buffer with the places 0 to 7, and under it place 8, which is not yours. On the right is the terminal, which is all that you see. You choose whether the program runs without or with Valgrind. There are three steps, and the left side is the same in both runs.
-  Step 1: read puts r a s p b e r r into the places 0 to 7 and returns 8, so length is 8. The y stays behind in the input.
+  The input is raspberry and a newline, written \n: ten bytes.
+  Step 1: read puts r a s p b e r r into the places 0 to 7 and returns 8, so length is 8. The y and the newline stay behind in the input.
   Step 2: buffer[8] = '\0' goes into place 8. That is the wrong write. Without Valgrind you see nothing. With Valgrind the terminal shows "Invalid write of size 1" and the line, off_by_one.cpp:11.
   Step 3: printing reads up to the '\0' in place 8. Without Valgrind the terminal shows "you typed: raspberr", and nothing tells you about the damage. With Valgrind a second report comes first, "Invalid read of size 1", and then the same output.
   The picture is a simulation of the two runs above, and Valgrind's reports are shortened.
 ```
 
-Try it with a short word: `echo hi | valgrind -q ./build/m01/off_by_one`. Valgrind stays quiet. It only judges what the program really does, with the input you give it. That is why the course's tests use long, odd and empty inputs.
+Try it with a short word: `echo hi | valgrind -q ./build/m01/off_by_one`. That is three bytes with the newline, so there is room, and Valgrind stays quiet. It only judges what the program really does, with the input you give it. That is why the course's tests use long, odd and empty inputs.
 
 **The fix** is to have one place more than we ever read: ask `read` for `buffer.size() - 1` bytes. Then there is always room for the `'\0'`. Better still, don't add a `'\0'` at all, and carry the length along. The rest of the course does that.
 
@@ -147,7 +148,9 @@ Neither tool replaces the other:
 | writing behind a `std::vector` or other memory from `new` | reports it | silent |
 | memory from `new` that is never given back | reports it with `--leak-check=full` | silent |
 | `buffer[8]` in a plain array `char buffer[8]` inside a function | silent | reports it |
-| a sum too large for its type | silent | reports it |
+| an `int` sum that does not fit into an `int` | silent | reports it |
+
+The last row is about types with a sign, such as `int` and `long`. For unsigned types such as `std::size_t`, C++ defines what happens: the sum starts again at 0. That is no undefined behaviour, so UBSan says nothing, although the result can be just as wrong for you.
 
 So the course uses both together. For labs you never type any of this:
 
@@ -161,6 +164,23 @@ SAN=1 ./check.sh 01
 -- Memory checkers: UBSan + Valgrind Memcheck (ASan cannot start on this kernel)
 ```
 
+That line is good news: the checkers work. Your lab is still untouched, so its tests fail after it, with `0/14 passed`, as in lesson 3. Other beginnings mean something else:
+
+| You see | What it means, and what to do |
+|---|---|
+| the line above, then failing tests | The checkers work, and the lab is not finished. |
+| `SAN=1: ASan cannot start on this kernel; install valgrind …`, then `Configuring incomplete` | Your lab was not even built. Valgrind is missing; the words about ASan only say why it is needed. |
+| `Valgrind smoke test failed` | Valgrind is there but does not work, most often because its partner `libc6-dbg` is missing or has another version. |
+| `-- Memory checkers: ASan + UBSan` | You are on another computer, where the third tool below does start. Its reports are worded differently. |
+
+The cure for the second and the third row is the same. Then repeat the `SAN=1` line:
+
+```sh
+sudo apt install -y valgrind libc6-dbg
+```
+
+`valgrind --version` must then answer with a number. If the computer is not yours and `sudo` refuses, ask whoever looks after it to install these two packages. Until then, `./check.sh 01` without `SAN=1` still works.
+
 ## The tool that does not start here
 
 That line mentions a third name. **AddressSanitizer**, or ASan, is what most people on a PC use in place of Valgrind. It is a compiler flag, `-fsanitize=address`, and it is faster. You will read about it on many websites. On your Pi it ends before your `main` begins, whatever the program is:
@@ -170,9 +190,15 @@ AddressSanitizer: CHECK failed: sanitizer_allocator_primary64.h:131
 … (0x500000000000, 0xfffffffffffffff4) …
 ```
 
-Your program is not to blame, and nothing is missing. ASan wants to put its notes at one fixed address, `0x500000000000`, which is 80 TiB from the start. The kernel of the Pi 4B gives each program addresses of 39 bits, and they end at 512 GiB. The place does not exist.
+Your program is not to blame, and nothing is missing. ASan wants to put its notes at one fixed address, `0x500000000000`, which is 80 TiB from the start. The kernel that you installed in lesson 1 gives each program addresses of 39 bits, and they end at 512 GiB. The place does not exist. This is a choice made when that kernel was built, not a limit of the board: another system on the same Pi can behave differently.
 
-If a text tells you to use `-fsanitize=address`, do this on the Pi: compile with `-fsanitize=undefined` instead, and put `valgrind -q` in front of the program. You get the same answer in other words. ASan's `heap-buffer-overflow` is Valgrind's `Invalid write` or `Invalid read`, "after a block".
+If a text tells you to use `-fsanitize=address`, do this on the Pi: compile with `-fsanitize=undefined` instead, and start the program like this, with your own program at the end:
+
+```sh
+valgrind -q --leak-check=full ./build/m01/first_read /etc/hostname
+```
+
+`--leak-check=full` belongs to it: without it, `valgrind -q` says nothing about memory that is never given back. For a bug like today's you get the same finding in other words. ASan's `heap-buffer-overflow` is Valgrind's `Invalid write` or `Invalid read`, "after a block". The tools don't cover exactly the same mistakes, though, so silence from these two is not the same as silence from ASan. And silence from any of them is no proof that a program is right.
 
 ## Look around with gdb
 

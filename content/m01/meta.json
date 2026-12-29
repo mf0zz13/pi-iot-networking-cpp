@@ -76,13 +76,13 @@
   {
    "file": "06-bugs-that-hide.md",
    "title": "Finding bugs that hide: Valgrind, UBSan and gdb",
-   "minutes": 22,
+   "minutes": 25,
    "demo": "code/m01-pi-bench/demos/off_by_one.cpp"
   }
  ],
  "tutorial": {
   "title": "cputemp, a thermometer for the Pi's own processor",
-  "minutes": 40
+  "minutes": 45
  },
  "lab": {
   "title": "picat, a program that loses nothing",

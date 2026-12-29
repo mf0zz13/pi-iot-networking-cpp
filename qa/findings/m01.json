@@ -14,157 +14,228 @@
   ],
   "findings": [
     {
-      "id": "01-01", "severity": "blocker", "status": "open",
+      "id": "01-01",
+      "severity": "blocker",
+      "status": "fixed",
       "where": "code/m01-pi-bench/demos/short_write.cpp:27-45; content/m01/05-errors-and-short-counts.md:152-183",
       "claim": "Running the short-write demonstration can erase an unrelated file already named /tmp/short_write.txt.",
       "evidence": "The lesson says to run ./build/m01/short_write without warning. The demo opens the fixed path with O_WRONLY | O_CREAT | O_TRUNC and later calls unlink(path). open(2): an existing writable regular file 'will be truncated to length 0'; unlink(2): 'deletes a name from the filesystem'. No existing data was used to test this.",
-      "suggestion": "Use a private temporary file, e.g. mkstemp, unlink only the file created by this run and check setup failures. Save errno before the first stream insertion on the open failure path, as lesson 5 teaches."
+      "suggestion": "Use a private temporary file, e.g. mkstemp, unlink only the file created by this run and check setup failures. Save errno before the first stream insertion on the open failure path, as lesson 5 teaches.",
+      "response": "Reproduced: a file of mine at /tmp/short_write.txt was gone after the demo. Fixed at the cause: the demo now makes its own file with mkstemp (/tmp/short_write-XXXXXX) and deletes only that one. setrlimit and mkstemp are checked, and errno is copied before the first <<. After the fix the same planted file survives with its content, no /tmp/short_write-* is left behind, and the output is still 600, 400, -1. Lesson 5 says where the file comes from."
     },
     {
-      "id": "01-02", "severity": "blocker", "status": "open",
+      "id": "01-02",
+      "severity": "blocker",
+      "status": "fixed",
       "where": "content/m01/lab.md:63-76,108-139 and lab-review.md:248-257",
       "claim": "Following the suggested early hand test can leave the bench and walkthrough commands running an unfinished picat after both lab checks pass.",
       "evidence": "In scratch I built build/m01 after TODO 4, completed 5 and 6 and ran ./check.sh 01: 14/14 passed. ./build/m01/lab_picat /etc/hostname still printed 'picat is not finished: TODO 5: copy_one /etc/hostname' and exited 70. After cmake --build build/m01 -j2 it printed the hostname and exited 0. check.sh:15 builds $dir-$lab-$san, not build/m01.",
-      "suggestion": "Explicitly rebuild build/m01 from ~/course/code immediately before the bench run, after further edits and before inspecting a separately built binary. State the expected output and exit status for the sensor and /dev/full."
+      "suggestion": "Explicitly rebuild build/m01 from ~/course/code immediately before the bench run, after further edits and before inspecting a separately built binary. State the expected output and exit status for the sensor and /dev/full.",
+      "response": "check.sh does build in a folder of its own. lab.md now says next to the hand test: repeat the cmake --build line after every change, and what it means if a TODO message appears although the tests pass. The bench section begins with cmake --build build/m01 -j2, and the sensor and /dev/full runs show output and exit code (0 and 1). The walkthrough rebuilds before its strace run."
     },
     {
-      "id": "01-03", "severity": "major", "status": "open", "from": "second reader",
+      "id": "01-03",
+      "severity": "major",
+      "status": "fixed",
+      "from": "second reader",
       "where": "content/m01/01-meet-the-pi.md:147 and 02-tools-and-first-program.md:167-175",
       "claim": "The first login's uname -m check cannot distinguish a 32-bit userland on a 64-bit kernel, yet the rest of the course requires a 64-bit userland.",
       "evidence": "The lesson expects 'aarch64' and only tells the reader what to do for 'armv7l'. In scratch apt download busybox-static:armhf, dpkg-deb -x and file armhf/usr/bin/busybox gave 'ELF 32-bit LSB executable, ARM'; that very binary's 'uname -m' printed 'aarch64'. The lab test has #error 'this test knows 64-bit ARM and 64-bit x86 only' at test_picat.cpp:110.",
-      "suggestion": "Check dpkg --print-architecture (arm64, not armhf) or getconf LONG_BIT (64) too, before the long install. Give the same recovery for a 32-bit pointer in lesson 2."
+      "suggestion": "Check dpkg --print-architecture (arm64, not armhf) or getconf LONG_BIT (64) too, before the long install. Give the same recovery for a 32-bit pointer in lesson 2.",
+      "response": "Lesson 1 adds dpkg --print-architecture, which must say arm64, explains why uname -m alone is not enough, and gives one recovery for armv7l and armhf before anything is installed. Lesson 2 has a row for 'pointer size: 32 bits'. I ran the command on a 64-bit Raspberry Pi OS (arm64); I had no 32-bit card to try."
     },
     {
-      "id": "01-04", "severity": "major", "status": "open",
+      "id": "01-04",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/01-meet-the-pi.md:99-109,123-127",
       "claim": "Security question: what should the student verify before accepting a first SSH fingerprint or removing a changed host entry, including when logging in by address?",
-      "evidence": "The first-login example names 'localhost (::1)' and instructs 'Type the whole word yes'. The recovery table says 'REMOTE HOST IDENTIFICATION HAS CHANGED' → 'Expected after you have written the card again ... ssh-keygen -R sentinel.local, then log in again.' The same table offers an address instead of the hostname. No condition is given for an unexpected change. For the checker; not tested."
+      "evidence": "The first-login example names 'localhost (::1)' and instructs 'Type the whole word yes'. The recovery table says 'REMOTE HOST IDENTIFICATION HAS CHANGED' → 'Expected after you have written the card again ... ssh-keygen -R sentinel.local, then log in again.' The same table offers an address instead of the hostname. No condition is given for an unexpected change. For the checker; not tested.",
+      "response": "Answered in the text, for the checker to judge. First login: 'yes' only in your own home network and with a Pi you have just started from a new card, otherwise 'no'. The table no longer calls the changed fingerprint expected; it points to a paragraph with the two cases. Card written again: ssh-keygen -R with the name, or with the address if you log in by address. Not written again: stop, type no password, find out which machine answers. The address row says that SSH asks again."
     },
     {
-      "id": "01-05", "severity": "major", "status": "open",
+      "id": "01-05",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/02-tools-and-first-program.md:99-122",
       "claim": "The instruction to go on when git reports an existing destination mistakes any nonempty directory for a working clone.",
       "evidence": "'You have done this step before. Go on.' I repeated the clone command with a scratch destination containing only hello_pi.cpp: 'already exists and is not an empty directory.' The next cd into its code subfolder gave 'No such file or directory'; git -C on that destination returned 'fatal: not a git repository'.",
-      "suggestion": "Verify the checkout and code/check.sh before continuing. If it is unrelated or incomplete, preserve it and choose a safe recovery path. Explain how to resume if pull later stops on a changed lab file."
+      "suggestion": "Verify the checkout and code/check.sh before continuing. If it is unrelated or incomplete, preserve it and choose a safe recovery path. Explain how to resume if pull later stops on a changed lab file.",
+      "response": "Reproduced with git in a scratch folder. Lesson 2 now checks with ls ~/course/code/check.sh, and otherwise moves the folder aside with mv, which deletes nothing, and clones again. For a pull that stops, it quotes git's message and gives the way on: copy your file, git checkout that file, pull. Both paths ran in the scratch folder; the copy kept the student's work."
     },
     {
-      "id": "01-06", "severity": "major", "status": "open",
+      "id": "01-06",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/02-tools-and-first-program.md:185-203 → 03-from-command-to-checked-program.md:61-65; tutorial.md:43-45,304-337 → lab.md:14-18",
       "claim": "Twice the student is left in ~/bench but the next copyable or prompted command assumes a change back to ~/course/code that is not in the commands.",
       "evidence": "Lesson 2 says 'cd ~/bench'. Lesson 3 says 'In ~/course/code:' but the Shell box starts with g++. From the experiment folder this gave 'cc1plus: fatal error: m01-pi-bench/demos/greet.cpp: No such file or directory'. The tutorial again says 'cd ~/bench'; the lab starts with nano on a relative path absent there and ./check.sh 01 there gives 'No such file or directory'. Lesson 1 tells the reader to type only what follows the prompt.",
-      "suggestion": "Put cd ~/course/code in a Shell box at each transition, before compiling or editing. Include the same reminder when resuming in a new SSH window."
+      "suggestion": "Put cd ~/course/code in a Shell box at each transition, before compiling or editing. Include the same reminder when resuming in a new SSH window.",
+      "response": "cd ~/course/code now stands in a Shell box of its own in lesson 3 before the first g++, with the reason (you were in ~/bench, and a new login starts at home), at the end of the tutorial, and in the first commands of the lab."
     },
     {
-      "id": "01-07", "severity": "minor", "status": "open", "from": "second reader",
+      "id": "01-07",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "second reader",
       "where": "content/m01/02-tools-and-first-program.md:137-152 and 03-from-command-to-checked-program.md:54",
       "claim": "The first program uses std::cerr without telling a C# beginner why it differs from std::cout until the next lesson.",
       "evidence": "Lesson 2 prints 'uname failed' with std::cerr but the walkthrough explains only the header, struct, return check and success code. Lesson 3 first says 'std::cerr writes to standard error.'",
-      "suggestion": "At the first use name the two outputs and defer redirection to lesson 3."
+      "suggestion": "At the first use name the two outputs and defer redirection to lesson 3.",
+      "response": "Lesson 2 names both outputs at the first use of std::cerr and leaves redirection to lesson 3."
     },
     {
-      "id": "01-08", "severity": "minor", "status": "open",
+      "id": "01-08",
+      "severity": "minor",
+      "status": "fixed",
       "where": "content/m01/02-tools-and-first-program.md:34,221-223",
       "claim": "The repeated explanation of ./name says bare program names are searched only in system folders instead of in PATH.",
       "evidence": "The answer says 'only in the system's own folders'. bash(1) says 'bash searches each element of the PATH'. In the experiment folder, PATH=\"$PWD:$PATH\" hello_pi printed 'my name is:   studio' from the user's copy.",
-      "suggestion": "Explain that the current folder is normally not on the search list called PATH and ./ selects this copy explicitly."
+      "suggestion": "Explain that the current folder is normally not on the search list called PATH and ./ selects this copy explicitly.",
+      "response": "Corrected in both places of lesson 2, the explanation and answer 3: the shell searches the folders in PATH, and the current folder is normally not one of them."
     },
     {
-      "id": "01-09", "severity": "major", "status": "open",
+      "id": "01-09",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/04-files-and-system-calls.md:36-44,186-188,201; lab.md:33,53; lab-review.md:206",
       "claim": "The lesson turns the usual shell setup into a guarantee that descriptors 0–2 are open and the next two must be 3 and 4, confusing ownership with the number itself.",
       "evidence": "'Three are already open when main starts' and the answer 'The first two files got 3 and 4'. ./build/m01/first_read /etc/hostname 0<&- printed 'open gave me file descriptor 0'; with 3</dev/null it printed 4. The reference copy_one closes the descriptor it opened even when it is 0, while requirement 4 literally says 'Never close descriptor 0'.",
-      "suggestion": "State the normal launch assumption in the example, question and lab. Teach 'do not close the inherited input you borrowed; close what you opened'."
+      "suggestion": "State the normal launch assumption in the example, question and lab. Teach 'do not close the inherited input you borrowed; close what you opened'.",
+      "response": "Reproduced: descriptor 0 with 0<&- and 4 with 3</dev/null. Lesson 4 now says 'started from the shell in the usual way', tells the reader never to count on a number, and question 1 and the recap carry the same condition. Requirement 4 and the walkthrough now speak of who opened the descriptor, not of its number."
     },
     {
-      "id": "01-10", "severity": "major", "status": "open",
+      "id": "01-10",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/visuals/descriptor-table.html:790-802 and content/m01/04-files-and-system-calls.md:49-55,73-80",
       "claim": "At step 5 the same field that showed the numerical call results now shows file bytes as what read returns, with no buffer or count.",
       "evidence": "Settled phone replay: 'call read(3)' and 'comes back bytes of c.txt wrong'; JS uses returns: 'bytes of c.txt'. The adjacent table says read(fd, buffer, size) answers 'how many you got'. The lesson's trace and my run show read(3, \"48212\\n\", 64) = 6, not the text as the return value.",
-      "suggestion": "Show the returned count and separately identify the buffer's source, or explicitly mark the shorthand. Keep the text alternative in step."
+      "suggestion": "Show the returned count and separately identify the buffer's source, or explicitly mark the shorthand. Keep the text alternative in step.",
+      "response": "The picture now has a field 'buffer'. At step 5 'comes back' shows 6, and the buffer shows 'bytes of c.txt, wrong'. The call reads read(3, …). The description, the status line and the paragraph under the table say the same. visuals.py check passes; I looked at the settled steps at 324 and 760 px. Height on the phone is 566 px."
     },
     {
-      "id": "01-11", "severity": "major", "status": "open", "from": "second reader",
+      "id": "01-11",
+      "severity": "major",
+      "status": "fixed",
+      "from": "second reader",
       "where": "content/m01/05-errors-and-short-counts.md:31",
       "claim": "The blanket rule that EINTR requires an opt-in to notifications is not true on Linux.",
       "evidence": "'It can only happen in a program that has asked Linux to interrupt it with notices.' man 7 signal, 'Interruption of system calls and library functions by stop signals': 'even in the absence of signal handlers, certain blocking interfaces can fail with the error EINTR' after stop and SIGCONT; the list includes epoll_wait and timed socket operations.",
-      "suggestion": "Scope the advice to these examples and defer retry policy to module 07 without giving a universal rule."
+      "suggestion": "Scope the advice to these examples and defer retry policy to module 07 without giving a universal rule.",
+      "response": "The blanket rule is gone. Lesson 5 now speaks only of the programs in this module: they ask for no notices and use none of the few calls that can be broken off without asking. That also agrees with module 07, lesson 4, which refers back to this passage and gives the socket timeout as the exception."
     },
     {
-      "id": "01-12", "severity": "major", "status": "open",
+      "id": "01-12",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/06-bugs-that-hide.md:152-175; lab.md:115; code/cmake/Course.cmake:35-62",
       "claim": "The first SAN=1 run gives no recovery path for a missing fallback checker and does not distinguish configuration failure from the expected failing starter.",
       "evidence": "Lesson 6 shows only the successful selection line, then 'nothing is missing'; the lab says to look for picat.cpp. Haiku reported being stuck here. With PATH=/usr/bin:/bin and a fresh BUILD_ROOT I got 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg' and 'Configuring incomplete', before any picat test. With the unpacked tools the untouched starter selected UBSan + Valgrind, then failed 0/14. Course.cmake also has a distinct Valgrind smoke-test failure and a successful ASan + UBSan branch.",
-      "suggestion": "Show how to distinguish those outputs. Refer back to the lesson 2 install, name the matching libc6-dbg dependency, give a check and retry, and say who to ask without sudo. Scope the 39-bit limitation to this kernel/toolchain, not all Pi 4Bs."
+      "suggestion": "Show how to distinguish those outputs. Refer back to the lesson 2 install, name the matching libc6-dbg dependency, give a check and retry, and say who to ask without sudo. Scope the 39-bit limitation to this kernel/toolchain, not all Pi 4Bs.",
+      "response": "Reproduced with Valgrind off the PATH. Lesson 6 now has a table of what a SAN=1 run can begin with (checkers work and the lab fails, Valgrind missing, smoke test failed, ASan + UBSan on another computer), the repair (sudo apt install -y valgrind libc6-dbg), a check, and what to do without sudo. lab.md points there for 'Configuring incomplete'. The 39-bit limit is tied to this kernel, not to the board, also in quiz question 3. I left Course.cmake alone: it is shared by all modules."
     },
     {
-      "id": "01-13", "severity": "major", "status": "open", "from": "second reader",
+      "id": "01-13",
+      "severity": "major",
+      "status": "fixed",
+      "from": "second reader",
       "where": "content/m01/06-bugs-that-hide.md:143-150",
       "claim": "The table promises a UBSan report for any sum too large for its type, including the unsigned sizes used throughout the lab.",
       "evidence": "The row says 'a sum too large for its type | silent | reports it'. A g++ -std=c++20 -g -fsanitize=undefined probe with volatile unsigned int a=UINT_MAX; std::cout << a+1u; printed 0 without a diagnostic. The signed int demo did report 'signed integer overflow' at 8:41.",
-      "suggestion": "Say signed int addition as in the demo; unsigned wraparound is not covered."
+      "suggestion": "Say signed int addition as in the demo; unsigned wraparound is not covered.",
+      "response": "Reproduced: UINT_MAX + 1 prints 0 without a report. The row now says 'an int sum that does not fit into an int', and a paragraph explains that unsigned types start again at 0 and that UBSan is silent about it."
     },
     {
-      "id": "01-14", "severity": "major", "status": "open", "from": "second reader",
+      "id": "01-14",
+      "severity": "major",
+      "status": "fixed",
+      "from": "second reader",
       "where": "content/m01/06-bugs-that-hide.md:147-150,175 and tutorial.md:332-342",
       "claim": "The fallback instructions promise equivalent answers from different checkers and leave out the leak check that the course itself enables.",
       "evidence": "'You get the same answer in other words' after recommending -fsanitize=undefined plus valgrind -q. On a scratch program compiled that way that allocated and lost new char[16], valgrind -q gave no diagnostic; adding --leak-check=full gave '16 bytes in 1 blocks are definitely lost'. Lesson 6:148 itself qualifies leak reports and Course.cmake:50 includes that flag. ASan cannot start here, so this was not a side-by-side ASan run.",
-      "suggestion": "Limit the translation to the demonstrated heap overrun. Explain that coverage differs and show the flag when checking leaks."
+      "suggestion": "Limit the translation to the demonstrated heap overrun. Explain that coverage differs and show the flag when checking leaks.",
+      "response": "Reproduced: valgrind -q is silent about the lost 16 bytes, --leak-check=full reports them. Lesson 6 and tutorial step 6 now use the flag, and lesson 6 says why. The translation is limited to a bug like the one in the lesson, and the text says that silence from these tools is not silence from ASan. The tutorial program runs clean with the flag."
     },
     {
-      "id": "01-15", "severity": "major", "status": "open",
+      "id": "01-15",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/06-bugs-that-hide.md:64-73,98-108; visuals/ninth-byte.html:789,917; quiz.json Q6",
       "claim": "The simulation of the echo run drops the trailing newline from the input, then the quiz depends on counting precisely that byte.",
       "evidence": "The replay shows 'raspberry' becoming just 'y'; the description mentions only y. strace of Bash echo recorded write(1, \"raspberry\\n\", 10) = 10; off_by_one read 8, leaving y and newline. echo sensors | wc -c printed 8 and Valgrind reported the invalid write. Q6 explains 'echo adds a newline' only after answering; Haiku missed it.",
-      "suggestion": "Teach echo's newline before the exercise and account for it in both the animation and its description, or use printf without a newline and explain the contrast."
+      "suggestion": "Teach echo's newline before the exercise and account for it in both the animation and its description, or use printf without a newline and explain the contrast.",
+      "response": "Lesson 6 explains before the first run that echo adds a newline, so raspberry is ten bytes, and that y and the newline stay behind. The short example counts its three bytes. The picture shows raspberry\\n and then y\\n, and its description and status line say so."
     },
     {
-      "id": "01-16", "severity": "blocker", "status": "open",
+      "id": "01-16",
+      "severity": "blocker",
+      "status": "fixed",
       "where": "content/m01/tutorial.md:3,116-121,226-237,346; code/m01-pi-bench/tutorial/cputemp.cpp:25-30,48-59,74",
       "claim": "The finished thermometer silently reports success on output and log-close errors despite promising that every failure is reported.",
       "evidence": "'Every call is checked' and 'checks every answer'. strace -e trace=write ./build/m01/cputemp > /dev/full showed write(1, …, 19) = -1 ENOSPC then 'exited with 0'. After locating the log close in a baseline trace, strace -e trace=close,write -e inject=close:error=EIO:when=7 ./build/m01/cputemp 1 late.csv showed write(3, …, 8) = 8, close(3) = -1 EIO (INJECTED), exited with 0. close(2) warns 'Failing to check the return value when closing a file may lead to silent loss of data.'",
-      "suggestion": "Check the flushed output stream and the one close of the log, preserving the original write error if both fail. Do not retry close. Align the tutorial steps, promises and reference implementation."
+      "suggestion": "Check the flushed output stream and the one close of the log, preserving the original write error if both fail. Do not retry close. Align the tutorial steps, promises and reference implementation.",
+      "response": "Both reproduced, then fixed in the tutorial text and the finished program. Standard output is checked after std::endl: ./cputemp > /dev/full now prints 'cannot write to standard output' and exits 1. The close of the log is checked once, and a write error goes first: with the injected EIO it prints 'late.csv: Input/output error' and exits 1. The promise is now 'every call whose failure could cost you data or give you a wrong number', and the text says why the close of the sensor may be ignored."
     },
     {
-      "id": "01-17", "severity": "major", "status": "open",
+      "id": "01-17",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/tutorial.md:123-128,154-157,167-179,208 and code/m01-pi-bench/tutorial/cputemp.cpp:33-38,63-79",
       "claim": "The thermometer accepts numeric prefixes as complete samples and counts, so a malformed stand-in sensor can silently produce a plausible but wrong temperature.",
       "evidence": "'The number is checked' and 'std::atoi ... gives 0 for nonsense'. With a file containing '48.212 C' and newline, ./cputemp 1 '' test-sensor printed 'sample 1: 0.048 C', exit 0; '48212oops' produced 48.212 C. ./cputemp 1x took one sample and returned 0. Only result.ec is checked, not result.ptr. atoi(3) says 'initial portion' and 'No checks for overflow or underflow'. The loop also increments an int after i == samples even if samples is INT_MAX.",
-      "suggestion": "Use the already taught from_chars for counts too. Check full consumption, allow the sensor's final newline, reject a truncated input and keep the loop increment in range. State the supported stand-in format."
+      "suggestion": "Use the already taught from_chars for counts too. Check full consumption, allow the sensor's final newline, reject a truncated input and keep the loop increment in range. State the supported stand-in format.",
+      "response": "Reproduced: 48.212 gave 0.048 C. A new helper whole_number uses from_chars and insists that the whole text is used, for the sensor and for the count. One final newline is taken off, and a full buffer counts as cut off. 48.212, 48212oops, an empty file and a 38-digit file are refused with exit 1; 1x, hello, 0, -3, an empty count and 99999999999999999999 give the usage line and exit 2. The loop leaves at i == samples and never counts past it. The stand-in format is stated. Later modules use std::atoi, so the text keeps one sentence about it."
     },
     {
-      "id": "01-18", "severity": "blocker", "status": "open",
+      "id": "01-18",
+      "severity": "blocker",
+      "status": "fixed",
       "where": "content/m01/lab.md:33; 05-errors-and-short-counts.md:41-45,111,150; code/m01-pi-bench/lab/solution/picat.cpp:52-53",
       "claim": "A second '-' can wait for more keyboard input instead of immediately copying nothing as requirement 4 promises.",
       "evidence": "The lab says 'the second one finds the input already at its end, copies nothing'. With canonical pseudo-terminal stdin, lab_picat - /etc/hostname - received 'typed text' plus Enter then Ctrl-D on an empty line. It was still running; 'more input' plus Enter and another Ctrl-D yielded 'typed text\\nstudio\\nmore input\\n', exit 0. count_reads in the same setup ended at the first Ctrl-D. test_picat.cpp:278-283 uses a regular file instead.",
-      "suggestion": "Decide whether each '-' reads again or EOF is remembered for this lab. Qualify the regular-file example, say how to finish the terminal run and avoid 'nothing more will ever come'. The 0 rule also presupposes a positive read size: a zero-size scratch read returned 0 before the next read delivered A."
+      "suggestion": "Decide whether each '-' reads again or EOF is remembered for this lab. Qualify the regular-file example, say how to finish the terminal run and avoid 'nothing more will ever come'. The 0 rule also presupposes a positive read size: a zero-size scratch read returned 0 before the next read delivered A.",
+      "response": "Reproduced on a pseudo-terminal, and the real cat does exactly the same, so the program stays as it is and the text was wrong. Requirement 4 now says that each '-' reads until read returns 0, what that means for a file or pipe and for a keyboard, and how to finish. Lesson 5 explains that Ctrl-D ends the input once. 'Nothing more will ever come' is gone from the lesson and the demo, and the size-0 case is named."
     },
     {
-      "id": "01-19", "severity": "blocker", "status": "open",
+      "id": "01-19",
+      "severity": "blocker",
+      "status": "fixed",
       "where": "content/m01/lab.md:5,40,48; 04-files-and-system-calls.md:176; code/m01-pi-bench/lab/solution/picat.cpp:21-28,44-46,83-85",
       "claim": "When the downstream pipe reader leaves, the reference program dies without the required stdout diagnostic or exit code 1.",
       "evidence": "In Bash, ./build/m01/lab_picat /usr/bin/gdb | true followed immediately by printing PIPESTATUS gave '141 0' and no picat error. strace -e trace=write,exit_group showed -1 EPIPE (Broken pipe), SIGPIPE, 'killed by SIGPIPE', not the 'last request of every program' described in lesson 4. In contrast /dev/full printed the required line and exited 1. See write(2), EPIPE.",
-      "suggestion": "Either scope the contract to failures returned to the program and mention the later module 07 signal case, or give the starter and solution the required setup and test the closed-reader path. Qualify exit_group as normal termination here."
+      "suggestion": "Either scope the contract to failures returned to the program and mention the later module 07 signal case, or give the starter and solution the required setup and test the closed-reader path. Qualify exit_group as normal termination here.",
+      "response": "Reproduced: exit 141, the same as cat. I scoped the contract instead of adding signal handling that is taught in module 07: requirement 8 is about a write that returns -1, names the case picat | head -1, and says that it is not part of this lab. Lesson 4 says that exit_group is the last request of a program that ends normally."
     },
     {
-      "id": "01-20", "severity": "major", "status": "open",
+      "id": "01-20",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/lab-review.md:3; lab.md:41,54 and code/m01-pi-bench/lab/tests/test_picat.cpp:362-368",
       "claim": "The walkthrough equates two green runs with correctness even though both accept a student solution that violates the explicit '--' rule.",
       "evidence": "'If ./check.sh 01 passes with and without SAN=1, it is right.' In a scratch copy I changed only the option predicate to name == \"-n\". Both runs printed 14/14 passed. lab_picat /etc/hostname -- printed the hostname, then 'picat: --: No such file or directory', exit 1, instead of usage only and exit 2. The only option test passes -n. Requirement 11 also says the tests cannot check the implementation choice directly.",
-      "suggestion": "Exercise -- and a longer option in the existing test case to preserve the 14 milestones, and describe the checks as evidence rather than proof."
+      "suggestion": "Exercise -- and a longer option in the existing test case to preserve the 14 milestones, and describe the checks as evidence rather than proof.",
+      "response": "The option test now tries -n, -- and -verbose inside the same test case, so the milestones stay 3, 13 and 14 of 14 (all three run again). A version that refuses only -n, and one that refuses only one letter, now get 13/14, the first also with SAN=1. The walkthrough calls two green runs strong evidence and no proof."
     },
     {
-      "id": "01-21", "severity": "minor", "status": "open",
+      "id": "01-21",
+      "severity": "minor",
+      "status": "fixed",
       "where": "code/m01-pi-bench/lab/solution/picat.cpp:21-28 and content/m01/lab-review.md:45-53,65-67",
       "claim": "write_all makes no progress and never exits if a positive-size write repeatedly returns zero.",
       "evidence": "Fault injection only, not observed with the ordinary files: strace -e trace=write -e inject=write:retval=0:when=1+ ./build/m01/lab_picat /etc/hostname repeated the same 7-byte write with '= 0 (INJECTED)'. A bounded run under timeout 0.4 exited 124. put < 0 is false, data and size do not change.",
-      "suggestion": "Either state the progress assumption for this lab or handle a zero result for nonzero size as a no-progress error with a defined reason, not stale errno."
+      "suggestion": "Either state the progress assumption for this lab or handle a zero result for nonzero size as a no-progress error with a defined reason, not stale errno.",
+      "response": "Stated as an assumption in the walkthrough, under the table of write_all: offered at least one byte, write takes at least one or returns -1, as files, pipes and terminals do; otherwise the loop would not end. The code is unchanged."
     },
     {
-      "id": "01-22", "severity": "major", "status": "open",
+      "id": "01-22",
+      "severity": "major",
+      "status": "fixed",
       "where": "content/m01/quiz.json:83-91, Q7",
       "claim": "The write limit alone does not determine the exact number of calls requested by Q7.",
       "evidence": "'Every read delivers as much as it can' but 'Standard output accepts at most 1000 bytes per call.' For the given 4096,4096,1808 chunks I computed ceil(n/cap) for two permitted behaviours: taking up to 1000 every time gives 5+5+2 = 12; taking up to 500 gives 9+9+4 = 22. Lesson 5:60 explicitly allows another short write.",
-      "suggestion": "Ask for the minimum number or state that each write takes exactly the smaller of the offered count and 1000."
+      "suggestion": "Ask for the minimum number or state that each write takes exactly the smaller of the offered count and 1000.",
+      "response": "Question 7 now says that every write takes 1000 bytes, or all that it is offered if that is less. That gives 5 + 5 + 2 = 12 and nothing else."
     }
   ]
 }

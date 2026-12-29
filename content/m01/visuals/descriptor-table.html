@@ -139,6 +139,12 @@
     min-width: 0;
   }
 
+  .field-inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   .field-label {
     font-size: 13px;
     font-weight: 600;
@@ -154,7 +160,7 @@
     min-width: 0;
   }
 
-  .cb-val-wrap {
+  .buf-val-wrap {
     min-height: 46px;
   }
 
@@ -440,7 +446,7 @@
   }
 
   @media (min-width: 450px) {
-    .cb-val-wrap {
+    .buf-val-wrap {
       min-height: 30px;
     }
 
@@ -511,7 +517,7 @@
     }
 
     .field-val-wrap,
-    .cb-val-wrap {
+    .buf-val-wrap {
       min-height: 32px;
     }
 
@@ -575,7 +581,7 @@
     }
 
     .field-val-wrap,
-    .cb-val-wrap {
+    .buf-val-wrap {
       min-height: 30px;
     }
   }
@@ -610,10 +616,17 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field field-inline">
           <span class="field-label">comes back</span>
-          <div class="field-val-wrap cb-val-wrap" id="cb-val-wrap">
+          <div class="field-val-wrap" id="cb-val-wrap">
             <span class="field-value is-empty" id="cb-val">-</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">buffer</span>
+          <div class="field-val-wrap buf-val-wrap" id="buf-val-wrap">
+            <span class="field-value is-empty" id="buf-val">-</span>
           </div>
         </div>
 
@@ -679,7 +692,7 @@
 
   <div class="status-box">
     <p class="status-sizer" aria-hidden="true">Place 3 is free again. The 0 means that it worked. The program still remembers the old 3.</p>
-    <p class="status-sizer" aria-hidden="true">The program wants a.txt and uses its old 3. It gets bytes of c.txt, and no call complains.</p>
+    <p class="status-sizer" aria-hidden="true">The program wants a.txt and uses its old 3. read returns 6, a good answer. But the 6 bytes are from c.txt, and no call complains.</p>
     <p class="status-text" id="status-text" aria-live="polite">The program has started. 0, 1 and 2 are already open. Press Step or Play.</p>
   </div>
 
@@ -789,8 +802,9 @@
     },
     {
       badge: "Step 5 of 5",
-      call: "read(3)",
-      returns: "bytes of c.txt",
+      call: "read(3, …)",
+      returns: "6",
+      buffer: "bytes of c.txt",
       place3: "c.txt",
       place4: "b.txt",
       remembers: ["3", "4", "3"],
@@ -799,7 +813,7 @@
       highlight3: true,
       targetPlace: 3,
       pauseAfter: 0,
-      status: "The program wants a.txt and uses its old 3. It gets bytes of c.txt, and no call complains."
+      status: "The program wants a.txt and uses its old 3. read returns 6, a good answer. But the 6 bytes are from c.txt, and no call complains."
     }
   ];
 
@@ -815,6 +829,8 @@
   var callValEl = document.getElementById("call-val");
   var cbWrapEl = document.getElementById("cb-val-wrap");
   var cbValEl = document.getElementById("cb-val");
+  var bufWrapEl = document.getElementById("buf-val-wrap");
+  var bufValEl = document.getElementById("buf-val");
   var remRow0 = document.getElementById("rem-row-0");
   var remOldWord = document.getElementById("rem-old-0");
   var remVals = [
@@ -900,23 +916,23 @@
     callValEl.textContent = state.call;
     callValEl.className = state.call === "-" ? "field-value is-empty" : "field-value";
 
-    cbValEl.textContent = "";
-    if (state.returns === "-") {
-      cbValEl.className = "field-value is-empty";
-      cbValEl.textContent = "-";
-    } else if (state.wrong) {
-      cbValEl.className = "field-value is-wrong";
+    cbValEl.textContent = state.returns;
+    cbValEl.className = state.returns === "-" ? "field-value is-empty" : "field-value";
+
+    bufValEl.textContent = "";
+    if (!state.buffer) {
+      bufValEl.className = "field-value is-empty";
+      bufValEl.textContent = "-";
+    } else {
+      bufValEl.className = "field-value is-wrong";
       var wrongText = document.createElement("span");
       wrongText.className = "cb-wrong-text";
-      wrongText.textContent = state.returns;
+      wrongText.textContent = state.buffer;
       var wrongWord = document.createElement("span");
       wrongWord.className = "wrong-word";
       wrongWord.textContent = "wrong";
-      cbValEl.appendChild(wrongText);
-      cbValEl.appendChild(wrongWord);
-    } else {
-      cbValEl.className = "field-value";
-      cbValEl.textContent = state.returns;
+      bufValEl.appendChild(wrongText);
+      bufValEl.appendChild(wrongWord);
     }
 
     remRow0.classList.toggle("is-old", state.aOld);
@@ -1128,6 +1144,9 @@
         var fromRect = placeEl.getBoundingClientRect();
         var cbRect = cbWrapEl.getBoundingClientRect();
         flyBetween(returnCard, fromRect, cbRect, false, true, RETURN_MS);
+        if (state.buffer) {
+          flyBetween(makeFlightCard(state.buffer, false), fromRect, bufWrapEl.getBoundingClientRect(), false, true, RETURN_MS);
+        }
 
         phaseTimer = window.setTimeout(function () {
           if (token !== runToken) {

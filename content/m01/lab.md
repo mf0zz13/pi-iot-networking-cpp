@@ -11,9 +11,10 @@ Write `picat`. It copies files, or its standard input, to standard output. That 
 - From the tutorial: the form of an error message, and saving `errno` before the next call.
 - The starter, `m01-pi-bench/lab/starter/picat.cpp`. It compiles already. The includes, the function signatures and `main` are done, and six TODOs are left.
 
-Open it in the editor of your choice, for example:
+All commands of this lab start in `~/course/code`. After the tutorial or a new login you are somewhere else, so go there first. Then open the file in the editor of your choice, for example:
 
 ```text
+pi@sentinel:~ $ cd ~/course/code
 pi@sentinel:~/course/code $ nano m01-pi-bench/lab/starter/picat.cpp
 ```
 
@@ -30,14 +31,14 @@ An unfinished TODO throws an exception, and `main` turns that into a line such a
 1. `picat A B C` writes the contents of A, then B, then C to standard output, and nothing else.
 2. Any bytes are copied unchanged, including zero bytes. An empty file gives no output, and that is not an error.
 3. With no arguments, `picat` copies standard input until it ends.
-4. The name `-` means standard input. It may appear anywhere, and more than once. Never close descriptor 0: if `-` appears twice, the second one finds the input already at its end, copies nothing, and that is not an error.
+4. The name `-` means standard input. It may appear anywhere, and more than once. Each `-` reads until `read` returns 0. If the input is a file or a pipe, a second `-` finds it already at its end and copies nothing, and that is not an error. (At a keyboard each `-` waits for typing of its own, until you press Ctrl-D on an empty line. `cat` does the same.) Your program did not open standard input, so it must not close it. Close only what you opened.
 5. A short read is not the end. Whatever arrived is written at once, without waiting for a full buffer.
 6. A short write is not a failure. The remaining bytes are written by further calls.
 
 **Errors.** Every message goes to standard error, on a line of its own, exactly in this form: `picat: NAME: REASON`. REASON is the text from `std::strerror`.
 
 7. If a file cannot be opened or read, NAME is the name as the user typed it. For standard input, NAME is `stdin`. `picat` then carries on with the next name.
-8. If standard output cannot be written, NAME is `stdout`. `picat` prints this message once and stops at once, without touching any further names.
+8. If standard output cannot be written, NAME is `stdout`. `picat` prints this message once and stops at once, without touching any further names. This is about a `write` that returns -1. In `picat big.txt | head -1` the reader leaves early, and then Linux ends `picat` inside `write`, without a message, as it does with `cat`. That case is not part of this lab. Module 07 explains it.
 9. If any argument starts with `-` and is longer than one character, print `usage: picat [FILE...]` on standard error and copy nothing, not even files named before it. This includes `--`.
 
 **Exit code**
@@ -74,6 +75,8 @@ pi@sentinel:~/course/code $ cmake --build build/m01 -j2
 pi@sentinel:~/course/code $ echo hello | ./build/m01/lab_picat
 hello
 ```
+
+**Repeat the `cmake --build` line after every change.** `./check.sh` builds in a folder of its own and leaves `build/m01` as it was. If `./build/m01/lab_picat` says that a TODO is not finished although the tests pass, you are running yesterday's program.
 
 ## Hints
 
@@ -112,17 +115,23 @@ pi@sentinel:~/course/code $ ./check.sh 01
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 01
 ```
 
-Each must end with `14/14 passed`. The second runs the same tests with the checkers from lesson 6 and takes a minute or two. Do both: a write outside your buffer passes the first without a word. If the second complains, look for the first line that names `picat.cpp`.
+Each must end with `14/14 passed`. The second runs the same tests with the checkers from lesson 6 and takes a minute or two. Do both: a write outside your buffer passes the first without a word. If the second complains, look for the first line that names `picat.cpp`. If it stops with `Configuring incomplete`, a checker is missing and your code was not tested: the table in lesson 6 has the cure.
 
 One test plays a trick you cannot easily do by hand. It stops `picat` at each write to standard output and lowers the number of bytes to 1000 at most, so you get real short writes. If only that test fails, look at `write_all`.
 
 ## On the bench
 
-Nothing is wired yet. Your sensor is the one in the processor:
+Nothing is wired yet. First bring `build/m01` up to date with your finished code. Your sensor is the one in the processor:
 
 ```text
+$ cmake --build build/m01 -j2
 $ ./build/m01/lab_picat /sys/class/thermal/thermal_zone0/temp
+35537
+$ echo $?
+0
 ```
+
+Your number will be another one.
 
 Then try your program on the Pi's own files and compare it with the real `cat`. `cmp` compares two files and prints nothing when they are equal:
 
@@ -132,7 +141,14 @@ $ ./build/m01/lab_picat /usr/bin/gdb > /tmp/b
 $ cmp /tmp/a /tmp/b
 ```
 
-Last, fill the pretend disk: `./build/m01/lab_picat /etc/hostname > /dev/full`, then `echo $?`.
+Last, fill the pretend disk:
+
+```text
+$ ./build/m01/lab_picat /etc/hostname > /dev/full
+picat: stdout: No space left on device
+$ echo $?
+1
+```
 
 ## Stretch goals
 

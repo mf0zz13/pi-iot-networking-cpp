@@ -106,7 +106,9 @@ Are you sure you want to continue connecting
 (yes/no/[fingerprint])? yes
 ```
 
-Type the whole word `yes`. SSH notes the fingerprint and warns you if it ever changes. Then it wants the password you chose in Imager. **Nothing appears while you type it**, not even dots. That is normal. Type it and press Enter.
+The fingerprint identifies the machine that answered. This first time your laptop has nothing to compare it with, so you decide. Type the whole word `yes` if both of these are true: you are in your own home network, and you have just started this Pi with a new card. Otherwise type `no`. SSH notes the fingerprint, compares it at every later login, and warns you if it changes.
+
+Then it wants the password you chose in Imager. **Nothing appears while you type it**, not even dots. That is normal. Type it and press Enter.
 
 After a few lines of welcome text you should see this. Expected on the Pi:
 
@@ -120,15 +122,17 @@ If something else happens, look for its message here:
 
 | You see | What it means, and what to do |
 |---|---|
-| `Could not resolve hostname` | The name was not found. Wait two minutes and try again. Then look for `sentinel` in your router's list of devices and use its address in place of the name: `ssh pi@` and the address. |
+| `Could not resolve hostname` | The name was not found. Wait two minutes and try again. Then look for `sentinel` in your router's list of devices and use its address in place of the name: `ssh pi@` and the address. SSH asks about the fingerprint again, because the address is new to it. |
 | `Connection timed out` or `No route to host` | Nobody answers at that address. Is the Pi on, and in the same network as your laptop? A guest Wi-Fi often keeps devices apart. |
 | `Connection refused` | The Pi is there, but SSH is not. Wait two minutes. If it stays, remote access was off: write the card again. |
 | `Permission denied, please try again.` | Wrong password, or not the user `pi`. You may try again at once. |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after you have written the card again, because it is a new system. On your laptop: `ssh-keygen -R sentinel.local`, then log in again. |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Another fingerprint than last time. Read the next paragraph before you do anything. |
+
+**When the fingerprint has changed,** ask yourself why. If you have written the card again since the last login, it is a new system with a new fingerprint, and the warning is expected. Remove the old note on your laptop with `ssh-keygen -R sentinel.local`, and log in again. If you log in by address, put the address there in place of the name. If you have **not** written the card again, stop, and don't type your password: another machine may be answering. Often the router has given the Pi's old address to another device. Look in its list, and go on only when you know which machine it is.
 
 If the Pi is not found over Wi-Fi at all, connect it to the router with a cable. If that works, the Wi-Fi name or password on the card was probably wrong.
 
-## Your first three commands
+## Your first commands
 
 A command is a line of text and Enter. Try these, one at a time:
 
@@ -141,10 +145,14 @@ uname -m
 ```
 
 ```sh
+dpkg --print-architecture
+```
+
+```sh
 uptime -p
 ```
 
-`hostname` prints the machine's name. It must say `sentinel`, not the name of your laptop. `uname -m` prints the kind of processor. It must say `aarch64`, which is 64-bit ARM. If it says `armv7l`, you installed the 32-bit system: write the card again with the 64-bit one. `uptime -p` says how long the Pi has been running.
+`hostname` prints the machine's name. It must say `sentinel`, not the name of your laptop. `uname -m` prints the kind of processor. It must say `aarch64`, which is 64-bit ARM. `dpkg --print-architecture` prints the kind of programs that this system is made of, and it must say `arm64`. You need both answers, because a 32-bit system can run on a 64-bit kernel, and then `uname -m` still says `aarch64`. If you see `armv7l` or `armhf`, you installed the 32-bit system: write the card again with the 64-bit one now, before you install anything. `uptime -p` says how long the Pi has been running.
 
 **How to read the boxes in this course.** A box labelled "Shell" holds only commands. Type them, or use its Copy button. In a terminal you usually paste with a right click or Ctrl-Shift-V, not with Ctrl-V. A box that shows a prompt is a recorded session: you type what comes after the `$`, and the rest is the Pi's answer. Where a command is long, the prompt is shortened to `$`. From here on, everything runs on the Pi unless the text says "on your laptop".
 

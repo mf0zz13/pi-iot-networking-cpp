@@ -361,10 +361,13 @@ TEST_CASE("when the output is full, says so once, stops at once, exit code 1") {
 
 TEST_CASE("an unknown option prints the usage line, copies nothing, exit code 2") {
   TempDir dir;
-  const Result r = picat({dir.file("a", "must not appear\n"), "-n"});
-  expect_output(r, "");
-  expect_error(r, "usage: picat [FILE...]\n");
-  expect_exit(r, 2);
+  const std::string a = dir.file("a", "must not appear\n");
+  for (const std::string option : {"-n", "--", "-verbose"}) {
+    const Result r = picat({a, option});
+    expect_output(r, "");
+    expect_error(r, "usage: picat [FILE...]\n");
+    expect_exit(r, 2);
+  }
 }
 
 TEST_CASE("closes every file it opens: 100 files with room for only 20 open at once") {

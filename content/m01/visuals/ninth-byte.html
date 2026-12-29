@@ -657,7 +657,7 @@
 
       <div class="field field-input">
         <span class="field-label">input</span>
-        <span class="field-value" id="input-value">raspberry</span>
+        <span class="field-value" id="input-value">raspberry\n</span>
       </div>
 
       <div class="buffer-box">
@@ -729,8 +729,8 @@
       with: 'The program owns the places 0 to 7. Choose a run, then press Step or Play.'
     },
     {
-      without: 'read fills all eight places and returns 8. So length is 8.',
-      with: 'read fills all eight places and returns 8. So length is 8.'
+      without: 'read fills all eight places and returns 8. So length is 8. The y and the newline stay behind.',
+      with: 'read fills all eight places and returns 8. So length is 8. The y and the newline stay behind.'
     },
     {
       without: "buffer[8] = '\\0' goes into the ninth place. You see nothing.",
@@ -786,7 +786,7 @@
 
   function renderState(currentStep, currentMode) {
     badgeEl.textContent = BADGES[currentStep];
-    inputValEl.textContent = currentStep === 0 ? 'raspberry' : 'y';
+    inputValEl.textContent = currentStep === 0 ? 'raspberry\\n' : 'y\\n';
     lengthValEl.textContent = currentStep === 0 ? '-' : '8';
 
     for (var j = 0; j < 8; j++) {
@@ -914,7 +914,7 @@
       return el.getBoundingClientRect();
     });
 
-    inputValEl.textContent = 'y';
+    inputValEl.textContent = 'y\\n';
 
     var anims = [];
     for (var idx = 0; idx < 8; idx++) {
@@ -933,7 +933,7 @@
         return;
       }
 
-      var sx = (inputRect.left - stageRect.left) + (inputRect.width * ((idx + 0.5) / 9));
+      var sx = (inputRect.left - stageRect.left) + (inputRect.width * ((idx + 0.5) / 11));
       var sy = (inputRect.top - stageRect.top) + (inputRect.height / 2);
       var ex = (rect.left - stageRect.left) + (rect.width / 2);
       var ey = (rect.top - stageRect.top) + (rect.height / 2);

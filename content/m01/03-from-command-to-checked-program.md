@@ -58,7 +58,11 @@ int main(int argc, char** argv) {
 
 ## Compile it, piece by piece
 
-In `~/course/code`:
+At the end of lesson 2 you were in `~/bench`, and a new login starts in your home folder. So first go to the folder where the commands of the course start:
+
+```sh
+cd ~/course/code
+```
 
 ```sh
 g++ -std=c++20 -Wall -Wextra -Wpedantic -g m01-pi-bench/demos/greet.cpp -o /tmp/greet

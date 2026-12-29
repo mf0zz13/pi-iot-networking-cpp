@@ -1,6 +1,6 @@
 # Install the tools and run your first program
 
-**Where we are.** In lesson 1 you logged into the Pi and typed three commands. Now you need two things that are not on the card yet: all the tools of this course, and the course files. Getting them is also your first real work in the terminal. At the end your own Pi runs its first C++ program.
+**Where we are.** In lesson 1 you logged into the Pi and typed your first commands. Now you need two things that are not on the card yet: all the tools of this course, and the course files. Getting them is also your first real work in the terminal. At the end your own Pi runs its first C++ program.
 
 ## The terminal is a conversation
 
@@ -31,7 +31,7 @@ A **path** says where a file is. A path that starts with `/` begins at the top o
 | `.` | the folder you are in |
 | `..` | the folder above it |
 
-To run a program from the current folder you type `./name`, because the shell looks for bare names only in the system's own folders. Upper and lower case count: `Bench` and `bench` are two names.
+To run a program from the current folder you type `./name`. For a bare name the shell searches a fixed list of folders, called **PATH**, and the folder you are in is normally not on it. `./` says "the one right here". Upper and lower case count: `Bench` and `bench` are two names.
 
 ## Install the tools
 
@@ -117,9 +117,24 @@ m03-gpio
 
 The prompt has changed: it always shows the folder you are in. Most commands of this course start in `~/course/code`.
 
-If `git` says `destination path '/home/pi/course' already exists`, you have done this step before. Go on.
+If `git` says `destination path '/home/pi/course' already exists`, there is a folder of that name. Find out whether it is the course:
 
-The course is still growing. Before you start a new module, fetch what has changed, with `git -C ~/course pull`. Your own work in the lab folders stays. If you and the course have changed the same file, `git` names it and stops, and nothing is overwritten.
+```sh
+ls ~/course/code/check.sh
+```
+
+If the answer is that same path, you have done this step before. Go on. If it is `No such file or directory`, the folder holds something else. Put it aside with `mv ~/course ~/course-old`, which deletes nothing, and run the `git clone` line again.
+
+The course is still growing. Before you start a new module, fetch what has changed, with `git -C ~/course pull`. Your own work in the lab folders stays. If you and the course have changed the same file, `git` says `Your local changes to the following files would be overwritten by merge`, names the file and stops. Nothing is lost, and nothing has been updated. To go on, copy your version to a safe place, take the original back, and pull again. For the lab of this module that would be:
+
+```text
+$ cd ~/course
+$ cp code/m01-pi-bench/lab/starter/picat.cpp ~/picat-mine.cpp
+$ git checkout code/m01-pi-bench/lab/starter/picat.cpp
+$ git pull
+```
+
+The third line throws away the changes in that one file, so make sure of the copy first.
 
 ## See it in C++
 
@@ -149,6 +164,7 @@ int main() {
 - `#include <sys/utsname.h>` is not standard C++. It comes with Linux and declares `uname()`. Much of this course uses headers like it.
 - `utsname info{};` makes an empty struct. `uname(&info)` passes its address, and Linux fills it in. You will meet this pattern often: you provide the space, the kernel provides the content.
 - `if (uname(&info) != 0)` checks the result. Linux functions report failure through their return value. They do not throw exceptions, so nobody will tell you if you forget to look.
+- `std::cout` is for results, and `std::cerr` is for problems. Both appear on your screen. Lesson 3 shows why there are two.
 - `return 0;` reports success to whoever started the program.
 
 > **Coming from C#:** There is no runtime underneath this program. The compiler produces machine code for this processor, and Linux runs it directly. A program compiled on your laptop will normally not start on the Pi, because the Pi's processor speaks a different language. In this course you compile on the Pi.
@@ -178,6 +194,7 @@ Your release number may differ. The other lines should not.
 |---|---|
 | `fatal error: m01-pi-bench/…: No such file or directory` | You are in another folder, or the name has a typing error. `cd ~/course/code`, then use Tab for the name. |
 | `/tmp/hello_pi: No such file or directory` | It was not compiled. Look at what `g++` said. |
+| `pointer size: 32 bits` | The card holds the 32-bit system. Write it again with the 64-bit one, as in lesson 1. |
 | several lines with `error:` | The file was changed. Look at the first error, not at the last. |
 
 ## Change it
@@ -220,7 +237,7 @@ You can also edit on your laptop, with VS Code and its Remote-SSH extension. The
 
 3. You are in `~/bench` and type `hello_pi`. The shell answers `command not found`, although `ls` shows the file. Why?
 
-<details><summary>Answer</summary>For a bare name the shell looks only in the system's own folders. Type <code>./hello_pi</code>: the one in this folder.</details>
+<details><summary>Answer</summary>For a bare name the shell searches only the folders in PATH, and <code>~/bench</code> is not one of them. Type <code>./hello_pi</code>: the one in this folder.</details>
 
 ## Recap
 

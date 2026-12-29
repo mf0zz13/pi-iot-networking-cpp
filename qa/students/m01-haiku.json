@@ -1,0 +1,93 @@
+{
+ "student": "haiku",
+ "module": "01",
+ "quiz": {
+  "module": "01",
+  "score": 10,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   4,
+   6
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "14/14",
+  "test_runs": 3,
+  "learned": [
+   "A read or write on a file descriptor may move fewer bytes than asked, so picat keeps calling read and write until the right amount is through; only read returning 0 means the end.",
+   "A failing system call returns -1 and leaves the reason in errno; you copy errno into a local variable straight away, before close or another call can overwrite it, and then turn it into text with strerror.",
+   "A length-prefixed message is read in two steps: first one length byte, then exactly that many bytes, and a too-long length is refused while leaving the message bytes unread so the stream stays in step."
+  ],
+  "confusing": [
+   {
+    "where": "task/task.md, the header line 'Compile with -I task/include -I task/testing'",
+    "what": "answer.hpp sits in task/, not in task/include or task/testing, so with only those two -I flags a test file in another folder cannot find it with #include \"answer.hpp\". I had to add -I task myself. The instruction does not say where the test includes the header from."
+   },
+   {
+    "where": "STUDENT.md, step 2 (build folder) versus read/03 'check.sh: is my lab finished?'",
+    "what": "The lesson runs ./check.sh 01 with no BUILD_ROOT, which builds into code/build. STUDENT.md asks for BUILD_ROOT=$PWD/../build-lab. My first run used the lesson's form and left a code/build folder that I could not remove (a recursive delete was blocked), so I was not sure which one counts."
+   },
+   {
+    "where": "read/06-bugs-that-hide.md, heading 'The tool that does not start here' and the SAN=1 advice",
+    "what": "The lesson says SAN=1 runs the tests under Valgrind, and lesson 2 says valgrind is installed with apt. On my Pi valgrind is not installed, and I had no sudo to install it, so SAN=1 stopped during configure with 'ASan cannot start on this kernel; install valgrind'. The lesson does not say that SAN=1 needs valgrind to be present, and the message is misleading because it blames ASan. I could not run the memory checks."
+   },
+   {
+    "where": "read/05-errors-and-short-counts.md, heading 'See it in C++' (count_reads and short_write)",
+    "what": "The text says the errno copy must happen before the next call, but does not show why a successful call would not reset it. I had to rely on the Check yourself answer about it."
+   }
+  ],
+  "undefined_terms": [
+   "ptrdiff_t (I used it as the signed return type of my read_full helper; the lessons only use ssize_t)",
+   "unsigned char (I needed it to turn the length byte into the values 0 to 255; no lesson explains char signedness)",
+   "static_cast<unsigned char> on a char, for values above 127",
+   "pipe() and the arrays int p[2] (I used them in my own scratch check; the lessons only mention the shell's | pipe)"
+  ],
+  "needed_but_not_taught": [
+   "How to test a function that reads from a file descriptor without the course's test program: creating a pipe with pipe(), writing bytes into it and closing the write end, which is what I did in my own scratch file.",
+   "Why a length byte is read as unsigned: a plain char can be negative on ARM or x86, so 200 would read as -56. The lesson on lengths is silent about it.",
+   "Retrying read or write after EINTR. The task does not need it, but I did not know whether to handle it, and the lessons say module 07 does.",
+   "What the test program expects a header to include. The include path given in the task did not match where answer.hpp lives."
+  ],
+  "errors_found": [
+   "task/task.md: '-I task/include -I task/testing' does not contain answer.hpp; it is in task/ (see confusing).",
+   "check.sh SAN=1 reports 'ASan cannot start on this kernel' when the real cause on this Pi is that valgrind is missing. The message names the wrong tool.",
+   "lab.md says 'Expect 3/14 tests' after TODO 4. I did not check this number, because I wrote the whole program in one go and only ran it at the end."
+  ],
+  "hardest_step": "The read loops in picat: deciding what each return value means, and when to stop, took the most time. The task's Cut case was also hard, since the input ends in the middle of a message and that is not an error, just a result to return.",
+  "explain_back": [
+   "Every program asks the kernel for everything it does with a file descriptor, and each request returns a number or -1. When it returns -1, the reason is in errno, which you must copy right away.",
+   "A read or write can accept fewer bytes than you ask for, so you must loop: move your pointer forward by what came back and ask again. Only a read that returns 0 means the input has ended.",
+   "A device message is a length byte followed by that many bytes, so you read the length first, check it fits the buffer, and then read exactly that many, looping until they all arrive or the input stops. If the input stops early you report Cut, and if the length is too big you leave the rest of the stream alone."
+  ],
+  "task_notes": "The lesson that helped most was 05-errors-and-short-counts.md: the 'Partly yes' table (more than 0, 0, -1) and the write_all picture with data and size gave me the loop shape for both picat and the message reader. 04-files-and-system-calls.md gave the read signature and the fact that the descriptor is an int. I missed that the task asks for a single function returning a struct, so I had to read the table of result kinds carefully and map each row to a return. I also missed how to build a test input for the header without the course test program, so I wrote a scratch file with pipe() to check the examples; I was not taught pipe() in the lessons. The examples in the task were enough to check my logic: Message 5, Message 0, End; Cut; and TooLong leaves the next message readable."
+ },
+ "evidence": {
+  "pack_id": "52c61afe09994a7ebe30872a8aa105a0",
+  "pack": "sha256:a69b8dbc99232391ff2176fddd16529b9bd4ab6fcb3c60cdcde603852eea0c89",
+  "source": "sha256:71eac706c3c2bd2739f51252a6197a3de272711736f806923fc1bf6b1ddddfff",
+  "revision": "cb17d794e353aaa9195b4ec1783ec5e82c872591",
+  "graded": "2026-12-29T12:20:08-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

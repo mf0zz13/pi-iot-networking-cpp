@@ -28,7 +28,7 @@
  {
   "id": 3,
   "kind": "concept",
-  "q": "You compile a program without any bug with `-fsanitize=address` and start it on your Pi 4B. What happens?",
+  "q": "You compile a program without any bug with `-fsanitize=address` and start it on your Pi 4B, with the system from lesson 1. What happens?",
   "options": [
    "It runs normally, but clearly slower",
    "It runs, and warns that it checks only the heap",
@@ -80,7 +80,7 @@
  {
   "id": 7,
   "kind": "applied",
-  "q": "A correct `picat` with a 4096-byte buffer copies one file of 10,000 bytes. Every `read` delivers as much as it can. Standard output accepts at most 1000 bytes per call. How many `write` calls are made?",
+  "q": "A correct `picat` with a 4096-byte buffer copies one file of 10,000 bytes. Every `read` fills the buffer if there is enough left. Every `write` to standard output takes 1000 bytes, or all that it is offered if that is less. How many `write` calls are made?",
   "options": [
    "12",
    "10",
