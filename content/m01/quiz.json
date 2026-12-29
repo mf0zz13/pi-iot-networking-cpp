@@ -28,15 +28,15 @@
  {
   "id": 3,
   "kind": "concept",
-  "q": "A program takes memory with `new`, never gives it back, and ends normally. You start it with `valgrind -q ./prog`. What does Valgrind tell you?",
+  "q": "The demo `count_reads` expects a file, and you give it a folder: `./build/m01/count_reads /tmp`. Which call brings the bad news?",
   "options": [
-   "The line of the `new`, and how much was lost",
-   "Only how much was lost, without a line",
-   "Only that `--leak-check=full` would show more",
-   "Nothing"
+   "`open`, which returns -1",
+   "`read`, which returns 0 at once",
+   "`read`, which returns -1",
+   "None: `read` delivers the file names"
   ],
-  "answer": 3,
-  "explain": "With -q alone, Valgrind is silent about memory that is never given back. That is why lesson 6 and step 6 of the tutorial write valgrind -q --leak-check=full. Silence means little until you know what the tool was asked to look for."
+  "answer": 2,
+  "explain": "The run in lesson 5 shows it: open succeeded and gave a descriptor, and only read failed, with \"Is a directory\". That is why every call is checked, not only the first."
  },
  {
   "id": 4,
@@ -67,54 +67,54 @@
  {
   "id": 6,
   "kind": "applied",
-  "q": "This is the core of the demo `off_by_one`. You run `echo sensors | valgrind -q ./build/m01/off_by_one`. What do you see first?\n\nstd::vector<char> buffer(8);\nssize_t got = read(fd, buffer.data(), buffer.size());\nbuffer[got] = '\\0';\nstd::cout << \"you typed: \" << buffer.data() << \"\\n\";",
+  "q": "The demo `first_read` tells you its process id, its descriptor and how many bytes it got. It also gives you the content of the file. What does `/tmp/out.txt` hold after this command?\n\n./build/m01/first_read /tmp/fake_temp > /tmp/out.txt",
   "options": [
-   "Only `you typed: sensors`, and no report",
-   "Only `you typed: sensor`, and no report",
-   "A report: write, 0 bytes after the block",
-   "A report: write, 1 byte after the block"
+   "The content, but not the reports",
+   "The reports, but not the content",
+   "The reports and then the content",
+   "Nothing: all of it is on the screen"
   ],
-  "answer": 2,
-  "explain": "echo adds a newline, so seven letters make 8 bytes. read fills all eight places, got is 8, and the '\\0' goes to buffer[8], the very next byte after the block (lesson 6)."
+  "answer": 0,
+  "explain": "first_read writes its reports to std::cerr and the content to descriptor 1, and > moves only standard output. So the file holds the value alone, and another program can use it (lesson 4)."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "In your `picat`, the body of `write_all` is only the line below. Everything else is right. How does `./check.sh 01` end?\n\nreturn write(fd, data, size) >= 0;",
+  "q": "In your `picat`, the body of `write_all` is only the line below. Everything else is right. You copy a file of 12 million bytes with `./build/m01/lab_picat /usr/bin/gdb > /tmp/b`, and `/tmp` has room. What does `cmp` find when it compares the copy with the original?\n\nreturn write(fd, data, size) >= 0;",
   "options": [
-   "0/14 passed",
-   "10/14 passed",
-   "13/14 passed",
-   "14/14 passed"
+   "The copy ends after 4096 bytes",
+   "Some pieces are missing in the middle",
+   "The length is right, but bytes differ",
+   "No difference: the copy is complete"
   ],
-  "answer": 2,
-  "explain": "With ordinary files, write takes all that it is offered, so 13 tests notice nothing. One test lowers every write to standard output to 1000 bytes at most, and there the rest is missing (\"Test it\" in the lab). After a short write, the remaining bytes are your job (lesson 5)."
+  "answer": 3,
+  "explain": "An ordinary file with room takes all that each write offers, so the missing loop does not show. That is what makes short writes dangerous (lesson 5). The lab has a test that shortens the writes on purpose, and there this version loses data."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "`a.txt` and `b.txt` exist and hold text. `nope.txt` and `nada.txt` do not exist. How many error messages does the finished `picat` print?\n\npicat nope.txt a.txt nada.txt b.txt > /dev/full",
+  "q": "The Pi's sensor file holds a text such as `48212`. You give the finished `cputemp` from the tutorial another file as its sensor. That one holds `48.212` and a newline. What do you get?",
   "options": [
-   "1",
-   "2",
-   "3",
-   "4"
+   "`sample 1: 48.212 C`",
+   "`sample 1: 0.048 C`",
+   "The error `not a whole number`",
+   "The error `Invalid argument`"
   ],
-  "answer": 1,
-  "explain": "nope.txt is reported, and picat carries on. Then writing a.txt fails: one message about stdout, and picat stops at once. It never gets to nada.txt. These are requirements 7 and 8 of the lab."
+  "answer": 2,
+  "explain": "std::from_chars stops at the dot, after a good 48. cputemp then checks that nothing is left over, and refuses the text. Without that check it would report 0.048 C (steps 3 and 4 of the tutorial)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "You have the course on your Pi 4B from lesson 1 and on a PC with Linux. In one of your terminal windows, `SAN=1 ./check.sh 01` begins with the line below. Which machine is it?\n\n-- Memory checkers: ASan + UBSan",
+  "q": "You type `SAN=1 ./check.sh 01` on your Pi 4B, with the system from lesson 1. How does the script look for hidden mistakes in your lab?",
   "options": [
-   "The PC, and its checkers work",
-   "The Pi, and Valgrind is missing",
-   "The Pi, and its checkers work",
-   "Either: both begin like this"
+   "ASan and UBSan are both compiled in",
+   "UBSan is compiled in, Valgrind runs it",
+   "ASan is compiled in, Valgrind runs it",
+   "Valgrind runs it, nothing is compiled in"
   ],
-  "answer": 0,
-  "explain": "ASan cannot start on the Pi's kernel. There, SAN=1 chooses UBSan and Valgrind, and it stops if Valgrind is missing. A line that names ASan as a checker comes from another computer (the table in lesson 6)."
+  "answer": 1,
+  "explain": "ASan cannot start on this kernel. So the course builds the lab with UBSan, for sums and array indexes, and runs it under Valgrind, for memory from new (lesson 6; step 6 of the tutorial does the same by hand)."
  },
  {
   "id": 10,
@@ -132,27 +132,27 @@
  {
   "id": 11,
   "kind": "course",
-  "q": "Your `picat` passes 12 of the 14 checks of the lab. What does ctest say about that near the end of `./check.sh 01`?",
+  "q": "In step 5 of the tutorial, `cputemp` adds a line to `/tmp/temps.csv` every second. You let it run for an hour on the Pi, with the system from lesson 1. When does this log write to the microSD card?",
   "options": [
-   "86% tests passed, 2 tests failed out of 14",
-   "100% tests passed, 0 tests failed out of 1",
-   "0% tests passed, 1 tests failed out of 1",
-   "0% tests passed, 2 tests failed out of 14"
+   "With every line",
+   "Every few seconds",
+   "At no time",
+   "When the program ends"
   ],
   "answer": 2,
-  "explain": "ctest counts test programs, and this module has one. It reported failures, so for ctest nothing passed. The program's own count, 12/14 passed, is the number to follow (lesson 3)."
+  "explain": "On this system /tmp is a tmpfs: it is kept in memory, and findmnt /tmp shows it. The card is spared, and the log is gone after a restart (lesson 2, and step 5 of the tutorial)."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "In the lab you follow the suggested path and have finished TODOs 1 to 4, but not 5 and 6. What can your `picat` do now?",
+  "q": "You built the module in lesson 3. Now you have finished your `picat`, and `./check.sh 01` ends with `14/14 passed`. Straight after that you start `./build/m01/lab_picat` by hand. Which version runs?",
   "options": [
-   "Copy one named file, but not several",
-   "Copy named files, but not refuse options",
-   "Nothing yet: every test still fails",
-   "Copy standard input, but no named files"
+   "The finished one, as the tests have just built it",
+   "The reference solution, not your own work",
+   "None: the script removes what it has built",
+   "The old one, from your last `cmake --build`"
   ],
   "answer": 3,
-  "explain": "TODO 4 calls copy_one for every name, and its line for `-` was given, so standard input works. Opening a named file is TODO 5. At this point 3 of the 14 tests pass (\"Suggested path\" in the lab)."
+  "explain": "check.sh builds in a folder of its own and leaves build/m01 as it was. Repeat cmake --build build/m01 -j2 before you try the program by hand (lesson 3, and \"Suggested path\" in the lab)."
  }
 ]

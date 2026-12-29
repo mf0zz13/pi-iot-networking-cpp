@@ -133,7 +133,16 @@ pi@sentinel:~/course/code $ ./build/m01/count_reads /etc/shadow
 open /etc/shadow: error 13, Permission denied
 ```
 
-`/tmp` is a folder, and it is interesting: `open` succeeded, and only `read` failed. Check every call, not only the first. `/etc/shadow` holds the password data and belongs to root, so your user may not open it.
+`/etc/shadow` holds the password data and belongs to root, so your user may not open it.
+
+The folder `/tmp` is the interesting one. Here are its two calls in `strace`:
+
+```text
+openat(AT_FDCWD, "/tmp", O_RDONLY)      = 3
+read(3, 0x7fc2d02f68, 4096)             = -1 EISDIR (Is a directory)
+```
+
+The first call went well, and the trouble came with the second. (Nothing was stored, so `strace` can show only the address of the buffer.) **Remember:** one good answer says nothing about the next call. Check each of them.
 
 Now two pieces of text through a pipe, one second apart:
 
@@ -148,6 +157,20 @@ total 8 bytes
 The first `read` returned 3 of 4096 bytes, and the input had not ended. A program that stopped there would have lost `defgh`.
 
 Start `./build/m01/count_reads` with no argument and it reads your keyboard. Type a line and press Enter: one short read per line. Press **Ctrl-D** on an empty line to say "no more input", and `read` returns 0. A keyboard is special here: Ctrl-D ends the input once, not for good. A program that calls `read` again after the 0 waits for new typing. A file or a pipe that has ended keeps answering 0.
+
+You can see both with `cat - -`, which reads its standard input to the end twice:
+
+```text
+$ echo hi | cat - -
+hi
+$ cat - -
+one
+one
+two
+two
+```
+
+The pipe had nothing left for the second round. In the second run we typed `one`, Enter, Ctrl-D, and `cat` was still there, waiting for `two`. Only another Ctrl-D ended it.
 
 A short write is harder to catch, so `demos/short_write.cpp` arranges one. It first asks the kernel, with a call named `setrlimit`, to allow this program files of at most 1000 bytes, as if the disk were nearly full. That set-up is at the top of the file and is not today's subject. A small helper makes one `write` and prints the answer:
 
@@ -183,6 +206,8 @@ asked to write 200, write returned -1 (File too large)
 ```
 
 The second call was not a failure, so it gave no reason. You had to ask for the remaining 200 bytes to learn that there was no room. A program that never compares the count loses 200 bytes and reports success.
+
+Now look at the first line of the output again. With ordinary files that is the answer you get nearly always, however large the file is. **Remember:** a program with a single `write` passes nearly every trial by hand, and loses data on the one day that matters. You have to write the loop before you have ever seen it needed.
 
 > **Pi 4B limit:** A small SD card fills up, often because of a device's own log. The write that hits the limit can look exactly like this. Linux has a pretend full disk to practise on, called `/dev/full`. Try `echo hello > /dev/full`: the shell answers `write error: No space left on device`. Its counterpart `/dev/null` accepts everything and keeps nothing.
 

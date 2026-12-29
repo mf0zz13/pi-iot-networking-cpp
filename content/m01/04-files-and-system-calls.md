@@ -142,6 +142,19 @@ read gave me 6 bytes
 
 Six bytes: five digits and a newline. The unit is thousandths of a degree, so this is 36.024 °C. Yours depends on the room and on what cools the processor. On a Pi at rest, anything from about 20 to 70 °C is normal. You have just read a hardware sensor from C++.
 
+Now run it once more, and send the output to a file:
+
+```text
+$ ./build/m01/first_read /sys/class/thermal/thermal_zone0/temp > /tmp/out.txt
+my process id is 2197532
+open gave me file descriptor 3
+read gave me 6 bytes
+$ cat /tmp/out.txt
+33589
+```
+
+The three reports are meant for you, and they came to the screen through descriptor 2. Only the value went through descriptor 1. Another program can use this file as it is. **Remember:** results go to standard output, everything else to standard error.
+
 If the shell says `./build/m01/first_read: No such file or directory`, the module is not built yet, or you are in another folder. Go back to the two `cmake` commands of lesson 3.
 
 > **On the bench:** Run the command every few seconds and watch the value move a little by itself. No part of this needs the breadboard: the sensor is inside the processor.

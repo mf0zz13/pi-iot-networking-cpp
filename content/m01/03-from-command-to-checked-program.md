@@ -186,6 +186,8 @@ Total Test time (real) =   0.14 sec
 
 There is a third form, `SAN=1 ./check.sh 01`. It tests your code with the memory checkers that you meet in lesson 6.
 
+> **Common mistake:** Trying the program by hand after the tests and wondering why it behaves like yesterday's. The script has a build folder of its own and never touches `build/m01`. So there are two copies of your program, and each is as new as its own last build. For the one in `build/m01`, that is your `cmake --build` line.
+
 > **On the bench:** Run `./check.sh 01` on the Pi now. A failing test run proves that the compiler, CMake and the course files all work. The breadboard stays in its bag.
 
 ## Check yourself

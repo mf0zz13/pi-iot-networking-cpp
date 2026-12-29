@@ -218,7 +218,7 @@ sample 45: 31.641 C
 
 The temperature climbs while the cores work, and sinks again afterwards. It also jumps up and down by a degree or two all the time. How warm yours gets depends on the room and on what cools the processor. This Pi stays cool; 20 degrees more would be no fault.
 
-Then try two failures. `./cputemp 10x` must print the usage line, and this one sends the output to the pretend full disk from lesson 5:
+Then try three failures. `./cputemp 10x` must print the usage line. The next one sends the output to the pretend full disk from lesson 5:
 
 ```text
 pi@sentinel:~/bench $ ./cputemp > /dev/full
@@ -226,6 +226,16 @@ cputemp: cannot write to standard output
 pi@sentinel:~/bench $ echo $?
 1
 ```
+
+For the last one, make a false sensor. The `""` stands in for the log file, which comes in step 5:
+
+```text
+pi@sentinel:~/bench $ printf '48.212\n' > /tmp/odd_temp
+pi@sentinel:~/bench $ ./cputemp 1 "" /tmp/odd_temp
+cputemp: /tmp/odd_temp: not a whole number
+```
+
+There is a 48 at the start of that text, and `cputemp` refuses it all the same. **Remember:** no value is better than a wrong one that looks fine.
 
 **Why.** `whole_number` reads the count too, so `hello` and `10x` both end in the usage message with exit code 2. (Later modules sometimes use the shorter `std::atoi`. It takes `10x` for 10 and gives 0 for `hello`, so it is only good enough where that does no harm.)
 
@@ -318,7 +328,17 @@ cputemp: /dev/full: No space left on device
 
 This time the answer of `close` counts. Some file systems accept your bytes first and store them later, and `close` can be the first call that hears of a failure. For the sensor we ignored it, because a file that we only read has nothing left to lose. If `write` has failed already, its reason is the one to report. And never call `close` a second time after a failure: the number may be free already, and belong to another file.
 
-> **Pi 4B limit:** A microSD card wears out with every write. The log above goes to `/tmp`, which this system keeps in memory, so it costs the card nothing and is gone after a restart. Check yours with `findmnt /tmp`. If the line says `tmpfs`, the folder is kept in memory; that is Linux's name for a file system without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card. Module 20 designs a log that survives a restart without wearing out the card.
+**Check where your log lives** before you let a program write every second:
+
+```text
+pi@sentinel:~/bench $ findmnt /tmp
+TARGET SOURCE FSTYPE OPTIONS
+/tmp   tmpfs  tmpfs  rw,nosuid,nodev,…
+```
+
+`tmpfs` is Linux's name for a file system that is kept in memory, without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card.
+
+> **Pi 4B limit:** A microSD card wears out with every write. In a `tmpfs` the log never reaches the card, and the price is that a restart empties it. In `~/bench` it would be the other way round. Module 20 designs a log that survives a restart without wearing out the card.
 
 ## Step 6: A build file, and a last inspection
 
@@ -362,7 +382,7 @@ close(3)                                = 0
 
 **Why.** Every `openat` has its `close`, and the descriptor is 3 every time. If the numbers climbed to 4, 5, 6, you would have found a leak. A device that leaks one descriptor per second reaches the usual limit of 1024 in about 17 minutes, and then nothing opens any more.
 
-Finish with both checkers from lesson 6. UBSan is compiled in, and Valgrind goes in front:
+Finish with both checkers from lesson 6. UBSan is compiled in, and Valgrind goes in front. For a lab, `SAN=1 ./check.sh` does these two things for you:
 
 ```text
 $ g++ -std=c++20 -Wall -Wextra -Wpedantic -g -fsanitize=undefined \
