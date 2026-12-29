@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Does `box.py grade` keep the output of the hidden test out of git, and in a private file instead?
+"""Does `box.py grade` keep the output of the hidden test and the blind student's reasons out of git, and in private files instead?
   python3 hermes/scripts/test_box_grade.py                      test the box.py next to this file
   BOX_PY=/path/to/box.py python3 hermes/scripts/test_box_grade.py    test another version of it
 
@@ -93,6 +93,7 @@ class Grade(unittest.TestCase):
 
     def setUp(self): self.addCleanup(self.clear)
     def clear(self):
+        for name in ("answers.json", "student_report.json"): (self.box / f"m{NN}/blind" / name).unlink(missing_ok=True)
         self.work.chmod(0o755); shutil.rmtree(self.records, ignore_errors=True)
         if self.grading.is_symlink() or self.grading.is_file(): self.grading.unlink()
         elif self.grading.exists(): self.grading.chmod(0o700); shutil.rmtree(self.grading)
@@ -143,6 +144,27 @@ class Grade(unittest.TestCase):
         self.grade(luna=PASSES, haiku=FAILS)
         self.assertNoOutput("blind", None); self.assertNoOutput("luna", True); self.assertOutput("haiku", *self.ALL_LINES)
         self.assertNotIn("does not compile", self.stored("haiku").read_text()); self.assertEqual([p.name for p in self.grading.iterdir()], [f"m{NN}-haiku.txt"])
+
+    def hand_in(self, **files):
+        for name, text in files.items(): (self.box / f"m{NN}/blind" / f"{name}.json").write_text(text)
+    def private(self): return self.grading / f"m{NN}-blind-reasons.json"
+
+    def test_the_reasons_of_the_blind_student_are_private(self):
+        report = {"answers": {"1": {"guess": True, "reason": f"{MARKER} it looks even"}}, "task_solved": False}
+        self.hand_in(answers='{"1": 1}', student_report=json.dumps(report)); r = self.grade(umask=0)      # grade() finds the marker if it is in the repository or on the screen
+        self.assertIn(f"{NN} blind  quiz 1/12  new task not handed in  reasons 1/12\n", r.stdout); kept = json.loads(self.private().read_text())
+        self.assertEqual((kept["chosen"], kept["report"], kept["pack_id"]), ({"1": 1}, report, self.record("blind")["evidence"]["pack_id"])); self.assertEqual((mode(self.grading), mode(self.private())), ("0o700", "0o600"))
+        self.assertEqual(list(self.record("blind")), ["student", "module", "quiz", "transfer_passed", "evidence"])
+        (self.box / f"m{NN}/blind/answers.json").unlink(); self.grade(); self.assertFalse(self.private().exists(), "the old reasons would pass for new ones")
+
+    def test_missing_or_useless_reasons_are_counted_and_stop_nothing(self):
+        for report in (None, "no JSON", "[]", '{"answers": [1]}', '{"answers": {"1": "because"}}', '{"answers": {"1": {"guess": true, "reason": " "}}}'):
+            with self.subTest(report): self.clear(); self.hand_in(answers='{"1": 1}', **({"student_report": report} if report else {})); self.assertIn("quiz 1/12  new task not handed in  reasons 0/12\n", self.grade().stdout); self.assertTrue(self.private().exists())
+        self.clear(); secret = self.dir / "secret.json"; secret.write_text('{"answers": {"1": {"reason": "not from the room"}}}'); self.addCleanup(secret.unlink)
+        self.hand_in(answers='{"1": 1}'); (self.box / f"m{NN}/blind/student_report.json").symlink_to(secret); self.assertIn("reasons 0/12", self.grade().stdout); self.assertNotIn("not from the room", self.private().read_text())
+
+    def test_reasons_that_cannot_be_kept_private_give_no_record(self):
+        self.private().mkdir(parents=True); self.hand_in(answers='{"1": 1}'); r = self.grade(code=2); self.assertIn("cannot keep the reasons for blind private", r.stderr); self.assertFalse((self.records / f"m{NN}-blind.json").exists())
 
     def test_modes_do_not_depend_on_umask_or_on_what_was_there(self):
         for before in (0o777, 0o500):
