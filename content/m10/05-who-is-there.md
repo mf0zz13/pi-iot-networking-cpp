@@ -55,13 +55,13 @@ text: Three machines are on one network: sentinel and laptop are members of the 
   The picture is a simulation and not a recording.
 ```
 
-One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason. Suppose two sockets on the Pi both set `SO_REUSEADDR` and bind to the same port on `0.0.0.0`. Who gets a datagram then depends on the address that it was sent to:
+One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason. Suppose two sockets on the Pi both set `SO_REUSEADDR`, bind to the same port on `0.0.0.0` and join the group. Who gets a datagram then depends on the address that it was sent to:
 
 | Sent to | Who gets it |
 |---|---|
 | the Pi's own address | only the socket that was bound last, as in lesson 1 |
 | the broadcast address | both, each its own copy |
-| a group | each socket that has joined, its own copy |
+| the group | both, each its own copy |
 
 Our devices will accept questions to the group and to their own address. For the second kind, one of two listeners would be deaf. So we stay with the rule and give each kind of listener its own port.
 
