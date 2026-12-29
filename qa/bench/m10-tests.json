@@ -1,7 +1,7 @@
 {
  "module": "10",
- "when": "2026-12-28T21:17:47-05:00",
- "revision": "95fa753c1e674e5bd1df82cd2880dc831fa50c78",
+ "when": "2026-12-29T09:27:06-05:00",
+ "revision": "33c936531d0e0feaa9c3abd175877fc717f406e9",
  "code": "sha256:b1d4237324cffc69e50362363fcc97297044ed4fd1a0749beace2eb013208ffd",
  "board": "Raspberry Pi 4 Model B Rev 1.5",
  "hardware": "pretend (NK_SIM=1)",

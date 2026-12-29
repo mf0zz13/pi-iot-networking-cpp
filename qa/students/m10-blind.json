@@ -3,11 +3,11 @@
  "module": "10",
  "quiz": {
   "module": "10",
-  "score": 5,
+  "score": 7,
   "of": 12,
   "kinds": {
    "concept": [
-    1,
+    3,
     4
    ],
    "applied": [
@@ -21,21 +21,20 @@
   },
   "wrong": [
    1,
-   2,
-   3,
    6,
    7,
    8,
    10
   ]
  },
- "transfer_passed": true,
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
  "evidence": {
-  "pack_id": "2c66c023a0424973b8957f7779ba3518",
-  "pack": "sha256:26ef6095116d1b50670bdbb864fa357f308f935f80f53c1d8f3b8ad710a79cea",
-  "source": "sha256:d17c47c977a1fb6fc9cc229bbc4af81257f1395e444778f4f8c16444e6c34131",
-  "revision": "35e4aad175d0f800edfc839bef0b3ba804c8d47a",
-  "graded": "2026-12-28T11:49:26-05:00",
+  "pack_id": "290e956601e34255bc27e7e34ba84e0f",
+  "pack": "sha256:eb8a6f329fe88dc9ad49136fb5f323a7e3785b9c3d40d78922967842fde631df",
+  "source": "sha256:d28f38b1e2779aedf7bc00322f1da452bed313a852b5ec982bd6e343ea25c932",
+  "revision": "33c936531d0e0feaa9c3abd175877fc717f406e9",
+  "graded": "2026-12-29T09:42:37-05:00",
   "handed_in": [
    "quiz",
    "task"
