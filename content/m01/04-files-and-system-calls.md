@@ -140,7 +140,7 @@ read gave me 6 bytes
 36024
 ```
 
-Six bytes: five digits and a newline. The unit is thousandths of a degree, so this is 36.024 °C. Anything between about 30 and 70 °C is normal. You have just read a hardware sensor from C++.
+Six bytes: five digits and a newline. The unit is thousandths of a degree, so this is 36.024 °C. Yours depends on the room and on what cools the processor. On a Pi at rest, anything from about 20 to 70 °C is normal. You have just read a hardware sensor from C++.
 
 If the shell says `./build/m01/first_read: No such file or directory`, the module is not built yet, or you are in another folder. Go back to the two `cmake` commands of lesson 3.
 
