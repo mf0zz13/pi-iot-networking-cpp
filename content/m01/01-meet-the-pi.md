@@ -70,11 +70,21 @@ Leave everything else switched off, including "passwordless sudo" and Raspberry 
 
 ## The first start
 
-1. Put the card into the slot on the underside of the Pi, contacts towards the board.
-2. Plug in the network cable, if you use one.
-3. Connect the power supply. There is no switch.
+1. Put the card into its slot. The slot is on the underside of the Pi, at the short side opposite the USB sockets. The contacts go in first and face the board.
+2. Plug in the network cable, if you use one. Its socket is beside the two USB blocks.
+3. Connect the power supply to the USB-C socket, near the corner beside the card. The two smaller sockets next to it are for screens and stay empty. There is no switch.
 
-The red light means "I have power". The green light flickers whenever the card is used, so flickering is a good sign. Give the first start five minutes. The system sets itself up and may restart once on its own.
+```visual
+file: pi-board.svg
+caption: The Pi 4B from above. Blue is what you use today.
+text: The board from above, with the double row of 40 pins along the upper long side. They are marked in red: keep metal away, because nothing is wired in this module.
+  At the left short side the card sits on the underside of the board. In the corner below it are two small lights. The red one says that power is there, the green one that the card is in use.
+  Along the lower long side, from the left, come the USB-C socket for power and two smaller sockets for screens, which stay empty. At the right short side are the network socket, next to the pins, and two USB blocks. The processor is on the board below the pins.
+  A second drawing shows the card slot from the side. The slot is under the board. The card goes in with its contacts first, and the contacts face the board.
+  The drawing is simplified and does not show every part.
+```
+
+Two small lights sit in the corner between the card and the USB-C socket. The red one means "I have power". The green one flickers whenever the card is used, so flickering is a good sign. Give the first start five minutes. The system sets itself up and may restart once on its own.
 
 If the green light never flickers, the Pi probably finds no system on the card. Take the power away and push the card in again. If that does not help, write it again.
 

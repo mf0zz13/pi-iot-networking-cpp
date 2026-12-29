@@ -65,9 +65,7 @@ pi@sentinel:~/course/code $ echo raspberry | ./build/m01/off_by_one
 you typed: raspberr
 ```
 
-No crash and no complaint. The word was cut to eight letters, which looks like a design choice. So looking at the output is not enough.
-
-<!-- visual: eight cards for the eight bytes of the vector and a ninth place that belongs to somebody else. r a s p b e r r fill the eight, then '\0' goes to the ninth. Two runs: without Valgrind nothing is reported, with Valgrind the access is stopped at the border and named. Border between what really happened in memory and what the user sees -->
+No crash and no complaint. The word was cut to eight letters, because `read` asked for no more than eight bytes. That looks like a design choice. So looking at the output is not enough.
 
 Now with Valgrind in front. `-q` leaves out its greeting:
 
@@ -94,6 +92,18 @@ The real report is longer; `…` marks what is cut here. The number between the 
 4. **"alloc'd"** starts a second list. It shows where that block came from. Again, look for your own file: line 7, the vector. Everything between is the inside of the standard library.
 
 A second report follows, `Invalid read`: `std::cout` reads the same ninth byte. Always repair the first mistake first. The others are often its consequences.
+
+Valgrind did not prevent anything. The wrong byte was written in both runs, and your program printed the same line. The only difference is that this time you were told.
+
+```visual
+file: ninth-byte.html
+caption: The same bug, without and with Valgrind. Switch between the two at step 2 and at step 3.
+text: On the left is what really happens in memory: the buffer with the places 0 to 7, and under it place 8, which is not yours. On the right is the terminal, which is all that you see. You choose whether the program runs without or with Valgrind. There are three steps, and the left side is the same in both runs.
+  Step 1: read puts r a s p b e r r into the places 0 to 7 and returns 8, so length is 8. The y stays behind in the input.
+  Step 2: buffer[8] = '\0' goes into place 8. That is the wrong write. Without Valgrind you see nothing. With Valgrind the terminal shows "Invalid write of size 1" and the line, off_by_one.cpp:11.
+  Step 3: printing reads up to the '\0' in place 8. Without Valgrind the terminal shows "you typed: raspberr", and nothing tells you about the damage. With Valgrind a second report comes first, "Invalid read of size 1", and then the same output.
+  The picture is a simulation of the two runs above, and Valgrind's reports are shortened.
+```
 
 Try it with a short word: `echo hi | valgrind -q ./build/m01/off_by_one`. Valgrind stays quiet. It only judges what the program really does, with the input you give it. That is why the course's tests use long, odd and empty inputs.
 

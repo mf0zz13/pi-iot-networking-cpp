@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One process and its descriptors</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  html {
+    color-scheme: light dark;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 8px 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .sim-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--soft);
+  }
+
+  .step-badge {
+    min-width: 6.5em;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .stage {
+    position: relative;
+  }
+
+  .zones {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .divider {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    padding: 2px 0;
+  }
+
+  .divider-line {
+    width: 0;
+    border-left: 2px dashed var(--soft);
+  }
+
+  .zone {
+    border-radius: 6px;
+    padding: 7px 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .zone-program {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone-kernel {
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+
+  .zone-heading {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .field {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 4px 5px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--soft);
+  }
+
+  .field-val-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 24px;
+    min-width: 0;
+  }
+
+  .cb-val-wrap {
+    min-height: 46px;
+  }
+
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .field-value.is-empty {
+    color: var(--soft);
+  }
+
+  .field-value.is-wrong,
+  .flight-card.is-wrong {
+    border: 1.5px dashed var(--red);
+    border-radius: 4px;
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 4px,
+      var(--bg) 4px,
+      var(--bg) 8px
+    );
+    padding: 2px 5px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    white-space: normal;
+  }
+
+  .cb-wrong-text {
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .wrong-word {
+    color: var(--red);
+    background: var(--bg);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.15;
+    padding: 0 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .remembers-box {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 5px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: auto;
+  }
+
+  .remembers-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--soft);
+  }
+
+  .rem-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rem-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    border: 1.5px solid var(--line);
+    border-radius: 4px;
+    padding: 3px 5px;
+    min-height: 27px;
+    background: var(--bg);
+  }
+
+  .rem-row.is-old {
+    border: 1.5px dashed var(--yellow);
+  }
+
+  .rem-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .rem-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .rem-val {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rem-val.is-empty {
+    color: var(--soft);
+  }
+
+  .rem-old {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--yellow);
+  }
+
+  .kernel-rows {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .k-row {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+  }
+
+  .k-num {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .k-place {
+    width: 100%;
+    height: 100%;
+    min-height: 44px;
+    border-radius: 4px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.2;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .k-place.is-free {
+    border: 1px dashed var(--soft);
+    background: transparent;
+    color: var(--soft);
+    font-weight: 400;
+  }
+
+  .k-place.is-card {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .k-place.is-card.is-highlighted {
+    border: 2px solid var(--blue);
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .flight-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 7px;
+    white-space: nowrap;
+    will-change: transform;
+  }
+
+  .status-box {
+    display: grid;
+    align-items: start;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .status-text,
+  .status-sizer {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .status-sizer {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .controls button {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .controls button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .controls button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .btn-icon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 399px) {
+    .btn-icon {
+      display: none;
+    }
+  }
+
+  @media (min-width: 450px) {
+    .cb-val-wrap {
+      min-height: 30px;
+    }
+
+    .field-value.is-wrong,
+    .flight-card.is-wrong {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 16px 20px;
+    }
+
+    .app {
+      gap: 12px;
+    }
+
+    .header {
+      align-items: baseline;
+    }
+
+    .title-group {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 17px;
+    }
+
+    .sim-label,
+    .step-badge,
+    .zone-heading,
+    .field-label,
+    .field-value,
+    .wrong-word,
+    .remembers-label,
+    .rem-name,
+    .rem-val,
+    .rem-old,
+    .k-num,
+    .k-place,
+    .flight-card,
+    .status-text,
+    .status-sizer {
+      font-size: 14px;
+    }
+
+    .zones {
+      grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+    }
+
+    .zone {
+      padding: 14px;
+      gap: 12px;
+    }
+
+    .field {
+      padding: 7px 10px;
+      gap: 4px;
+    }
+
+    .field-val-wrap,
+    .cb-val-wrap {
+      min-height: 32px;
+    }
+
+    .remembers-box {
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    .rem-list {
+      gap: 6px;
+    }
+
+    .rem-row {
+      padding: 6px 10px;
+      min-height: 38px;
+    }
+
+    .kernel-rows {
+      gap: 10px;
+    }
+
+    .k-row {
+      grid-template-columns: 18px minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .k-place {
+      min-height: 44px;
+      padding: 6px 10px;
+    }
+
+    .flight-card {
+      padding: 5px 10px;
+    }
+
+    .status-box {
+      padding: 12px 14px;
+    }
+
+    .controls {
+      gap: 10px;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .zones {
+      grid-template-columns: minmax(0, 1.15fr) 24px minmax(0, 1fr);
+    }
+
+    .field {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 46px;
+    }
+
+    .field-label {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .field-val-wrap,
+    .cb-val-wrap {
+      min-height: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="title-group">
+      <h1 class="title">One process and its descriptors</h1>
+      <span class="sim-label">Simulation</span>
+    </div>
+    <span class="step-badge" id="step-badge">Ready</span>
+  </header>
+
+  <section class="stage" id="stage" aria-label="One process and its descriptors">
+    <div class="zones">
+      <div class="zone zone-program">
+        <h2 class="zone-heading">What your program holds</h2>
+
+        <div class="field">
+          <span class="field-label">call</span>
+          <div class="field-val-wrap" id="call-val-wrap">
+            <span class="field-value is-empty" id="call-val">-</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">comes back</span>
+          <div class="field-val-wrap cb-val-wrap" id="cb-val-wrap">
+            <span class="field-value is-empty" id="cb-val">-</span>
+          </div>
+        </div>
+
+        <div class="remembers-box">
+          <div class="remembers-label">remembers</div>
+          <div class="rem-list">
+            <div class="rem-row" id="rem-row-0">
+              <span class="rem-name">a.txt</span>
+              <span class="rem-right">
+                <span class="rem-val is-empty" id="rem-val-0">-</span>
+                <span class="rem-old" id="rem-old-0" hidden>old</span>
+              </span>
+            </div>
+            <div class="rem-row" id="rem-row-1">
+              <span class="rem-name">b.txt</span>
+              <span class="rem-right">
+                <span class="rem-val is-empty" id="rem-val-1">-</span>
+              </span>
+            </div>
+            <div class="rem-row" id="rem-row-2">
+              <span class="rem-name">c.txt</span>
+              <span class="rem-right">
+                <span class="rem-val is-empty" id="rem-val-2">-</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider" aria-hidden="true">
+        <div class="divider-line"></div>
+      </div>
+
+      <div class="zone zone-kernel">
+        <h2 class="zone-heading">What the kernel keeps</h2>
+        <div class="kernel-rows" role="list">
+          <div class="k-row" role="listitem">
+            <span class="k-num">0</span>
+            <div class="k-place is-card" id="k-place-0">standard input</div>
+          </div>
+          <div class="k-row" role="listitem">
+            <span class="k-num">1</span>
+            <div class="k-place is-card" id="k-place-1">standard output</div>
+          </div>
+          <div class="k-row" role="listitem">
+            <span class="k-num">2</span>
+            <div class="k-place is-card" id="k-place-2">standard error</div>
+          </div>
+          <div class="k-row" role="listitem">
+            <span class="k-num">3</span>
+            <div class="k-place is-free" id="k-place-3">free</div>
+          </div>
+          <div class="k-row" role="listitem">
+            <span class="k-num">4</span>
+            <div class="k-place is-free" id="k-place-4">free</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <div class="status-box">
+    <p class="status-sizer" aria-hidden="true">Place 3 is free again. The 0 means that it worked. The program still remembers the old 3.</p>
+    <p class="status-sizer" aria-hidden="true">The program wants a.txt and uses its old 3. It gets bytes of c.txt, and no call complains.</p>
+    <p class="status-text" id="status-text" aria-live="polite">The program has started. 0, 1 and 2 are already open. Press Step or Play.</p>
+  </div>
+
+  <div class="controls">
+    <button type="button" data-control="play">
+      <svg class="btn-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="3,2 10,6 3,10"/>
+      </svg>
+      Play
+    </button>
+    <button type="button" data-control="pause" disabled>
+      <svg class="btn-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <line x1="3.5" y1="2" x2="3.5" y2="10"/>
+        <line x1="8.5" y1="2" x2="8.5" y2="10"/>
+      </svg>
+      Pause
+    </button>
+    <button type="button" data-control="step">
+      <svg class="btn-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="2,2 7.5,6 2,10"/>
+        <line x1="9.8" y1="2" x2="9.8" y2="10"/>
+      </svg>
+      Step
+    </button>
+    <button type="button" data-control="reset">
+      <svg class="btn-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2.3 5.2A3.8 3.8 0 1 0 3.3 3.3"/>
+        <polyline points="3.3,1.3 3.3,3.3 5.3,3.3"/>
+      </svg>
+      Reset
+    </button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STEPS = [
+    {
+      badge: "Ready",
+      call: "-",
+      returns: "-",
+      place3: null,
+      place4: null,
+      remembers: ["-", "-", "-"],
+      aOld: false,
+      wrong: false,
+      highlight3: false,
+      targetPlace: null,
+      pauseAfter: 0,
+      status: "The program has started. 0, 1 and 2 are already open. Press Step or Play."
+    },
+    {
+      badge: "Step 1 of 5",
+      call: 'open("a.txt")',
+      returns: "3",
+      place3: "a.txt",
+      place4: null,
+      remembers: ["3", "-", "-"],
+      aOld: false,
+      wrong: false,
+      highlight3: false,
+      targetPlace: 3,
+      pauseAfter: 2500,
+      status: "3 is the lowest free number. The kernel puts a.txt there and gives the program a 3."
+    },
+    {
+      badge: "Step 2 of 5",
+      call: 'open("b.txt")',
+      returns: "4",
+      place3: "a.txt",
+      place4: "b.txt",
+      remembers: ["3", "4", "-"],
+      aOld: false,
+      wrong: false,
+      highlight3: false,
+      targetPlace: 4,
+      pauseAfter: 2500,
+      status: "3 is taken, so b.txt gets 4."
+    },
+    {
+      badge: "Step 3 of 5",
+      call: "close(3)",
+      returns: "0",
+      place3: null,
+      place4: "b.txt",
+      remembers: ["3", "4", "-"],
+      aOld: true,
+      wrong: false,
+      highlight3: false,
+      targetPlace: 3,
+      pauseAfter: 3500,
+      status: "Place 3 is free again. The 0 means that it worked. The program still remembers the old 3."
+    },
+    {
+      badge: "Step 4 of 5",
+      call: 'open("c.txt")',
+      returns: "3",
+      place3: "c.txt",
+      place4: "b.txt",
+      remembers: ["3", "4", "3"],
+      aOld: true,
+      wrong: false,
+      highlight3: false,
+      targetPlace: 3,
+      pauseAfter: 3500,
+      status: "3 is the lowest free number again, so now it stands for c.txt."
+    },
+    {
+      badge: "Step 5 of 5",
+      call: "read(3)",
+      returns: "bytes of c.txt",
+      place3: "c.txt",
+      place4: "b.txt",
+      remembers: ["3", "4", "3"],
+      aOld: true,
+      wrong: true,
+      highlight3: true,
+      targetPlace: 3,
+      pauseAfter: 0,
+      status: "The program wants a.txt and uses its old 3. It gets bytes of c.txt, and no call complains."
+    }
+  ];
+
+  var LAST_STEP = STEPS.length - 1;
+  var OUTBOUND_MS = 650;
+  var BEAT_MS = 300;
+  var RETURN_MS = 650;
+
+  var stageEl = document.getElementById("stage");
+  var flightLayer = document.getElementById("flight-layer");
+  var badgeEl = document.getElementById("step-badge");
+  var callWrapEl = document.getElementById("call-val-wrap");
+  var callValEl = document.getElementById("call-val");
+  var cbWrapEl = document.getElementById("cb-val-wrap");
+  var cbValEl = document.getElementById("cb-val");
+  var remRow0 = document.getElementById("rem-row-0");
+  var remOldWord = document.getElementById("rem-old-0");
+  var remVals = [
+    document.getElementById("rem-val-0"),
+    document.getElementById("rem-val-1"),
+    document.getElementById("rem-val-2")
+  ];
+  var placeEls = [
+    document.getElementById("k-place-0"),
+    document.getElementById("k-place-1"),
+    document.getElementById("k-place-2"),
+    document.getElementById("k-place-3"),
+    document.getElementById("k-place-4")
+  ];
+  var statusEl = document.getElementById("status-text");
+
+  var playBtn = document.querySelector('button[data-control="play"]');
+  var pauseBtn = document.querySelector('button[data-control="pause"]');
+  var stepBtn = document.querySelector('button[data-control="step"]');
+  var resetBtn = document.querySelector('button[data-control="reset"]');
+
+  var reducedMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+  var currentStep = 0;
+  var isPlaying = false;
+  var isAnimating = false;
+  var animatingToStep = null;
+  var runToken = 0;
+  var phaseTimer = null;
+  var pauseTimer = null;
+  var activeAnimations = [];
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function prefersReducedMotion() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function clearPhaseTimer() {
+    if (phaseTimer !== null) {
+      window.clearTimeout(phaseTimer);
+      phaseTimer = null;
+    }
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function cancelActiveAnimations() {
+    for (var i = 0; i < activeAnimations.length; i++) {
+      try {
+        activeAnimations[i].cancel();
+      } catch (err) {
+        // Ignore already-finished animation cancellation errors.
+      }
+    }
+    activeAnimations = [];
+  }
+
+  function updatePlace(el, label, highlighted) {
+    if (label === null) {
+      el.className = "k-place is-free";
+      el.textContent = "free";
+    } else {
+      el.className = highlighted ? "k-place is-card is-highlighted" : "k-place is-card";
+      el.textContent = label;
+    }
+  }
+
+  function render(stepIndex) {
+    var state = STEPS[stepIndex];
+
+    badgeEl.textContent = state.badge;
+
+    callValEl.textContent = state.call;
+    callValEl.className = state.call === "-" ? "field-value is-empty" : "field-value";
+
+    cbValEl.textContent = "";
+    if (state.returns === "-") {
+      cbValEl.className = "field-value is-empty";
+      cbValEl.textContent = "-";
+    } else if (state.wrong) {
+      cbValEl.className = "field-value is-wrong";
+      var wrongText = document.createElement("span");
+      wrongText.className = "cb-wrong-text";
+      wrongText.textContent = state.returns;
+      var wrongWord = document.createElement("span");
+      wrongWord.className = "wrong-word";
+      wrongWord.textContent = "wrong";
+      cbValEl.appendChild(wrongText);
+      cbValEl.appendChild(wrongWord);
+    } else {
+      cbValEl.className = "field-value";
+      cbValEl.textContent = state.returns;
+    }
+
+    remRow0.classList.toggle("is-old", state.aOld);
+    remOldWord.hidden = !state.aOld;
+    for (var i = 0; i < 3; i++) {
+      remVals[i].textContent = state.remembers[i];
+      remVals[i].className = state.remembers[i] === "-" ? "rem-val is-empty" : "rem-val";
+    }
+
+    updatePlace(placeEls[0], "standard input", false);
+    updatePlace(placeEls[1], "standard output", false);
+    updatePlace(placeEls[2], "standard error", false);
+    updatePlace(placeEls[3], state.place3, state.highlight3);
+    updatePlace(placeEls[4], state.place4, false);
+
+    statusEl.textContent = state.status;
+  }
+
+  function updateControls() {
+    var atEnd = currentStep >= LAST_STEP;
+    playBtn.disabled = atEnd || isPlaying;
+    pauseBtn.disabled = !isPlaying;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function makeFlightCard(text, isWrong) {
+    var card = document.createElement("div");
+    card.className = isWrong ? "flight-card is-wrong" : "flight-card";
+    if (isWrong) {
+      var wrongText = document.createElement("span");
+      wrongText.className = "cb-wrong-text";
+      wrongText.textContent = text;
+      var wrongWord = document.createElement("span");
+      wrongWord.className = "wrong-word";
+      wrongWord.textContent = "wrong";
+      card.appendChild(wrongText);
+      card.appendChild(wrongWord);
+    } else {
+      card.textContent = text;
+    }
+    return card;
+  }
+
+  function flyBetween(card, fromRect, toRect, fromRight, toRight, durationMs) {
+    var stageRect = stageEl.getBoundingClientRect();
+    card.style.left = "0px";
+    card.style.top = "0px";
+    flightLayer.appendChild(card);
+
+    var cw = card.offsetWidth;
+    var ch = card.offsetHeight;
+    var maxLeft = Math.max(0, stageRect.width - cw);
+    var maxTop = Math.max(0, stageRect.height - ch);
+
+    var rawStartLeft = fromRight
+      ? (fromRect.right - stageRect.left - cw)
+      : (fromRect.left - stageRect.left + (fromRect.width - cw) / 2);
+    var rawEndLeft = toRight
+      ? (toRect.right - stageRect.left - cw)
+      : (toRect.left - stageRect.left + (toRect.width - cw) / 2);
+
+    var startLeft = clamp(rawStartLeft, 0, maxLeft);
+    var startTop = clamp(fromRect.top - stageRect.top + (fromRect.height - ch) / 2, 0, maxTop);
+    var endLeft = clamp(rawEndLeft, 0, maxLeft);
+    var endTop = clamp(toRect.top - stageRect.top + (toRect.height - ch) / 2, 0, maxTop);
+
+    card.style.left = startLeft + "px";
+    card.style.top = startTop + "px";
+
+    var dx = endLeft - startLeft;
+    var dy = endTop - startTop;
+
+    if (typeof card.animate === "function") {
+      var anim = card.animate(
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + dx + "px, " + dy + "px)" }
+        ],
+        { duration: durationMs, easing: "ease-in-out", fill: "forwards" }
+      );
+      activeAnimations.push(anim);
+      if (anim.finished && typeof anim.finished.catch === "function") {
+        anim.finished.catch(function () {});
+      }
+    } else {
+      card.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    }
+  }
+
+  function pulsePlace(el) {
+    if (typeof el.animate !== "function") {
+      return;
+    }
+    var anim = el.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.04)" },
+        { transform: "scale(1)" }
+      ],
+      { duration: 260, easing: "ease-in-out" }
+    );
+    activeAnimations.push(anim);
+    if (anim.finished && typeof anim.finished.catch === "function") {
+      anim.finished.catch(function () {});
+    }
+  }
+
+  function scheduleNextPlayStep() {
+    clearPauseTimer();
+    if (!isPlaying || currentStep >= LAST_STEP) {
+      return;
+    }
+    var delay = STEPS[currentStep].pauseAfter;
+    var token = runToken;
+    pauseTimer = window.setTimeout(function () {
+      if (token !== runToken) {
+        return;
+      }
+      pauseTimer = null;
+      if (isPlaying && currentStep < LAST_STEP) {
+        startEvent(currentStep + 1);
+      }
+    }, delay);
+  }
+
+  function finishCurrentMovement(continuePlay) {
+    if (!isAnimating) {
+      return;
+    }
+    runToken += 1;
+    clearPhaseTimer();
+    cancelActiveAnimations();
+    flightLayer.textContent = "";
+
+    currentStep = animatingToStep;
+    animatingToStep = null;
+    isAnimating = false;
+
+    render(currentStep);
+    if (currentStep >= LAST_STEP) {
+      isPlaying = false;
+    }
+    updateControls();
+
+    if (continuePlay && isPlaying && currentStep < LAST_STEP) {
+      scheduleNextPlayStep();
+    }
+  }
+
+  function startEvent(nextStep) {
+    if (nextStep < 1 || nextStep > LAST_STEP) {
+      return;
+    }
+
+    clearPauseTimer();
+    clearPhaseTimer();
+    cancelActiveAnimations();
+    flightLayer.textContent = "";
+
+    if (prefersReducedMotion()) {
+      currentStep = nextStep;
+      isAnimating = false;
+      animatingToStep = null;
+      render(currentStep);
+      if (currentStep >= LAST_STEP) {
+        isPlaying = false;
+      }
+      updateControls();
+      if (isPlaying && currentStep < LAST_STEP) {
+        scheduleNextPlayStep();
+      }
+      return;
+    }
+
+    var state = STEPS[nextStep];
+    var placeEl = placeEls[state.targetPlace];
+    var token = ++runToken;
+
+    isAnimating = true;
+    animatingToStep = nextStep;
+    updateControls();
+
+    // Remove the previous call card from its starting field while the new call flies.
+    callValEl.textContent = "-";
+    callValEl.className = "field-value is-empty";
+
+    var outboundCard = makeFlightCard(state.call, false);
+    var callRect = callWrapEl.getBoundingClientRect();
+    var targetRect = placeEl.getBoundingClientRect();
+    flyBetween(outboundCard, callRect, targetRect, true, false, OUTBOUND_MS);
+
+    phaseTimer = window.setTimeout(function () {
+      if (token !== runToken) {
+        return;
+      }
+      outboundCard.remove();
+
+      var updatedLabel = state.targetPlace === 3 ? state.place3 : state.place4;
+      var updatedHighlight = state.targetPlace === 3 && state.highlight3;
+      updatePlace(placeEl, updatedLabel, updatedHighlight);
+      pulsePlace(placeEl);
+
+      phaseTimer = window.setTimeout(function () {
+        if (token !== runToken) {
+          return;
+        }
+        var returnCard = makeFlightCard(state.returns, false);
+        var fromRect = placeEl.getBoundingClientRect();
+        var cbRect = cbWrapEl.getBoundingClientRect();
+        flyBetween(returnCard, fromRect, cbRect, false, true, RETURN_MS);
+
+        phaseTimer = window.setTimeout(function () {
+          if (token !== runToken) {
+            return;
+          }
+          finishCurrentMovement(true);
+        }, RETURN_MS);
+      }, BEAT_MS);
+    }, OUTBOUND_MS);
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (currentStep >= LAST_STEP || isPlaying) {
+      return;
+    }
+    isPlaying = true;
+    updateControls();
+    if (!isAnimating && pauseTimer === null) {
+      startEvent(currentStep + 1);
+    }
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!isPlaying && !isAnimating) {
+      return;
+    }
+    isPlaying = false;
+    clearPauseTimer();
+    if (isAnimating) {
+      finishCurrentMovement(false);
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    isPlaying = false;
+    clearPauseTimer();
+    if (isAnimating) {
+      finishCurrentMovement(false);
+    }
+    if (currentStep < LAST_STEP) {
+      startEvent(currentStep + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    runToken += 1;
+    isPlaying = false;
+    clearPauseTimer();
+    clearPhaseTimer();
+    cancelActiveAnimations();
+    flightLayer.textContent = "";
+    isAnimating = false;
+    animatingToStep = null;
+    currentStep = 0;
+    render(0);
+    updateControls();
+  });
+
+  window.addEventListener("resize", function () {
+    if (isAnimating) {
+      finishCurrentMovement(true);
+    }
+  });
+
+  render(0);
+  updateControls();
+})();
+</script>
+</body>
+</html>

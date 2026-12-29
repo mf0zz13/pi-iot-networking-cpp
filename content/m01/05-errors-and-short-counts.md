@@ -46,8 +46,6 @@ Getting fewer bytes than you asked for is called a **short read**. It does not m
 
 `write` can come up short as well. If you offer 600 bytes and it returns 400, the first 400 are written. The other 200 are your job:
 
-<!-- visual: write_all as cards in a queue: 2500 bytes offered, the kernel takes 1000, 1000, 500; data moves forward, size shrinks. Border between what the kernel took and what the program knows (only the returned number) -->
-
 ```text
 data                data + 400        data + 600
  |                      |                  |
@@ -59,7 +57,20 @@ data                data + 400        data + 600
               the next write starts here
 ```
 
-The next call starts at `data + 400` and offers 200. That one may be short too, so in real code this is a loop.
+The next call starts at `data + 400` and offers 200. That one may be short too. Say the kernel takes only 100 of them. Then the call after that starts at `data + 500` and offers the last 100. So in real code this is a loop: move forward by what `write` returned, until nothing is left. Your own bytes stay where they are the whole time, because `write` copies them.
+
+```visual
+file: write-the-rest.html
+caption: 600 bytes, and a kernel that takes them in three portions. Watch data and size.
+text: On the left are the 600 bytes of your program, as six cards of 100. A pointer called data stands before the first byte that is still to do, and size says how many are left. On the right are the copies that the kernel has taken. There are six steps.
+  Step 1: you offer 600 bytes. The kernel takes 400, and write returns 400. That is no failure.
+  Step 2: you move data forward by 400, to start + 400. size is now 200.
+  Step 3: you offer the 200. This time the kernel takes 100, and write returns 100. It has 500 in all.
+  Step 4: you move data forward by 100, to start + 500, and size is 100. What counts is what write returned, not what you offered.
+  Step 5: you offer the last 100, and the kernel takes them all.
+  Step 6: you move data to start + 600. size is 0, so you stop. Every byte went over once, and in order.
+  The picture is a simulation: how much the kernel takes each time is made up.
+```
 
 With ordinary files, short counts are rare. That is what makes them dangerous. The careless version works on your desk for weeks. With network connections, from module 07 on, short reads happen all the time.
 

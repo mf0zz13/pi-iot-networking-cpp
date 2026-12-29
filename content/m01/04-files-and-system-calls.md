@@ -43,7 +43,19 @@ Three are already open when `main` starts:
 
 The kernel always gives out the lowest free number, so the first file you open is usually 3. Follow the table of one process while it opens and closes files:
 
-<!-- visual: the descriptor table of one process, one call per step: open gives 3, open gives 4, close(3) frees a place, the next open gets 3 again. Border between what the kernel keeps (file, position) and what the program holds (a number) -->
+```visual
+file: descriptor-table.html
+caption: One call per step. Before step 4, guess which number c.txt will get.
+text: On the left is what your program holds: the call it makes, what comes back, and the number it remembers for each file. On the right is what the kernel keeps: a table with the places 0 to 4. The places 0, 1 and 2 hold standard input, standard output and standard error the whole time. There are five steps.
+  Step 1: open("a.txt"). 3 is the lowest free number. The kernel puts a.txt there and gives the program a 3.
+  Step 2: open("b.txt"). 3 is taken, so b.txt gets 4.
+  Step 3: close(3) returns 0, which means that it worked. Place 3 is free again, and b.txt stays at 4. The program still remembers 3 for a.txt, but this 3 is now old.
+  Step 4: open("c.txt"). 3 is the lowest free number again, so now it stands for c.txt.
+  Step 5: the program wants to read a.txt and uses its old 3. It gets bytes of c.txt, and no call complains.
+  The picture is a simulation.
+```
+
+The same calls as a table:
 
 ```text
  call                   answer   open after it

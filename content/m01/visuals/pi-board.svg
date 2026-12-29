@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 418" role="img" aria-labelledby="t" style="max-width:520px;margin:auto;background:var(--bg)">
+<title id="t">Raspberry Pi 4B from above: where the card, the cables, the lights and the pins are</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+text{font:15px system-ui,sans-serif;fill:var(--ink)}
+.b{font-weight:700} .s{fill:var(--soft)} .r{fill:var(--red)} .g{fill:var(--green)} .u{fill:var(--blue)} .m{text-anchor:middle}
+.board{fill:var(--field);stroke:var(--ink);stroke-width:2}
+.part{fill:var(--bg);stroke:var(--soft);stroke-width:1.5}
+.use{fill:var(--bg);stroke:var(--blue);stroke-width:2.5}
+.hole{fill:var(--bg);stroke:var(--soft);stroke-width:1.2}
+.pins circle{fill:var(--red)}
+.keep{fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:5 3}
+.card{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-dasharray:6 4}
+.lead{fill:none;stroke:var(--soft);stroke-width:1.5}
+.go{fill:none;stroke:var(--blue);stroke-width:2.5}
+</style>
+<text x="51" y="20" class="b r">40 pins: keep metal away</text>
+<text x="51" y="39" class="s">Nothing is wired in this module.</text>
+<path class="lead" d="M143 45V67"/>
+<rect class="board" x="26" y="70" width="306" height="202" rx="10"/>
+<g class="hole"><circle cx="38.6" cy="82.6" r="5"/><circle cx="247.4" cy="82.6" r="5"/><circle cx="38.6" cy="259" r="5"/><circle cx="247.4" cy="259" r="5"/></g>
+<rect class="keep" x="51" y="72.5" width="184" height="21" rx="3"/>
+<g class="pins"><circle cx="56.1" cy="78.4" r="2.6"/><circle cx="65.3" cy="78.4" r="2.6"/><circle cx="74.4" cy="78.4" r="2.6"/><circle cx="83.6" cy="78.4" r="2.6"/><circle cx="92.7" cy="78.4" r="2.6"/><circle cx="101.9" cy="78.4" r="2.6"/><circle cx="111.0" cy="78.4" r="2.6"/><circle cx="120.1" cy="78.4" r="2.6"/><circle cx="129.3" cy="78.4" r="2.6"/><circle cx="138.4" cy="78.4" r="2.6"/><circle cx="147.6" cy="78.4" r="2.6"/><circle cx="156.7" cy="78.4" r="2.6"/><circle cx="165.9" cy="78.4" r="2.6"/><circle cx="175.0" cy="78.4" r="2.6"/><circle cx="184.1" cy="78.4" r="2.6"/><circle cx="193.3" cy="78.4" r="2.6"/><circle cx="202.4" cy="78.4" r="2.6"/><circle cx="211.6" cy="78.4" r="2.6"/><circle cx="220.7" cy="78.4" r="2.6"/><circle cx="229.9" cy="78.4" r="2.6"/><circle cx="56.1" cy="87.6" r="2.6"/><circle cx="65.3" cy="87.6" r="2.6"/><circle cx="74.4" cy="87.6" r="2.6"/><circle cx="83.6" cy="87.6" r="2.6"/><circle cx="92.7" cy="87.6" r="2.6"/><circle cx="101.9" cy="87.6" r="2.6"/><circle cx="111.0" cy="87.6" r="2.6"/><circle cx="120.1" cy="87.6" r="2.6"/><circle cx="129.3" cy="87.6" r="2.6"/><circle cx="138.4" cy="87.6" r="2.6"/><circle cx="147.6" cy="87.6" r="2.6"/><circle cx="156.7" cy="87.6" r="2.6"/><circle cx="165.9" cy="87.6" r="2.6"/><circle cx="175.0" cy="87.6" r="2.6"/><circle cx="184.1" cy="87.6" r="2.6"/><circle cx="193.3" cy="87.6" r="2.6"/><circle cx="202.4" cy="87.6" r="2.6"/><circle cx="211.6" cy="87.6" r="2.6"/><circle cx="220.7" cy="87.6" r="2.6"/><circle cx="229.9" cy="87.6" r="2.6"/></g>
+<rect class="use" x="264" y="78" width="78" height="57" rx="3"/><text x="303" y="112" class="b u m">network</text>
+<rect class="part" x="278" y="147" width="64" height="54" rx="3"/><text x="310" y="179" class="s m">USB</text>
+<rect class="part" x="278" y="212" width="64" height="54" rx="3"/><text x="310" y="244" class="s m">USB</text>
+<rect class="part" x="103" y="116" width="54" height="52" rx="3"/><text x="165" y="147" class="s">processor</text>
+<rect class="card" x="17" y="152" width="54" height="39" rx="3"/><text x="80" y="187" class="b u">card, on the underside</text>
+<g class="part"><rect x="29" y="224" width="8" height="6" rx="2"/><rect x="29" y="235" width="8" height="6" rx="2"/></g>
+<path class="lead" d="M41 232H60L76 218"/>
+<text x="80" y="209"><tspan class="b r">red light:</tspan> power is there</text>
+<text x="80" y="227"><tspan class="b g">green light:</tspan> card in use</text>
+<rect class="use" x="50" y="250" width="33" height="26" rx="4"/>
+<rect class="part" x="107" y="250" width="25" height="25" rx="2"/><rect class="part" x="156" y="250" width="25" height="25" rx="2"/>
+<rect class="part" x="208" y="233" width="25" height="46" rx="2"/>
+<path class="go" d="M66 297V282M60 288l6 -7l6 7"/><text x="66" y="312" class="b u m">power, USB-C</text>
+<path class="lead" d="M119 279V286H168V279M144 286V297"/><text x="138" y="312" class="s">screens, stay empty</text>
+<path d="M4 326H356" stroke="var(--line)" stroke-width="1.5"/>
+<text x="4" y="346" class="b">The card slot, seen from the side</text>
+<text x="82" y="371" class="b m">contacts</text>
+<rect x="128" y="368" width="212" height="8" fill="var(--soft)"/><text x="296" y="362" class="s">board</text>
+<path d="M128 377V391H190V377" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="198" y="391" class="s">slot</text>
+<rect x="28" y="380" width="68" height="8" rx="2" fill="var(--blue)"/><rect x="72" y="376.5" width="20" height="4" fill="var(--yellow)"/>
+<path class="go" d="M100 384H121M114 378l7 6l-7 6"/>
+<text x="4" y="410">Contacts go in first and face the board.</text>
+</svg>

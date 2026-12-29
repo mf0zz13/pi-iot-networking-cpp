@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>600 bytes, three writes</title>
+  <style>
+    :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light dark;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px 4px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .title-group {
+      min-width: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .sim-label {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--soft);
+    }
+
+    .step-badge {
+      min-width: 6.5em;
+      text-align: right;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--soft);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      padding-top: 1px;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 8px 96px;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .zone {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-radius: 6px;
+    }
+
+    .zone-left {
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      padding: 10px 4px;
+    }
+
+    .zone-right {
+      background: var(--field);
+      border: 1px solid var(--line);
+      padding: 11px 5px;
+    }
+
+    .divider {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .divider::before {
+      content: "";
+      display: block;
+      width: 0;
+      border-left: 2px dashed var(--soft);
+      margin: 4px 0;
+    }
+
+    .zone-heading {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      min-height: 2.5em;
+      color: var(--ink);
+    }
+
+    .taken-track {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+      height: 22px;
+      margin-bottom: 2px;
+    }
+
+    .taken-bracket {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 22px;
+      border: 1.5px solid var(--green);
+      border-bottom: 0;
+      border-radius: 4px 4px 0 0;
+      background: color-mix(in srgb, var(--green) 11%, var(--bg));
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      visibility: hidden;
+      grid-column: 1 / span 4;
+    }
+
+    .icon-check {
+      display: block;
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+    }
+
+    .left-cards {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 2px;
+    }
+
+    .card {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .source-card {
+      height: 48px;
+      gap: 4px;
+      padding: 2px 0;
+    }
+
+    .source-card.is-taken {
+      border-color: var(--green);
+      border-style: solid;
+      background: color-mix(in srgb, var(--green) 11%, var(--bg));
+    }
+
+    .card-num {
+      font-size: 13px;
+      line-height: 1.1;
+    }
+
+    .card-mark {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      visibility: hidden;
+    }
+
+    .source-card.is-taken .card-mark {
+      visibility: visible;
+    }
+
+    .mark-word {
+      display: none;
+    }
+
+    .right-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 32px);
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .dest-slot {
+      position: relative;
+      height: 48px;
+      border: 1px dashed var(--soft);
+      border-radius: 4px;
+      background: transparent;
+    }
+
+    .dest-card {
+      position: absolute;
+      inset: -1px;
+      visibility: hidden;
+    }
+
+    .dest-slot.is-filled .dest-card {
+      visibility: visible;
+    }
+
+    .pointer-track {
+      position: relative;
+      height: 30px;
+      margin-top: 2px;
+    }
+
+    .pointer-tip {
+      position: absolute;
+      top: 2px;
+      left: 0;
+      display: block;
+      width: 8px;
+      height: 7px;
+      color: var(--blue);
+    }
+
+    .pointer-label {
+      position: absolute;
+      top: 11px;
+      left: 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .fields-right {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 4px 5px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg);
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .zone-right .field-row {
+      gap: 2px;
+      padding: 4px 4px;
+    }
+
+    .field-label {
+      color: var(--soft);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .field-value {
+      color: var(--ink);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .flight-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .flying-card {
+      position: absolute;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+      transform-origin: center center;
+    }
+
+    .flying-pointer-tip,
+    .flying-pointer-label {
+      position: absolute;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .status-wrap {
+      display: grid;
+      margin-top: 10px;
+    }
+
+    .status-sizer,
+    .status-box {
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .status-sizer {
+      display: grid;
+      visibility: hidden;
+      pointer-events: none;
+      border-color: transparent;
+    }
+
+    .status-sizer > span {
+      grid-area: 1 / 1;
+    }
+
+    .status-box {
+      display: flex;
+      align-items: center;
+      background: var(--field);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .controls button {
+      min-height: 44px;
+      padding: 8px 6px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    @media (hover: hover) {
+      .controls button:not(:disabled):hover {
+        background: var(--field);
+      }
+    }
+
+    .controls button:not(:disabled):active {
+      background: var(--line);
+    }
+
+    .controls button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .controls button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 14px 12px;
+      }
+
+      .top-bar {
+        align-items: baseline;
+        margin-bottom: 12px;
+      }
+
+      .title-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 10px;
+      }
+
+      .title-group h1 {
+        font-size: 17px;
+      }
+
+      .sim-label {
+        display: inline;
+        margin-top: 0;
+        font-size: 14px;
+      }
+
+      .step-badge {
+        font-size: 14px;
+        padding-top: 0;
+      }
+
+      .stage {
+        grid-template-columns: minmax(0, 2.25fr) 14px minmax(0, 1fr);
+      }
+
+      .zone-left {
+        padding: 12px 8px;
+      }
+
+      .zone-right {
+        padding: 13px 9px;
+      }
+
+      .zone-heading {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      .taken-track {
+        display: none;
+      }
+
+      .left-cards {
+        gap: 3px;
+      }
+
+      .source-card {
+        height: 64px;
+        gap: 3px;
+        padding: 4px 1px;
+      }
+
+      .card-num,
+      .flying-card {
+        font-size: 14px;
+      }
+
+      .card-mark {
+        flex-direction: column;
+        gap: 2px;
+        font-size: 14px;
+      }
+
+      .mark-word {
+        display: inline;
+      }
+
+      .right-cards {
+        grid-template-columns: repeat(2, minmax(0, 58px));
+        gap: 8px;
+      }
+
+      .dest-slot {
+        height: 64px;
+      }
+
+      .pointer-track {
+        height: 36px;
+        margin-top: 3px;
+      }
+
+      .pointer-tip {
+        top: 3px;
+        width: 10px;
+        height: 8px;
+      }
+
+      .pointer-label {
+        top: 13px;
+        font-size: 14px;
+      }
+
+      .fields {
+        gap: 6px;
+        margin-top: 10px;
+      }
+
+      .fields-right {
+        padding-top: 10px;
+      }
+
+      .field-row,
+      .zone-right .field-row {
+        gap: 6px;
+        padding: 6px 8px;
+        font-size: 14px;
+      }
+
+      .status-wrap {
+        margin-top: 12px;
+      }
+
+      .status-sizer,
+      .status-box {
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .controls {
+        gap: 8px;
+        margin-top: 12px;
+      }
+    }
+
+    @media (min-width: 700px) {
+      body {
+        padding: 16px;
+      }
+
+      .stage {
+        grid-template-columns: minmax(0, 1.82fr) 20px minmax(0, 1fr);
+      }
+
+      .zone-left {
+        padding: 14px 10px;
+      }
+
+      .zone-right {
+        padding: 15px 11px;
+      }
+
+      .zone-heading {
+        min-height: 1.25em;
+        margin-bottom: 12px;
+      }
+
+      .left-cards {
+        gap: 6px;
+      }
+
+      .source-card {
+        height: 58px;
+        gap: 5px;
+      }
+
+      .card-num {
+        font-size: 15px;
+      }
+
+      .card-mark {
+        flex-direction: row;
+        gap: 3px;
+      }
+
+      .right-cards {
+        grid-template-columns: repeat(3, minmax(0, 67px));
+        gap: 6px;
+      }
+
+      .dest-slot {
+        height: 58px;
+      }
+
+      .flying-card {
+        font-size: 15px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="widget">
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>600 bytes, three writes</h1>
+        <span class="sim-label">Simulation</span>
+      </div>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </header>
+
+    <div class="stage" id="stage">
+      <section class="zone zone-left" aria-labelledby="left-heading">
+        <h2 class="zone-heading" id="left-heading">Your program</h2>
+
+        <div class="taken-track" aria-hidden="true">
+          <div class="taken-bracket" id="taken-bracket">
+            <svg class="icon-check" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+              <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>taken</span>
+          </div>
+        </div>
+
+        <div class="left-cards" id="left-cards">
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+          <div class="card source-card" aria-label="100 bytes">
+            <span class="card-num" aria-hidden="true">100</span>
+            <span class="card-mark" aria-hidden="true">
+              <svg class="icon-check" viewBox="0 0 12 12" focusable="false">
+                <path d="M2 6.5l2.5 2.5 5.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="mark-word">taken</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="pointer-track" id="pointer-track" aria-hidden="true">
+          <svg class="pointer-tip" id="pointer-tip" viewBox="0 0 10 8" focusable="false">
+            <polygon points="5,0 10,8 0,8" fill="currentColor"/>
+          </svg>
+          <span class="pointer-label" id="pointer-label">data</span>
+        </div>
+
+        <div class="fields">
+          <div class="field-row">
+            <span class="field-label">data</span>
+            <span class="field-value" id="val-data">start</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">size</span>
+            <span class="field-value" id="val-size">600</span>
+          </div>
+          <div class="field-row">
+            <span class="field-label">write returned</span>
+            <span class="field-value" id="val-returned">-</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <section class="zone zone-right" aria-labelledby="right-heading">
+        <h2 class="zone-heading" id="right-heading">What the kernel took</h2>
+
+        <div class="right-cards" id="right-cards">
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+          <div class="dest-slot" aria-label="empty">
+            <div class="card dest-card" aria-hidden="true"><span class="card-num">100</span></div>
+          </div>
+        </div>
+
+        <div class="fields fields-right">
+          <div class="field-row">
+            <span class="field-label">taken</span>
+            <span class="field-value" id="val-taken">0</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-sizer" aria-hidden="true">
+        <span>600 bytes are waiting, 100 on each card. Press Step or Play.</span>
+        <span>You offer 600 bytes. The kernel takes 400 and says so. That is no failure.</span>
+        <span>You move data forward by 400. 200 bytes are still to do.</span>
+        <span>You offer the 200. This time the kernel takes 100.</span>
+        <span>Again you move forward by what write returned, not by what you offered.</span>
+        <span>You offer the last 100, and the kernel takes them all.</span>
+        <span>size is 0, so you stop. Every byte went over once, and in order.</span>
+      </div>
+      <div class="status-box" id="status-line" aria-live="polite" aria-atomic="true">600 bytes are waiting, 100 on each card. Press Step or Play.</div>
+    </div>
+
+    <div class="controls">
+      <button type="button" data-control="play">Play</button>
+      <button type="button" data-control="pause" disabled>Pause</button>
+      <button type="button" data-control="step">Step</button>
+      <button type="button" data-control="reset">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var STEPS = [
+        {
+          badge: "Ready",
+          pointer: 0,
+          takenCards: 0,
+          arrivedCards: 0,
+          data: "start",
+          size: "600",
+          returned: "-",
+          taken: "0",
+          status: "600 bytes are waiting, 100 on each card. Press Step or Play.",
+          pauseMs: 0,
+          action: null
+        },
+        {
+          badge: "Step 1 of 6",
+          pointer: 0,
+          takenCards: 4,
+          arrivedCards: 4,
+          data: "start",
+          size: "600",
+          returned: "400",
+          taken: "400",
+          status: "You offer 600 bytes. The kernel takes 400 and says so. That is no failure.",
+          pauseMs: 3500,
+          action: { kind: "copy", indices: [0, 1, 2, 3], duration: 1100, stagger: 160 }
+        },
+        {
+          badge: "Step 2 of 6",
+          pointer: 4,
+          takenCards: 4,
+          arrivedCards: 4,
+          data: "start + 400",
+          size: "200",
+          returned: "400",
+          taken: "400",
+          status: "You move data forward by 400. 200 bytes are still to do.",
+          pauseMs: 2500,
+          action: { kind: "pointer", from: 0, to: 4, duration: 1150 }
+        },
+        {
+          badge: "Step 3 of 6",
+          pointer: 4,
+          takenCards: 5,
+          arrivedCards: 5,
+          data: "start + 400",
+          size: "200",
+          returned: "100",
+          taken: "500",
+          status: "You offer the 200. This time the kernel takes 100.",
+          pauseMs: 2500,
+          action: { kind: "copy", indices: [4], duration: 1150, stagger: 0 }
+        },
+        {
+          badge: "Step 4 of 6",
+          pointer: 5,
+          takenCards: 5,
+          arrivedCards: 5,
+          data: "start + 500",
+          size: "100",
+          returned: "100",
+          taken: "500",
+          status: "Again you move forward by what write returned, not by what you offered.",
+          pauseMs: 3500,
+          action: { kind: "pointer", from: 4, to: 5, duration: 1100 }
+        },
+        {
+          badge: "Step 5 of 6",
+          pointer: 5,
+          takenCards: 6,
+          arrivedCards: 6,
+          data: "start + 500",
+          size: "100",
+          returned: "100",
+          taken: "600",
+          status: "You offer the last 100, and the kernel takes them all.",
+          pauseMs: 2500,
+          action: { kind: "copy", indices: [5], duration: 1150, stagger: 0 }
+        },
+        {
+          badge: "Step 6 of 6",
+          pointer: 6,
+          takenCards: 6,
+          arrivedCards: 6,
+          data: "start + 600",
+          size: "0",
+          returned: "100",
+          taken: "600",
+          status: "size is 0, so you stop. Every byte went over once, and in order.",
+          pauseMs: 0,
+          action: { kind: "pointer", from: 5, to: 6, duration: 1100 }
+        }
+      ];
+
+      var TOTAL_STEPS = STEPS.length - 1;
+
+      var stage = document.getElementById("stage");
+      var flightLayer = document.getElementById("flight-layer");
+      var stepBadge = document.getElementById("step-badge");
+      var takenBracket = document.getElementById("taken-bracket");
+      var pointerTrack = document.getElementById("pointer-track");
+      var pointerTip = document.getElementById("pointer-tip");
+      var pointerLabel = document.getElementById("pointer-label");
+      var valData = document.getElementById("val-data");
+      var valSize = document.getElementById("val-size");
+      var valReturned = document.getElementById("val-returned");
+      var valTaken = document.getElementById("val-taken");
+      var statusLine = document.getElementById("status-line");
+
+      var srcCards = document.querySelectorAll(".source-card");
+      var destSlots = document.querySelectorAll(".dest-slot");
+
+      var playBtn = document.querySelector('button[data-control="play"]');
+      var pauseBtn = document.querySelector('button[data-control="pause"]');
+      var stepBtn = document.querySelector('button[data-control="step"]');
+      var resetBtn = document.querySelector('button[data-control="reset"]');
+
+      var reducedMotionQuery = window.matchMedia
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+
+      var currentStep = 0;
+      var animating = false;
+      var animTargetStep = null;
+      var playing = false;
+      var pauseTimer = null;
+      var activeAnimations = [];
+      var flightGeneration = 0;
+
+      function prefersReducedMotion() {
+        return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+      }
+
+      function clearPauseTimer() {
+        if (pauseTimer !== null) {
+          clearTimeout(pauseTimer);
+          pauseTimer = null;
+        }
+      }
+
+      function cancelFlight() {
+        flightGeneration += 1;
+        for (var i = 0; i < activeAnimations.length; i++) {
+          var anim = activeAnimations[i];
+          anim.onfinish = null;
+          anim.cancel();
+        }
+        activeAnimations = [];
+        while (flightLayer.firstChild) {
+          flightLayer.removeChild(flightLayer.firstChild);
+        }
+      }
+
+      function updateButtons() {
+        var atEnd = currentStep >= TOTAL_STEPS && !animating;
+        playBtn.disabled = atEnd || playing;
+        pauseBtn.disabled = !playing;
+        stepBtn.disabled = atEnd;
+        resetBtn.disabled = false;
+      }
+
+      function getPointerGeometry(pos) {
+        var stageRect = stage.getBoundingClientRect();
+        var trackRect = pointerTrack.getBoundingClientRect();
+        var tipRect = pointerTip.getBoundingClientRect();
+        var labelRect = pointerLabel.getBoundingClientRect();
+
+        var tipCenterX;
+        if (pos === 0) {
+          tipCenterX = srcCards[0].getBoundingClientRect().left;
+        } else if (pos >= srcCards.length) {
+          tipCenterX = srcCards[srcCards.length - 1].getBoundingClientRect().right;
+        } else {
+          var prevRight = srcCards[pos - 1].getBoundingClientRect().right;
+          var nextLeft = srcCards[pos].getBoundingClientRect().left;
+          tipCenterX = (prevRight + nextLeft) / 2;
+        }
+
+        var minLabelLeft = trackRect.left;
+        var maxLabelLeft = trackRect.right - labelRect.width;
+        var idealLabelLeft = tipCenterX - labelRect.width / 2;
+        var labelLeft = Math.max(minLabelLeft, Math.min(maxLabelLeft, idealLabelLeft));
+
+        return {
+          tipCenterX: tipCenterX,
+          tipLeftInTrack: tipCenterX - tipRect.width / 2 - trackRect.left,
+          tipLeftInStage: tipCenterX - tipRect.width / 2 - stageRect.left,
+          tipTopInStage: tipRect.top - stageRect.top,
+          tipWidth: tipRect.width,
+          tipHeight: tipRect.height,
+          labelLeftInTrack: labelLeft - trackRect.left,
+          labelLeftInStage: labelLeft - stageRect.left,
+          labelTopInStage: labelRect.top - stageRect.top,
+          labelWidth: labelRect.width
+        };
+      }
+
+      function positionPointer(pos) {
+        var geom = getPointerGeometry(pos);
+        pointerTip.style.left = geom.tipLeftInTrack + "px";
+        pointerLabel.style.left = geom.labelLeftInTrack + "px";
+      }
+
+      function renderState(step) {
+        var state = STEPS[step];
+
+        stepBadge.textContent = state.badge;
+
+        for (var i = 0; i < srcCards.length; i++) {
+          var isTaken = i < state.takenCards;
+          srcCards[i].classList.toggle("is-taken", isTaken);
+          srcCards[i].setAttribute("aria-label", isTaken ? "100 bytes, taken" : "100 bytes");
+        }
+
+        if (state.takenCards > 0) {
+          takenBracket.style.gridColumn = "1 / span " + state.takenCards;
+          takenBracket.style.visibility = "visible";
+        } else {
+          takenBracket.style.gridColumn = "1 / span 6";
+          takenBracket.style.visibility = "hidden";
+        }
+
+        for (var j = 0; j < destSlots.length; j++) {
+          var isFilled = j < state.arrivedCards;
+          destSlots[j].classList.toggle("is-filled", isFilled);
+          destSlots[j].setAttribute("aria-label", isFilled ? "100 bytes" : "empty");
+        }
+
+        pointerTip.style.visibility = "visible";
+        pointerLabel.style.visibility = "visible";
+        positionPointer(state.pointer);
+
+        valData.textContent = state.data;
+        valSize.textContent = state.size;
+        valReturned.textContent = state.returned;
+        valTaken.textContent = state.taken;
+        statusLine.textContent = state.status;
+
+        updateButtons();
+      }
+
+      function finishActiveMovement() {
+        if (!animating) {
+          return;
+        }
+        var target = animTargetStep;
+        cancelFlight();
+        animating = false;
+        animTargetStep = null;
+        currentStep = target;
+        if (currentStep >= TOTAL_STEPS) {
+          playing = false;
+        }
+        renderState(currentStep);
+      }
+
+      function scheduleNextPlayStep() {
+        clearPauseTimer();
+        if (!playing || currentStep >= TOTAL_STEPS) {
+          return;
+        }
+        var delay = STEPS[currentStep].pauseMs;
+        pauseTimer = setTimeout(function () {
+          pauseTimer = null;
+          if (!playing || currentStep >= TOTAL_STEPS) {
+            return;
+          }
+          startStep(currentStep + 1);
+        }, delay);
+      }
+
+      function completeStepAndMaybeContinue() {
+        finishActiveMovement();
+        if (playing && currentStep < TOTAL_STEPS) {
+          scheduleNextPlayStep();
+        }
+      }
+
+      function animateCopies(action) {
+        var gen = flightGeneration;
+        var stageRect = stage.getBoundingClientRect();
+        var indices = action.indices;
+        var remaining = indices.length;
+
+        function launchCopy(cardIndex, delay) {
+          var fromRect = srcCards[cardIndex].getBoundingClientRect();
+          var toRect = destSlots[cardIndex].getBoundingClientRect();
+
+          var clone = document.createElement("div");
+          clone.className = "flying-card";
+          clone.textContent = "100";
+          clone.style.left = (fromRect.left - stageRect.left) + "px";
+          clone.style.top = (fromRect.top - stageRect.top) + "px";
+          clone.style.width = fromRect.width + "px";
+          clone.style.height = fromRect.height + "px";
+          flightLayer.appendChild(clone);
+
+          var dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+          var dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+
+          var anim = clone.animate(
+            [
+              { transform: "translate(0px, 0px)" },
+              { transform: "translate(" + dx + "px, " + dy + "px)" }
+            ],
+            {
+              duration: action.duration,
+              delay: delay,
+              easing: "ease-in-out",
+              fill: "forwards"
+            }
+          );
+
+          activeAnimations.push(anim);
+
+          anim.onfinish = function () {
+            if (gen !== flightGeneration) {
+              return;
+            }
+            if (clone.parentNode) {
+              clone.parentNode.removeChild(clone);
+            }
+            destSlots[cardIndex].classList.add("is-filled");
+            destSlots[cardIndex].setAttribute("aria-label", "100 bytes");
+            remaining -= 1;
+            if (remaining === 0) {
+              completeStepAndMaybeContinue();
+            }
+          };
+        }
+
+        for (var i = 0; i < indices.length; i++) {
+          launchCopy(indices[i], i * action.stagger);
+        }
+      }
+
+      function animatePointer(action) {
+        var gen = flightGeneration;
+        positionPointer(action.from);
+
+        var fromGeom = getPointerGeometry(action.from);
+        var toGeom = getPointerGeometry(action.to);
+
+        pointerTip.style.visibility = "hidden";
+        pointerLabel.style.visibility = "hidden";
+
+        var tipClone = pointerTip.cloneNode(true);
+        tipClone.removeAttribute("id");
+        tipClone.classList.add("flying-pointer-tip");
+        tipClone.style.visibility = "visible";
+        tipClone.style.left = fromGeom.tipLeftInStage + "px";
+        tipClone.style.top = fromGeom.tipTopInStage + "px";
+        tipClone.style.width = fromGeom.tipWidth + "px";
+        tipClone.style.height = fromGeom.tipHeight + "px";
+        flightLayer.appendChild(tipClone);
+
+        var labelClone = pointerLabel.cloneNode(true);
+        labelClone.removeAttribute("id");
+        labelClone.classList.add("flying-pointer-label");
+        labelClone.style.visibility = "visible";
+        labelClone.style.left = fromGeom.labelLeftInStage + "px";
+        labelClone.style.top = fromGeom.labelTopInStage + "px";
+        labelClone.style.width = fromGeom.labelWidth + "px";
+        flightLayer.appendChild(labelClone);
+
+        var dxTip = toGeom.tipCenterX - fromGeom.tipCenterX;
+        var dxLabel = toGeom.labelLeftInStage - fromGeom.labelLeftInStage;
+
+        var tipAnim = tipClone.animate(
+          [
+            { transform: "translate(0px, 0px)" },
+            { transform: "translate(" + dxTip + "px, 0px)" }
+          ],
+          {
+            duration: action.duration,
+            easing: "ease-in-out",
+            fill: "forwards"
+          }
+        );
+
+        var labelAnim = labelClone.animate(
+          [
+            { transform: "translate(0px, 0px)" },
+            { transform: "translate(" + dxLabel + "px, 0px)" }
+          ],
+          {
+            duration: action.duration,
+            easing: "ease-in-out",
+            fill: "forwards"
+          }
+        );
+
+        activeAnimations.push(tipAnim, labelAnim);
+
+        var remaining = 2;
+        function handleDone(node) {
+          if (gen !== flightGeneration) {
+            return;
+          }
+          if (node.parentNode) {
+            node.parentNode.removeChild(node);
+          }
+          remaining -= 1;
+          if (remaining === 0) {
+            completeStepAndMaybeContinue();
+          }
+        }
+
+        tipAnim.onfinish = function () {
+          handleDone(tipClone);
+        };
+        labelAnim.onfinish = function () {
+          handleDone(labelClone);
+        };
+      }
+
+      function startStep(nextStep) {
+        if (nextStep > TOTAL_STEPS) {
+          playing = false;
+          updateButtons();
+          return;
+        }
+
+        clearPauseTimer();
+        var action = STEPS[nextStep].action;
+
+        if (!action || prefersReducedMotion()) {
+          animating = false;
+          animTargetStep = null;
+          currentStep = nextStep;
+          if (currentStep >= TOTAL_STEPS) {
+            playing = false;
+          }
+          renderState(currentStep);
+          if (playing && currentStep < TOTAL_STEPS) {
+            scheduleNextPlayStep();
+          }
+          return;
+        }
+
+        animating = true;
+        animTargetStep = nextStep;
+        updateButtons();
+
+        if (action.kind === "copy") {
+          animateCopies(action);
+        } else if (action.kind === "pointer") {
+          animatePointer(action);
+        }
+      }
+
+      function handlePlay() {
+        if (currentStep >= TOTAL_STEPS && !animating) {
+          return;
+        }
+        playing = true;
+        updateButtons();
+        if (!animating && pauseTimer === null) {
+          startStep(currentStep + 1);
+        }
+      }
+
+      function handlePause() {
+        clearPauseTimer();
+        playing = false;
+        if (animating) {
+          finishActiveMovement();
+        } else {
+          updateButtons();
+        }
+      }
+
+      function handleStep() {
+        clearPauseTimer();
+        playing = false;
+        if (animating) {
+          finishActiveMovement();
+        }
+        if (currentStep < TOTAL_STEPS) {
+          startStep(currentStep + 1);
+        } else {
+          updateButtons();
+        }
+      }
+
+      function handleReset() {
+        clearPauseTimer();
+        playing = false;
+        cancelFlight();
+        animating = false;
+        animTargetStep = null;
+        currentStep = 0;
+        renderState(0);
+      }
+
+      function handleResize() {
+        if (animating) {
+          finishActiveMovement();
+          if (playing && currentStep < TOTAL_STEPS) {
+            scheduleNextPlayStep();
+          }
+        } else {
+          positionPointer(STEPS[currentStep].pointer);
+        }
+      }
+
+      playBtn.addEventListener("click", handlePlay);
+      pauseBtn.addEventListener("click", handlePause);
+      stepBtn.addEventListener("click", handleStep);
+      resetBtn.addEventListener("click", handleReset);
+      window.addEventListener("resize", handleResize);
+      window.addEventListener("load", function () {
+        if (!animating) {
+          positionPointer(STEPS[currentStep].pointer);
+        }
+      });
+
+      renderState(0);
+    })();
+  </script>
+</body>
+</html>
