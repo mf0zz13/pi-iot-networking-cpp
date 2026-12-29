@@ -7,69 +7,66 @@
   "of": 12,
   "kinds": {
    "concept": [
-    2,
-    4
-   ],
-   "applied": [
     3,
     4
    ],
-   "course": [
+   "applied": [
     4,
+    4
+   ],
+   "course": [
+    2,
     4
    ]
   },
   "wrong": [
-   2,
-   4,
-   6
+   3,
+   11,
+   12
   ]
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "15/15 discovery, 2/2 responder, 11/11 UDP",
-  "test_runs": 2,
+  "tests_passed": "28/28 (test_udp 11/11, test_discovery 15/15, test_responder 2/2)",
+  "test_runs": 1,
   "learned": [
-   "UDP keeps each message separate, but a successful send does not mean the other program got it. If a message is too big for the receive space, the leftover part disappears.",
-   "UDP messages can vanish, repeat, or arrive out of order, so a counter helps spot some of that. A gap might be a late message or a lost one, and the last message can vanish without a gap afterward.",
-   "For finding devices, a listener joins a group and binds broadly, then a finder asks several times and collects answers until each time window ends. The answer's source address lets the finder contact the device without having its address written down first."
+   "A UDP receive gives me one whole message, not a piece of a stream, but if my buffer is too small the extra bytes are thrown away. Even an empty message is still a message.",
+   "UDP can lose, repeat, or reorder packets without telling the sender. A sequence number helps notice gaps and repeats, but silence at the end cannot prove the last message was lost.",
+   "When asking for an answer, I need a timeout, a limited number of retries, and an id so an old answer is not mistaken for a new one. For messages that are repeated, the requested action should be safe to do more than once."
   ],
   "explain_back": [
-   "UDP keeps each message separate, but a successful send does not mean the other program got it. If a message is too big for the receive space, the leftover part disappears.",
-   "UDP messages can vanish, repeat, or arrive out of order, so a counter helps spot some of that. A gap might be a late message or a lost one, and the last message can vanish without a gap afterward.",
-   "For finding devices, a listener joins a group and binds broadly, then a finder asks several times and collects answers until each time window ends. The answer's source address lets the finder contact the device without having its address written down first."
+   "UDP puts each send into its own addressed packet, and the receiver reads one packet at a time. If the buffer is too short, the rest disappears; a zero-length packet is still valid.",
+   "A packet can vanish, show up twice, or arrive out of order, and a successful send does not prove the receiver saw it. Numbering can reveal gaps and duplicates, but it cannot reveal a lost final packet without later traffic.",
+   "For questions over UDP, wait a bounded time, retry a limited number of times, and put an id in both question and answer. Repeating should not make the action happen twice in a harmful way, and discovery uses multicast plus replies to find devices without knowing their addresses."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/02-how-big.md — The arithmetic",
-    "what": "I had to keep straight whether the 1500-byte MTU included IP/UDP headers or only our payload."
-   },
-   {
     "where": "read/03-lost-doubled-overtaken.md — Number every message",
-    "what": "A missing number can mean it is only late, so the counter cannot claim immediate loss."
+    "what": "I had to work through the receiver's expected number and missing set carefully to tell a late packet from a repeat."
    },
    {
     "where": "read/04-ask-again.md — The id",
-    "what": "The fixed deadline and repeatedly recalculated time left took a second read to follow."
+    "what": "The fixed deadline made sense, but I initially had to think through why junk packets must not restart the full wait."
+   },
+   {
+    "where": "read/05-who-is-there.md — The two halves of a membership",
+    "what": "I had to distinguish binding to 0.0.0.0 from joining the group; they solve different parts of receiving multicast."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [
-   "withheld: about the hidden task"
-  ],
+  "needed_but_not_taught": [],
   "errors_found": [],
-  "hardest_step": "Keeping a single deadline for each receive round while ignoring malformed and unrelated datagrams."
+  "hardest_step": "The nested deadline-and-receive loop in find_devices was hardest, especially keeping one deadline for each round while ignoring malformed or unrelated datagrams."
  },
  "evidence": {
-  "pack_id": "f35aa1dc14bf4ab899e979a52151fdf5",
-  "pack": "sha256:e5d1276e56413e9fb75903f86d28629ec887690d0f16fa74ee959de3dc8eabb6",
-  "source": "sha256:6e98aca08a9336ac04576b697423f046a479ee2d7b04109e17860ada7d6529a7",
-  "revision": "a1982271a31bb34d96f52cd3470c94b6a21b0bcd",
-  "graded": "2026-12-29T12:50:12-05:00",
+  "pack_id": "6bebd2e2c30d4a9c93b64abac5c940a7",
+  "pack": "sha256:e30705114018e290b97ad66c698a770188515a489be53a286b37b06a38d2e6f5",
+  "source": "sha256:c70bca2b5274319515a1beba4b7ab26b400d1d79c988d2c76287285d6230da27",
+  "revision": "2d65655fe59609299bde63e3bc4d2e198dbf615a",
+  "graded": "2026-12-29T16:19:25-05:00",
   "handed_in": [
    "quiz",
    "task",

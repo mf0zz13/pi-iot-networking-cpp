@@ -3,11 +3,11 @@
  "module": "10",
  "quiz": {
   "module": "10",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
-    3,
+    4,
     4
    ],
    "applied": [
@@ -19,61 +19,55 @@
     4
    ]
   },
-  "wrong": [
-   2
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "28/28",
+  "tests_passed": "11/11 (test_udp), 15/15 (test_discovery), 2/2 (test_responder)",
   "test_runs": 1,
   "learned": [
-   "UDP is a stack of postcards: one sendto makes one datagram, one recvfrom returns exactly one, and a too-small buffer silently cuts off the rest.",
-   "A UDP receiver binds to a port with no connection; recvfrom tells you who sent each message, and for a multicast group you bind to 0.0.0.0 and join the group.",
-   "Because UDP never reports loss, the program must add its own help: ids to match answers to questions, sequence numbers to see gaps, repeated sends, and one fixed deadline so that silence ends the wait."
+   "A UDP socket gives one whole datagram per receive call, and each receive tells you who sent it, so the reply address comes from the message rather than from a connection.",
+   "Big datagrams get cut into IP pieces at about 1472 bytes on a 1500-byte MTU network, and losing any piece loses the whole message, so keep messages small or use TCP.",
+   "To find devices without an address you send a question to a multicast group with an id, collect answers from the sender's address for a fixed time over several rounds, and ignore duplicates and anything that does not parse."
   ],
   "confusing": [
    {
-    "where": "read/02-how-big.md, section 'The arithmetic' (table)",
-    "what": "The table says a socket 'can forbid' cutting, but the lesson never says which setting the lab code uses, nor whether udp_send in the lab needs one. I had to guess from the how_big demo."
+    "where": "read/02-how-big.md, heading 'See it in C++'",
+    "what": "I was not sure what IP_PMTUDISC_PROBE does exactly: whether the kernel refuses the send at once or only the later piece fails, and why the 1473-byte line says 'sent' in one column and 'Message too long' in the other."
    },
    {
-    "where": "read/04-ask-again.md, section 'What the demo leaves out'",
-    "what": "The explanation of why poll() can say readable and then recvfrom has nothing ('the kernel may discard it as damaged') is thin, and I only understood the EAGAIN case by following the lab hint."
+    "where": "read/04-ask-again.md, heading 'What the demo leaves out'",
+    "what": "The claim that poll can report readable while recvfrom finds nothing was hard to picture; I understood the MSG_DONTWAIT fix but not why a blocking socket can wait for ever."
    },
-   {
-    "where": "lab/lab.md, section 'Requirements', item 4",
-    "what": "The rule about timeouts above INT_MAX and the test value 4294967297 ms were not explained in the lessons; I followed the given code and did not understand why that number."
-   }
+   "withheld: about the hidden task"
   ],
   "undefined_terms": [
-   "ip_mreq (used in lesson 5 before its fields are explained beyond one bullet)",
-   "ceil<milliseconds> rounding (appears in the lab hints before any lesson explains chrono rounding)",
-   "rmem_default (used in lesson 3 as a path without explaining the kernel buffer units)"
+   "pollfd.revents",
+   "std::all_of",
+   "withheld: about the hidden task"
   ],
   "needed_but_not_taught": [
-   "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "quiz_questions.json, question 2: the only option that gives 'all three' datagrams says 'the second cut to 1472 bytes'. Lesson 2 says a 1473-byte datagram is delivered whole, not cut, so the wording contradicts the lesson and no option states the correct result plainly."
+   "None found in the parts I ran. I did not run the demo programs, and I ran the lab check only once, so I did not compare the intermediate counts that lab.md gives after each TODO."
   ],
   "hardest_step": "withheld: about the hidden task",
   "explain_back": [
-   "Think of UDP as postcards: each sendto is one whole message, and each recvfrom gives you exactly one back. If a message is bigger than your buffer the extra bytes are thrown away with no warning.",
-   "A UDP receiver does not need a connection: it binds to a port and the sender's address comes with every message. To hear a multicast group you bind to 0.0.0.0 and also join the group.",
-   "UDP never tells you about loss, so the program adds its own help. Ids match answers to questions, sequence numbers reveal gaps, and one fixed deadline stops the wait even when rubbish keeps arriving."
+   "A UDP socket sends and receives whole messages with no connection, so one receive returns one datagram and also tells you the sender's address. Nothing confirms delivery, and a message can be lost, duplicated or arrive late, so the program must cope with that itself.",
+   "A datagram bigger than about 1472 bytes is cut into several IP pieces on a normal 1500-byte network, and if any piece goes missing the whole message is gone. Keep messages small, or use TCP when the data is large.",
+   "To find devices you do not know the address of, you ask a multicast group with a question that carries an id, each device answers straight back to the sender's address, and the finder collects answers for a set time over a few rounds while ignoring duplicates and bad data. Bind to 0.0.0.0 and join the group so the socket can hear the group's messages."
   ],
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "f35aa1dc14bf4ab899e979a52151fdf5",
-  "pack": "sha256:e5d1276e56413e9fb75903f86d28629ec887690d0f16fa74ee959de3dc8eabb6",
-  "source": "sha256:6e98aca08a9336ac04576b697423f046a479ee2d7b04109e17860ada7d6529a7",
-  "revision": "a1982271a31bb34d96f52cd3470c94b6a21b0bcd",
-  "graded": "2026-12-29T12:51:49-05:00",
+  "pack_id": "6bebd2e2c30d4a9c93b64abac5c940a7",
+  "pack": "sha256:e30705114018e290b97ad66c698a770188515a489be53a286b37b06a38d2e6f5",
+  "source": "sha256:c70bca2b5274319515a1beba4b7ab26b400d1d79c988d2c76287285d6230da27",
+  "revision": "2d65655fe59609299bde63e3bc4d2e198dbf615a",
+  "graded": "2026-12-29T16:21:21-05:00",
   "handed_in": [
    "quiz",
    "task",

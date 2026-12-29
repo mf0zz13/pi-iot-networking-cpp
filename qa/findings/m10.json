@@ -381,6 +381,18 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "New hidden task, box.py pack 10 (pack f35aa1dc14bf, revision a198227), three new student cards t_fb46c8bc, t_fbc91a9c, t_15d394a3, box.py grade 10 once: blind quiz 0/12, new task failed; luna quiz 9/12, new task failed, lab passed; haiku quiz 11/12, new task passed, lab passed. Closed means only that the results belong to this version. One required result is MISSED (Luna's quiz, 9, below 10), and no trial or grade was repeated. The blind 0/12 meets 'at most 6' but is no good measurement: all twelve are marked by the student as guesses, pure chance gives 0 of 12 about 3 times in 100, and the course-blind skill calls a low score a good result. The session did open quiz_questions.json before answering; it stores no reasoning, so it cannot be told whether it chose against its own judgement. Luna and Haiku both missed question 2 (blind too). Haiku's report calls its options faulty; its argument overlooks the missing frame that the question shows. The three sessions named no path of the course or of another room (the two Luna sessions wrote scratch builds under /tmp), and the Luna and Haiku profiles hold no memory entry about module 10. Neither reader is new to the module, and the 'Recent work' on their cards lists older summaries about module 10 (Haiku's include that it passed the lab). Notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
+    },
+    {
+      "id": "10-31",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "At 2d65655 quiz.json and lessons 1, 3 and 5 differ from what the students had read; evidence.py 10 reported blind, luna and haiku stale, made from a1982271a3.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (pack 6bebd2e2c30d, revision 2d65655), three new student cards t_befe4fc5, t_e81b832d, t_3f451848, box.py grade 10 once: blind quiz 2/12, new task passed; luna quiz 9/12 (wrong 3, 11, 12), new task passed, lab passed; haiku quiz 12/12, new task passed, lab passed. evidence.py 10: all three current. Closed means only that the results belong to this version. One required result is MISSED (Luna's quiz, 9, below 10), and no trial or grade was repeated. The blind student passed the new task too, so no transfer gain is shown. The first message of the blind session holds the whole body of the course-blind skill verbatim, and that file is the same in this branch and in the main checkout the students load from (sha256 256a7c9c264c). The blind student gave a reason for all 12 answers and marked 8 as guesses. Tool calls of the three sessions: none named another room or a path of the course; the blind student wrote a scratch program to /tmp, which the other students share, and neither reader's calls named it. Luna read all lessons untruncated. Neither reader is new to the module, and the 'Recent work' on the cards listed only 'Student files submitted'. Earlier rounds stay on record with their misses: 650d6fa (t_56a11c47: blind 7/12, Luna's lab) and 74b4281 (t_8a457ebe: Luna 9/12), findings 10-29 and 10-30. Notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
     }
   ]
 }

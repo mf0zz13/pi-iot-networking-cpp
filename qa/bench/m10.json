@@ -1,21 +1,21 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-29 12:27: Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB",
-  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 26.2 C, throttled=0x0",
+  "bench.py facts, 2026-12-29 16:00: Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB",
+  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 27.2 C, throttled=0x0",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 10 at a198227 with NK_SIM=1: the solution passed plain (65 s) and with SAN=1 (97 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
-  "since the verdict at 33c9365 the changes under content/m10 and code/ are quiz.json, lab.md, lab/tests/test_discovery.cpp and lab/tests/watchdog.hpp; this run is on the new test code",
+  "bench.py test 10 at 2d65655 with NK_SIM=1: the solution passed plain (64 s) and with SAN=1 (97 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
+  "since the verdict at a198227 the changes under content/m10 are quiz.json and lessons 1, 3 and 5 (text only); nothing under code/ changed",
   "not shown by this run: which memory checker SAN=1 selected, case counts, compiler warnings (bench.py keeps output of failed runs only)",
   "no demo, tutorial or lab program was run on the bench Pi, and no pin or sensor was touched"
  ],
  "changed": [],
  "module": "10",
  "by": "course-checker",
- "when": "2026-12-29T12:30:56-05:00",
- "source": "sha256:6e98aca08a9336ac04576b697423f046a479ee2d7b04109e17860ada7d6529a7",
- "revision": "a1982271a31bb34d96f52cd3470c94b6a21b0bcd",
+ "when": "2026-12-29T16:02:50-05:00",
+ "source": "sha256:c70bca2b5274319515a1beba4b7ab26b400d1d79c988d2c76287285d6230da27",
+ "revision": "2d65655fe59609299bde63e3bc4d2e198dbf615a",
  "verdict": "wired checks deferred",
  "not_checked": [
   "10-W01: > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",
