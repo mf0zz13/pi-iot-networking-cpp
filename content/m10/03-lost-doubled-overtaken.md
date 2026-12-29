@@ -138,6 +138,7 @@ The receiver keeps two things: the number it expects next, and the numbers it ha
 | 8 | 5 | 5, 6 and 7 are missing, or only late |
 | 6 | 9, and 6 is missing | late: remove it from the missing ones |
 | 8 | 9, and 8 is not missing | a repeat |
+| 2000 | 9 | more than 1000 beyond 9, so we don't believe it: ignored, and 9 is still expected |
 
 ## See it in C++
 
@@ -259,7 +260,7 @@ int main(int argc, char** argv) {
 
 - `std::set` holds numbers in order, each at most once. `insert` adds one. `erase` returns how many it removed: 1 if the number was in the set, 0 if not.
 - `received` is the table above as code.
-- `max_gap` is there for strangers. Without it, one datagram with the number 4,000,000,000 would make us store four billion missing numbers. An ignored number changes nothing: the receiver still expects the same number as before. A limit belongs to every number that comes from outside, as in module 09.
+- `max_gap` is the last row of the table, and it is there for strangers. A number more than 1000 beyond the expected one is ignored. That changes nothing: the receiver still expects the same number as before, and nothing new is missing. Without this limit, one datagram with the number 4,000,000,000 would make us store four billion missing numbers. A limit belongs to every number that comes from outside, as in module 09.
 - `if (n != 4) continue;` ignores what cannot be ours. For TCP the answer to bad input was "hang up". Here there is nothing to hang up, so we drop the datagram and go on.
 - The receiver has no way of knowing that the sender has finished. Once a first number has arrived, it gives up after 3 seconds of silence. Before that, `poll` gets -1 and waits without a limit, so that you have time to start the sender. If every datagram is lost, it therefore waits for ever. Then end it with Ctrl-C.
 

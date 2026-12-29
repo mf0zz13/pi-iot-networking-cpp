@@ -15,15 +15,15 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "A program on the Pi sends three datagrams to port 7050 of your laptop, with 1472, 1473 and 4000 bytes of data. The MTU is 1500. On the laptop, tcpdump with the filter \"ip proto 17\" shows every frame that arrives (addresses shortened):\n\n```text\n… > ….7050: UDP, length 1472\n… > ….7050: UDP, length 1473\n… > ….7050: UDP, length 4000\n… > …: ip-proto-17\n… > …: ip-proto-17\n```\n\nNo frame overtook another on the way. Which datagrams does the program on port 7050 receive?",
+  "q": "You record on the Pi with \"sudo tcpdump -n -i eth0 port 7050\". Then a program on the Pi sends one datagram with 4000 bytes of data to port 7050 of your laptop. The MTU is 1500, and nothing gets lost. How many lines does tcpdump print for this datagram?",
   "options": [
-   "All three, the second cut to 1472 bytes",
-   "The ones with 1472 and 4000 bytes",
-   "The ones with 1472 and 1473 bytes",
-   "Only the one with 1472 bytes"
+   "0",
+   "1",
+   "2",
+   "3"
   ],
   "answer": 1,
-  "explain": "1473 bytes need two frames and 4000 need three. The second frame of the 1473 would stand directly after its first, but there the 4000 already begins. So that frame is missing, and the two lines without port numbers are the later pieces of the 4000. A datagram with a missing piece is not delivered at all, not even in part (lesson 2)."
+  "explain": "4000 bytes need three frames, but only the first one carries the port numbers. The filter \"port 7050\" cannot recognise the other two and hides them, although they are on the wire. \"ip proto 17\" shows all three (lesson 2, \"Run it\" and the common mistake below it)."
  },
  {
   "id": 3,
