@@ -1,7 +1,7 @@
 {
  "module": "10",
  "passed": true,
- "when": "2026-12-28T23:27:42-05:00",
+ "when": "2026-12-29T00:42:53-05:00",
  "checked": {
   "full-box.html": {
    "sha256": "2aa5795a6e2e2ae5b5241d5b6921c02d6d0dd0fa4fb56b344c6ae75738e8830b",
@@ -9,7 +9,7 @@
    "notes": []
   },
   "late-answer.html": {
-   "sha256": "01795ec28210029e632bb383d2eddb478568ee3816228f424c63f7aed9c3aaa3",
+   "sha256": "b68d1aab23fa4dfdf5265c7ca2093cfb793950cb1fc72cfb8f9ca3ab0cc68faf",
    "problems": [],
    "notes": []
   },
@@ -26,7 +26,7 @@
  },
  "made": {
   "seven-datagrams.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: cards get their mark only in the relay, pause completes the step, the label 'second copy' fits its box, Play goes on after the phone is turned, the legend says 'held, overtaken' (the last two found by the reviewer); claude-opus-5-6 doubled the movement times and reading pauses, as Mike asked",
-  "late-answer.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the verdict 'wrong' or 'right' stands outside the zone 'What you can know', the right side says that answer 1 arrived, also with reduced motion",
+  "late-answer.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the verdict 'wrong' or 'right' stands outside the zone 'What you can know', the right side says that an answer has arrived, also with reduced motion; the thermometer sends answer 2 as soon as it has got question 2, answer 2 then waits on the way behind answer 1, and under Play both cases run at the same times (the order and the times found by the reviewer)",
   "who-hears.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: a copy gets its mark only when it has arrived, the chosen button looks as in late-answer.html, less high on a computer, 'network card' has room on a phone",
   "full-box.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the numbers 0 and 220 stand at the box only while those datagrams lie in it, the counters run along with the moving cards, no border changes after Pause, less high on a computer"
  }

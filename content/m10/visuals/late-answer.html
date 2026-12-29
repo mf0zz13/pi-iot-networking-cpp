@@ -51,15 +51,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
 .is-wrong .verdict{color:var(--red)}
 .is-right .verdict{color:var(--green)}
 .truth-stack{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
-.thermo-box,.way-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:5px;background:var(--bg);padding:5px 3px;flex:1;min-width:0}
+.thermo-box,.way-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:5px;background:var(--bg);padding:5px 3px;flex:1 1 auto;min-width:0}
 .thermo-box{border:1px solid var(--line);min-height:79px}
 .way-box{border:1.5px dashed var(--line);min-height:80px}
 .way-box.is-occupied{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,var(--bg))}
 .place-tag{font-size:13px;font-weight:600;color:var(--soft);line-height:1.2;text-align:center;white-space:nowrap}
 .thermo-action,.slot-status{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;line-height:1.15;min-height:18px;color:var(--soft);text-align:center;white-space:nowrap}
 .way-box.is-occupied .slot-status{color:var(--yellow)}
-.slot-status{white-space:normal}
-.slot-anchor{display:flex;align-items:center;justify-content:center;min-height:28px;min-width:80px}
+.slot-anchor{display:flex;align-items:center;justify-content:center;min-height:30px;min-width:80px}
+.slot-note{font-size:13px;font-weight:600;line-height:1.15;color:var(--soft);text-align:center}
 .thermo-slot{width:40px;min-width:40px;height:28px;border:1px dashed var(--line);border-radius:4px;background:var(--field);color:var(--soft)}
 .thermo-ico{width:14px;height:14px;display:block}
 .card{display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:68px;padding:0 7px;border-radius:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);white-space:nowrap;user-select:none}
@@ -90,7 +90,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
   .bridge-arrow{width:22px;height:22px}
   .bridge-arrow .ico{width:14px;height:14px}
   .you-stack{gap:8px}
-  .field-label,.field-val,.place-tag,.thermo-action,.slot-status{font-size:14px}
+  .field-label,.field-val,.place-tag,.thermo-action,.slot-status,.slot-note{font-size:14px}
   .stat-row{padding:5px 10px;min-height:36px}
   .asked-anchor{min-width:26px;height:24px}
   .arrives-box{flex-direction:row;align-items:center;justify-content:space-between;padding:6px 10px;min-height:48px;gap:8px}
@@ -177,10 +177,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
         </div>
         <div class="way-box" id="held-box">
           <span class="place-tag">on the way</span>
+          <div class="slot-anchor" id="way-2"><span class="slot-note is-hidden">answer 2 arrived</span><div class="card is-hidden">answer 2</div></div>
+          <div class="slot-anchor" id="way-1"><span class="slot-note is-hidden">answer 1 arrived</span><div class="card card-slow is-hidden">answer 1</div></div>
           <span class="slot-status" id="held-status"></span>
-          <div class="slot-anchor" id="held-anchor" aria-label="empty">
-            <div class="card card-slow is-hidden" id="held-card">answer 1</div>
-          </div>
         </div>
       </div>
     </div>
@@ -241,7 +240,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       step: 4,
       kind: 'question',
       num: 2,
-      thermoLabel: 'got question 2',
+      gotLabel: 'got question 2',
+      thermoLabel: 'sent answer 2',
+      sends: 2,
       asked: '2',
       waitingFor: 'answer 2',
       arrives: null,
@@ -276,9 +277,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       },
       {
         step: 7,
-        kind: 'answer-from-thermo',
+        kind: 'answer-from-way',
         answerId: 2,
-        thermoLabel: 'sent answer 2',
+        thermoLabel: '',
         asked: '3',
         waitingFor: '-',
         arrives: 'answer, no id',
@@ -301,6 +302,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       {
         step: 6,
         kind: 'none',
+        lasts: DURATION_QUESTION,   // as long as question 3 travels without an id, so that answer 2 arrives at the same time
         thermoLabel: '',
         asked: '2',
         waitingFor: 'answer 2',
@@ -310,9 +312,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       },
       {
         step: 7,
-        kind: 'answer-from-thermo',
+        kind: 'answer-from-way',
         answerId: 2,
-        thermoLabel: 'sent answer 2',
+        thermoLabel: '',
         asked: '2',
         waitingFor: '-',
         arrives: 'answer, id 2',
@@ -359,8 +361,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
   const thermoAnchorEl = document.getElementById('thermo-anchor');
   const heldBoxEl = document.getElementById('held-box');
   const heldStatusEl = document.getElementById('held-status');
-  const heldAnchorEl = document.getElementById('held-anchor');
-  const heldCardEl = document.getElementById('held-card');
+  const wayEls = { 1: document.getElementById('way-1'), 2: document.getElementById('way-2') };
   const statusEl = document.getElementById('status-line');
   const playBtn = document.getElementById('btn-play');
   const pauseBtn = document.getElementById('btn-pause');
@@ -381,6 +382,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
 
   function prefersReduced() {
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function canAnimate() {
+    return !prefersReduced() && typeof stageEl.animate === 'function';
   }
 
   function maxStep() {
@@ -415,6 +420,16 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     playBtn.disabled = playing || atEnd;
     pauseBtn.disabled = !playing;
     stepBtn.disabled = atEnd;
+  }
+
+  function wayCard(num) {
+    return wayEls[num].querySelector('.card');
+  }
+
+  function showOnWay(num, there, arrived) {
+    wayCard(num).classList.remove('is-departing');
+    wayCard(num).classList.toggle('is-hidden', !there);
+    wayEls[num].querySelector('.slot-note').classList.toggle('is-hidden', !arrived);
   }
 
   function renderCommitted(step, currentMode) {
@@ -459,12 +474,12 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
 
     setThermoAction(ev ? ev.thermoLabel : '');
 
+    // Each answer has its own place on the way: 1 from step 2 to 4, 2 behind it from step 4 to 6, in both cases.
     const isHeld = step >= 2 && step <= 4;
-    heldCardEl.classList.remove('is-departing');
     heldBoxEl.classList.toggle('is-occupied', isHeld);
-    heldCardEl.classList.toggle('is-hidden', !isHeld);
-    heldStatusEl.innerHTML = isHeld ? ICONS.hold + '<span>slow</span>' : ev && ev.kind === 'answer-from-way' ? '<span>answer 1 arrived</span>' : '';
-    heldAnchorEl.setAttribute('aria-label', isHeld ? 'answer 1, slow' : 'empty');
+    heldStatusEl.innerHTML = isHeld ? ICONS.hold + '<span>slow</span>' : '';
+    showOnWay(1, isHeld, step === 5);
+    showOnWay(2, step >= 4 && step <= 6, step === 7);
 
     // The verdict comes from outside: in your zone a wrong answer looks perfectly normal.
     const tone = ev && ev.decide ? ev.decide.tone : 'neutral';
@@ -508,7 +523,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     const fromPt = relCenter(askedAnchorEl);
     const toPt = relCenter(thermoAnchorEl);
 
-    setThermoAction(ev.thermoLabel);
+    setThermoAction(ev.gotLabel || ev.thermoLabel);
     const card = makeFlyingCard('question ' + ev.num, 'card-question');
 
     const moveAnim = card.animate([
@@ -531,7 +546,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
 
   function animateHold(ev) {
     const fromPt = relCenter(thermoAnchorEl);
-    const toPt = relCenter(heldAnchorEl);
+    const toPt = relCenter(wayEls[1]);
     const swapAt = 0.68;
 
     setThermoAction(ev.thermoLabel);
@@ -563,12 +578,33 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     return moveAnim;
   }
 
+  // Step 4, second half: question 2 has arrived, so your side already shows it. The thermometer answers at once.
+  function animateReply(ev) {
+    const fromPt = relCenter(thermoAnchorEl);
+    const toPt = relCenter(wayEls[ev.sends]);
+
+    wayCard(ev.sends).classList.add('is-departing');
+    const card = makeFlyingCard('answer ' + ev.sends, 'card-answer');
+    const moveAnim = card.animate([
+      { transform: ptTransform(fromPt, 1), offset: 0 },
+      { transform: ptTransform(fromPt, 1), offset: 0.08 },
+      { transform: ptTransform(toPt, 1), offset: 0.9 },
+      { transform: ptTransform(toPt, 1), offset: 1 }
+    ], { duration: DURATION_HOLD, easing: 'ease-in-out', fill: 'forwards' });
+    const labelAnim = thermoActionEl.animate([
+      { opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.2 },
+      { opacity: 1, offset: 1 }
+    ], { duration: DURATION_HOLD, fill: 'forwards' });
+
+    activeAnims.push(moveAnim, labelAnim);
+    return moveAnim;
+  }
+
   // Both cases use the exact same flight path, easing and duration for steps 5 and 7.
   // Only the label on the card after crossing the divider differs.
   function animateAnswerToYou(ev) {
-    const fromWay = ev.kind === 'answer-from-way';
-    const fromAnchor = fromWay ? heldAnchorEl : thermoAnchorEl;
-    const fromPt = relCenter(fromAnchor);
+    const fromPt = relCenter(wayEls[ev.answerId]);
     const toPt = relCenter(arrivesSlotEl);
     const sr = stageEl.getBoundingClientRect();
     const dr = dividerEl.getBoundingClientRect();
@@ -583,19 +619,13 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     const moveEnd = 0.9;
     const crossOffset = moveStart + (moveEnd - moveStart) * ratio;
 
-    if (fromWay) {
-      heldCardEl.classList.add('is-departing');
-    } else {
-      setThermoAction(ev.thermoLabel);
-      const labelAnim = thermoActionEl.animate([
-        { opacity: 0, offset: 0 },
-        { opacity: 1, offset: 0.18 },
-        { opacity: 1, offset: 1 }
-      ], { duration: DURATION_ANSWER, fill: 'forwards' });
-      activeAnims.push(labelAnim);
+    wayCard(ev.answerId).classList.add('is-departing');
+    if (ev.answerId === 1) {   // "slow" leaves with answer 1: answer 2 is not slow
+      heldBoxEl.classList.remove('is-occupied');
+      heldStatusEl.innerHTML = '';
     }
 
-    const rightVariant = fromWay ? 'card-slow' : 'card-answer';
+    const rightVariant = ev.answerId === 1 ? 'card-slow' : 'card-answer';
     const rightCard = makeFlyingCard('answer ' + ev.answerId, rightVariant);
     const leftCard = makeFlyingCard(ev.arrives, 'card-arrived');
 
@@ -629,12 +659,13 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
       updateButtons();
       return;
     }
-    const delay = (committedStep === 3 || committedStep === 5 || committedStep === 7) ? 3500 : 2500;
+    const pause = (committedStep === 3 || committedStep === 5 || committedStep === 7) ? 3500 : 2500;
+    const lasts = canAnimate() ? CASE_STEPS[mode][committedStep - 1].lasts || 0 : 0;
     playTimer = window.setTimeout(function () {
       playTimer = null;
       if (!playing) return;
       startEvent(committedStep + 1);
-    }, delay);
+    }, pause + lasts);
   }
 
   function finishFlight(token) {
@@ -658,9 +689,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     const steps = CASE_STEPS[mode];
     if (targetStep < 1 || targetStep > steps.length) return;
     const ev = steps[targetStep - 1];
-    const canAnimate = !prefersReduced() && typeof stageEl.animate === 'function';
 
-    if (!canAnimate || ev.kind === 'none') {
+    if (!canAnimate() || ev.kind === 'none') {
       committedStep = targetStep;
       renderCommitted(committedStep, mode);
       if (committedStep >= steps.length) {
@@ -686,7 +716,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:s
     }
 
     primaryAnim.onfinish = function () {
-      finishFlight(token);
+      if (!ev.sends) {
+        finishFlight(token);
+        return;
+      }
+      cancelAnims();
+      renderCommitted(targetStep, token.mode);
+      animateReply(ev).onfinish = function () {
+        finishFlight(token);
+      };
     };
     updateButtons();
   }
