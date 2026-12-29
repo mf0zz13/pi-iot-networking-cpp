@@ -2,7 +2,8 @@
 """~/course-work/visuals-venv/bin/python qa/test_site.py [--existing] [--shots DIR]
 
 By default build, then test via HTTP at the Pages sub-path. --existing tests
-site/dist without rebuilding. --shots saves the design review set as well.
+site/dist without rebuilding. --shots saves the design review set as well,
+including the laptop and desktop views under DIR/wide/.
 """
 import argparse
 import functools
@@ -19,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'site/dist'
 PREFIX = 'pi-iot-networking-cpp'
 VENV = Path(os.getenv('COURSE_BROWSER', Path.home() / 'course-work/visuals-venv'))
+SIZES = [(360,844), (390,844), (768,900), (1280,900), (1366,768), (1440,900),
+         (1920,1080), (2560,1440)]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -84,7 +87,15 @@ WALK = '''async modules => {
       await go(a); fit();
       check(document.querySelector('#body h1').textContent===title,title);
       badge(document.querySelector('#body .labels'),ready);
-      check(document.querySelector('#rail [aria-current]')?.hash===hash,'current step');
+      const current=document.querySelector('#rail [aria-current]');
+      check(current?.hash===hash,'current step');
+      if (innerWidth>=960) {
+        const rail=document.querySelector('#rail').getBoundingClientRect();
+        const step=current.getBoundingClientRect();
+        check(step.top>=rail.top && step.bottom<=Math.min(rail.bottom,innerHeight),'hidden step');
+      }
+      check(document.querySelector('.next [rel=prev]')?.hash===links[i-1]?.hash,'previous step');
+      check(document.querySelector('.next [rel=next]')?.hash===links[i+1]?.hash,'next step');
       if (title==='Code files') check(document.querySelector('#src').textContent.length,'empty code');
       else if(title==='Quiz') check(all('fieldset').length,'no questions');
       else check(document.querySelector('#fin'),'missing next action');
@@ -101,16 +112,49 @@ def open_step(page, suffix):
     page.wait_for_function('suffix=>document.querySelector("#rail [aria-current]")?.hash==="#m10-"+suffix && document.querySelector("#body h1")', arg=suffix)
 
 
+def short_screen(page, url):
+    # Cold deep link into a long menu. Reach both ends without moving the page.
+    page.goto(url+'#m13-code')
+    page.locator('#src').wait_for()
+    page.evaluate('document.fonts.ready')
+    rail = page.locator('#rail')
+    last = rail.locator('.steps a').last
+    visible = '''a=>{
+        const r=a.getBoundingClientRect(), menu=a.closest('aside').getBoundingClientRect();
+        return r.top>=menu.top && r.bottom<=Math.min(menu.bottom,innerHeight);
+    }'''
+    assert last.evaluate(visible)
+    rail.hover()
+    page.mouse.wheel(0,-1500)
+    page.wait_for_function('document.querySelector("#rail").scrollTop===0')
+    assert rail.locator('.back').evaluate(visible)
+    rail.locator('.back').focus()
+    for a in rail.locator('.steps a').all():
+        page.keyboard.press('Tab')
+        assert a.evaluate('a=>a.matches(":focus-visible") && getComputedStyle(a).outlineStyle!=="none"')
+        assert a.evaluate(visible)
+    assert page.evaluate('scrollY===0')
+
+
 def interact(page, url, theme, width, shots):
     def shot(name, target=None):
         if shots:
+            wide = width >= 1366
+            if wide and name not in ('home','lesson-3','lab','code-files'):
+                return
+            if not wide and name=='code-files':
+                return
             if target:
-                target.evaluate('e=>e.scrollIntoView({block:"start"})')
-            page.screenshot(path=shots / f'{width}-{theme}-{name}.png')
+                target.evaluate('(e,block)=>e.scrollIntoView({block})', 'center' if wide and name=='lesson-3' else 'start')
+            path = (shots/'wide'/f'{width}x{page.viewport_size["height"]}-{name}.png'
+                    if wide else shots/f'{width}-{theme}-{name}.png')
+            page.screenshot(path=path)
 
     def fit():
         assert page.evaluate('document.documentElement.scrollWidth === innerWidth'), page.url
 
+    if width == 1366:
+        short_screen(page, url)
     page.goto(url)
     page.locator('#list .mod').first.wait_for()
     page.evaluate('document.fonts.ready')
@@ -132,6 +176,14 @@ def interact(page, url, theme, width, shots):
         assert abs(doc.bounding_box()['height'] + 2 - el.bounding_box()['height']) < 2
         assert doc.evaluate('e=>e.scrollWidth===e.clientWidth')
     demo = frame.content_frame
+    if width >= 1366:
+        # Lesson 3 has long C++ lines, terminal output and two pictures.
+        assert page.locator('#body pre').evaluate_all('els=>els.length && els.every(e=>e.scrollWidth===e.clientWidth)')
+        assert frame.bounding_box()['width'] >= 780
+        assert page.locator('#body > p').first.evaluate('''p=>{
+            const measure=p.clientWidth/parseFloat(getComputedStyle(p).fontSize);
+            return measure>=32 && measure<=40;
+        }''')
     demo.locator('#btn-step').click()
     demo.locator('[data-step="1"]').wait_for()
     shot('lesson-3', page.locator('.visual').last)
@@ -157,9 +209,28 @@ def interact(page, url, theme, width, shots):
     data = read(DIST / 'modules/m10.json')
     lab = next(i+1 for i,s in enumerate(data['steps']) if s['kind']=='Lab')
     open_step(page, lab)
-    shot('lab')
+    if width >= 1366:
+        assert page.locator('.scroll').first.bounding_box()['width'] >= 930
+    shot('lab', page.locator('#body h2').nth(1) if width>=1366 else None)
+    if width >= 960:
+        # Tab from the completion action to browse without marking the lab done.
+        page.locator('#fin').focus()
+        page.keyboard.press('Tab')
+        prev = page.locator('.next [rel=prev]')
+        assert prev.evaluate('a=>a.matches(":focus-visible") && getComputedStyle(a).outlineStyle!=="none"')
+        page.keyboard.press('Enter')
+        page.wait_for_url(url + f'#m10-{lab-1}')
+        nxt = page.locator('.next [rel=next]')
+        nxt.hover()
+        assert nxt.evaluate('a=>getComputedStyle(a).backgroundColor!=="rgba(0, 0, 0, 0)"')
+        nxt.click()
+        page.wait_for_url(url + f'#m10-{lab}')
+        assert page.locator('#rail .done').count()==1
     open_step(page, 'code')
     page.select_option('#pick', index=1)
+    if width >= 1366:
+        assert page.locator('#body pre').bounding_box()['width'] >= 930
+    shot('code-files')
     page.locator('.copy').click()
     assert page.evaluate('navigator.clipboard.readText()') == page.locator('#src').text_content()
     assert page.locator('.copy').text_content() == 'Copied'
@@ -189,12 +260,12 @@ def interact(page, url, theme, width, shots):
 def run(browser, url, args):
     errors = []
     modules = inventory()
-    for width in (360,390,768,1280):
+    for width,height in SIZES:
         for theme in ('light','dark'):
-            save = args.shots if width == 390 or (width == 1280 and theme == 'light') else None
+            save = args.shots if width == 390 or (width in (1280,1366,1920) and theme == 'light') else None
             if args.shots_only and not save:
                 continue
-            page = browser.new_page(viewport={'width':width, 'height':900 if width>=768 else 844},
+            page = browser.new_page(viewport={'width':width, 'height':height},
                                     color_scheme=theme, reduced_motion='reduce',
                                     permissions=['clipboard-read','clipboard-write'])
             page.on('pageerror', lambda error:errors.append(str(error)))
@@ -202,7 +273,7 @@ def run(browser, url, args):
             page.on('request',lambda req:errors.append(req.url) if not req.url.startswith(url) else None)
             page.on('response',lambda r:errors.append((r.status,r.url)) if r.status>=400 else None)
             page.set_default_timeout(12000)
-            print(width,theme,flush=True)
+            print(f'{width}x{height}',theme,flush=True)
             interact(page,url,theme,width,save)
             if not args.shots_only:
                 page.goto(url+'#home')
