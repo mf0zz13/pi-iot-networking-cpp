@@ -138,9 +138,18 @@ int main() {
 }
 ```
 
-`name` ends at the closing brace of `log_name`, and its destructor gives the characters back to the heap. The view still holds their address. It **dangles**.
+The view that `return` makes holds the same address as `name` and the length 30. No character is copied. Then `name` ends at the closing brace of `log_name`, and its destructor gives the characters back to the heap. The heap can use that memory again at once, and here it writes some notes of its own over the beginning. The view doesn't change. It still holds the old address. It **dangles**.
 
-<!-- visual: the dangling view. log_name's card with the string object `name` on the stack, its 31-byte block on the heap, and the view with address and length. At the closing brace the string ends and the block is given back (marked "free"); the view card travels to main unchanged and still points at the block; reading gives rubbish. Border between what main holds (address, length) and what really is in the heap -->
+```visual
+file: dangling-view.html
+caption: Compare the view before and after step 3. Then compare the block.
+text: On the left is what the program holds: the string name in log_name(7), the view in main, and what main prints. On the right is one block in the heap, at the address 0x4de3080. There are four steps.
+  Step 1: name is made. Its block holds the 30 characters /var/tmp/temperature-log-7.csv. name itself holds the address 0x4de3080 and the length 30, and it is the owner.
+  Step 2: return name makes a view. main now holds the same address and the same length. No character is copied.
+  Step 3: the closing brace. name ends and gives the block back. The heap writes over the first 16 characters, and the last 14, ture-log-7.csv, are still there. The view has the same address and the same length as before. Now it dangles.
+  Step 4: main reads at the old address. It prints 16 characters of rubbish, shown as question marks, and then ture-log-7.csv. Nothing in the view could have warned it.
+  The picture is a simulation. The address comes from the Valgrind report below, and the rubbish from a run without Valgrind.
+```
 
 The compiler builds this without a warning. When we ran it, the first 16 characters were rubbish and the rest was right: `ture-log-7.csv` stood at the end. Yours may look different, or even correct. Valgrind doesn't depend on luck. Shortened, with `…` for what is left out:
 
@@ -156,7 +165,7 @@ $ valgrind -q ./build/m02/dangling_view
 …
 ```
 
-Read it as in module 01. An invalid read, in line 12 of your file. "Inside a block … free'd" is new: this memory was yours once and has been given back. The second list says where: line 9, the closing brace of `log_name`. The destructor did its work, and the view was still in use.
+Read it as in module 01. An invalid read, in line 12 of your file. "Inside a block … free'd" is new: this memory was yours once and has been given back. Its size is 31, the 30 characters and the `'\0'` that a `std::string` keeps behind them. The second list says where: line 9, the closing brace of `log_name`. The destructor did its work, and the view was still in use.
 
 The repair is to return a `std::string`: give, don't lend. A good habit: use views as **parameters**, and think twice before you return one or store one in a class.
 

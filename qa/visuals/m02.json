@@ -1,0 +1,33 @@
+{
+ "module": "02",
+ "passed": true,
+ "when": "2026-12-29T18:07:07-05:00",
+ "checked": {
+  "dangling-view.html": {
+   "sha256": "dc6f9605dbbef76cd0f96375ed88c5974e9a0b48804790bf5126883b2ea12fd9",
+   "problems": [],
+   "notes": []
+  },
+  "error-goes-up.html": {
+   "sha256": "199a6d75b7d59ede580f68714b5503796da46193e5f3f341719b828b18c402b7",
+   "problems": [],
+   "notes": []
+  },
+  "move-assignment.html": {
+   "sha256": "36603176abb3b01550a084f696f1cb70b13a6673d2c8e45dd5315429be587ceb",
+   "problems": [],
+   "notes": []
+  },
+  "until-not-for.html": {
+   "sha256": "52d6a65804f2f9f0b3a8a6435d6ad5d24d7628c20608c9cf3ed6c12da09ebff8",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "error-goes-up.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the label 'descriptor 3' fits its zone on the phone",
+  "move-assignment.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: b keeps its old path until step 3 (a mistake in the brief), the height no longer jumps, the case buttons look as in module 01, the last movement takes 1.5 s",
+  "dangling-view.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: Reset after a tap brings back the first picture, block and height no longer jump, shorter title, buttons without icons",
+  "until-not-for.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the clock no longer covers labels, the field names the call that is late and follows the clock, the dashed lines no longer run through the labels"
+ }
+}

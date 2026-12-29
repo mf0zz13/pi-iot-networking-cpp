@@ -134,7 +134,7 @@ Ten calls were allowed, and the job stopped after four. Four calls have three pa
 | call 3 | 400 ms | 500 ms |
 | call 11 | 2000 ms | 2500 ms |
 
-With `sleep_for`, the 50 ms are added every time, and a log with one line per second drifts away from the clock.
+With `sleep_for`, the 50 ms are added every time. Call 4 comes at 750 ms, and call 5 at 1000 ms, when call 6 should start. A log with one line per second drifts away from the clock.
 
 And if one call takes longer than the interval? Then `due` is already in the past, and `sleep_until` returns at once. We tried it with an interval of 200 ms and a first call that took 500 ms. All others took 50 ms:
 
@@ -149,7 +149,17 @@ And if one call takes longer than the interval? Then `due` is already in the pas
 
 Calls 2, 3 and 4 follow each other without a pause. From call 4 on, everything is back on schedule. `repeat` catches up; it leaves nothing out.
 
-<!-- visual: two timelines for the same job (50 ms, interval 200 ms), sleep_until above, sleep_for below; the job cards sit on the fixed schedule marks above and slip further away from them below. Choice: "first call takes 500 ms" shows the catching up from the recorded run 0, 500, 550, 604, 800, 1000 -->
+With `sleep_for`, the same slow first call has another end. We tried that as well: call 2 started at 700 ms and call 3 at 950 ms. The delay stays for good.
+
+```visual
+file: until-not-for.html
+caption: One step is 200 ms. Look at the first case to the end, then at the second.
+text: Time runs from top to bottom, from 0 to 1000 ms. In the middle are the marks at which a call is due: 0, 200, 400, 600, 800 and 1000. On the left are the calls of a program that uses sleep_until, on the right those of a program that uses sleep_for. A field below says how late the latest call started. A line moves down by 200 ms with each step. There are two cases.
+  Every call takes 50 ms. On the left the calls 1 to 6 start at 0, 200, 400, 600, 800 and 1000, each on its mark. On the right they start at 0, 250, 500, 750 and 1000. Every job adds its own 50 ms to the delay. At 1000 ms the left program starts call 6, and the right one only call 5, a whole interval late.
+  The first call takes 500 ms. On both sides call 1 is still busy at 200 and at 400, when the calls 2 and 3 are due. On the left, calls 2, 3 and 4 then follow without a pause at 500, 550 and 604. They are 300, 150 and 4 ms late. Calls 5 and 6 are back on their marks at 800 and 1000. On the right the program sleeps its 200 ms all the same. Call 2 comes at 700, 500 ms late, and call 3 at 950, 550 ms late.
+  So sleep_until catches up and leaves nothing out, and with sleep_for the delay stays.
+  The picture is a simulation. In the second case it uses the measured times from the text.
+```
 
 > **Common mistake:** Capturing everything by reference, with `[&]`. It compiles, and you no longer see what the lambda depends on. When it is stored and called later, nobody notices that one of those variables is gone. Name what you capture.
 

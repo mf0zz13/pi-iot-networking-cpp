@@ -39,7 +39,22 @@ Assignment has more to do, because this object already lives and may own somethi
 
 Step 1 is about an object moved into itself. It sounds silly, but with two names for one object it happens. Without the check, step 2 would delete the very file that we want to keep.
 
-<!-- visual: move assignment b = std::move(c) as four steps. Cards: object b with field path "/tmp/m02-scratch-1", object c with "/tmp/m02-scratch-2", and on the other side of a border the disk with both files. Step 2 deletes file 1 on the disk, step 3 moves the path card, step 4 empties c, then ~c runs and deletes nothing. A second mode "without step 4": both hold path 2, and ~c deletes the file that b still owns -->
+Follow `b = std::move(c)` for two files. Only the path moves from object to object. The file on the disk stays where it is. After step 2 the old path still stands in `b`, although its file is gone; step 3 overwrites it. At the end `c` owns nothing and deletes nothing, and `b` deletes file 2.
+
+```visual
+file: move-assignment.html
+caption: The four jobs of the table, and then the end of both objects. Switch to "Step 2 forgotten" and look at the disk.
+text: On the left is what the objects b and c hold, a path each, and which job is running. On the right is what is on the disk. At first b has the path /tmp/m02-scratch-1, c has the path /tmp/m02-scratch-2, and both files exist. You choose whether all four steps are done or step 2 is forgotten. There are six steps.
+  With all four steps:
+  Step 1, is it me? b and c are two different objects, so the work goes on.
+  Step 2, finish with mine: file 1 is deleted from the disk. The path in b is now out of date.
+  Step 3, take the path: b now has the path of file 2. The file itself has not moved. What is left in c is shown as a question mark, because nobody promises what it is.
+  Step 4, empty the source: the path of c is empty for certain.
+  Step 5, c ends: its path is empty, so nothing is deleted.
+  Step 6, b ends: file 2 is deleted. Two files, two deletions, and nothing is left behind.
+  With step 2 forgotten, nothing is deleted in step 2, and nobody is told. In step 3 the new path replaces the old one, so no object knows file 1 any more; it is marked "no owner". Steps 4 and 5 are the same as before. In step 6 b deletes file 2, and file 1 stays on the disk. The objects on the left look the same in both versions from step 3 on. Only the disk shows the mistake.
+  The picture is a simulation.
+```
 
 ## See it in C++
 

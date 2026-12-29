@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Until, not for</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0 auto;
+  width:100%;
+  max-width:760px;
+  padding:4px 2px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:4px;
+}
+.title-wrap{
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  min-width:0;
+}
+h1{
+  margin:0;
+  font-size:15px;
+  line-height:19px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.sim{
+  font-size:13px;
+  line-height:16px;
+  font-weight:400;
+  color:var(--soft);
+  white-space:nowrap;
+}
+.badge{
+  font-size:13px;
+  line-height:16px;
+  font-weight:600;
+  color:var(--soft);
+  min-width:82px;
+  text-align:right;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  flex-shrink:0;
+}
+.cases{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+  margin-bottom:4px;
+}
+.case-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  min-height:44px;
+  padding:0 4px;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font:600 13px/1 system-ui,sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.case-btn[aria-pressed="true"]{
+  background:var(--ink);
+  color:var(--bg);
+}
+.case-btn .check{
+  display:inline-block;
+  width:13px;
+  text-align:center;
+  visibility:hidden;
+  flex-shrink:0;
+}
+.case-btn[aria-pressed="true"] .check{
+  visibility:visible;
+}
+.stage{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);
+  grid-template-rows:auto auto auto;
+  column-gap:2px;
+  margin-bottom:4px;
+}
+.zone-bg{
+  grid-row:1 / 4;
+  z-index:0;
+  background:var(--field);
+  border:1px solid var(--line);
+  border-radius:6px;
+  pointer-events:none;
+}
+.zone-bg.left{grid-column:1}
+.zone-bg.right{grid-column:3}
+.zone-head{
+  grid-row:1;
+  z-index:1;
+  margin:0 1px;
+  padding:3px 2px 2px;
+  font-size:13px;
+  line-height:14px;
+  font-weight:700;
+  text-align:center;
+  align-self:center;
+}
+.zone-head.left{grid-column:1}
+.zone-head.mid{grid-column:2;margin:0;padding:3px 0 2px}
+.zone-head.right{grid-column:3}
+.plot{
+  grid-row:2;
+  z-index:2;
+  position:relative;
+  margin:0 1px;
+  padding-top:16px;
+  padding-bottom:2px;
+}
+.plot.left{grid-column:1}
+.plot.mid{grid-column:2;margin:0}
+.plot.right{grid-column:3}
+.track{
+  position:relative;
+  height:294px;
+}
+.grid-line{
+  position:absolute;
+  left:0;
+  right:0;
+  height:0;
+  border-top:1px dashed var(--soft);
+  pointer-events:none;
+  z-index:0;
+}
+.due-mark{
+  position:absolute;
+  left:0;
+  right:0;
+  transform:translateY(-50%);
+  text-align:center;
+  font-size:13px;
+  line-height:14px;
+  font-weight:700;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.call{
+  position:absolute;
+  left:0;
+  right:0;
+  z-index:2;
+  display:none;
+}
+.call-bar{
+  position:absolute;
+  left:1px;
+  top:0;
+  width:12px;
+  height:3px;
+  border-radius:2px;
+}
+.call.on-time .call-bar{
+  background:color-mix(in srgb,var(--green) 24%,var(--bg));
+  border:2px solid var(--green);
+}
+.call.late .call-bar{
+  background:color-mix(in srgb,var(--yellow) 22%,var(--bg));
+  border:2px dashed var(--yellow);
+}
+.call-label{
+  position:absolute;
+  left:14px;
+  top:0;
+  font-size:13px;
+  line-height:14px;
+  font-weight:400;
+  color:var(--ink);
+  background:var(--field);
+  padding:0 2px;
+  white-space:nowrap;
+}
+.now-layer{
+  grid-column:1 / 4;
+  grid-row:2;
+  z-index:4;
+  position:relative;
+  padding-top:16px;
+  padding-bottom:2px;
+  pointer-events:none;
+}
+.now-track{
+  position:relative;
+  height:294px;
+}
+.now-line{
+  position:absolute;
+  left:0;
+  right:0;
+  top:-2px;
+  height:2px;
+  background:var(--blue);
+}
+.now-box{
+  position:absolute;
+  left:50%;
+  top:1px;
+  transform:translate(-50%,-50%);
+  width:42px;
+  background:var(--bg);
+  color:var(--blue);
+  border:2px solid var(--blue);
+  border-radius:4px;
+  font-size:13px;
+  line-height:13px;
+  font-weight:700;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.foot{
+  grid-row:3;
+  z-index:1;
+  margin:0 1px;
+  padding:2px 0 1px;
+}
+.foot.left{grid-column:1}
+.foot.right{grid-column:3}
+.field{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--bg);
+  padding:3px;
+  font-size:13px;
+  line-height:15px;
+  white-space:nowrap;
+}
+.field-label{
+  color:var(--soft);
+  font-weight:600;
+}
+.field-value{
+  color:var(--ink);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.status{
+  margin-bottom:4px;
+  padding:5px 8px;
+  min-height:60px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--field);
+  color:var(--ink);
+  font-size:13px;
+  line-height:16px;
+}
+.controls{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+}
+.controls button{
+  min-height:44px;
+  padding:0 4px;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font:600 14px/1 system-ui,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+button:disabled{
+  opacity:0.45;
+  cursor:not-allowed;
+}
+button:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+@media (hover:hover){
+  button:not(:disabled):hover{background:var(--field)}
+  .case-btn[aria-pressed="true"]:not(:disabled):hover{background:var(--ink)}
+}
+@media (min-width:520px){
+  body{padding:14px 16px}
+  .head{margin-bottom:10px}
+  h1{font-size:17px;line-height:22px}
+  .badge{font-size:14px;min-width:86px}
+  .cases{gap:8px;margin-bottom:10px}
+  .case-btn{font-size:14px;padding:0 12px;gap:6px}
+  .stage{
+    grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);
+    column-gap:10px;
+    margin-bottom:10px;
+  }
+  .zone-head{font-size:14px;line-height:18px;padding:8px 8px 4px}
+  .zone-head.mid{padding:8px 0 4px}
+  .plot,.now-layer{padding-top:25px;padding-bottom:8px}
+  .track,.now-track{height:378px}
+  .due-mark{font-size:14px;line-height:16px}
+  .call-bar{left:4px;width:18px}
+  .call-label{left:28px;font-size:14px;line-height:16px}
+  .now-box{
+    width:54px;
+    font-size:14px;
+    line-height:15px;
+  }
+  .foot{padding:6px 8px 8px}
+  .field{font-size:14px;line-height:18px;padding:4px 8px}
+  .status{
+    margin-bottom:10px;
+    padding:8px 12px;
+    min-height:75px;
+    font-size:14px;
+    line-height:19px;
+  }
+  .controls{gap:8px}
+}
+@media (min-width:620px){
+  .status{min-height:56px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition:none!important;
+    animation:none!important;
+  }
+}
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="title-wrap">
+    <h1>Until, not for</h1>
+    <span class="sim">Simulation</span>
+  </div>
+  <div class="badge" id="badge">Ready</div>
+</header>
+
+<div class="cases">
+  <button type="button" class="case-btn" id="case-0" aria-pressed="true"><span class="check" aria-hidden="true">&#x2713;</span><span>Every call 50 ms</span></button>
+  <button type="button" class="case-btn" id="case-1" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span><span>First call 500 ms</span></button>
+</div>
+
+<section class="stage">
+  <div class="zone-bg left" aria-hidden="true"></div>
+  <div class="zone-bg right" aria-hidden="true"></div>
+
+  <h2 class="zone-head left">sleep_until<wbr>(due)</h2>
+  <h2 class="zone-head mid">due</h2>
+  <h2 class="zone-head right">sleep_for<wbr>(interval)</h2>
+
+  <div class="plot left">
+    <div class="track" id="track-until"></div>
+  </div>
+  <div class="plot mid">
+    <div class="track" id="track-due"></div>
+  </div>
+  <div class="plot right">
+    <div class="track" id="track-for"></div>
+  </div>
+
+  <div class="now-layer" aria-hidden="true">
+    <div class="now-track">
+      <div class="now-line" id="now-line">
+        <div class="now-box"><div>now</div><div id="now-value">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot left">
+    <div class="field">
+      <span class="field-label" id="latest-until">call 1 late</span>
+      <span class="field-value" id="late-until">0 ms</span>
+    </div>
+  </div>
+  <div class="foot right">
+    <div class="field">
+      <span class="field-label" id="latest-for">call 1 late</span>
+      <span class="field-value" id="late-for">0 ms</span>
+    </div>
+  </div>
+</section>
+
+<div class="status" id="status" aria-live="polite">Call 1 starts in both programs. One step is 200 ms. Press Step or Play.</div>
+
+<div class="controls">
+  <button type="button" data-control="play">Play</button>
+  <button type="button" data-control="pause" disabled>Pause</button>
+  <button type="button" data-control="step">Step</button>
+  <button type="button" data-control="reset">Reset</button>
+</div>
+
+<script>
+(function () {
+  var STEP_MS = 200;
+  var MAX_STEP = 5;
+  var MOVE_DURATION_MS = 1500;
+  var MARKS = [0, 200, 400, 600, 800, 1000];
+  var FIRST_STATUS = "Call 1 starts in both programs. One step is 200 ms. Press Step or Play.";
+
+  var CASES = [
+    {
+      until: [
+        { n: 1, start: 0, dur: 50, late: 0, onTime: true },
+        { n: 2, start: 200, dur: 50, late: 0, onTime: true },
+        { n: 3, start: 400, dur: 50, late: 0, onTime: true },
+        { n: 4, start: 600, dur: 50, late: 0, onTime: true },
+        { n: 5, start: 800, dur: 50, late: 0, onTime: true },
+        { n: 6, start: 1000, dur: 50, late: 0, onTime: true }
+      ],
+      forCalls: [
+        { n: 1, start: 0, dur: 50, late: 0, onTime: true },
+        { n: 2, start: 250, dur: 50, late: 50, onTime: false },
+        { n: 3, start: 500, dur: 50, late: 100, onTime: false },
+        { n: 4, start: 750, dur: 50, late: 150, onTime: false },
+        { n: 5, start: 1000, dur: 50, late: 200, onTime: false }
+      ],
+      status: [
+        FIRST_STATUS,
+        "Left, call 2 starts on its mark. Right, the program sleeps 200 ms from the end of call 1, so until 250.",
+        "Right, call 2 came at 250: 50 ms for the job and 200 ms of sleep.",
+        "Left, call 4 starts on its mark. Right, call 3 came at 500, and that is 100 ms late.",
+        "Right, call 4 came at 750. Every job adds its own 50 ms to the delay.",
+        "Left, call 6 starts on its mark. Right it is only call 5, a whole interval late."
+      ]
+    },
+    {
+      until: [
+        { n: 1, start: 0, dur: 500, late: 0, onTime: true },
+        { n: 2, start: 500, dur: 50, late: 300, onTime: false },
+        { n: 3, start: 550, dur: 50, late: 150, onTime: false },
+        { n: 4, start: 604, dur: 50, late: 4, onTime: true },
+        { n: 5, start: 800, dur: 50, late: 0, onTime: true },
+        { n: 6, start: 1000, dur: 50, late: 0, onTime: true }
+      ],
+      forCalls: [
+        { n: 1, start: 0, dur: 500, late: 0, onTime: true },
+        { n: 2, start: 700, dur: 50, late: 500, onTime: false },
+        { n: 3, start: 950, dur: 50, late: 550, onTime: false }
+      ],
+      status: [
+        FIRST_STATUS,
+        "Call 1 is still busy. Call 2 is due now and has to wait.",
+        "Call 1 is still busy, and now call 3 is due as well.",
+        "Call 1 ended at 500. Left, calls 2 and 3 follow without a pause. Right, the program sleeps its 200 ms all the same.",
+        "Left, call 4 follows at 604, and call 5 is back on its mark. Right, call 2 comes only at 700.",
+        "sleep_until has caught up and left nothing out. sleep_for has reached call 3, and its delay stays."
+      ]
+    }
+  ];
+
+  var trackUntil = document.getElementById("track-until");
+  var trackDue = document.getElementById("track-due");
+  var trackFor = document.getElementById("track-for");
+  var nowLine = document.getElementById("now-line");
+  var nowBox = document.getElementById("now-value");
+  var lateUntilEl = document.getElementById("late-until");
+  var lateForEl = document.getElementById("late-for");
+  var latestUntilEl = document.getElementById("latest-until");
+  var latestForEl = document.getElementById("latest-for");
+  var badgeEl = document.getElementById("badge");
+  var statusEl = document.getElementById("status");
+  var caseBtns = [document.getElementById("case-0"), document.getElementById("case-1")];
+  var playBtn = document.querySelector('[data-control="play"]');
+  var pauseBtn = document.querySelector('[data-control="pause"]');
+  var stepBtn = document.querySelector('[data-control="step"]');
+  var resetBtn = document.querySelector('[data-control="reset"]');
+
+  var wideQuery = window.matchMedia("(min-width: 520px)");
+  var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var currentCase = 0;
+  var step = 0;
+  var clockMs = 0;
+  var playing = false;
+  var moving = false;
+  var pausing = false;
+  var targetStep = 0;
+  var moveFromMs = 0;
+  var moveToMs = 0;
+  var moveStartTs = null;
+  var pauseStartTs = null;
+  var pauseDuration = 2500;
+  var rafId = null;
+
+  var renderedCase = -1;
+  var renderedScale = -1;
+  var untilNodes = [];
+  var forNodes = [];
+  var leftLines = [];
+  var rightLines = [];
+  var dueNodes = [];
+
+  var lastBadge = "";
+  var lastStatus = "";
+  var lastNowText = "";
+
+  function getScale() {
+    return wideQuery.matches ? 0.36 : 0.28;
+  }
+
+  function reducedMotion() {
+    return motionQuery.matches;
+  }
+
+  function pauseDurationMs(arrivedStep) {
+    if (arrivedStep === 2 || arrivedStep === 3 || arrivedStep === 4) {
+      return 3500;
+    }
+    return 2500;
+  }
+
+  function buildGrid() {
+    for (var i = 0; i < MARKS.length; i++) {
+      var leftLine = document.createElement("div");
+      leftLine.className = "grid-line";
+      trackUntil.appendChild(leftLine);
+      leftLines.push(leftLine);
+
+      var rightLine = document.createElement("div");
+      rightLine.className = "grid-line";
+      trackFor.appendChild(rightLine);
+      rightLines.push(rightLine);
+
+      var due = document.createElement("div");
+      due.className = "due-mark";
+      due.textContent = String(MARKS[i]);
+      trackDue.appendChild(due);
+      dueNodes.push(due);
+    }
+  }
+
+  function buildZoneCalls(track, calls) {
+    var existing = track.querySelectorAll(".call");
+    for (var i = 0; i < existing.length; i++) {
+      existing[i].remove();
+    }
+    var list = [];
+    for (var j = 0; j < calls.length; j++) {
+      var c = calls[j];
+      var row = document.createElement("div");
+      row.className = "call " + (c.onTime ? "on-time" : "late");
+
+      var bar = document.createElement("div");
+      bar.className = "call-bar";
+
+      var label = document.createElement("div");
+      label.className = "call-label";
+      label.textContent = "call " + c.n + " at " + c.start;
+
+      row.appendChild(bar);
+      row.appendChild(label);
+      track.appendChild(row);
+      list.push({ data: c, el: row, bar: bar });
+    }
+    return list;
+  }
+
+  function latestCall(calls, timeMs) {
+    var latest = calls[0];
+    for (var i = 0; i < calls.length; i++) {
+      if (calls[i].start <= timeMs) {
+        latest = calls[i];
+      }
+    }
+    return latest;
+  }
+
+  function updateButtons() {
+    playBtn.disabled = step >= MAX_STEP || playing;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = step >= MAX_STEP;
+    caseBtns[0].setAttribute("aria-pressed", currentCase === 0 ? "true" : "false");
+    caseBtns[1].setAttribute("aria-pressed", currentCase === 1 ? "true" : "false");
+  }
+
+  function updateCalls(nodes, timeMs, scale) {
+    for (var i = 0; i < nodes.length; i++) {
+      var item = nodes[i];
+      var c = item.data;
+      if (timeMs < c.start) {
+        item.el.style.display = "none";
+        item.el.style.top = "";
+        item.bar.style.height = "";
+      } else {
+        var topPx = c.start * scale;
+        var endMs = Math.min(c.start + c.dur, timeMs);
+        var heightPx = Math.max(3, (endMs - c.start) * scale);
+        item.el.style.display = "block";
+        item.el.style.top = topPx + "px";
+        item.bar.style.height = heightPx + "px";
+      }
+    }
+  }
+
+  function draw(caseIdx, timeMs, settledStep) {
+    var scale = getScale();
+    var info = CASES[caseIdx];
+    var shownStep = typeof settledStep === "number" ? settledStep : Math.floor(timeMs / STEP_MS);
+
+    if (renderedCase !== caseIdx) {
+      untilNodes = buildZoneCalls(trackUntil, info.until);
+      forNodes = buildZoneCalls(trackFor, info.forCalls);
+      renderedCase = caseIdx;
+    }
+
+    if (renderedScale !== scale) {
+      for (var i = 0; i < MARKS.length; i++) {
+        var y = MARKS[i] * scale + "px";
+        leftLines[i].style.top = y;
+        rightLines[i].style.top = y;
+        dueNodes[i].style.top = y;
+      }
+      renderedScale = scale;
+    }
+
+    updateCalls(untilNodes, timeMs, scale);
+    updateCalls(forNodes, timeMs, scale);
+
+    var lineTop = timeMs * scale - 2;
+    nowLine.style.top = lineTop + "px";
+    var nowText = String(Math.round(timeMs));
+    if (nowText !== lastNowText) {
+      nowBox.textContent = nowText;
+      lastNowText = nowText;
+    }
+
+    var latestUntil = latestCall(info.until, timeMs);
+    latestUntilEl.textContent = "call " + latestUntil.n + " late";
+    lateUntilEl.textContent = latestUntil.late + " ms";
+
+    var latestFor = latestCall(info.forCalls, timeMs);
+    latestForEl.textContent = "call " + latestFor.n + " late";
+    lateForEl.textContent = latestFor.late + " ms";
+
+    var badgeText = shownStep === 0 ? "Ready" : "Step " + shownStep + " of " + MAX_STEP;
+    if (badgeText !== lastBadge) {
+      badgeEl.textContent = badgeText;
+      lastBadge = badgeText;
+    }
+
+    var statusText = info.status[shownStep];
+    if (statusText !== lastStatus) {
+      statusEl.textContent = statusText;
+      lastStatus = statusText;
+    }
+
+    updateButtons();
+  }
+
+  function ensureLoop() {
+    if (rafId === null) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function finishMoveState() {
+    moving = false;
+    step = targetStep;
+    clockMs = step * STEP_MS;
+    if (step >= MAX_STEP) {
+      playing = false;
+      pausing = false;
+      stopLoop();
+    }
+  }
+
+  function startMove(fromPlay) {
+    if (step >= MAX_STEP) {
+      playing = false;
+      pausing = false;
+      stopLoop();
+      draw(currentCase, clockMs, step);
+      return;
+    }
+    pausing = false;
+    targetStep = step + 1;
+    moveFromMs = step * STEP_MS;
+    moveToMs = targetStep * STEP_MS;
+
+    if (reducedMotion()) {
+      step = targetStep;
+      clockMs = moveToMs;
+      moving = false;
+      if (step >= MAX_STEP) {
+        playing = false;
+        stopLoop();
+      } else if (fromPlay) {
+        playing = true;
+        pausing = true;
+        pauseStartTs = null;
+        pauseDuration = pauseDurationMs(step);
+        ensureLoop();
+      } else {
+        playing = false;
+        stopLoop();
+      }
+      draw(currentCase, clockMs, step);
+      return;
+    }
+
+    moving = true;
+    moveStartTs = null;
+    clockMs = moveFromMs;
+    draw(currentCase, clockMs, step);
+    ensureLoop();
+  }
+
+  function tick(now) {
+    rafId = null;
+    if (moving) {
+      if (moveStartTs === null) {
+        moveStartTs = now;
+      }
+      var progress = Math.min(1, Math.max(0, (now - moveStartTs) / MOVE_DURATION_MS));
+      clockMs = moveFromMs + (moveToMs - moveFromMs) * progress;
+      if (progress >= 1) {
+        moving = false;
+        step = targetStep;
+        clockMs = moveToMs;
+        if (step >= MAX_STEP) {
+          playing = false;
+          pausing = false;
+        } else if (playing) {
+          pausing = true;
+          pauseStartTs = now;
+          pauseDuration = pauseDurationMs(step);
+        }
+      }
+      draw(currentCase, clockMs, step);
+    } else if (playing && pausing) {
+      if (pauseStartTs === null) {
+        pauseStartTs = now;
+      }
+      if (now - pauseStartTs >= pauseDuration) {
+        pausing = false;
+        startMove(true);
+        return;
+      }
+    }
+
+    if (moving || (playing && pausing)) {
+      ensureLoop();
+    }
+  }
+
+  function onPlay() {
+    if (step >= MAX_STEP || playing) {
+      return;
+    }
+    playing = true;
+    if (moving) {
+      updateButtons();
+      ensureLoop();
+    } else {
+      startMove(true);
+    }
+  }
+
+  function onPause() {
+    if (!playing && !moving) {
+      return;
+    }
+    playing = false;
+    pausing = false;
+    if (moving) {
+      finishMoveState();
+    }
+    stopLoop();
+    draw(currentCase, clockMs, step);
+  }
+
+  function onStep() {
+    if (step >= MAX_STEP) {
+      return;
+    }
+    playing = false;
+    pausing = false;
+    if (moving) {
+      finishMoveState();
+      if (step < MAX_STEP) {
+        startMove(false);
+        return;
+      }
+      stopLoop();
+      draw(currentCase, clockMs, step);
+      return;
+    }
+    startMove(false);
+  }
+
+  function onReset() {
+    stopLoop();
+    playing = false;
+    pausing = false;
+    moving = false;
+    currentCase = 0;
+    step = 0;
+    clockMs = 0;
+    draw(currentCase, clockMs, step);
+  }
+
+  function switchCase(caseIdx) {
+    if (caseIdx === currentCase) {
+      return;
+    }
+    playing = false;
+    pausing = false;
+    if (moving) {
+      finishMoveState();
+    }
+    stopLoop();
+    currentCase = caseIdx;
+    clockMs = step * STEP_MS;
+    draw(currentCase, clockMs, step);
+  }
+
+  function onResize() {
+    if (moving) {
+      finishMoveState();
+      if (playing && step < MAX_STEP) {
+        pausing = true;
+        pauseStartTs = null;
+        pauseDuration = pauseDurationMs(step);
+        ensureLoop();
+      } else {
+        stopLoop();
+      }
+    }
+    draw(currentCase, clockMs, step);
+  }
+
+  buildGrid();
+  lastStatus = FIRST_STATUS;
+  lastBadge = "Ready";
+  lastNowText = "0";
+  draw(0, 0, 0);
+
+  playBtn.addEventListener("click", onPlay);
+  pauseBtn.addEventListener("click", onPause);
+  stepBtn.addEventListener("click", onStep);
+  resetBtn.addEventListener("click", onReset);
+  caseBtns[0].addEventListener("click", function () { switchCase(0); });
+  caseBtns[1].addEventListener("click", function () { switchCase(1); });
+  window.addEventListener("resize", onResize);
+})();
+</script>
+</body>
+</html>

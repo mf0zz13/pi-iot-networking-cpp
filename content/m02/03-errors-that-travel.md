@@ -22,7 +22,21 @@ This is why RAII and exceptions belong together. A `close(fd)` that you wrote by
  read_one_byte       throw  ---------------------+
 ```
 
-<!-- visual: stack unwinding step by step. Three function cards, main / show_first_byte / read_one_byte, piled on each other; read fails, the exception object moves up, the card of show_first_byte ends and its FdGuard closes 3, then catch in main receives the object with "read: Is a directory" and code 21. Border between what the program does and what the kernel holds open (descriptor 3) -->
+This is the run that you will see below, with the folder `/tmp`. A folder can be opened, but `read` refuses.
+
+```visual
+file: error-goes-up.html
+caption: One event per step. Watch descriptor 3 while the error is on its way up.
+text: On the left is what the program does: the functions main, show_first_byte and read_one_byte, one below the other, and what the program prints. main has a place for the catch, and show_first_byte has a place for its guard fd. On the right is what the kernel holds open, which is descriptor 3 or nothing. There are seven steps.
+  Step 1: main calls show_first_byte with the path /tmp.
+  Step 2: the folder is opened. The kernel holds it as descriptor 3, and the guard fd in show_first_byte owns it.
+  Step 3: show_first_byte calls read_one_byte with the number 3.
+  Step 4: read returns -1, because /tmp is a folder. throw creates an error object with the text "read: Is a directory".
+  Step 5: read_one_byte is left at once, and the error goes up to show_first_byte. There is no catch.
+  Step 6: before the error goes on, the guard ends. Its destructor closes descriptor 3, which is free now, and "~FdGuard closes 3" is printed.
+  Step 7: show_first_byte is left. The catch in main receives the error, and "caught: read: Is a directory" is printed. The cleaning up was done before that.
+  The picture is a simulation of the run with /tmp below.
+```
 
 ## The object that carries errno
 
