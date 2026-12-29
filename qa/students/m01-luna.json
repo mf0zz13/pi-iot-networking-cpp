@@ -3,73 +3,85 @@
  "module": "01",
  "quiz": {
   "module": "01",
-  "score": 11,
+  "score": 6,
   "of": 12,
   "kinds": {
    "concept": [
-    4,
+    3,
     4
    ],
    "applied": [
-    4,
+    1,
     4
    ],
    "course": [
-    3,
+    2,
     4
    ]
   },
   "wrong": [
+   3,
+   6,
+   7,
+   8,
+   11,
    12
   ]
  },
  "transfer_passed": true,
- "lab_verified": null,
+ "lab_verified": true,
  "report": {
-  "lab_passed": false,
-  "tests_passed": "0/14",
+  "lab_passed": true,
+  "tests_passed": "14/14",
   "test_runs": 1,
   "learned": [
-   "A command sends results and errors through different channels, and gives a number back when it finishes. That lets another program tell whether it worked without guessing from the printed words.",
-   "The kernel keeps track of open files using small descriptor numbers. A descriptor is only meaningful to its process, so keeping and closing the right number matters.",
-   "A read can return fewer bytes than requested without reaching the end. Likewise a write can accept only part, so code has to continue from the exact byte count returned."
+   "A program asks Linux to do things like read files; it does not directly reach the disk or sensor. Linux gives back a small number that identifies an open channel for later requests.",
+   "A positive read or write result tells how many bytes actually moved, which can be less than requested. Keep going from that point, and only a zero read means the input ended.",
+   "Some C++ mistakes can appear to work, so output alone is not proof. Valgrind checks memory use, UBSan checks certain undefined calculations and indexes, and gdb lets me inspect variables at a chosen line."
   ],
   "explain_back": [
-   "Programs can print normal results and errors separately, and return a small status number. Scripts can use that number to decide what to do next.",
-   "When a program needs a file or device, it asks Linux through system calls. Linux gives it a descriptor number to refer to that open thing, and the number can be reused after close.",
-   "Reads and writes might only move part of the requested data, so a short count is not automatically a problem or the end. Keep looping until read says zero, and keep writing from where the last write stopped."
+   "The Pi is a computer without a screen that I can drive over the network. SSH gives me a command prompt on it, and the card is where its system starts.",
+   "A program uses Linux requests to reach files or devices, and it receives small descriptors for open channels. Reads and writes can move only part of what I asked for, so the returned count matters.",
+   "Compiler warnings and tests catch some mistakes, but a program may look okay while doing something unsafe. Tools like Valgrind and UBSan expose different kinds of bugs, while gdb helps me see the state at a line."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-files-and-system-calls.md — File descriptors",
-    "what": "I had to reread how a descriptor can be reused after close, because a saved integer can then point at a different file."
+    "what": "The descriptor reuse example took a few passes; I had to separate the number the program remembers from the file the kernel currently associates with it."
    },
    {
-    "where": "read/05-errors-and-short-counts.md — 'Partly yes': short counts",
-    "what": "It took me a while to separate a short read from end-of-input; only zero means the input ended."
+    "where": "read/05-errors-and-short-counts.md — \"Partly yes\": short counts",
+    "what": "At first I treated a short read as the end, but only zero means end; the returned byte count must drive the next operation."
    },
    {
     "where": "read/06-bugs-that-hide.md — What Valgrind does not see",
-    "what": "I found it confusing that Valgrind and UBSan catch different categories, so silence from one tool cannot establish safety."
+    "what": "I mixed up which checker sees stack arrays and integer overflow; the tool table made it clearer that their coverage differs."
    }
   ],
-  "undefined_terms": [],
+  "undefined_terms": [
+   "system call",
+   "file descriptor",
+   "short read",
+   "UBSan"
+  ],
   "needed_but_not_taught": [
+   "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
   "errors_found": [],
   "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "404e53af0f7e463b9299a59a0fac51e5",
-  "pack": "sha256:f6014ad27559734529429eed7392be8326ca82fc78312879d28b3108769914bc",
-  "source": "sha256:527f8cc67e8414540fcad96345bc63676dff6209f5830b625b80acefce1b6243",
-  "revision": "52637d025524e8260641d3c93eb1f2ed6927c0c2",
-  "graded": "2026-12-29T15:00:17-05:00",
+  "pack_id": "521795d56bf4496b962c77d0381c9792",
+  "pack": "sha256:8beb44f48de42818db38d4aee331387ca6dbbe3564a3109e6139b65eae786634",
+  "source": "sha256:05af9f1c40adfac032d9f0dc736e44e4a44f06051bcb6d517f51f122e9e2b1d7",
+  "revision": "3215cb1e267820b96241f10307e9fe5de1d32c33",
+  "graded": "2026-12-29T17:05:10-05:00",
   "handed_in": [
    "quiz",
-   "task"
+   "task",
+   "lab"
   ]
  }
 }

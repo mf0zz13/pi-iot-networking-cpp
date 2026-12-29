@@ -3,11 +3,11 @@
  "module": "01",
  "quiz": {
   "module": "01",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
-    3,
+    4,
     4
    ],
    "applied": [
@@ -19,64 +19,64 @@
     4
    ]
   },
-  "wrong": [
-   4
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
   "tests_passed": "14/14",
-  "test_runs": 2,
+  "test_runs": 1,
   "learned": [
-   "A file descriptor is just a small number the kernel hands out for one open file; closing one frees the number for the next open, so an old number can point at the wrong file.",
-   "read() and write() may move fewer bytes than asked: only read() returning 0 means the input has ended, and after a short write you must continue at the first byte not yet written.",
-   "On failure a Linux call returns -1 and sets errno, which must be copied straight away, before any other call can change it."
+   "A program cannot touch hardware itself; it sends a numbered request to the kernel, and each open file gets a small number that is only valid inside this process, reused after close.",
+   "A call that returns -1 failed and the reason is in errno, which must be copied at once because the next call can overwrite it; a short read or short write is not the end, and only read returning 0 means end of input.",
+   "C++ does not check array bounds or integer overflow, so bugs can stay silent: Valgrind catches heap memory misuse and leaks, UBSan catches bad indexes in plain arrays and overflow, and strace shows every system call to spot unclosed files."
   ],
   "confusing": [
    {
-    "where": "read/04-files-and-system-calls.md, 'File descriptors' (the five-step picture)",
-    "what": "The picture is only described in words, so I had to rebuild the table of descriptors 0 to 4 myself to follow why the old 3 pointed at the wrong file."
+    "where": "read/06-bugs-that-hide.md, 'The tool that does not start here' and its table",
+    "what": "The fallback for SAN=1 needs valgrind and libc6-dbg installed with sudo. This session has no sudo password, so I could not run the sanitizer check at all and the text's 'ask whoever looks after it' step is not something I can do. The lesson does not say what to do when the cure is out of reach."
    },
    {
-    "where": "read/06-bugs-that-hide.md, the part about the sanitizer and libc6-dbg table",
-    "what": "My first read of this lesson was cut off in the middle, so I could not find the table that is named as the cure for the SAN=1 configure error. I had to rely on the text of lab.md and check.sh instead."
+    "where": "withheld: about the hidden task",
+    "what": "withheld: about the hidden task"
    },
    {
-    "where": "read/lab.md, 'Test it' (the paragraph about 'Configuring incomplete')",
-    "what": "It tells me the cure is in the lesson 6 table, but it does not say that SAN=1 needs packages this student account may not be able to install, so the sanitizer run stays blocked for me."
+    "where": "withheld: about the hidden task",
+    "what": "withheld: about the hidden task"
    }
   ],
   "undefined_terms": [
-   "libc6-dbg (named in check.sh and in lab.md only; no lesson explains what it is)",
-   "ctest (explained in lesson 3 only in passing, as a helper that counts programs)",
-   "Valgrind report wording such as '0 bytes after a block' (used in quiz and lesson 6 without a full explanation)"
-  ],
-  "needed_but_not_taught": [
-   "How to get valgrind and libc6-dbg onto a Pi when the account cannot use sudo, which SAN=1 needs.",
    "withheld: about the hidden task",
    "withheld: about the hidden task",
-   "Pointer arithmetic with signed ssize_t (data += put) inside write_all: I relied on general C++ knowledge, not on any lesson."
-  ],
-  "errors_found": [
-   "check.sh with SAN=1 stops at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg', so the sanitizer tests could not run for me at all.",
+   "withheld: about the hidden task",
+   "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
-  "hardest_step": "Getting the SAN=1 run to work: the sanitizer check stops at configure because valgrind and libc6-dbg are missing, and I could not install them from inside this folder. The plain run passed, so the lab is done, but the memory checkers were never exercised.",
-  "explain_back": [
-   "The Raspberry Pi is a computer you drive from your laptop over SSH, with no screen or keyboard, and it runs Linux, which is what lets your programs reach its pins and sensors. Everything it does goes through the operating system's kernel.",
-   "A program cannot touch the hardware or files itself: it asks the kernel with system calls, and it refers to each open file by a small number, a file descriptor. Calls can answer with fewer bytes than asked, or with -1 and a reason in errno, so a correct loop keeps going until the data is really done.",
-   "C++ does not check indexes or memory for you, so a bug can stay quiet; tools such as Valgrind, the UBSan checker, gdb and strace show the hidden mistakes, and warnings plus a checked build tell you early when something looks wrong."
+  "needed_but_not_taught": [
+   "withheld: about the hidden task",
+   "withheld: about the hidden task",
+   "withheld: about the hidden task"
   ],
-  "task_notes": "withheld: about the hidden task"
+  "errors_found": [
+   "SAN=1 ./check.sh 01 cannot get past configure on this Pi: 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed and sudo asks for a password, so the sanitizer run was not done. Tests were not run under UBSan or Valgrind.",
+   "task/include/nk/ and code/netkit/include/nk/ are both empty, though already_know.md says library headers are there.",
+   "STUDENT.md refers to $COURSE_TMP and build-student-NN, which do not apply in this pack; I used BUILD_ROOT=/srv/coursebox/m01/haiku/build-lab as the card's skill instructs."
+  ],
+  "explain_back": [
+   "Your program is not allowed to touch the disk or the pins itself. It sends the kernel a numbered request, and the kernel answers with a small number for each open file; that number belongs to your process alone, and after close the kernel may hand it out again.",
+   "A system call that answers -1 has failed, and the reason sits in errno until the next call overwrites it, so copy it first. An answer with fewer bytes than you asked for is only a partial result: keep calling until read gives 0, and after a short write carry on from the first byte that was not written.",
+   "C++ does not check array bounds or integer overflow, so a bug can look as if it works. Valgrind watches heap memory, UBSan watches arithmetic and plain array indexes, and strace shows every request, which is how a file that is never closed shows up."
+  ],
+  "task_notes": "withheld: about the hidden task",
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "404e53af0f7e463b9299a59a0fac51e5",
-  "pack": "sha256:f6014ad27559734529429eed7392be8326ca82fc78312879d28b3108769914bc",
-  "source": "sha256:527f8cc67e8414540fcad96345bc63676dff6209f5830b625b80acefce1b6243",
-  "revision": "52637d025524e8260641d3c93eb1f2ed6927c0c2",
-  "graded": "2026-12-29T15:00:53-05:00",
+  "pack_id": "521795d56bf4496b962c77d0381c9792",
+  "pack": "sha256:8beb44f48de42818db38d4aee331387ca6dbbe3564a3109e6139b65eae786634",
+  "source": "sha256:05af9f1c40adfac032d9f0dc736e44e4a44f06051bcb6d517f51f122e9e2b1d7",
+  "revision": "3215cb1e267820b96241f10307e9fe5de1d32c33",
+  "graded": "2026-12-29T17:05:25-05:00",
   "handed_in": [
    "quiz",
    "task",
