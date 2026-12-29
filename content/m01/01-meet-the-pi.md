@@ -96,7 +96,7 @@ Are you sure you want to continue connecting
 (yes/no/[fingerprint])? yes
 ```
 
-Type the whole word `yes`. SSH notes the fingerprint and asks again only if it ever changes. Then it wants the password you chose in Imager. **Nothing appears while you type it**, not even dots. That is normal. Type it and press Enter.
+Type the whole word `yes`. SSH notes the fingerprint and warns you if it ever changes. Then it wants the password you chose in Imager. **Nothing appears while you type it**, not even dots. That is normal. Type it and press Enter.
 
 After a few lines of welcome text you should see this. Expected on the Pi:
 
