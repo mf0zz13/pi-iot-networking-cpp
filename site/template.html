@@ -186,12 +186,20 @@ function sidebar(m,cur) {
     ${progress(count(m),total(m))}${steps(m,cur)}`;
   $('rail').innerHTML = contents;
   $('mobile').innerHTML = '';
-  const active = $('rail').querySelector('[aria-current]');
-  if (active && !$('rail').hidden) {
-    const rail=$('rail');
-    rail.scrollTop=Math.max(0,active.offsetTop+active.offsetHeight-rail.clientHeight+6);
-  }
+  $('rail').scrollTop=0;
+  showStep();
+  document.fonts.ready.then(showStep);
 }
+// Scroll only the menu, not the lesson. A font swap or a resize can rewrap titles.
+function showStep() {
+  const rail=$('rail');
+  const link=rail.querySelector(':focus') || rail.querySelector('[aria-current]');
+  if (!link || !rail.clientHeight) return;
+  const box=rail.getBoundingClientRect(), item=link.getBoundingClientRect();
+  if (item.bottom>box.bottom-6) rail.scrollTop+=item.bottom-box.bottom+6;
+  else if (item.top<box.top+6) rail.scrollTop+=item.top-box.top-6;
+}
+addEventListener('resize',showStep);
 $('menu').onclick = () => {
   $('mobile').innerHTML = $('rail').innerHTML;
   $('drawer').showModal();
@@ -225,7 +233,7 @@ function quiz(m,d) {
     <form>${d.quiz.map((q,i)=>`<fieldset><legend><small class="eyebrow">Question ${String(i+1).padStart(2,'0')}</small>${q.q}</legend>
       ${q.options.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" id="q${m.number}-${i}-${j}" value="${j}"><span>${o}</span></label>`).join('')}
       <div class="why" tabindex="-1" hidden>${q.explain}</div></fieldset>`).join('')}</form>
-    <p id="score" role="status"></p><div class="next"></div>`;
+    <p id="score" role="status"></p><div id="result"></div>`;
   const form=body.querySelector('form'), sets=[...form.querySelectorAll('fieldset')];
   let right=0,seen=0;
   // Selecting an answer locks the question. Let arrow keys explore before Space or Enter.
@@ -260,16 +268,24 @@ function quiz(m,d) {
       finish(m,m.steps.length);
       sidebar(m,total(m));
       const next=MODS[MODS.indexOf(m)+1];
-      body.querySelector('.next').innerHTML=next?`<a class="primary" href="#m${next.number}">Go to module ${next.number} ${icon('arrow')}</a>`:'<a class="primary" href="#map">Course map</a>';
+      $('result').innerHTML=next?`<a class="primary" href="#m${next.number}">Go to module ${next.number} ${icon('arrow')}</a>`:'<a class="primary" href="#map">Course map</a>';
     }
   };
 }
 function lesson(m,cur,x) {
   const kind=x.kind==='Lesson'?`Lesson ${cur}`:x.kind;
   $('body').innerHTML=heading(m,kind,x.title,`${x.minutes} min`)+x.html+`
-    <div class="next"><button class="primary" type="button" id="fin">Mark done and continue ${icon('arrow')}</button>
-    <a href="#m${m.number}">Module steps</a></div>`;
+    <button class="primary" type="button" id="fin">Mark done and continue ${icon('arrow')}</button>`;
   $('fin').onclick = () => { finish(m,cur-1); location.hash=`m${m.number}-${cur+1}`; };
+}
+// Browse in menu order without marking a step done or submitting a quiz.
+function pager(m) {
+  const active=$('rail').querySelector('[aria-current]');
+  const prev=active.previousElementSibling, next=active.nextElementSibling;
+  $('body').insertAdjacentHTML('beforeend',`<nav class="next" aria-label="Step navigation">
+    ${prev?`<a rel="prev" href="${prev.hash}">${icon('arrow')} Previous</a>`:''}
+    <a href="#m${m.number}">Module steps</a>
+    ${next?`<a rel="next" href="${next.hash}">Next ${icon('arrow')}</a>`:''}</nav>`);
 }
 async function route() {
   const current=++revision, hash=location.hash.slice(1);
@@ -318,6 +334,7 @@ async function route() {
     if (cur==='code') files(m,d);
     else if (cur===total(m)) quiz(m,d);
     else lesson(m,cur,d.steps[cur-1]);
+    pager(m);
   }
   const title=$('body').querySelector('h1');
   document.title=title.textContent+` · Module ${n} · Pin & Packet`;
