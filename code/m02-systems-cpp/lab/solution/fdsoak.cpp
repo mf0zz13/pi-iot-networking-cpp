@@ -13,8 +13,9 @@
 #include "nk/unique_fd.hpp"
 
 nk::UniqueFd open_sensor(const std::string& path) {
+  const std::string what = "open " + path;  // before the call: it may change errno
   nk::UniqueFd fd(open(path.c_str(), O_RDONLY));
-  if (!fd) nk::throw_errno("open " + path);
+  if (!fd) nk::throw_errno(what);
   return fd;  // ownership leaves with the return value
 }
 
@@ -28,6 +29,10 @@ std::string read_text(int fd) {  // a plain int: this function only borrows the 
 int main(int argc, char** argv) {
   const int readings = argc > 1 ? std::atoi(argv[1]) : 5000;
   const std::string path = argc > 2 ? argv[2] : "/sys/class/thermal/thermal_zone0/temp";
+  if (readings < 1) {
+    std::cerr << "usage: fdsoak [READINGS [SENSOR]]\n";
+    return 2;
+  }
   try {
     for (int i = 1; i <= readings; ++i) {
       const nk::UniqueFd sensor = open_sensor(path);

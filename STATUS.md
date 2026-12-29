@@ -22,7 +22,7 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 | Module | On the real hardware |
 |---|---|
 | 01 | NOT verified. no record yet |
-| 02 | NOT verified. no record yet |
+| 02 | NOT verified. wired checks: 11 not in the register yet; bench verdict: missing |
 | 03 | NOT verified. no record yet |
 | 04 | NOT verified. no record yet |
 | 05 | NOT verified. no record yet |

@@ -3,22 +3,23 @@
  "slug": "systems-cpp",
  "title": "The C++ that systems code needs",
  "part": "Part 1 — The bench",
- "hours": 4,
+ "hours": 4.5,
  "summary": "Give every file descriptor exactly one owner that closes it by itself, and learn the C++ this takes: value semantics, destructors, moves, views, and errors that carry their reason.",
  "outcomes": [
   "you can say when a C++ object is copied, moved and destroyed, and how that differs from C#",
   "you can write a class that owns a resource and releases it on every way out, exceptions included",
   "you can turn a failed system call into a std::system_error and handle it in one place",
   "you can choose between owning and borrowing in a function's signature, using std::span and std::string_view",
-  "you can lay out a header-only library and pass it work as a lambda, with times that carry their unit"
+  "you can show in a type that a result may be missing, and how large a number can be",
+  "you can lay out a header-only library and hand it a job as a lambda, with times that carry their unit"
  ],
  "assumes": [
   "basic C++: classes, functions, std::string, std::vector",
   "file descriptors, open, read, write, close (module 01)",
   "errno, short reads and short writes (module 01)",
   "std::from_chars (module 01)",
-  "strace and AddressSanitizer (module 01)",
-  "CMake builds and check.sh (module 01)"
+  "strace, Valgrind and UBSan (module 01)",
+  "CMake builds, check.sh and SAN=1 (module 01)"
  ],
  "introduces": [
   "value semantics and references",
@@ -28,23 +29,28 @@
   "RAII",
   "exceptions and stack unwinding",
   "std::system_error, std::generic_category, std::errc",
+  "std::runtime_error and std::exception",
   "explicit constructors and explicit operator bool",
   "deleted copies",
   "move construction and move assignment",
   "std::move, std::exchange, moved-from objects",
   "noexcept",
   "std::unique_ptr",
+  "O_EXCL and unlink",
   "std::array",
   "std::span",
   "std::string_view",
   "std::optional",
   "fixed-width integers",
   "header-only libraries: #pragma once, inline, -I",
+  "the linker",
   "namespaces",
   "lambdas and captures",
   "std::function",
   "std::chrono durations, steady_clock and system_clock",
   "/proc/self/fd",
+  "/dev/zero",
+  "the limit of open descriptors, ulimit -n",
   "[[noreturn]]"
  ],
  "builds": [
@@ -53,45 +59,69 @@
  ],
  "lessons": [
   {
-   "file": "01-values-and-lifetimes.md",
-   "title": "Copies, names and numbers: where your objects live",
-   "minutes": 22,
+   "file": "01-copies-and-names.md",
+   "title": "Copies, names and a number that goes stale",
+   "minutes": 18,
    "demo": "code/m02-systems-cpp/demos/stale_number.cpp"
   },
   {
-   "file": "02-raii-and-exceptions.md",
-   "title": "The destructor closes it: RAII and exceptions",
-   "minutes": 25,
+   "file": "02-closing-brace.md",
+   "title": "The closing brace cleans up: lifetimes and destructors",
+   "minutes": 20,
    "demo": "code/m02-systems-cpp/demos/guard.cpp"
   },
   {
-   "file": "03-one-owner.md",
-   "title": "One owner at a time: deleted copies, moves and unique_ptr",
-   "minutes": 28,
+   "file": "03-errors-that-travel.md",
+   "title": "Errors that carry their reason: exceptions",
+   "minutes": 18,
+   "demo": "code/m02-systems-cpp/demos/unwind.cpp"
+  },
+  {
+   "file": "04-handing-over.md",
+   "title": "Handing over: moves, and what they leave behind",
+   "minutes": 16,
+   "demo": "code/m02-systems-cpp/demos/moved_from.cpp"
+  },
+  {
+   "file": "05-a-class-that-moves.md",
+   "title": "A class that can be handed over",
+   "minutes": 20,
    "demo": "code/m02-systems-cpp/demos/scratch_file.cpp"
   },
   {
-   "file": "04-borrowing.md",
-   "title": "Borrowing without owning: span, string_view and optional",
-   "minutes": 25,
+   "file": "06-borrowing.md",
+   "title": "Borrowing: looking without owning",
+   "minutes": 18,
    "demo": "code/m02-systems-cpp/demos/borrow.cpp"
   },
   {
-   "file": "05-headers-callbacks-time.md",
-   "title": "A library in one header: namespaces, lambdas and time",
-   "minutes": 25,
+   "file": "07-types-that-say.md",
+   "title": "Types that say what may come back",
+   "minutes": 12,
+   "demo": "code/m02-systems-cpp/demos/maybe_number.cpp"
+  },
+  {
+   "file": "08-library-in-one-header.md",
+   "title": "A library in one header",
+   "minutes": 16,
+   "demo": "code/m02-systems-cpp/demos/total.cpp"
+  },
+  {
+   "file": "09-handing-in-a-job.md",
+   "title": "Handing in a job: lambdas, and time with a unit",
+   "minutes": 18,
    "demo": "code/m02-systems-cpp/demos/repeat_demo.cpp"
   }
  ],
  "tutorial": {
   "title": "templog, a temperature logger that cleans up after itself",
-  "minutes": 40
+  "minutes": 45
  },
  "lab": {
   "title": "UniqueFd, the first two headers of netkit",
-  "minutes": 55
+  "minutes": 45
  },
  "review": {
-  "minutes": 20
+  "minutes": 15
  }
 }

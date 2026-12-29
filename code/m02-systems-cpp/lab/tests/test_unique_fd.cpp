@@ -108,6 +108,18 @@ TEST_CASE("TODO 4: reset(other) closes the old descriptor and owns the new one")
   CHECK_EQ(fd.get(), new_fd);
   expect_closed_once(old_fd, "by reset(new)");
   expect_open(new_fd, "by reset(new)");
+
+  // The same with number 0. The real standard input is put aside and comes back afterwards.
+  const int real_input = dup(0);
+  start();
+  nk::UniqueFd zero(0);
+  zero.reset();
+  const auto closed_zero = times_closed(0);
+  if (real_input >= 0) {
+    dup2(real_input, 0);
+    syscall(SYS_close, real_input);
+  }
+  expect(closed_zero == 1, "reset() did not close descriptor 0: the empty value is -1, not 0");
 }
 
 TEST_CASE("TODO 4: reset(get()) keeps the descriptor open") {
@@ -119,13 +131,17 @@ TEST_CASE("TODO 4: reset(get()) keeps the descriptor open") {
   expect_open(raw, "by reset(get())");
 }
 
-TEST_CASE("TODO 4: an empty object never calls close()") {
+TEST_CASE("TODO 4 and 5: an empty object never calls close()") {
   start();
   {
     nk::UniqueFd fd;
     fd.reset();
+    fd.reset(open_null());  // from empty to full: there is still nothing old to close
   }
-  expect(times_closed(-1) == 0, "close(-1) was called: an empty UniqueFd has nothing to close");
+  expect(times_closed(-1) == 0, "reset() called close(-1): an empty UniqueFd has nothing to close");
+  { nk::UniqueFd empty; }
+  expect(times_closed(-1) == 0,
+         "the destructor called close(-1): an empty UniqueFd has nothing to close");
 }
 
 TEST_CASE("TODO 4: close() is called once even when it reports EINTR") {
@@ -134,7 +150,9 @@ TEST_CASE("TODO 4: close() is called once even when it reports EINTR") {
   nk::UniqueFd fd(raw);
   close_reports_eintr = true;
   fd.reset();
-  expect_closed_once(raw, "when close() reported EINTR");
+  expect(times_closed(raw) != 0, "descriptor " + std::to_string(raw) + " was not closed (a leak)");
+  expect(times_closed(raw) == 1, "close() reported EINTR and was called again. The descriptor is "
+                                 "gone after the first call, whatever close() says");
 }
 
 TEST_CASE("TODO 5: the descriptor is closed at the end of the scope") {

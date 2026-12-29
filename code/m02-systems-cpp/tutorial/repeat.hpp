@@ -6,7 +6,9 @@
 
 namespace pace {
 
-// Calls job(1), job(2), ... job(count). Stops early when the job returns false.
+// Calls job(1), job(2), ... job(count) and returns how many calls it made.
+// Stops early when the job returns false. If a job takes longer than the interval, the next
+// calls follow without a pause until the schedule is reached again.
 inline int repeat(int count, std::chrono::milliseconds interval,
                   const std::function<bool(int)>& job) {
   auto due = std::chrono::steady_clock::now();
