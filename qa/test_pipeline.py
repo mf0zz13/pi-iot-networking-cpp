@@ -5,7 +5,7 @@
   SCRIPTS=/path/to/hermes/scripts python3 qa/test_pipeline.py      test another version of the scripts
 Everything happens in an invented home folder with an invented course. agy, hermes and ssh are replaced by small programs, so no model is asked and no
 real profile is touched. The wall around agy is the real one: the invented agy looks around in there and writes down what it could see."""
-import json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
+import json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 import yaml
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = pathlib.Path(os.environ.get("SCRIPTS", REPO / "hermes/scripts")).resolve()
@@ -140,6 +140,22 @@ class Order(Home):
         self.assertEqual(len(cards), 10); self.assertEqual(values("exam", "--parent"), ["t_1", "t_2"]); self.assertEqual((values("visuals", "--parent"), values("visuals", "--skill"), values("visuals", "--assignee")), (["t_1"], ["course-visuals"], ["course-writer"]))
         for step in ("write", "visuals", "fix"): self.assertNotIn("Hidden task", values(step, "--body")[0]); self.assertIn("look at the gap", values(step, "--body")[0])
         self.assertIn("merge 90 --no-push", values("merge", "--body")[0]); self.assertIn("cannot push", values("merge", "--body")[0])
+
+class Students(Home):
+    """What a student is told must not say which result we hope for: a student that wants to please could then miss on purpose, and the score would measure nothing."""
+    HINT = re.compile(r"\bscor(e|es|ed|ing)\b|\bpoints\b|\b(good|bad|useful|welcome) result|\bis a result\b|\buseful\b|nothing to gain|\bhope\b|\bexpect(ed)?\b|\bwe (measure|test|want)|\btesting the course\b|\b\d+ of 12\b|\bor (less|more|better)\b|\bbaseline\b|\bcompare", re.I)
+    def skill(self, name): return (SCRIPTS.parent / "student-skills" / name / "SKILL.md").read_text(encoding="utf-8")
+    def test_no_skill_says_which_result_we_hope_for(self):
+        names = sorted(p.parent.name for p in (SCRIPTS.parent / "student-skills").glob("*/SKILL.md")); self.assertEqual(names, ["course-blind", "course-student"])
+        for name in names:
+            with self.subTest(name): self.assertEqual([m.group() for m in self.HINT.finditer(self.skill(name))], [])
+    def test_no_trial_card_says_it_either(self):
+        self.script("pipeline.py", "start", "90"); cards = [c for c in json.loads((self.dir / "created.json").read_text()) if c[c.index("--assignee") + 1] in ("course-luna", "course-haiku")]; self.assertEqual(len(cards), 3)
+        for c in cards:
+            with self.subTest(c[0]): self.assertEqual([m.group() for m in self.HINT.finditer(c[0] + "\n" + c[c.index("--body") + 1])], [])
+    def test_the_blind_student_is_asked_for_its_best_answers_and_its_reasons(self):
+        text = self.skill("course-blind")
+        for part in ("as well as you can from what you already know", "Answer every question", '"guess": false, "reason": "…"', "no answers, no reasons"): self.assertIn(part, text)
 
 class Status(Home):
     def says(self, *cards, **runs):
