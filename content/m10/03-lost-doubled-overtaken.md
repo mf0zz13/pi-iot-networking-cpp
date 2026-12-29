@@ -80,11 +80,11 @@ Look closely, because this is worse than it seems:
 The kernel does count these cases. `nstat -az UdpRcvbufErrors` shows how many datagrams found a full box since the Pi started. It said 4779 after this run, exactly 5000 − 221: every missing datagram was lost at the box.
 
 ```visual
-file: full-box.svg
+file: full-box.html
 caption: A full box keeps the old datagrams and turns the new ones away.
-text: The receive buffer is drawn as a box with 221 places, and all of them are full. The numbers 0 to 220 found a place. Number 0 lies next to the way out and 220 under the lid, as the last to fit.
-  The numbers 221 to 4999 are turned away at the lid. That is 4779 datagrams. The sender has called sendto 5000 times and seen 0 errors.
-  The receiver looks for the first time only now. Number 0 comes out first, the oldest of all. The new ones do not push the old ones out: they are the ones that are lost.
+text: A dashed line separates what the sender can know from what really happened. The receive buffer is drawn as a box with 221 places, and it fills up while the receiver does not look. The numbers 0 to 220 find a place, 0 at the bottom and 220 at the top, as the last to fit. Now the box is full.
+  The numbers 221 to 4999 are turned away. That is 4779 datagrams. The sender has called sendto 5000 times and seen 0 errors.
+  The receiver looks for the first time only now. Number 0 comes out first, the oldest of all. At the end it has received 221, and the last one is number 220. The new ones do not push the old ones out: they are the ones that are lost.
 ```
 
 > **Pi 4B limit:** A Pi that is busy with something else for a moment is a receiver that does not look into its box. A thermal slowdown, a slow write to the microSD card or a `sleep` in your loop is enough. The remedy is to read often, and to do slow work somewhere else.

@@ -40,7 +40,7 @@ Without an id, case 3 is dangerous. You ask question 1, give up, and ask questio
 ```visual
 file: late-answer.html
 caption: The same late answer, without and with an id. Choose what the datagrams carry.
-text: Time runs downwards, with you on the left and the thermometer on the right. You ask question 1, give up on it, and ask question 2. While you wait for answer 2, a datagram arrives. It is the late answer 1.
+text: On the left stands what you can know, on the right what really happened. You ask question 1. The thermometer answers, but answer 1 is slow, and you see only silence. You give up on it, and ask question 2. While you wait for answer 2, a datagram arrives. It is the late answer 1.
   Without an id, nothing says that it is late, so you take it for answer 2. You ask question 3. Now answer 2 arrives, and you take it for answer 3. From then on every answer belongs to the question before.
   With an id, the datagram carries id 1, and you wait for id 2. You ignore it and keep waiting, but only for the time that is left. The answer with id 2 arrives before that time is up, and you take it. Only now do you ask question 3.
   The first two questions and answers travel at exactly the same times in both cases. Only what you can read in the datagram is different.

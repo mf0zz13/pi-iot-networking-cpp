@@ -47,7 +47,7 @@ A receiver has to do two things, and forgetting one is the classic multicast bug
 ```visual
 file: who-hears.html
 caption: One datagram, three kinds of address. Who hears it?
-text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address.
+text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address. First the datagram travels to the network cards: a unicast datagram only to that of sentinel, the other two kinds to all three. Then each machine decides.
   Unicast, to 192.168.1.50: only sentinel hears it, because that is its address. It is not for the laptop or the printer, member or not.
   Broadcast, to 192.168.1.255: sentinel and laptop hear it. The printer has to take it out of its network card and look at it, although no program there wants it.
   Multicast, to 239.255.42.42: sentinel and laptop hear it, because they are members. The printer can skip it early.

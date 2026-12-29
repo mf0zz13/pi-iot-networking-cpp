@@ -1,83 +1,724 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who hears a datagram?</title>
 <style>
 :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{max-width:500px;margin:auto;padding:8px 6px 10px}
-svg{display:block;width:100%;height:auto}
-svg text{font-size:15px;fill:var(--ink);text-anchor:middle}
-.name{font-weight:700}
-svg .soft{fill:var(--soft)}
-.box{fill:var(--field);stroke:var(--line);stroke-width:1.5}
-.net{stroke:var(--ink);stroke-width:4}
-.way{fill:none;stroke:var(--soft);stroke-width:2.5}
-.hears .box{stroke:var(--green);stroke-width:3} .hears .way{stroke:var(--green)} .hears .result{fill:var(--green);font-weight:700}
-.looks .box{stroke:var(--yellow);stroke-width:2;stroke-dasharray:6 4} .looks .way{stroke:var(--yellow);stroke-dasharray:6 4} .looks .result{fill:var(--yellow);font-weight:700}
-.quiet .head{display:none} .quiet .way{stroke:var(--line)} .quiet .result{fill:var(--soft)}
-.sent{fill:none;stroke:var(--blue);stroke-width:2.5} svg .to{fill:var(--blue);font-weight:700}
-fieldset{border:0;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-legend{padding:0 0 4px}
-button{min-height:48px;padding:2px;font:600 15px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
-button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
-label{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
-input{width:22px;height:22px;margin:0;accent-color:var(--blue);flex:none}
-button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-#say{margin:0;min-height:5.6em}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:1.25}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:4px 2px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;padding:0 2px}
+.head-left{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.title{margin:0;font-size:15px;font-weight:700;line-height:1.15;letter-spacing:-0.01em}
+.sim-tag{font-size:13px;font-weight:500;line-height:1.15;color:var(--soft);white-space:nowrap}
+.step-badge{font-size:13px;font-weight:600;line-height:1.15;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
+.stage{position:relative}
+.machines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch}
+.machine{display:flex;flex-direction:column;align-items:stretch;min-width:0;border:2px solid var(--ink);border-radius:6px;background:var(--bg);padding:3px 2px}
+.machine-name{margin:0;font-size:13px;font-weight:700;line-height:1.15;text-align:center;color:var(--ink)}
+.machine-member{margin:1px 0 0;font-size:13px;font-weight:400;line-height:1.15;text-align:center;color:var(--soft);white-space:nowrap;letter-spacing:-0.01em}
+.machine-member.is-member{font-weight:600;color:var(--ink)}
+.result-line{margin:2px 0 3px;min-height:16px;font-size:13px;font-weight:500;line-height:1.15;text-align:center;white-space:nowrap;letter-spacing:-0.01em;color:var(--soft)}
+.result-line.res-hears{color:var(--green);font-weight:700}
+.result-line.res-looks{color:var(--yellow);font-weight:700}
+.result-line.res-skips{color:var(--soft);font-weight:700}
+.result-line.res-none{color:var(--soft);font-weight:500}
+.slot-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:5px;padding:2px 1px;min-width:0}
+.program-box{border:1.5px solid var(--line);background:var(--bg)}
+.machine[data-outcome="hears"] .program-box{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--bg))}
+.nic-box{border:1.5px solid var(--line);background:var(--field)}
+.nic-box.is-arrived{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,var(--bg))}
+.machine[data-outcome="skips"] .nic-box{border-style:dashed;border-color:var(--soft);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--soft) 10%,var(--bg)) 0 4px,var(--bg) 4px 8px)}
+.slot-label{font-size:13px;font-weight:600;line-height:14px;color:var(--soft);white-space:nowrap;letter-spacing:-0.01em}
+.machine[data-outcome="hears"] .program-box .slot-label{color:var(--green)}
+.look-zone{position:relative;height:30px;display:flex;align-items:center;justify-content:center}
+.look-zone::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:var(--line)}
+.machine[data-outcome="hears"] .look-zone::before{background:var(--green)}
+.machine[data-outcome="looks"] .look-zone::before{top:50%;width:0;background:none;border-left:2px dashed var(--yellow)}
+.machine[data-outcome="skips"] .look-zone::before{width:0;background:none;border-left:2px dotted var(--line)}
+.look-box{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;border:1.5px dashed transparent;border-radius:5px;padding:1px;background:transparent}
+.machine[data-outcome="looks"] .look-box{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,var(--bg))}
+.slot-anchor{width:28px;height:20px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.card{width:28px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);user-select:none}
+.card-waiting{border-color:var(--blue);background:var(--bg);color:var(--blue)}
+.card-transit{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue)}
+.card-hears{border-width:2px;border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--bg));color:var(--green)}
+.card-looks{border-style:dashed;border-width:2px;border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,var(--bg));color:var(--yellow)}
+.card-skips{border-style:dashed;border-width:1.5px;border-color:var(--soft);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--soft) 20%,var(--bg)) 0 4px,var(--bg) 4px 8px);color:var(--soft)}
+.card-ico{width:18px;height:13px;display:block;flex:0 0 auto}
+.is-sent,.is-departing{visibility:hidden}
+.is-hidden{display:none}
+.flight-layer{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:visible}
+.flying-card{position:absolute;left:0;top:0;z-index:12;margin:0;pointer-events:none;will-change:transform}
+.stems-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;height:10px}
+.stem{position:relative;display:block;width:2px;height:100%;margin:0 auto;background:var(--ink)}
+.stem-m::after{content:"";position:absolute;left:50%;bottom:-4px;width:6px;height:6px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.bus-band{position:relative;display:flex;align-items:center;justify-content:center;height:22px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);background:var(--field)}
+.bus-label{position:relative;z-index:1;padding:0 6px;font-size:13px;font-weight:600;line-height:1;color:var(--soft);background:var(--field);white-space:nowrap}
+.stems-bot{display:flex;justify-content:center;height:10px}
+.stem-s::after{content:"";position:absolute;left:50%;top:-4px;width:6px;height:6px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.zone-sender{display:flex;flex-direction:column;gap:2px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.sender-meta{display:flex;align-items:baseline;justify-content:center;gap:6px;line-height:16px;white-space:nowrap}
+.sender-name{font-size:13px;font-weight:700;color:var(--ink)}
+.sender-note{font-size:13px;font-weight:400;color:var(--soft)}
+.sender-payload{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.sender-slot{grid-column:2;width:34px;height:24px;border:1px dashed var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.sender-to{grid-column:3;justify-self:start;font-size:13px;font-weight:700;line-height:1.15;color:var(--blue);white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
+.status-line{margin:5px 0 0;padding:4px 8px;min-height:76px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-size:13px;line-height:1.28;display:flex;align-items:center}
+.addr-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:5px}
+.addr-btn{appearance:none;min-height:44px;padding:4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;font-weight:600;line-height:1.1;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.addr-btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.addr-btn[aria-pressed="false"] .pick-mark{display:none}
+.pick-mark{font-weight:700}
+@media (hover:hover){.addr-btn[aria-pressed="false"]:hover{background:var(--field)}}
+.addr-btn:active{opacity:0.85}
+.addr-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.check-row{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:2px;padding:2px 4px;border-radius:6px;font-size:13px;line-height:1.22;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.check-row input{width:20px;height:20px;margin:0;accent-color:var(--blue);flex:0 0 auto;cursor:pointer}
+.check-row input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:5px}
+.controls button{appearance:none;min-height:44px;padding:6px 4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.controls button:hover:not(:disabled){background:var(--field)}}
+.controls button:active:not(:disabled){background:var(--line)}
+.controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls button:disabled{opacity:0.45;cursor:default}
+@media (min-width:520px){
+  .wrap{padding:12px 14px}
+  .top{align-items:baseline;margin-bottom:10px}
+  .head-left{flex-direction:row;align-items:baseline;gap:10px}
+  .title{font-size:17px}
+  .sim-tag,.step-badge,.machine-member,.sender-note{font-size:14px}
+  .sim-tag{border:1px solid var(--line);background:var(--field);border-radius:4px;padding:0 5px;line-height:1.25}
+  .step-badge{padding-top:0}
+  .machines{gap:14px}
+  .machine{padding:10px 10px}
+  .machine-name{font-size:14px}
+  .machine-member{margin-top:2px;letter-spacing:0}
+  .result-line{margin:6px 0 8px;min-height:20px;font-size:14px;letter-spacing:0}
+  .slot-box{padding:6px 8px;gap:4px}
+  .slot-label{font-size:14px;line-height:1.2;letter-spacing:0}
+  .look-zone{height:46px}
+  .look-box{padding:3px}
+  .slot-anchor,.card{width:42px;height:28px}
+  .card-ico{width:24px;height:18px}
+  .stems-top{gap:14px;height:20px}
+  .bus-band{height:28px}
+  .bus-label{font-size:14px;padding:0 10px}
+  .stems-bot{height:20px}
+  .zone-sender{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 12px}
+  .sender-meta{grid-column:1;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.2}
+  .sender-name{font-size:14px}
+  .sender-payload{display:contents}
+  .sender-slot{grid-column:2;width:48px;height:34px}
+  .sender-to{grid-column:3;font-size:14px;letter-spacing:0}
+  .status-line{margin-top:10px;padding:10px 12px;min-height:82px;font-size:14px;line-height:1.35}
+  .addr-controls{max-width:440px;margin:10px auto 0;gap:10px}
+  .addr-btn{font-size:14px;padding:6px 8px;gap:4px}
+  .check-row{justify-content:center;margin:6px auto 0;font-size:14px;line-height:1.3}
+  .controls{max-width:440px;margin:8px auto 0;gap:10px}
+  .machine{padding:8px 10px}
+  .result-line{margin:3px 0 5px}
+  .slot-box{padding:4px 8px;gap:2px}
+  .look-zone{height:40px}
+  .stems-top,.stems-bot{height:12px}
+  .zone-sender{padding:6px 12px}
+  .check-row{margin:2px auto 0}
+  .controls{margin:2px auto 0}
+}
+@media (max-width:300px){
+  .machine{padding:3px 0}
+  .slot-label{letter-spacing:-0.04em}
+  .sender-payload{grid-template-columns:auto auto;justify-content:center}
+  .sender-slot{grid-column:1}
+  .sender-to{grid-column:2}
+}
+@media (min-width:660px){
+  .status-line{min-height:60px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
 </style>
 </head>
 <body>
-<main>
-<svg viewBox="0 0 360 224" role="img" aria-label="Three machines on one network, and a sender. The text below says who hears the datagram.">
-<g id="sentinel"><rect class="box" x="3" y="4" width="112" height="86" rx="8"/><text class="name" x="59" y="25">sentinel</text><text class="soft" x="59" y="45">member</text><text class="result" x="59" y="74"></text><path class="way" d="M59 134V96"/><path class="way head" d="M52 105l7 -10l7 10"/></g>
-<g id="laptop"><rect class="box" x="124" y="4" width="112" height="86" rx="8"/><text class="name" x="180" y="25">laptop</text><text class="soft" x="180" y="45">member</text><text class="result" x="180" y="74"></text><path class="way" d="M180 134V96"/><path class="way head" d="M173 105l7 -10l7 10"/></g>
-<g id="printer"><rect class="box" x="245" y="4" width="112" height="86" rx="8"/><text class="name" x="301" y="25">printer</text><text class="soft" x="301" y="45" id="membership">no member</text><text class="result" x="301" y="74"></text><path class="way" d="M301 134V96"/><path class="way head" d="M294 105l7 -10l7 10"/></g>
-<path class="net" d="M8 136H352"/>
-<path class="sent" d="M59 186V142M52 151l7 -10l7 10"/>
-<text class="to" id="to" x="72" y="167" style="text-anchor:start"></text>
-<text class="soft" x="357" y="167" style="text-anchor:end">Simulation</text>
-<rect class="box" x="3" y="187" width="112" height="33" rx="8"/><text class="name" x="59" y="209">sender</text>
-<text class="soft" x="126" y="209" style="text-anchor:start">need not be a member</text>
-</svg>
-<fieldset><legend>Send one datagram:</legend>
-<button type="button" aria-pressed="true" data-way="unicast">Unicast</button>
-<button type="button" aria-pressed="false" data-way="broadcast">Broadcast</button>
-<button type="button" aria-pressed="false" data-way="multicast">Multicast</button>
-</fieldset>
-<label><input type="checkbox" id="joined">Start a listener on the printer: it binds the port and joins the group</label>
-<p id="say" aria-live="polite"></p>
+<main class="wrap">
+  <header class="top">
+    <div class="head-left">
+      <h1 class="title">Who hears a datagram?</h1>
+      <span class="sim-tag">Simulation</span>
+    </div>
+    <span class="step-badge" id="step-badge">Ready</span>
+  </header>
+
+  <section class="stage" id="stage" data-step="0" role="region" aria-label="Sender, local network, and three machines: sentinel, laptop, and printer">
+    <div class="machines">
+      <div class="machine" id="machine-sentinel" data-outcome="none">
+        <p class="machine-name">sentinel</p>
+        <p class="machine-member is-member" id="member-sentinel">member</p>
+        <p class="result-line" id="result-sentinel"></p>
+        <div class="slot-box program-box" id="program-box-sentinel">
+          <span class="slot-label">program</span>
+          <div class="slot-anchor" id="prog-anchor-sentinel">
+            <div class="card card-hears is-hidden" id="prog-card-sentinel" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M3 6.2L6.4 9.6L13 2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="look-zone" aria-hidden="true">
+          <div class="look-box">
+            <div class="slot-anchor" id="look-anchor-sentinel">
+              <div class="card card-looks is-hidden" id="look-card-sentinel" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.9" fill="currentColor"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="slot-box nic-box" id="nic-box-sentinel">
+          <div class="slot-anchor" id="nic-anchor-sentinel">
+            <div class="card card-transit is-hidden" id="nic-card-sentinel" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2L8 7l6.2-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+          </div>
+          <span class="slot-label">network card</span>
+        </div>
+      </div>
+
+      <div class="machine" id="machine-laptop" data-outcome="none">
+        <p class="machine-name">laptop</p>
+        <p class="machine-member is-member" id="member-laptop">member</p>
+        <p class="result-line" id="result-laptop"></p>
+        <div class="slot-box program-box" id="program-box-laptop">
+          <span class="slot-label">program</span>
+          <div class="slot-anchor" id="prog-anchor-laptop">
+            <div class="card card-hears is-hidden" id="prog-card-laptop" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M3 6.2L6.4 9.6L13 2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="look-zone" aria-hidden="true">
+          <div class="look-box">
+            <div class="slot-anchor" id="look-anchor-laptop">
+              <div class="card card-looks is-hidden" id="look-card-laptop" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.9" fill="currentColor"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="slot-box nic-box" id="nic-box-laptop">
+          <div class="slot-anchor" id="nic-anchor-laptop">
+            <div class="card card-transit is-hidden" id="nic-card-laptop" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2L8 7l6.2-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+          </div>
+          <span class="slot-label">network card</span>
+        </div>
+      </div>
+
+      <div class="machine" id="machine-printer" data-outcome="none">
+        <p class="machine-name">printer</p>
+        <p class="machine-member" id="member-printer">no member</p>
+        <p class="result-line" id="result-printer"></p>
+        <div class="slot-box program-box" id="program-box-printer">
+          <span class="slot-label">program</span>
+          <div class="slot-anchor" id="prog-anchor-printer">
+            <div class="card card-hears is-hidden" id="prog-card-printer" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M3 6.2L6.4 9.6L13 2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="look-zone" aria-hidden="true">
+          <div class="look-box">
+            <div class="slot-anchor" id="look-anchor-printer">
+              <div class="card card-looks is-hidden" id="look-card-printer" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.9" fill="currentColor"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="slot-box nic-box" id="nic-box-printer">
+          <div class="slot-anchor" id="nic-anchor-printer">
+            <div class="card card-transit is-hidden" id="nic-card-printer" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2L8 7l6.2-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+          </div>
+          <span class="slot-label">network card</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stems-top" aria-hidden="true">
+      <span class="stem stem-m"></span>
+      <span class="stem stem-m"></span>
+      <span class="stem stem-m"></span>
+    </div>
+
+    <div class="bus-band" id="bus-band">
+      <span class="bus-label">local network</span>
+    </div>
+
+    <div class="stems-bot" aria-hidden="true">
+      <span class="stem stem-s"></span>
+    </div>
+
+    <div class="zone-sender">
+      <div class="sender-meta">
+        <span class="sender-name">sender</span>
+        <span class="sender-note">need not be a member</span>
+      </div>
+      <div class="sender-payload">
+        <div class="sender-slot">
+          <div class="card card-waiting" id="sender-card" aria-hidden="true"><svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2L8 7l6.2-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+        </div>
+        <span class="sender-to" id="sender-to">to 192.168.1.50</span>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <p class="status-line" id="status-line" aria-live="polite" aria-atomic="true">Choose the kind of address, then press Step or Play.</p>
+
+  <div class="addr-controls" role="group" aria-label="Kind of address">
+    <button type="button" class="addr-btn" data-way="unicast" id="way-unicast" aria-pressed="true"><span class="pick-mark" aria-hidden="true">✓</span><span>Unicast</span></button>
+    <button type="button" class="addr-btn" data-way="broadcast" id="way-broadcast" aria-pressed="false"><span class="pick-mark" aria-hidden="true">✓</span><span>Broadcast</span></button>
+    <button type="button" class="addr-btn" data-way="multicast" id="way-multicast" aria-pressed="false"><span class="pick-mark" aria-hidden="true">✓</span><span>Multicast</span></button>
+  </div>
+
+  <label class="check-row" for="joined">
+    <input type="checkbox" id="joined">
+    <span>Start a listener on the printer: it binds the port and joins the group</span>
+  </label>
+
+  <div class="controls" role="group" aria-label="Animation controls">
+    <button type="button" data-control="play" id="btn-play">Play</button>
+    <button type="button" data-control="pause" id="btn-pause" disabled>Pause</button>
+    <button type="button" data-control="step" id="btn-step">Step</button>
+    <button type="button" data-control="reset" id="btn-reset">Reset</button>
+  </div>
 </main>
 <script>
-const $ = id => document.getElementById(id), keys = document.querySelectorAll('button');
-const words = {hears: '✓ hears it', looks: 'has to look', skips: 'skips it early', none: 'not for it'};
-let way = 'unicast';
-function paint() {
-  const joined = $('joined').checked;
-  const to = {unicast: '192.168.1.50', broadcast: '192.168.1.255', multicast: '239.255.42.42'}[way];
-  const result = {
-    unicast: ['hears', 'none', 'none'],
-    broadcast: ['hears', 'hears', joined ? 'hears' : 'looks'],
-    multicast: ['hears', 'hears', joined ? 'hears' : 'skips'],
-  }[way];
-  ['sentinel', 'laptop', 'printer'].forEach((name, i) => {
-    $(name).setAttribute('class', {hears: 'hears', looks: 'looks'}[result[i]] ?? 'quiet');
-    $(name).querySelector('.result').textContent = words[result[i]];
+(function () {
+  const TOTAL_STEPS = 2;
+  const READING_PAUSE_MS = 2500;
+  const EVENT1_DURATION_MS = 1450;
+  const EVENT2_DURATION_MS = 1250;
+  const MACHINES = ['sentinel', 'laptop', 'printer'];
+  const INITIAL_TEXT = 'Choose the kind of address, then press Step or Play.';
+
+  const ADDR = {
+    unicast: {
+      to: 'to 192.168.1.50',
+      targets: ['sentinel'],
+      step1Text: 'One datagram to 192.168.1.50, the address of sentinel. Only its network card gets it.'
+    },
+    broadcast: {
+      to: 'to 192.168.1.255',
+      targets: ['sentinel', 'laptop', 'printer'],
+      step1Text: 'One datagram to 192.168.1.255. Every machine in the local network gets a copy.'
+    },
+    multicast: {
+      to: 'to 239.255.42.42',
+      targets: ['sentinel', 'laptop', 'printer'],
+      step1Text: 'One datagram to the group 239.255.42.42. Now the network cards sort it out.'
+    }
+  };
+
+  const RESULT_META = {
+    none: { text: 'not for it', cls: 'res-none' },
+    hears: { text: '✓ hears it', cls: 'res-hears' },
+    looks: { text: 'has to look', cls: 'res-looks' },
+    skips: { text: 'skips it early', cls: 'res-skips' }
+  };
+
+  const ICONS = {
+    dgram: '<svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2L8 7l6.2-5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    hears: '<svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M3 6.2L6.4 9.6L13 2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    looks: '<svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M1.5 6s2.5-4 6.5-4 6.5 4 6.5 4-2.5 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.9" fill="currentColor"/></svg>',
+    skips: '<svg class="card-ico" viewBox="0 0 16 12" aria-hidden="true"><path d="M4.2 2.2l7.6 7.6M11.8 2.2l-7.6 7.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+
+  const stageEl = document.getElementById('stage');
+  const busBandEl = document.getElementById('bus-band');
+  const flightLayer = document.getElementById('flight-layer');
+  const stepBadge = document.getElementById('step-badge');
+  const senderCardEl = document.getElementById('sender-card');
+  const senderToEl = document.getElementById('sender-to');
+  const printerMemberEl = document.getElementById('member-printer');
+  const statusEl = document.getElementById('status-line');
+  const joinedCheckbox = document.getElementById('joined');
+  const wayButtons = document.querySelectorAll('.addr-btn');
+  const playBtn = document.getElementById('btn-play');
+  const pauseBtn = document.getElementById('btn-pause');
+  const stepBtn = document.getElementById('btn-step');
+  const resetBtn = document.getElementById('btn-reset');
+
+  const refs = {};
+  for (let i = 0; i < MACHINES.length; i += 1) {
+    const m = MACHINES[i];
+    refs[m] = {
+      machine: document.getElementById('machine-' + m),
+      result: document.getElementById('result-' + m),
+      progAnchor: document.getElementById('prog-anchor-' + m),
+      progCard: document.getElementById('prog-card-' + m),
+      lookAnchor: document.getElementById('look-anchor-' + m),
+      lookCard: document.getElementById('look-card-' + m),
+      nicBox: document.getElementById('nic-box-' + m),
+      nicAnchor: document.getElementById('nic-anchor-' + m),
+      nicCard: document.getElementById('nic-card-' + m)
+    };
+  }
+
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  let currentWay = 'unicast';
+  let joined = false;
+  let committedStep = 0;
+  let playing = false;
+  let playTimer = null;
+  let activeFlight = null;
+  let activeAnims = [];
+  let lastStageWidth = stageEl.clientWidth;
+
+  function prefersReduced() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function getOutcomes(way, isJoined) {
+    if (way === 'unicast') {
+      return { sentinel: 'hears', laptop: 'none', printer: 'none' };
+    }
+    if (way === 'broadcast') {
+      return { sentinel: 'hears', laptop: 'hears', printer: isJoined ? 'hears' : 'looks' };
+    }
+    return { sentinel: 'hears', laptop: 'hears', printer: isJoined ? 'hears' : 'skips' };
+  }
+
+  function getStep2Text(way, isJoined) {
+    if (way === 'unicast') {
+      return 'Only sentinel hears it. Nobody else gets the datagram, member or not.';
+    }
+    if (way === 'broadcast') {
+      return isJoined
+        ? 'All three hear it. The listener on the printer has bound the port on 0.0.0.0, and that is enough. Joining plays no part here.'
+        : 'sentinel and laptop hear it. The printer has to take it out of its network card and look at it, although no program there wants it.';
+    }
+    return isJoined
+      ? 'All three hear it. The listener on the printer has bound the port on 0.0.0.0 and joined the group. It needs both to hear this datagram.'
+      : 'The members hear it: sentinel and laptop. The printer is no member and can skip it early.';
+  }
+
+  function stopTimer() {
+    if (playTimer !== null) {
+      window.clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelAnims() {
+    for (let i = 0; i < activeAnims.length; i += 1) {
+      const anim = activeAnims[i];
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = '';
+  }
+
+  function updateButtons() {
+    const atEnd = committedStep >= TOTAL_STEPS && !activeFlight;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+  }
+
+  function renderState(step, way, isJoined) {
+    const info = ADDR[way];
+    const outcomes = getOutcomes(way, isJoined);
+
+    stageEl.setAttribute('data-step', String(step));
+    stepBadge.textContent = step === 0 ? 'Ready' : 'Step ' + step + ' of 2';
+
+    for (let i = 0; i < wayButtons.length; i += 1) {
+      const btn = wayButtons[i];
+      btn.setAttribute('aria-pressed', btn.dataset.way === way ? 'true' : 'false');
+    }
+
+    joinedCheckbox.checked = isJoined;
+    printerMemberEl.textContent = isJoined ? 'member' : 'no member';
+    printerMemberEl.classList.toggle('is-member', isJoined);
+
+    senderToEl.textContent = info.to;
+    senderCardEl.classList.remove('is-departing');
+    senderCardEl.classList.toggle('is-sent', step > 0);
+
+    for (let i = 0; i < MACHINES.length; i += 1) {
+      const m = MACHINES[i];
+      const r = refs[m];
+      const reached = info.targets.indexOf(m) !== -1;
+      const outcome = outcomes[m];
+
+      r.machine.setAttribute('data-outcome', step === 2 ? outcome : 'none');
+
+      if (step === 2) {
+        const meta = RESULT_META[outcome];
+        r.result.textContent = meta.text;
+        r.result.className = 'result-line ' + meta.cls;
+      } else {
+        r.result.textContent = '';
+        r.result.className = 'result-line';
+      }
+
+      r.nicBox.classList.toggle('is-arrived', step === 1 && reached);
+      r.nicCard.classList.remove('is-departing');
+
+      if (step === 2 && outcome === 'skips') {
+        r.nicCard.className = 'card card-skips';
+        r.nicCard.innerHTML = ICONS.skips;
+      } else {
+        r.nicCard.className = 'card card-transit';
+        r.nicCard.innerHTML = ICONS.dgram;
+      }
+      const showNicCard = (step === 1 && reached) || (step === 2 && outcome === 'skips');
+      r.nicCard.classList.toggle('is-hidden', !showNicCard);
+
+      r.lookCard.classList.toggle('is-hidden', !(step === 2 && outcome === 'looks'));
+      r.progCard.classList.toggle('is-hidden', !(step === 2 && outcome === 'hears'));
+    }
+
+    if (step === 0) {
+      statusEl.textContent = INITIAL_TEXT;
+    } else if (step === 1) {
+      statusEl.textContent = info.step1Text;
+    } else {
+      statusEl.textContent = getStep2Text(way, isJoined);
+    }
+  }
+
+  function flushActive() {
+    if (!activeFlight) return;
+    const target = activeFlight.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderState(committedStep, currentWay, joined);
+  }
+
+  function relCenter(el) {
+    const sr = stageEl.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    return {
+      x: er.left - sr.left + er.width / 2,
+      y: er.top - sr.top + er.height / 2
+    };
+  }
+
+  function ptTransform(pt, scale) {
+    const s = scale === undefined ? 1 : scale;
+    return 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0) translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  function makeFlyingCard(variantClass, iconHtml) {
+    const el = document.createElement('div');
+    el.className = 'card flying-card ' + variantClass;
+    el.innerHTML = iconHtml;
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  function scheduleNext() {
+    stopTimer();
+    if (!playing) return;
+    if (committedStep >= TOTAL_STEPS) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    playTimer = window.setTimeout(function () {
+      playTimer = null;
+      if (!playing) return;
+      startEvent(committedStep + 1);
+    }, READING_PAUSE_MS);
+  }
+
+  function finishFlight(token) {
+    if (activeFlight !== token) return;
+    const target = token.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderState(committedStep, currentWay, joined);
+    if (committedStep >= TOTAL_STEPS) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  function startEvent(targetStep) {
+    if (targetStep < 1 || targetStep > TOTAL_STEPS) return;
+    const canAnimate = !prefersReduced() && typeof stageEl.animate === 'function';
+
+    if (!canAnimate) {
+      committedStep = targetStep;
+      renderState(committedStep, currentWay, joined);
+      if (committedStep >= TOTAL_STEPS) {
+        playing = false;
+      }
+      updateButtons();
+      if (playing) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    const token = { targetStep: targetStep };
+    activeFlight = token;
+
+    const info = ADDR[currentWay];
+    let primaryAnim = null;
+
+    if (targetStep === 1) {
+      const fromPt = relCenter(senderCardEl);
+      const busY = relCenter(busBandEl).y;
+      const busMidPt = { x: fromPt.x, y: busY };
+      senderCardEl.classList.add('is-departing');
+
+      for (let i = 0; i < info.targets.length; i += 1) {
+        const m = info.targets[i];
+        const nicPt = relCenter(refs[m].nicAnchor);
+        const busTapPt = { x: nicPt.x, y: busY };
+        const card = makeFlyingCard('card-transit', ICONS.dgram);
+        const anim = card.animate([
+          { transform: ptTransform(fromPt, 1), offset: 0 },
+          { transform: ptTransform(busMidPt, 1), offset: 0.28 },
+          { transform: ptTransform(busTapPt, 1), offset: 0.68 },
+          { transform: ptTransform(nicPt, 1), offset: 1 }
+        ], { duration: EVENT1_DURATION_MS, easing: 'ease-in-out', fill: 'forwards' });
+        activeAnims.push(anim);
+        if (i === 0) {
+          primaryAnim = anim;
+        }
+      }
+    } else {
+      const outcomes = getOutcomes(currentWay, joined);
+      for (let i = 0; i < info.targets.length; i += 1) {
+        const m = info.targets[i];
+        const r = refs[m];
+        const outcome = outcomes[m];
+        const nicPt = relCenter(r.nicAnchor);
+        r.nicCard.classList.add('is-departing');
+
+        let anim = null;
+        if (outcome === 'hears') {
+          const progPt = relCenter(r.progAnchor);
+          const card = makeFlyingCard('card-transit', ICONS.dgram);
+          anim = card.animate([
+            { transform: ptTransform(nicPt, 1), offset: 0 },
+            { transform: ptTransform(nicPt, 1), offset: 0.12 },
+            { transform: ptTransform(progPt, 1), offset: 0.88 },
+            { transform: ptTransform(progPt, 1), offset: 1 }
+          ], { duration: EVENT2_DURATION_MS, easing: 'ease-in-out', fill: 'forwards' });
+        } else if (outcome === 'looks') {
+          const lookPt = relCenter(r.lookAnchor);
+          const peakPt = { x: lookPt.x, y: lookPt.y - 2 };
+          const card = makeFlyingCard('card-transit', ICONS.dgram);
+          anim = card.animate([
+            { transform: ptTransform(nicPt, 1), offset: 0 },
+            { transform: ptTransform(nicPt, 1), offset: 0.12 },
+            { transform: ptTransform(peakPt, 1), offset: 0.62 },
+            { transform: ptTransform(lookPt, 1), offset: 0.85 },
+            { transform: ptTransform(lookPt, 1), offset: 1 }
+          ], { duration: EVENT2_DURATION_MS, easing: 'ease-in-out', fill: 'forwards' });
+        } else if (outcome === 'skips') {
+          const card = makeFlyingCard('card-skips', ICONS.skips);
+          anim = card.animate([
+            { transform: ptTransform(nicPt, 1), offset: 0 },
+            { transform: ptTransform(nicPt, 0.9), offset: 0.35 },
+            { transform: ptTransform(nicPt, 1), offset: 0.65 },
+            { transform: ptTransform(nicPt, 1), offset: 1 }
+          ], { duration: EVENT2_DURATION_MS, easing: 'ease-in-out', fill: 'forwards' });
+        }
+
+        if (anim) {
+          activeAnims.push(anim);
+          if (i === 0) {
+            primaryAnim = anim;
+          }
+        }
+      }
+    }
+
+    if (primaryAnim) {
+      primaryAnim.onfinish = function () {
+        finishFlight(token);
+      };
+    } else {
+      finishFlight(token);
+    }
+    updateButtons();
+  }
+
+  function applyChoice(nextWay, nextJoined) {
+    stopTimer();
+    playing = false;
+    activeFlight = null;
+    cancelAnims();
+    currentWay = nextWay;
+    joined = nextJoined;
+    committedStep = 0;
+    renderState(0, currentWay, joined);
+    updateButtons();
+  }
+
+  for (let i = 0; i < wayButtons.length; i += 1) {
+    wayButtons[i].addEventListener('click', function () {
+      const nextWay = this.dataset.way;
+      if (nextWay === currentWay) return;
+      applyChoice(nextWay, joined);
+    });
+  }
+
+  joinedCheckbox.addEventListener('change', function () {
+    applyChoice(currentWay, joinedCheckbox.checked);
   });
-  $('to').textContent = 'to ' + to;
-  $('membership').textContent = joined ? 'member' : 'no member';
-  $('say').textContent = {
-    unicast: 'One machine: 192.168.1.50 is the address of sentinel. Nobody else gets the datagram, member or not.',
-    broadcast: 'Every machine in the local network. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0. That is enough for a broadcast. Joining plays no part here.' : 'The printer has to take the datagram out of its network card and look at it, although no program there wants it.'),
-    multicast: 'The machines that joined the group 239.255.42.42. ' + (joined ? 'The listener on the printer has bound the port on 0.0.0.0 and joined. It needs both to hear this datagram.' : 'The printer is no member and can skip the datagram early.'),
-  }[way];
-  for (const k of keys) k.setAttribute('aria-pressed', k.dataset.way === way);
-}
-for (const k of keys) k.addEventListener('click', () => { way = k.dataset.way; paint(); });
-$('joined').addEventListener('change', paint);
-paint();
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (committedStep >= TOTAL_STEPS) return;
+    playing = true;
+    updateButtons();
+    if (!activeFlight) {
+      startEvent(committedStep + 1);
+    }
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    flushActive();
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    if (activeFlight) {
+      flushActive();
+    }
+    if (committedStep < TOTAL_STEPS) {
+      startEvent(committedStep + 1);
+    }
+    updateButtons();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    applyChoice('unicast', false);
+  });
+
+  window.addEventListener('resize', function () {
+    const w = stageEl.clientWidth;
+    if (Math.abs(w - lastStageWidth) < 2) return;
+    lastStageWidth = w;
+    if (activeFlight) {
+      flushActive();
+      if (playing) {
+        scheduleNext();
+      }
+      updateButtons();
+    }
+  });
+
+  renderState(0, currentWay, joined);
+  updateButtons();
+}());
 </script>
 </body>
 </html>

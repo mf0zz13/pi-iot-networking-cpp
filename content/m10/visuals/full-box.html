@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full receive buffer</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:1.3}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:6px 2px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;padding:0 2px}
+.title{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em}
+.step-badge{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stage{position:relative;display:grid;grid-template-columns:84px 10px minmax(0,1fr);align-items:stretch}
+.zone{display:flex;flex-direction:column;border-radius:6px;padding:5px 4px;min-width:0}
+.zone-sender{background:var(--bg);border:2px solid var(--ink)}
+.zone-truth{background:var(--field);border:1px solid var(--line)}
+.zone-head{margin:0 0 4px;font-size:13px;font-weight:700;line-height:1.15;min-height:46px;display:flex;align-items:flex-end}
+.zone-sender .zone-head{color:var(--ink)}
+.zone-truth .zone-head{color:var(--soft)}
+.zone-divider{position:relative;display:flex;align-items:center;justify-content:center}
+.zone-divider::before{content:"";position:absolute;top:2px;bottom:2px;left:50%;transform:translateX(-50%);border-left:2px dashed var(--soft)}
+.bridge-arrow{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:14px;height:18px;margin-top:4px;background:var(--bg);color:var(--soft)}
+.col{display:flex;flex-direction:column;min-width:0}
+.col-sender{flex:1}
+.col-head{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--soft);line-height:1.2;text-align:center;min-height:31px;display:flex;align-items:flex-end;justify-content:center}
+.sender-launch{flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0}
+.sender-slot{width:52px;height:26px;border:1px dashed var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.sender-stats{display:flex;flex-direction:column;gap:5px;margin-top:auto}
+.cols-kernel{display:grid;grid-template-columns:minmax(0,1fr) 10px 72px;align-items:stretch}
+.buf-wrap{display:flex;flex-direction:column;align-items:center;min-width:0}
+.buf-unit{display:flex;flex-direction:column;align-items:stretch;width:125px}
+.buf-edge{display:flex;align-items:center;height:16px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink)}
+.buf-edge-top{justify-content:flex-end;padding-right:1px;margin-bottom:2px}
+.buf-edge-bot{justify-content:flex-start;padding-left:1px;margin-top:2px}
+.buf-corner{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.buf-corner.is-gone{visibility:hidden}
+.tick{width:10px;height:10px;flex:0 0 auto;display:block;color:var(--soft)}
+.buf-box{padding:2px;border:1.5px solid var(--soft);border-radius:4px;background:var(--bg)}
+.buf-box.is-full{border-color:var(--ink)}
+.buf-grid{display:grid;grid-template-columns:repeat(17,6px);gap:1px}
+.cell{width:6px;height:6px;border-radius:1px;border:1px solid color-mix(in srgb,var(--soft) 55%,var(--line));background:var(--bg)}
+.cell.is-taken{border-color:color-mix(in srgb,var(--ink) 78%,var(--bg));background:color-mix(in srgb,var(--ink) 78%,var(--bg))}
+.stat-places{width:100%;margin-top:4px}
+.lane-link{display:flex;align-items:flex-end;justify-content:center;padding-bottom:60px;color:var(--soft)}
+.lane-link .ico{width:10px;height:10px}
+.rx-stack{display:flex;flex-direction:column;gap:5px;flex:1;justify-content:center;min-width:0;padding-top:14px;padding-bottom:34px}
+.field-label{font-size:13px;font-weight:600;color:var(--soft);line-height:1.15;white-space:nowrap}
+.stat-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 3px;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:36px}
+.zone-truth .stat-row{background:var(--bg)}
+.stat-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--ink);text-align:center;white-space:nowrap}
+.stat-val.is-muted{color:var(--soft);font-weight:600}
+.drop-box{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding:5px 6px;border:1.5px dotted var(--line);border-radius:5px;background:var(--bg);min-height:45px}
+.drop-box.is-occupied{border:1.5px dashed var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.drop-meta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.drop-label{font-size:13px;font-weight:600;line-height:1.15;color:var(--soft);white-space:nowrap}
+.drop-count{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--soft);min-width:32px}
+.drop-box.is-occupied .drop-label,.drop-box.is-occupied .drop-count{color:var(--red)}
+.drop-anchor{width:66px;height:26px;flex:0 0 auto;border:1px dashed var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.drop-anchor.is-filled{border:0;background:transparent}
+.card{width:52px;height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);user-select:none;white-space:nowrap}
+.card-waiting{border-color:var(--soft);background:var(--bg)}
+.card-kept{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--bg))}
+.card-passed{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--bg))}
+.card-lost{width:66px;border-style:dashed;border-width:2px;border-color:var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 4px,var(--bg) 4px 8px)}
+.card-lost .ico{width:11px;height:11px;color:var(--red)}
+.is-sent,.is-departing{visibility:hidden}
+.is-hidden{display:none}
+.flight-layer{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:visible}
+.flying-card{position:absolute;left:0;top:0;z-index:12;margin:0;pointer-events:none;will-change:transform,opacity}
+.status-line{margin:8px 0 0;padding:6px 8px;min-height:72px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-size:13px;line-height:1.32;display:flex;align-items:center}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.controls button{appearance:none;min-height:44px;padding:6px 4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.controls button:hover:not(:disabled){background:var(--field)}}
+.controls button:active:not(:disabled){background:var(--line)}
+.controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls button:disabled{opacity:0.45;cursor:default}
+.legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin-top:6px;padding:0 2px;font-size:13px;color:var(--soft);line-height:1.2}
+.legend-item{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.swatch{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:3px;color:var(--ink)}
+.swatch-free{border:1.5px solid color-mix(in srgb,var(--soft) 65%,var(--line));background:var(--bg)}
+.swatch-taken{border:1.5px solid color-mix(in srgb,var(--ink) 78%,var(--bg));background:color-mix(in srgb,var(--ink) 78%,var(--bg))}
+.swatch-lost{border:1.5px dashed var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 3px,var(--bg) 3px 6px);color:var(--red)}
+.ico{width:12px;height:12px;flex:0 0 auto;display:block}
+@media (min-width:520px){
+  .wrap{padding:12px 14px}
+  .top{margin-bottom:8px}
+  .title{font-size:17px}
+  .step-badge{font-size:14px}
+  .stage{grid-template-columns:132px 24px minmax(0,1fr)}
+  .zone{padding:10px}
+  .zone-head{font-size:14px;min-height:50px;margin-bottom:8px}
+  .bridge-arrow{width:20px;height:20px;margin-top:0}
+  .col-head{font-size:14px;min-height:18px;margin-bottom:8px}
+  .sender-slot,.card{width:58px;height:30px}
+  .card{font-size:14px}
+  .card-lost{width:74px;gap:3px}
+  .card-lost .ico{width:12px;height:12px}
+  .sender-stats{gap:6px}
+  .cols-kernel{grid-template-columns:minmax(0,1fr) 20px 106px}
+  .buf-unit{width:180px}
+  .buf-edge{font-size:14px;height:18px}
+  .buf-edge-top{padding-right:5px;margin-bottom:3px}
+  .buf-edge-bot{padding-left:5px;margin-top:3px}
+  .buf-box{padding:4px}
+  .buf-grid{grid-template-columns:repeat(17,9px);gap:1px}
+  .cell{width:9px;height:9px;border-radius:1.5px}
+  .stat-places{margin-top:6px}
+  .lane-link{padding-bottom:68px}
+  .lane-link .ico{width:12px;height:12px}
+  .rx-stack{gap:8px;padding-top:20px;padding-bottom:46px}
+  .field-label,.stat-val{font-size:14px}
+  .stat-row{padding:4px 8px;min-height:42px;gap:2px}
+  .drop-box{margin-top:10px;padding:7px 12px;min-height:48px}
+  .drop-meta{flex-direction:row;align-items:center;gap:10px}
+  .drop-label,.drop-count{font-size:14px}
+  .drop-anchor{width:74px;height:30px}
+  .status-line{margin-top:10px;padding:10px 12px;min-height:64px;font-size:14px}
+  .controls{max-width:440px;margin:10px auto 0;gap:10px}
+  .legend{font-size:14px;gap:8px 18px;margin-top:10px}
+}
+@media (min-width:700px){
+  .stage{grid-template-columns:230px 24px minmax(0,1fr)}
+  .zone-head{min-height:22px}
+  .sender-slot,.card{width:64px;height:32px}
+  .card-lost{width:78px}
+  .drop-anchor{width:78px;height:32px}
+  .cols-kernel{grid-template-columns:minmax(0,1fr) 22px 124px}
+  .buf-unit{width:250px}
+  .buf-box{padding:5px}
+  .buf-edge-top{padding-right:7px}
+  .buf-edge-bot{padding-left:7px}
+  .buf-grid{grid-template-columns:repeat(17,12px);gap:2px}
+  .cell{width:12px;height:12px;border-radius:2px}
+  .drop-box{margin-top:8px}
+  .status-line{min-height:58px}
+  .stat-row{flex-direction:row;justify-content:space-between;align-items:center;gap:6px;min-height:34px;padding:4px 9px}
+  .stat-val{text-align:right}
+  .lane-link{padding-bottom:60px}
+  .rx-stack{padding-bottom:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1 class="title">Full receive buffer</h1>
+    <span class="step-badge" id="step-badge">Ready</span>
+  </header>
+
+  <section class="stage" id="stage" data-step="0" role="region" aria-label="Datagrams sent into a full receive buffer">
+    <div class="zone zone-sender">
+      <p class="zone-head">What the sender can know</p>
+      <div class="col col-sender">
+        <p class="col-head">sender</p>
+        <div class="sender-launch">
+          <div class="sender-slot" aria-label="Next datagram at sender">
+            <div class="card card-waiting" id="sender-card">0</div>
+          </div>
+        </div>
+        <div class="sender-stats">
+          <div class="stat-row">
+            <span class="field-label">sendto</span>
+            <span class="stat-val" id="sendto-val">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="field-label">errors</span>
+            <span class="stat-val" id="errors-val">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="zone-divider" aria-hidden="true">
+      <span class="bridge-arrow">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 6h8.5M7 2.5L10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+
+    <div class="zone zone-truth">
+      <p class="zone-head">What really happened</p>
+      <div class="cols-kernel">
+        <div class="col buf-wrap">
+          <p class="col-head">receive buffer</p>
+          <div class="buf-unit">
+            <div class="buf-edge buf-edge-top" aria-hidden="true">
+              <span class="buf-corner" id="mark-last">220<svg class="tick" viewBox="0 0 10 10" width="10" height="10"><path d="M5 1v7M2.5 5.5L5 8.5l2.5-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+            <div class="buf-box" id="buf-box" role="img" aria-label="Receive buffer: 0 of 221 places taken">
+              <div class="buf-grid" id="buf-grid" aria-hidden="true"></div>
+            </div>
+            <div class="buf-edge buf-edge-bot" aria-hidden="true">
+              <span class="buf-corner" id="mark-first"><svg class="tick" viewBox="0 0 10 10" width="10" height="10"><path d="M5 9V2M2.5 4.5L5 1.5l2.5 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>0</span>
+            </div>
+          </div>
+          <div class="stat-row stat-places">
+            <span class="field-label">places taken</span>
+            <span class="stat-val" id="places-val">0 of 221</span>
+          </div>
+        </div>
+
+        <div class="lane-link" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 6h8.5M7 2.5L10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="col col-receiver">
+          <p class="col-head">receiver</p>
+          <div class="rx-stack" id="rx-stack">
+            <div class="stat-row">
+              <span class="field-label">received</span>
+              <span class="stat-val" id="received-val">0</span>
+            </div>
+            <div class="stat-row">
+              <span class="field-label">last one</span>
+              <span class="stat-val is-muted" id="last-val">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drop-box" id="drop-box">
+        <div class="drop-meta">
+          <span class="drop-label" id="drop-label">turned away</span>
+          <span class="drop-count" id="drop-count">0</span>
+        </div>
+        <div class="drop-anchor" id="drop-anchor">
+          <div class="card card-lost is-hidden" id="drop-card"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <p class="status-line" id="status-line" aria-live="polite" aria-atomic="true">Nothing sent yet. The receiver is busy and does not look.</p>
+
+  <div class="controls" role="group" aria-label="Animation controls">
+    <button type="button" data-control="play" id="btn-play">Play</button>
+    <button type="button" data-control="pause" id="btn-pause" disabled>Pause</button>
+    <button type="button" data-control="step" id="btn-step">Step</button>
+    <button type="button" data-control="reset" id="btn-reset">Reset</button>
+  </div>
+
+  <div class="legend" aria-label="Buffer and card marks">
+    <span class="legend-item">
+      <span class="swatch swatch-free" aria-hidden="true"></span>
+      <span>free</span>
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-taken" aria-hidden="true"></span>
+      <span>taken</span>
+    </span>
+    <span class="legend-item">
+      <span class="swatch swatch-lost" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span>
+      <span>turned away</span>
+    </span>
+  </div>
+</main>
+<script>
+(function () {
+  const COLS = 17;
+  const ROWS = 13;
+  const TOTAL = COLS * ROWS;
+  const DROP_ICON = '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+
+  const STATES = [
+    {
+      step: 0,
+      nextCard: 0,
+      low: 0,
+      high: -1,
+      sendto: 0,
+      errors: 0,
+      places: 0,
+      turnedAway: 0,
+      lastTurned: null,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 2500,
+      text: 'Nothing sent yet. The receiver is busy and does not look.'
+    },
+    {
+      step: 1,
+      nextCard: 1,
+      low: 0,
+      high: 0,
+      sendto: 1,
+      errors: 0,
+      places: 1,
+      turnedAway: 0,
+      lastTurned: null,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 2500,
+      text: 'Datagram 0 finds a place in the receive buffer.'
+    },
+    {
+      step: 2,
+      nextCard: 220,
+      low: 0,
+      high: 219,
+      sendto: 220,
+      errors: 0,
+      places: 220,
+      turnedAway: 0,
+      lastTurned: null,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 2500,
+      text: '1 to 219 find a place too. The receiver still does not look.'
+    },
+    {
+      step: 3,
+      nextCard: 221,
+      low: 0,
+      high: 220,
+      sendto: 221,
+      errors: 0,
+      places: 221,
+      turnedAway: 0,
+      lastTurned: null,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 3500,
+      text: '220 takes the last place. The box is full.'
+    },
+    {
+      step: 4,
+      nextCard: 222,
+      low: 0,
+      high: 220,
+      sendto: 222,
+      errors: 0,
+      places: 221,
+      turnedAway: 1,
+      lastTurned: 221,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 3500,
+      text: '221 is turned away. It does not push an old one out, and the sender gets no error.'
+    },
+    {
+      step: 5,
+      nextCard: null,
+      low: 0,
+      high: 220,
+      sendto: 5000,
+      errors: 0,
+      places: 221,
+      turnedAway: 4779,
+      lastTurned: 4999,
+      received: 0,
+      lastOne: '-',
+      pauseMs: 3500,
+      text: '222 to 4999 are turned away too: 4779 in all. The sender still sees 0 errors.'
+    },
+    {
+      step: 6,
+      nextCard: null,
+      low: 1,
+      high: 220,
+      sendto: 5000,
+      errors: 0,
+      places: 220,
+      turnedAway: 4779,
+      lastTurned: 4999,
+      received: 1,
+      lastOne: '0',
+      pauseMs: 2500,
+      text: 'Only now does the receiver look. 0 comes out first, the oldest.'
+    },
+    {
+      step: 7,
+      nextCard: null,
+      low: 221,
+      high: 220,
+      sendto: 5000,
+      errors: 0,
+      places: 0,
+      turnedAway: 4779,
+      lastTurned: 4999,
+      received: 221,
+      lastOne: '220',
+      pauseMs: 2500,
+      text: 'Received 221, and the last one is number 220. The newest data is what was lost.'
+    }
+  ];
+
+  const LAST_STEP = STATES.length - 1;
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const stepBadge = document.getElementById('step-badge');
+  const senderCardEl = document.getElementById('sender-card');
+  const sendtoValEl = document.getElementById('sendto-val');
+  const errorsValEl = document.getElementById('errors-val');
+  const bufBoxEl = document.getElementById('buf-box');
+  const bufGridEl = document.getElementById('buf-grid');
+  const markFirstEl = document.getElementById('mark-first');
+  const markLastEl = document.getElementById('mark-last');
+  const placesValEl = document.getElementById('places-val');
+  const rxStackEl = document.getElementById('rx-stack');
+  const receivedValEl = document.getElementById('received-val');
+  const lastValEl = document.getElementById('last-val');
+  const dropBoxEl = document.getElementById('drop-box');
+  const dropCountEl = document.getElementById('drop-count');
+  const dropAnchorEl = document.getElementById('drop-anchor');
+  const dropCardEl = document.getElementById('drop-card');
+  const statusEl = document.getElementById('status-line');
+  const playBtn = document.getElementById('btn-play');
+  const pauseBtn = document.getElementById('btn-pause');
+  const stepBtn = document.getElementById('btn-step');
+  const resetBtn = document.getElementById('btn-reset');
+
+  // Build 17 x 13 = 221 places: index 0 is bottom left, index 220 is top right.
+  const cells = new Array(TOTAL);
+  for (let vr = 0; vr < ROWS; vr += 1) {
+    for (let vc = 0; vc < COLS; vc += 1) {
+      const idx = (ROWS - 1 - vr) * COLS + vc;
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      bufGridEl.appendChild(cell);
+      cells[idx] = cell;
+    }
+  }
+
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  let committedStep = 0;
+  let playing = false;
+  let playTimer = null;
+  let activeFlight = null;
+  let activeAnims = [];
+  let rafId = null;
+  let lastStageWidth = stageEl.clientWidth;
+
+  function prefersReduced() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function stopTimer() {
+    if (playTimer !== null) {
+      window.clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelAnims() {
+    if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(rafId);
+    }
+    rafId = null;
+    for (let i = 0; i < activeAnims.length; i += 1) {
+      const anim = activeAnims[i];
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = '';
+  }
+
+  function updateButtons() {
+    const atEnd = committedStep >= LAST_STEP && !activeFlight;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+  }
+
+  function renderCellsRange(low, high) {
+    for (let i = 0; i < TOTAL; i += 1) {
+      cells[i].classList.toggle('is-taken', i >= low && i <= high);
+    }
+    bufBoxEl.classList.toggle('is-full', low === 0 && high === TOTAL - 1);
+    markFirstEl.classList.toggle('is-gone', low > 0 || high < 0);
+    markLastEl.classList.toggle('is-gone', low > TOTAL - 1 || high < TOTAL - 1);
+    placesValEl.textContent = (high - low + 1) + ' of ' + TOTAL;
+  }
+
+  function setDropCard(num) {
+    if (num === null) {
+      dropBoxEl.classList.remove('is-occupied');
+      dropAnchorEl.classList.remove('is-filled');
+      dropCardEl.classList.add('is-hidden');
+      dropCardEl.innerHTML = '';
+      return;
+    }
+    dropBoxEl.classList.add('is-occupied');
+    dropAnchorEl.classList.add('is-filled');
+    dropCardEl.classList.remove('is-hidden');
+    dropCardEl.innerHTML = DROP_ICON + '<span>' + String(num) + '</span>';
+  }
+
+  function renderCommitted(stepNum) {
+    const s = STATES[stepNum];
+    stageEl.setAttribute('data-step', String(s.step));
+    stepBadge.textContent = s.step === 0 ? 'Ready' : 'Step ' + s.step + ' of ' + LAST_STEP;
+
+    senderCardEl.classList.remove('is-departing');
+    if (s.nextCard === null) {
+      senderCardEl.classList.add('is-sent');
+    } else {
+      senderCardEl.classList.remove('is-sent');
+      senderCardEl.textContent = String(s.nextCard);
+    }
+
+    sendtoValEl.textContent = String(s.sendto);
+    errorsValEl.textContent = String(s.errors);
+
+    renderCellsRange(s.low, s.high);
+    bufBoxEl.setAttribute('aria-label', 'Receive buffer: ' + s.places + ' of ' + TOTAL + ' places taken');
+
+    dropCountEl.textContent = String(s.turnedAway);
+    setDropCard(s.lastTurned);
+
+    receivedValEl.textContent = String(s.received);
+    lastValEl.textContent = s.lastOne;
+    lastValEl.classList.toggle('is-muted', s.lastOne === '-');
+
+    statusEl.textContent = s.text;
+  }
+
+  function flushActive() {
+    if (!activeFlight) return;
+    const target = activeFlight.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep);
+  }
+
+  function relCenter(el) {
+    const sr = stageEl.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    return {
+      x: er.left - sr.left + er.width / 2,
+      y: er.top - sr.top + er.height / 2
+    };
+  }
+
+  function ptTransform(pt, scale) {
+    const s = scale === undefined ? 1 : scale;
+    return 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0) translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  function makeFlyingCard(num, variantClass) {
+    const el = document.createElement('div');
+    el.className = 'card flying-card ' + variantClass;
+    if (variantClass === 'card-lost') {
+      el.innerHTML = DROP_ICON + '<span>' + String(num) + '</span>';
+    } else {
+      el.textContent = String(num);
+    }
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  function runProgress(token, duration, onTick) {
+    if (typeof window.requestAnimationFrame !== 'function') return;
+    const start = window.performance ? window.performance.now() : Date.now();
+    function tick(now) {
+      if (activeFlight !== token) return;
+      const t = window.performance ? now : Date.now();
+      const p = Math.max(0, Math.min(1, (t - start) / duration));
+      onTick(p);
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function flyIntoBuffer(num, fromPt, destPt, s, end, duration) {
+    const mid = s + (end - s) * 0.62;
+    const waitEl = makeFlyingCard(num, 'card-waiting');
+    const keptEl = makeFlyingCard(num, 'card-kept');
+
+    const waitKf = [];
+    if (s > 0) {
+      waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 0, offset: 0 });
+      waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 0, offset: s });
+    }
+    waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 1, offset: s });
+    waitKf.push({ transform: ptTransform(destPt, 0.92), opacity: 1, offset: mid });
+    waitKf.push({ transform: ptTransform(destPt, 0.92), opacity: 0, offset: mid });
+    if (mid < 1) {
+      waitKf.push({ transform: ptTransform(destPt, 0.92), opacity: 0, offset: 1 });
+    }
+
+    const keptKf = [
+      { transform: ptTransform(destPt, 0.92), opacity: 0, offset: 0 },
+      { transform: ptTransform(destPt, 0.92), opacity: 0, offset: mid },
+      { transform: ptTransform(destPt, 0.92), opacity: 1, offset: mid },
+      { transform: ptTransform(destPt, 0.3), opacity: 0.15, offset: end }
+    ];
+    if (end < 1) {
+      keptKf.push({ transform: ptTransform(destPt, 0.3), opacity: 0, offset: end });
+      keptKf.push({ transform: ptTransform(destPt, 0.3), opacity: 0, offset: 1 });
+    }
+
+    const a1 = waitEl.animate(waitKf, { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+    const a2 = keptEl.animate(keptKf, { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+    activeAnims.push(a1, a2);
+    return a2;
+  }
+
+  function flyRefused(num, fromPt, refusePt, bouncePt, dropPt, s, p1, p2, end, holdAtBounce, duration) {
+    const waitEl = makeFlyingCard(num, 'card-waiting');
+    const lostEl = makeFlyingCard(num, 'card-lost');
+
+    const waitKf = [];
+    if (s > 0) {
+      waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 0, offset: 0 });
+      waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 0, offset: s });
+    }
+    waitKf.push({ transform: ptTransform(fromPt, 1), opacity: 1, offset: s });
+    waitKf.push({ transform: ptTransform(refusePt, 1), opacity: 1, offset: p1 });
+    waitKf.push({ transform: ptTransform(bouncePt, 1), opacity: 1, offset: p2 });
+    waitKf.push({ transform: ptTransform(bouncePt, 1), opacity: 0, offset: p2 });
+    if (p2 < 1) {
+      waitKf.push({ transform: ptTransform(bouncePt, 1), opacity: 0, offset: 1 });
+    }
+
+    const lostKf = [
+      { transform: ptTransform(bouncePt, 1), opacity: 0, offset: 0 },
+      { transform: ptTransform(bouncePt, 1), opacity: 0, offset: p2 },
+      { transform: ptTransform(bouncePt, 1), opacity: 1, offset: p2 }
+    ];
+    if (holdAtBounce > p2) {
+      lostKf.push({ transform: ptTransform(bouncePt, 1), opacity: 1, offset: holdAtBounce });
+    }
+    lostKf.push({ transform: ptTransform(dropPt, 1), opacity: 1, offset: end });
+    if (end < 1) {
+      lostKf.push({ transform: ptTransform(dropPt, 1), opacity: 0, offset: end });
+      lostKf.push({ transform: ptTransform(dropPt, 1), opacity: 0, offset: 1 });
+    }
+
+    const a1 = waitEl.animate(waitKf, { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+    const a2 = lostEl.animate(lostKf, { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+    activeAnims.push(a1, a2);
+    return a2;
+  }
+
+  function flyToReceiver(num, cellPt, rxPt, s, end, duration) {
+    const mid = s + (end - s) * 0.25;
+    const cardEl = makeFlyingCard(num, 'card-passed');
+    const kf = [];
+    if (s > 0) {
+      kf.push({ transform: ptTransform(cellPt, 0.3), opacity: 0, offset: 0 });
+      kf.push({ transform: ptTransform(cellPt, 0.3), opacity: 0, offset: s });
+    }
+    kf.push({ transform: ptTransform(cellPt, 0.32), opacity: 1, offset: s });
+    kf.push({ transform: ptTransform(cellPt, 1), opacity: 1, offset: mid });
+    kf.push({ transform: ptTransform(rxPt, 0.85), opacity: 0.2, offset: end });
+    if (end < 1) {
+      kf.push({ transform: ptTransform(rxPt, 0.85), opacity: 0, offset: end });
+      kf.push({ transform: ptTransform(rxPt, 0.85), opacity: 0, offset: 1 });
+    }
+    const anim = cardEl.animate(kf, { duration: duration, easing: 'ease-in-out', fill: 'forwards' });
+    activeAnims.push(anim);
+    return anim;
+  }
+
+  function scheduleNext() {
+    stopTimer();
+    if (!playing) return;
+    if (committedStep >= LAST_STEP) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    const delay = STATES[committedStep].pauseMs;
+    playTimer = window.setTimeout(function () {
+      playTimer = null;
+      if (!playing) return;
+      startEvent(committedStep + 1);
+    }, delay);
+  }
+
+  function finishFlight(token) {
+    if (activeFlight !== token) return;
+    const target = token.targetStep;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep);
+    if (committedStep >= LAST_STEP) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  function startEvent(targetStep) {
+    if (targetStep < 1 || targetStep > LAST_STEP) return;
+    const canAnimate = !prefersReduced() && typeof stageEl.animate === 'function';
+
+    if (!canAnimate) {
+      committedStep = targetStep;
+      renderCommitted(committedStep);
+      if (committedStep >= LAST_STEP) {
+        playing = false;
+      }
+      updateButtons();
+      if (playing) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    const token = { targetStep: targetStep };
+    activeFlight = token;
+
+    const sr = stageEl.getBoundingClientRect();
+    const br = bufBoxEl.getBoundingClientRect();
+    const senderPt = relCenter(senderCardEl);
+    const dropPt = relCenter(dropAnchorEl);
+    const rxPt = relCenter(rxStackEl);
+    const refusePt = {
+      x: br.left - sr.left + br.width * 0.42,
+      y: br.top - sr.top - 2
+    };
+    const bouncePt = {
+      x: br.left - sr.left + br.width * 0.24,
+      y: br.top - sr.top - 16
+    };
+
+    let primaryAnim = null;
+
+    if (targetStep === 1) {
+      senderCardEl.classList.add('is-departing');
+      primaryAnim = flyIntoBuffer(0, senderPt, relCenter(cells[0]), 0, 1, 1350);
+    } else if (targetStep === 2) {
+      senderCardEl.classList.add('is-departing');
+      const nums = [1, 55, 110, 165, 219];
+      for (let i = 0; i < nums.length; i += 1) {
+        const s = i * 0.14;
+        const anim = flyIntoBuffer(nums[i], senderPt, relCenter(cells[nums[i]]), s, s + 0.4, 1550);
+        if (i === nums.length - 1) primaryAnim = anim;
+      }
+      runProgress(token, 1550, function (p) {
+        const hi = p < 0.38 ? 0 : Math.min(219, 1 + Math.floor(((p - 0.38) / 0.58) * 218));
+        renderCellsRange(0, hi);
+        sendtoValEl.textContent = String(2 + Math.floor(Math.min(1, p / 0.5) * 218));
+      });
+    } else if (targetStep === 3) {
+      senderCardEl.classList.add('is-departing');
+      primaryAnim = flyIntoBuffer(220, senderPt, relCenter(cells[220]), 0, 1, 1350);
+    } else if (targetStep === 4) {
+      senderCardEl.classList.add('is-departing');
+      primaryAnim = flyRefused(221, senderPt, refusePt, bouncePt, dropPt, 0, 0.4, 0.48, 1, 0.62, 1500);
+    } else if (targetStep === 5) {
+      senderCardEl.classList.add('is-departing');
+      const nums = [222, 1400, 2600, 3800, 4999];
+      for (let i = 0; i < nums.length; i += 1) {
+        const s = i * 0.12;
+        const anim = flyRefused(nums[i], senderPt, refusePt, bouncePt, dropPt, s, s + 0.2, s + 0.25, s + 0.52, s + 0.25, 1600);
+        if (i === nums.length - 1) primaryAnim = anim;
+      }
+      let shownCard = 221;
+      runProgress(token, 1600, function (p) {
+        sendtoValEl.textContent = String(223 + Math.floor(Math.min(1, p / 0.48) * 4777));
+        if (p < 0.5) return;
+        const q = Math.min(1, (p - 0.5) / 0.5);
+        const count = Math.min(4779, 1 + Math.floor(q * 4778));
+        dropCountEl.textContent = String(count);
+        const arrivedIdx = Math.min(nums.length - 1, Math.floor((p - 0.5) / 0.12));
+        if (nums[arrivedIdx] !== shownCard) {
+          shownCard = nums[arrivedIdx];
+          setDropCard(shownCard);
+        }
+      });
+    } else if (targetStep === 6) {
+      renderCellsRange(1, TOTAL - 1);
+      primaryAnim = flyToReceiver(0, relCenter(cells[0]), rxPt, 0, 1, 1350);
+    } else if (targetStep === 7) {
+      const nums = [1, 56, 111, 166, 220];
+      for (let i = 0; i < nums.length; i += 1) {
+        const s = i * 0.14;
+        const anim = flyToReceiver(nums[i], relCenter(cells[nums[i]]), rxPt, s, s + 0.44, 1550);
+        if (i === nums.length - 1) primaryAnim = anim;
+      }
+      runProgress(token, 1550, function (p) {
+        const lo = Math.min(TOTAL, 1 + Math.floor(Math.min(1, p / 0.56) * (TOTAL - 1)));
+        renderCellsRange(lo, TOTAL - 1);
+        const got = 1 + Math.floor(Math.max(0, Math.min(1, (p - 0.42) / 0.56)) * (TOTAL - 1));
+        receivedValEl.textContent = String(got);
+        lastValEl.textContent = String(got - 1);
+      });
+    }
+
+    primaryAnim.onfinish = function () {
+      finishFlight(token);
+    };
+    updateButtons();
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (committedStep >= LAST_STEP) return;
+    playing = true;
+    updateButtons();
+    if (!activeFlight) {
+      startEvent(committedStep + 1);
+    }
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    flushActive();
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    if (activeFlight) {
+      flushActive();
+    }
+    if (committedStep < LAST_STEP) {
+      startEvent(committedStep + 1);
+    }
+    updateButtons();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = 0;
+    renderCommitted(0);
+    updateButtons();
+  });
+
+  window.addEventListener('resize', function () {
+    const w = stageEl.clientWidth;
+    if (Math.abs(w - lastStageWidth) < 2) return;
+    lastStageWidth = w;
+    if (activeFlight) {
+      flushActive();
+      if (committedStep >= LAST_STEP) {
+        playing = false;
+      } else if (playing) {
+        scheduleNext();
+      }
+      updateButtons();
+    }
+  });
+
+  renderCommitted(0);
+  updateButtons();
+}());
+</script>
+</body>
+</html>
