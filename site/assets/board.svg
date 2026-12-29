@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 350" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <linearGradient id="pcb" x2="1" y2="1"><stop stop-color="#2abc94"/><stop offset="1" stop-color="#047769"/></linearGradient>
+  <linearGradient id="metal" x2="1" y2=".6"><stop stop-color="#f8ffff"/><stop offset=".65" stop-color="#c5dedc"/><stop offset="1" stop-color="#f8ffff"/></linearGradient>
+  <pattern id="tracks" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H12M0 6H12" stroke="#b0ffe1" stroke-width="1.4" opacity=".45"/></pattern>
+  <pattern id="vias" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#b1edce"/></pattern>
+  <g id="hole"><circle r="7" fill="#fbe2a1" stroke="#234a44" stroke-width="1.5"/><circle r="4.5" fill="#163637"/></g>
+  <g id="pins" fill="#fcd374" stroke="#665031" stroke-width=".9"><path id="pair" d="M0 0v-13h3V0zm9 4.3v-13h3v13Z"/><use href="#pair" x="8" y="-3.84"/><use href="#pair" x="16" y="-7.68"/><use href="#pair" x="24" y="-11.52"/><use href="#pair" x="32" y="-15.36"/></g>
+  <g id="port" stroke="#123b3d" stroke-width="2.4">
+   <path d="M0 0v-45l50-24 46 22v45L46 22Z" fill="#a6bfbd"/><path d="M0-45l50-24 46 22-50 24Z" fill="url(#metal)"/>
+   <path d="M46-23 96-47v45L46 22Z" fill="#d8e9e7"/><path d="M52-19 90-37v12L52-7zm0 19 38-18v12L52 12Z" fill="#13333b"/>
+   <path d="M55-13l32-15M55 6l32-15" stroke="currentColor" stroke-width="4"/><path d="M19-26v4m7-1v4M5-39l34 16" stroke="#688c8e"/>
+   <path d="M30-46l9-4m7 11 9-4" stroke="#86a5a8" stroke-width="4"/>
+  </g>
+  <g id="cap" stroke="#164148" stroke-width="1.4"><rect width="13" height="6" rx="1" fill="#fce5a1"/><path d="M3 0v6m7-6v6"/></g>
+  <g id="socket" stroke="#123b3d" stroke-width="2"><path d="M0 0v-13l28-13 16 8V-5L16 8Z" fill="#789699"/><path d="M0-13l28-13 16 8L16-5Z" fill="url(#metal)"/><path d="M16-5l28-13V-5L16 8Z" fill="#c8dedd"/><path d="M21-1l18-9" stroke-width="5"/></g>
+  <g id="packet" stroke="#133c3e" stroke-width="2.5"><rect width="42" height="30" rx="5" fill="#ffcd52"/><path d="M2 4 21 18 40 4"/></g>
+ </defs>
+ <!-- Packet trail and radio waves -->
+ <path d="M213 303h-57l-55-55H23m397-215h66l34 34h25M18 152h39l34-34h30" stroke="#359b88" stroke-dasharray="4 7" stroke-width="2.6"/>
+ <g stroke="#24947f" stroke-width="4"><circle cx="23" cy="248" r="5"/><circle cx="545" cy="67" r="5"/><circle cx="18" cy="152" r="5"/></g>
+ <use href="#packet" x="57" y="233"/><use href="#packet" x="458" y="18"/>
+ <g stroke="#119d85" stroke-width="9"><path d="M82 63q42-36 84 0M97 80q27-23 54 0M113 97q11-10 22 0"/><circle cx="124" cy="114" r="2"/></g>
+ <!-- Board and printed traces -->
+ <g transform="matrix(1 -.48 1 .48 48 187)">
+  <rect width="294" height="194" x="-28" y="23" rx="16" fill="#073f38" opacity=".13"/>
+  <rect width="288" height="190" x="-11" y="11" rx="14" fill="#075052" stroke="#103837" stroke-width="4"/>
+  <rect width="288" height="190" rx="14" fill="url(#pcb)" stroke="#103837" stroke-width="4"/>
+  <rect x="4" y="4" width="280" height="182" rx="11" stroke="#73dcac" stroke-width="1.4"/>
+  <path d="M14 62H88v29H14zm57 47h131v34H71zm82-83h81v62h-81z" fill="url(#tracks)"/>
+  <g stroke="#85ddb0" stroke-width="1.6"><path d="M87 31v10l-22 22v35l30 30v37m-15-134v9L60 60v42l30 30v38M72 31v8L55 56v49l30 30v35M160 29v7l47 47h36m-76-54v5l43 43h22m-56-48 42 42h19m-90 38 26 26h60m-91-21 27 27h59m-93-23 30 30h60"/></g>
+  <path d="M16 103h32v63H16zm166-57h20v43h-20zm-79 98h29v21h-29z" fill="url(#vias)"/>
+  <use href="#hole" x="14" y="14"/><use href="#hole" x="14" y="176"/><use href="#hole" x="208" y="14"/><use href="#hole" x="208" y="176"/>
+  <rect x="28" y="8" width="165" height="19" rx="2" fill="#113738" stroke="#092930" stroke-width="3"/>
+  <rect x="33" y="3" width="165" height="19" rx="2" fill="#275251" stroke="#092930" stroke-width="2"/>
+  <rect x="18" y="45" width="30" height="39" rx="2" fill="#cbe1da" stroke="#153c3f" stroke-width="2"/>
+  <path d="M23 54h20M23 58h20M23 62h20" stroke="#809c99" stroke-width="2"/>
+  <rect x="92" y="52" width="58" height="58" rx="4" fill="#17474a" stroke="#0e373a" stroke-width="3"/>
+  <rect x="97" y="47" width="58" height="58" rx="4" fill="url(#metal)" stroke="#102f35" stroke-width="3"/>
+  <rect x="103" y="53" width="46" height="46" rx="2" fill="#29484b"/>
+  <path d="M113 71l-6 5 6 5m25-10 6 5-6 5m-9-14-7 18" stroke="#a1ffd8" stroke-width="3.5"/>
+  <g fill="#153738" stroke="#0c292e" stroke-width="2"><rect x="168" y="55" width="25" height="42" rx="2"/><rect x="63" y="126" width="32" height="32" rx="2"/><rect x="195" y="108" width="23" height="22" rx="2"/></g>
+  <use href="#cap" x="21" y="100"/><use href="#cap" x="21" y="111"/><use href="#cap" x="21" y="122"/><use href="#cap" x="109" y="119"/><use href="#cap" x="126" y="119"/><use href="#cap" x="182" y="151"/><use href="#cap" x="200" y="151"/>
+  <path d="M48 142v26m6-26v26m105-107v35m5-35v35" stroke="#e2eca5" stroke-width="2.5"/>
+  <rect x="18" y="23" width="8" height="10" rx="1" fill="#fff86a"/><rect x="18" y="35" width="8" height="7" rx="1" fill="#fc764b"/>
+ </g>
+ <use href="#pins" x="95" y="172"/><use href="#pins" x="135" y="152.8"/><use href="#pins" x="175" y="133.6"/><use href="#pins" x="215" y="114.4"/>
+ <use href="#socket" x="235" y="259"/><use href="#socket" x="293" y="231"/><use href="#socket" x="336" y="210"/>
+ <use href="#port" x="306" y="74" color="#889da5"/><use href="#port" x="362" y="101" color="#55bafc"/>
+ <g stroke="#123b3d" stroke-linejoin="round" stroke-width="2.5">
+  <path d="M409 127V88l54-26 55 26v39l-54 26Z" fill="#a6bfbd"/><path d="M409 88l54-26 55 26-54 26Z" fill="url(#metal)"/>
+  <path d="M464 114l54-26v39l-54 26Z" fill="#d1e8e6"/><path d="M472 116l38-18v26l-38 18Z" fill="#173437"/>
+  <path d="M472 112l7-3" stroke="#ffe376" stroke-width="4"/><path d="M502 98l7-3" stroke="#28ef9d" stroke-width="4"/>
+  <path d="M426 98v11l10 5v-11m12-18 11-5m3 12 11-5" stroke="#678e91"/>
+ </g>
+ <!-- Ethernet lead -->
+ <defs><path id="cable" d="M497 120l65 32q34 17-1 35l-58 29q-30 15-61 0l-11-5q-31-14-63 1l-32 16q-34 18 0 35l59 30"/></defs>
+ <use href="#cable" stroke="#263e3d" stroke-width="20"/>
+ <use href="#cable" stroke="#ffb728" stroke-width="14"/><use href="#cable" stroke="#ffdf72" stroke-width="4" y="-4"/>
+ <g stroke="#273c38" stroke-width="2.5" fill="#ffbb2f"><path d="M476 131v-13l27-13 26 13v16l-27 13Z"/><path d="M476 118l26 13 27-13-26-13Z" fill="#ffe286"/><path d="M502 131v16m-19-25v12m6-9v12m6-9v12"/>
+  <path d="M365 296v-15l26-13 36 18v15l-26 13Z"/><path d="M365 281l26-13 36 18-26 13Z" fill="#ffe286"/><path d="M401 299v15m-26-28v14m7-11v14m7-10v14"/>
+ <path d="M397 312v-17l28-14 32 16v17l-28 14Z" fill="#abc8c5"/><path d="M397 295l28-14 32 16-28 14Z" fill="#ecf8ef"/><path d="M429 311v17m-21-39 17 9 9-4-17-9Z"/></g>
+ <path d="M434 315l18-9" stroke="#504939" stroke-width="8"/><path d="M434 315l18-9" stroke="#ffda74" stroke-width="6" stroke-dasharray=".4 4" stroke-linecap="butt"/>
+</svg>
