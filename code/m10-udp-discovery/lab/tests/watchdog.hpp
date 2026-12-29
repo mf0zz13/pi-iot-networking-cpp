@@ -70,7 +70,7 @@ inline int run_with_time_limit(unsigned seconds) {
   if (result != 0) {
     std::cout << "Not passed yet in this test program:\n";
     if (open.contains(0)) {
-      std::cout << "  it needs both files, TODO 1 to 8\n";
+      std::cout << "  it runs the whole lab, both files. test_udp and test_discovery name the open TODOs.\n";
     } else {
       show_open(open, "lab/starter/include/nk/udp.hpp", 1, 4);
       show_open(open, "lab/starter/discovery.hpp", 5, 8);

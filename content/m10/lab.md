@@ -133,7 +133,7 @@ pi@sentinel:~/course/code $ ./check.sh 10
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 10
 ```
 
-Three test programs run: `test_discovery`, `test_responder` and `test_udp`. Each one that fails ends with a summary of what is open, and in which file. This is `test_discovery` after TODO 4:
+Three test programs run: `test_discovery`, `test_responder` and `test_udp`. If `test_udp` or `test_discovery` fails, it ends with a summary of what is open, and in which file. `test_responder` runs the whole lab and sends you to the other two. This is `test_discovery` after TODO 4:
 
 ```text
 0/15 passed

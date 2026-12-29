@@ -15,7 +15,7 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "A program on the Pi sends three datagrams to port 7050 of your laptop, with 1472, 1473 and 4000 bytes of data. The MTU is 1500. On the laptop, tcpdump with the filter \"ip proto 17\" shows every frame that arrives (addresses shortened):\n\n```text\n… > ….7050: UDP, length 1472\n… > ….7050: UDP, length 1473\n… > ….7050: UDP, length 4000\n… > …: ip-proto-17\n… > …: ip-proto-17\n```\n\nWhich datagrams does the program on port 7050 receive?",
+  "q": "A program on the Pi sends three datagrams to port 7050 of your laptop, with 1472, 1473 and 4000 bytes of data. The MTU is 1500. On the laptop, tcpdump with the filter \"ip proto 17\" shows every frame that arrives (addresses shortened):\n\n```text\n… > ….7050: UDP, length 1472\n… > ….7050: UDP, length 1473\n… > ….7050: UDP, length 4000\n… > …: ip-proto-17\n… > …: ip-proto-17\n```\n\nNo frame overtook another on the way. Which datagrams does the program on port 7050 receive?",
   "options": [
    "All three, the second cut to 1472 bytes",
    "The ones with 1472 and 4000 bytes",
@@ -23,7 +23,7 @@
    "Only the one with 1472 bytes"
   ],
   "answer": 1,
-  "explain": "1473 bytes need two frames and 4000 need three. The two lines without port numbers are the later pieces of the 4000, so the second piece of the 1473 is missing. A datagram with a missing piece is not delivered at all, not even in part (lesson 2)."
+  "explain": "1473 bytes need two frames and 4000 need three. The second frame of the 1473 would stand directly after its first, but there the 4000 already begins. So that frame is missing, and the two lines without port numbers are the later pieces of the 4000. A datagram with a missing piece is not delivered at all, not even in part (lesson 2)."
  },
  {
   "id": 3,
@@ -75,7 +75,7 @@
    "highest number 2, missing 1"
   ],
   "answer": 0,
-  "explain": "5000 is more than max_gap = 1000 beyond the expected number 2, so it is ignored like a stranger's datagram. Then 2 arrives in order. Without the limit, 4997 numbers would be missing."
+  "explain": "5000 is more than max_gap = 1000 beyond the expected number 2, so it is ignored like a stranger's datagram (lesson 3, \"See it in C++\"). Then 2 arrives in order. Without the limit, 4997 numbers would be missing."
  },
  {
   "id": 7,
@@ -88,7 +88,7 @@
    "gave up after 4 tries"
   ],
   "answer": 1,
-  "explain": "The tries go out at 0, 200 and 400 ms. The answer to the first one comes at 450 ms, during the third try. All tries carry the same id, so it is accepted."
+  "explain": "The tries go out at 0, 200 and 400 ms. The answer to the first one comes at 450 ms, during the third try. All tries carry the same id, so it is accepted (lesson 4; question 1 of its \"Check yourself\" is the same case with 250 ms)."
  },
  {
   "id": 8,
@@ -101,7 +101,7 @@
    "std::nullopt, so nothing is sent"
   ],
   "answer": 3,
-  "explain": "A Question has exactly 8 bytes, and here one follows. parse_discovery throws ParseError, and answer_to catches it and returns nullopt. A stranger's datagram must not stop the device."
+  "explain": "A Question has exactly 8 bytes, and here one follows (the lab, \"The discovery protocol\"). parse_discovery throws ParseError, and answer_to catches it and returns nullopt. A stranger's datagram must not stop the device: drop it and go on, as in lesson 3 (requirement 8 in the lab)."
  },
  {
   "id": 9,
@@ -127,7 +127,7 @@
    "To 239.255.42.42, port 7040"
   ],
   "answer": 2,
-  "explain": "Questions go to port 7011 and Announcements to 7012. The ports are separate so that a listener can run on the same Pi as a device. 7009 is the SNP service, 7040 the doorbell."
+  "explain": "The press of the button is the \"Here I am!\" from lesson 5. Announcements go to port 7012, and Questions to 7011 (the lab, rules 1 and 3 of the protocol). 7009 is the SNP service, 7040 the doorbell."
  },
  {
   "id": 11,
