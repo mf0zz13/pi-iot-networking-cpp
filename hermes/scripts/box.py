@@ -3,6 +3,8 @@
   box.py exam-check NN   is the hidden task fair? (reference passes, starter fails)
   box.py pack NN         fill the rooms: blind (quiz + task, no lessons), luna and haiku (lessons, lab, quiz, task)
   box.py grade NN        run each student's own code against the real tests; writes qa/students/mNN-<who>.json
+                         and the blind student's answers with the reasons to $COURSE_WORK/grading/mNN-blind-reasons.json.
+                         That file is private: nothing from it goes on a card or into git, where a later student could see it
 Exit code 1: the task or the pack is not good. Exit code 2: a checking tool is missing or broken, so there is no verdict,
 or the rooms cannot be opened to the student account, so they are not ready.
 exam-check and grade need g++ with ASan + UBSan. Where ASan cannot start (39-bit Raspberry Pi kernel) they need Valgrind and
@@ -143,20 +145,37 @@ def lab(nn, folder):
     shutil.rmtree(work / src.name / "lab/starter"); shutil.copytree(mine, work / src.name / "lab/starter")
     return run([work / "check.sh", nn], env={**os.environ, "BUILD_ROOT": str(TMP / f"build-{work.name}"), "NK_SIM": "1"}).returncode == 0
 
-def keep_private(nn, who, output):
+def keep_private(nn, who, output, what="the output of the hidden test", end=".txt"):
     """What the hidden test says about a failed answer can quote the test, and the record goes into git. So the full text goes to
     $COURSE_WORK/grading/mNN-<who>.txt, for this account only. The same if Valgrind breaks down: its stack traces name parts of the test.
+    what and end: for another text that must stay private, and the end of its file's name.
     None: there is no output, so remove what an earlier grade left.
     If that fails, grade stops with exit code 2 before it writes this student's record. Returns the path."""
-    folder = WORK / "grading"; path = folder / f"m{nn}-{who}.txt"
+    folder = WORK / "grading"; path = folder / f"m{nn}-{who}{end}"
     try:
         if folder.is_symlink(): raise OSError(f"{folder} is a link")   # it could lead into a repository
         if output is not None: folder.mkdir(mode=0o700, exist_ok=True)
         if folder.is_dir(): folder.chmod(0o700); path.unlink(missing_ok=True)
         if output is not None:
             with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as f: os.fchmod(f.fileno(), 0o600); f.write(output)
-    except OSError as e: raise ToolError(f"cannot keep the output of the hidden test for {who} private, so there is no new record: {e}")
+    except OSError as e: raise ToolError(f"cannot keep {what} for {who} private, so there is no new record: {e}")
     return path
+
+def reasons(folder, pack_id):
+    """What the blind student chose and why, as (text for the private file, number of answers with a reason). (None, 0) if no quiz was handed in.
+    The student wrote these files: a link is not followed, and a file that is no JSON is kept as it is."""
+    def handed(name):
+        p = folder / name
+        if p.is_symlink() or not p.is_file(): return None
+        try: text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError as e: return f"cannot be read: {e.strerror}"
+        try: return json.loads(text)
+        except ValueError: return text
+    chosen, report = handed("answers.json"), handed("student_report.json")
+    if chosen is None: return None, 0
+    given = report.get("answers") if isinstance(report, dict) else None; given = given if isinstance(given, dict) and isinstance(chosen, dict) else {}
+    n = sum(isinstance(a, dict) and isinstance(a.get("reason"), str) and bool(a["reason"].strip()) for a in (given.get(q) for q in chosen)) if given else 0
+    return json.dumps({"pack_id": pack_id, "chosen": chosen, "report": report}, indent=1) + "\n", n
 
 def grade(nn):
     from grade import grade as quiz
@@ -175,8 +194,10 @@ def grade(nn):
         if not ok: out["transfer_output"] = WITHHELD
         if who != "blind": out["lab_verified"] = lab(nn, folder); out["report"] = load(folder / "student_report.json")
         evidence.stamp(nn, who, out); keep_private(nn, who, why if "transfer_output" in out else None)   # stamp drops the field if no task was handed in
+        why, n = reasons(folder, out["evidence"]["pack_id"]) if who == "blind" else (None, 0)
+        if who == "blind": keep_private(nn, who, why, "the reasons", "-reasons.json")
         save(ROOT / f"qa/students/m{nn}-{who}.json", out); word = lambda v: "not handed in" if v is None else "passed" if v else "failed"
-        print(f"{nn} {who:6} quiz {(out['quiz'] or {}).get('score', 'none')}/12  new task {word(out['transfer_passed'])}" + ("" if who == "blind" else f"  lab {word(out['lab_verified'])}"))
+        print(f"{nn} {who:6} quiz {(out['quiz'] or {}).get('score', 'none')}/12  new task {word(out['transfer_passed'])}" + (f"  lab {word(out['lab_verified'])}" if who != "blind" else f"  reasons {n}/12" if why else ""))
 
 if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] not in ("exam-check", "pack", "grade"): sys.exit(__doc__)

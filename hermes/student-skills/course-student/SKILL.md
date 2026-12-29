@@ -13,7 +13,7 @@ metadata:
 
 Your card names your work folder. `cd` into it first, and use full paths in the file tools.
 
-You are a basic C++ programmer with a Raspberry Pi 4B. We are testing the course, not you: every place where you get stuck is useful.
+You are a basic C++ programmer with a Raspberry Pi 4B. Do the lab, the quiz and the new task as well as you can. Where you get stuck, keep trying, and note the place for your report.
 
 1. Read `STUDENT.md` in your work folder and follow it. Your work folder is "the pack". Ignore its paths under `$COURSE_TMP`: everything is right here. Build in `build-lab/` inside your folder: `cd code && BUILD_ROOT=$PWD/../build-lab ./check.sh NN`.
 2. Order: `already_know.md`, all of `read/` in number order, the lab, the quiz.
@@ -29,4 +29,4 @@ What you have to say goes into `student_report.json`, not on the card. Check tha
 
 Then call `kanban_complete` with exactly this summary: `Student files submitted.` Nothing else goes on the card: no result, no metadata, no comment. Your final reply is the same line, not the 120 words that `STUDENT.md` asks for. Later students may be shown what is on a card, and they must start without hints.
 
-A lab that still fails is a result: hand it in. Only if something stops you from finishing, use `kanban_block`. The reason names the obstacle, for example "cannot write in my work folder", and says nothing about the task or its solution.
+If the lab still fails after your last test run, hand in what you have. Only if something stops you from finishing, use `kanban_block`. The reason names the obstacle, for example "cannot write in my work folder", and says nothing about the task or its solution.
