@@ -24,18 +24,18 @@
    3,
    5,
    6,
-   8,
+   7,
    10,
    12
   ]
  },
  "transfer_passed": true,
  "evidence": {
-  "pack_id": "52c61afe09994a7ebe30872a8aa105a0",
-  "pack": "sha256:a69b8dbc99232391ff2176fddd16529b9bd4ab6fcb3c60cdcde603852eea0c89",
-  "source": "sha256:71eac706c3c2bd2739f51252a6197a3de272711736f806923fc1bf6b1ddddfff",
-  "revision": "cb17d794e353aaa9195b4ec1783ec5e82c872591",
-  "graded": "2026-12-29T12:18:04-05:00",
+  "pack_id": "597be0008f0c44f29b9eb537a5c10d1a",
+  "pack": "sha256:44336e4accfc6526f537d22ac1b17c693c4f37617edd4cc68f125b210898d5d3",
+  "source": "sha256:ca80ba20180db818738cffcb6eca9f781de6bab4512d51868157d7c235fa9b27",
+  "revision": "011052c72073c606c5b77b0e5316bc2eca198880",
+  "graded": "2026-12-29T14:08:05-05:00",
   "handed_in": [
    "quiz",
    "task"

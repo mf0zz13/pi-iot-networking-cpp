@@ -11,17 +11,17 @@
     4
    ],
    "applied": [
-    3,
+    2,
     4
    ],
    "course": [
-    3,
+    4,
     4
    ]
   },
   "wrong": [
    5,
-   12
+   6
   ]
  },
  "transfer_passed": true,
@@ -29,45 +29,49 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "14/14",
-  "test_runs": 2,
+  "test_runs": 1,
   "learned": [
-   "Linux programs ask the kernel to do file and device work through calls, and those calls return small numbers that you have to check. A descriptor is just a per-process number for an open channel, not a magical file object.",
-   "A read can give some bytes without reaching the end, and a write can accept only part of what you offered. Keep track of the portion actually completed and continue from there.",
-   "A return value of -1 means look at errno right away, while memory and arithmetic mistakes can hide even when output looks fine. Valgrind, UBSan, and gdb answer different questions, so one check does not replace all the others."
+   "A descriptor is a number the kernel uses to remember an open file or channel for one running program. The number is local to that process and can be reused after closing.",
+   "A read can return fewer bytes than requested without being finished; zero means the input ended. A write can also accept only part, so I need to continue from the next unwritten byte.",
+   "System calls report a failure with -1, and errno only explains that failure right then. Memory bugs may not show in normal output, so tools like Valgrind and UBSan check different kinds of mistakes."
   ],
-  "explain_back": [
-   "Your program cannot freely touch files or devices; it asks Linux to do that work and gets a number back. Those descriptor numbers name open channels only inside that running program.",
-   "When bytes arrive in smaller pieces than expected, that is not necessarily the end. Remember the count and keep asking or writing until the real end or all bytes are handled.",
-   "If a call says it failed, save errno before doing other work so the reason does not get overwritten. Some bugs don't show in normal output, so use tools that inspect system calls, memory, arithmetic, and program state."
-  ],
-  "task_notes": "Lessons 4 and 5 helped most: descriptor-based read calls, distinguishing 0 from failure, saving errno, and looping over short reads. I missed that a message length is an unsigned byte and used unsigned char for it; I also added EINTR retry handling although the lesson says that case is deferred to module 07, so that handling was not taught here.",
   "confusing": [
    {
     "where": "read/04-files-and-system-calls.md — File descriptors",
-    "what": "The descriptor reuse example took me a moment because a number can keep existing in my code after close but now refer to a different file."
+    "what": "It took me a few passes to follow how descriptor 3 could later name a different file after close and reopen."
    },
    {
     "where": "read/05-errors-and-short-counts.md — \"Partly yes\": short counts",
-    "what": "I had to slow down to track both the moving data pointer and the shrinking remaining size across repeated writes."
+    "what": "The distinction between a short count and an error was easy to blur, especially remembering to move the pointer by the returned count."
    },
    {
     "where": "read/06-bugs-that-hide.md — What Valgrind does not see",
-    "what": "It was confusing that Valgrind can miss an out-of-range plain local array while UBSan can catch it; the tool choice depends on how the memory was made."
+    "what": "I had to sort out which tool catches heap/array access problems versus signed overflow, and why silence is not proof."
    }
   ],
-  "undefined_terms": [],
+  "undefined_terms": [
+   "CMake",
+   "errno",
+   "file descriptor"
+  ],
   "needed_but_not_taught": [
-   "For the new task I used the POSIX EINTR constant and retried interrupted read calls. Lesson 5 mentions EINTR but explicitly says its handling comes in module 07."
+   "For the new task, I relied on knowing that EINTR can interrupt read and should be retried; the lessons mention EINTR but explicitly defer handling it."
   ],
   "errors_found": [],
-  "hardest_step": "Handling the length-prefixed task without consuming bytes from the next message: first read only the one-byte header, then loop until exactly its payload length has arrived."
+  "hardest_step": "TODO 3: keeping the read loop distinct from the write_all loop and using only the count returned by read.",
+  "explain_back": [
+   "The kernel is the part that actually touches devices and files, and programs ask it to do that work. It gives each open thing a small number called a descriptor, and closing lets that number be used again.",
+   "Reads and writes move bytes in chunks, not guaranteed whole buffers. Keep looping until read says zero, and when write takes part of a chunk, continue at the remaining bytes.",
+   "Failure is signaled separately from ordinary short progress, and errno is meaningful only after failure. Memory-checking tools can expose bugs that look fine in an ordinary run, but different tools catch different issues."
+  ],
+  "task_notes": "Lessons 4 and 5 helped most: descriptors and read counts gave me the structure, and lesson 5 explained short reads. The new task required reading exactly the length byte and then precisely the stated number of content bytes; I was not taught the EINTR retry rule and used that knowledge anyway. I first tripped over the compile command because task/answer.hpp was not found with the requested include roots alone; including task/answer.hpp from the pack root compiled cleanly."
  },
  "evidence": {
-  "pack_id": "52c61afe09994a7ebe30872a8aa105a0",
-  "pack": "sha256:a69b8dbc99232391ff2176fddd16529b9bd4ab6fcb3c60cdcde603852eea0c89",
-  "source": "sha256:71eac706c3c2bd2739f51252a6197a3de272711736f806923fc1bf6b1ddddfff",
-  "revision": "cb17d794e353aaa9195b4ec1783ec5e82c872591",
-  "graded": "2026-12-29T12:18:58-05:00",
+  "pack_id": "597be0008f0c44f29b9eb537a5c10d1a",
+  "pack": "sha256:44336e4accfc6526f537d22ac1b17c693c4f37617edd4cc68f125b210898d5d3",
+  "source": "sha256:ca80ba20180db818738cffcb6eca9f781de6bab4512d51868157d7c235fa9b27",
+  "revision": "011052c72073c606c5b77b0e5316bc2eca198880",
+  "graded": "2026-12-29T14:08:31-05:00",
   "handed_in": [
    "quiz",
    "task",

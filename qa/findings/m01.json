@@ -285,10 +285,12 @@
     {
       "id": "01-23",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "where": "qa/students/m01-*.json",
       "claim": "module changed since the students took it",
-      "evidence": "python3 hermes/scripts/evidence.py 01 at 9851beb: blind, luna and haiku 'stale: made from cb17d794e3; what students get has changed since'. Lessons, quiz and the lab test were changed by the fixes."
+      "evidence": "python3 hermes/scripts/evidence.py 01 at 9851beb: blind, luna and haiku 'stale: made from cb17d794e3; what students get has changed since'. Lessons, quiz and the lab test were changed by the fixes.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py pack 01 (pack 597be0008f0c, from 011052c), cards t_89d174c8 (blind), t_62276184 (Luna), t_58748d5a (Haiku), then box.py grade 01: blind 5/12 and passed the new task; Luna 10/12, lab passed, task passed; Haiku 11/12, lab passed, task passed. evidence.py 01: blind, luna and haiku current. Because the blind student passed the new task too, this run shows no gain from the lessons on that task; the quiz does (5 against 10 and 11). Haiku could not run SAN=1: its student account has no Valgrind and no sudo."
     }
   ]
 }
