@@ -97,8 +97,13 @@ BUTTONS = "".join(f"<button data-control='{n}'>{n}</button>" for n in ("play", "
 RUN = HEAD + "<svg viewBox='0 0 300 100'><rect id='r' width='30' height='30' fill='#c22'/></svg><p aria-live='polite' id='t'></p>" + BUTTONS + """<script>
 let n = 0, timer; const $ = c => document.querySelector(`[data-control=${c}]`), go = i => { n = i; r.setAttribute('x', n * 40); t.textContent = `Simulation: event ${n} of 5` }, stop = () => clearInterval(timer);
 $('step').onclick = () => { stop(); if (n < 5) go(n + 1) }; $('reset').onclick = () => { stop(); go(0) }; $('pause').onclick = stop; $('play').onclick = () => { stop(); timer = setInterval(() => n < 5 ? go(n + 1) : stop(), 400) }; go(0)</script></body></html>"""
+# The same five events, but each one takes 1.6 seconds to arrive, and only then the text says so. Another press completes the movement first, and Step goes off at the end of the fifth
+SLOW = RUN.split("<script>")[0] + """<script>
+let n = 0, timer, way; const $ = c => document.querySelector(`[data-control=${c}]`), show = () => { r.setAttribute('x', n * 40); t.textContent = `Simulation: event ${n} of 5`; $('step').disabled = n === 5 };
+const land = () => { if (way) { way.onfinish = null; way.cancel(); way = null; n++; show() } }, go = () => { land(); if (n === 5) return; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { n++; show() } else { way = r.animate([{transform: 'none'}, {transform: 'translateX(40px)'}], 1600); way.onfinish = land } }, stop = () => clearInterval(timer);
+$('step').onclick = () => { stop(); go() }; $('reset').onclick = () => { stop(); land(); n = 0; show() }; $('pause').onclick = () => { stop(); land() }; $('play').onclick = () => { stop(); go(); timer = setInterval(go, 2500) }; show()</script></body></html>"""
 PICTURE = "<svg viewBox='0 0 300 100'><rect id='r' width='30' height='30' fill='#c22'/></svg>"; MOVE = "<button onclick=\"r.setAttribute('x', 90)\">move</button>"
-GOOD = {"still.svg": SVG.format("red"), "run.html": RUN, "noise.html": RUN.replace("stop(); go(0) }", "stop(); go(0); r.setAttribute('fill', '#cc2223') }"),      # nobody can see one level of blue
+GOOD = {"still.svg": SVG.format("red"), "run.html": RUN, "slow.html": SLOW, "noise.html": RUN.replace("stop(); go(0) }", "stop(); go(0); r.setAttribute('fill', '#cc2223') }"),      # nobody can see one level of blue
          "slider.html": HEAD + PICTURE + "<label>x <input type='range' max='200' value='0' oninput=\"r.setAttribute('x', value)\"></label></body>"}
 BAD = {   # name: (source, what check must say, at least in this view)
     "net-fetch.html": (HEAD + PICTURE + MOVE + "<script>fetch('https://example.com/a').catch(() => {})</script>", "asks for the network", "360-light"),
@@ -126,7 +131,8 @@ class Browser(Module):
     def test_good_visuals_pass_and_leave_screenshots_outside_git(self):
         r, d = self.check(GOOD, 0); self.assertTrue(d["passed"]); self.assertEqual({n: c["problems"] for n, c in d["checked"].items()}, {n: [] for n in GOOD}); shots = sorted(p.name for p in (self.work / "visuals/m90/shots/run.html").iterdir())
         for view in ("360-light", "360-dark", "1100-light", "1100-dark"): self.assertIn(f"{view}-00-start.png", shots)
-        self.assertEqual(len([s for s in shots if s.startswith("360-light-") and s.endswith("step.png")]), 5); self.assertEqual(self.do("git", "status", "--porcelain", "-uall").stdout.split("\n")[-2], "?? qa/visuals/m90.json")
+        for name in ("run.html", "slow.html"): self.assertEqual(len(list((self.work / f"visuals/m90/shots/{name}").glob("360-light-*step.png"))), 5, f"{name}: one picture for each event, taken when it has ended")
+        self.assertEqual(self.do("git", "status", "--porcelain", "-uall").stdout.split("\n")[-2], "?? qa/visuals/m90.json")
     def test_each_fault_is_found(self):
         r, d = self.check({n: s for n, (s, _, _) in BAD.items()}, 1); self.assertFalse(d["passed"])
         for name, (_, what, view) in BAD.items():
