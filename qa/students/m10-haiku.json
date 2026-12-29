@@ -29,47 +29,51 @@
   "lab_passed": true,
   "tests_passed": "28/28",
   "test_runs": 1,
-  "explain_back": [
-   "UDP sends postcards: each sendto is one whole datagram, and each recvfrom returns exactly one, so there is no stream to cut. If the buffer is too small the rest is silently lost, and a full receive buffer quietly throws away the newest datagrams while sendto still reports success.",
-   "To find devices you ask a multicast group and the devices answer to the sender's address; a listener must bind to 0.0.0.0 and join the group, and a finder collects answers over several rounds and counts each service address once.",
-   "withheld: about the hidden task"
-  ],
   "learned": [
-   "A UDP socket bound to a unicast address hears only datagrams sent to that address; a group member must bind to 0.0.0.0 and join the group, or it hears nothing sent to the group.",
-   "A UDP receive buffer that is too small silently drops the rest of the datagram, and a full receive buffer silently drops new datagrams, while sendto still reports success.",
-   "withheld: about the hidden task"
+   "UDP is a stack of postcards: one sendto makes one datagram, one recvfrom returns exactly one, and a too-small buffer silently cuts off the rest.",
+   "A UDP receiver binds to a port with no connection; recvfrom tells you who sent each message, and for a multicast group you bind to 0.0.0.0 and join the group.",
+   "Because UDP never reports loss, the program must add its own help: ids to match answers to questions, sequence numbers to see gaps, repeated sends, and one fixed deadline so that silence ends the wait."
   ],
   "confusing": [
    {
-    "where": "read/03-lost-doubled-overtaken.md, 'Follow the first seven'",
-    "what": "The text says the relay 'lets 1 go' after 300 ms of silence, but that timing rule is only in a parenthesis and the code excerpt does not show it. I did not open demos/lossy_relay.cpp, so I could not check the rule."
+    "where": "read/02-how-big.md, section 'The arithmetic' (table)",
+    "what": "The table says a socket 'can forbid' cutting, but the lesson never says which setting the lab code uses, nor whether udp_send in the lab needs one. I had to guess from the how_big demo."
    },
    {
-    "where": "read/01-one-call-one-message.md, 'One box, two owners'",
-    "what": "It says the socket that was bound last gets all the datagrams, but it does not say how the kernel decides which socket is 'last' or what the rule is on other systems. The quiz answer depends on that wording."
+    "where": "read/04-ask-again.md, section 'What the demo leaves out'",
+    "what": "The explanation of why poll() can say readable and then recvfrom has nothing ('the kernel may discard it as damaged') is thin, and I only understood the EAGAIN case by following the lab hint."
    },
-   "withheld: about the hidden task"
+   {
+    "where": "lab/lab.md, section 'Requirements', item 4",
+    "what": "The rule about timeouts above INT_MAX and the test value 4294967297 ms were not explained in the lessons; I followed the given code and did not understand why that number."
+   }
   ],
   "undefined_terms": [
-   "withheld: about the hidden task"
+   "ip_mreq (used in lesson 5 before its fields are explained beyond one bullet)",
+   "ceil<milliseconds> rounding (appears in the lab hints before any lesson explains chrono rounding)",
+   "rmem_default (used in lesson 3 as a path without explaining the kernel buffer units)"
   ],
   "needed_but_not_taught": [
-   "Aggregate initialisation with default member initialisers, e.g. DiscoveryMessage{DiscoveryKind::Question, id}; I relied on C++ knowledge, not on the course",
-   "Why nk::local_port is in nk/tcp_server.hpp and not in nk/udp.hpp; the lesson code includes it, but the text does not say so",
+   "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "read/02-how-big.md: my first read was cut off mid-lesson, so I read its last section only after doing the task. The section itself has no errors that I found.",
-   "withheld: about the hidden task"
+   "quiz_questions.json, question 2: the only option that gives 'all three' datagrams says 'the second cut to 1472 bytes'. Lesson 2 says a 1473-byte datagram is delivered whole, not cut, so the wording contradicts the lesson and no option states the correct result plainly."
+  ],
+  "hardest_step": "withheld: about the hidden task",
+  "explain_back": [
+   "Think of UDP as postcards: each sendto is one whole message, and each recvfrom gives you exactly one back. If a message is bigger than your buffer the extra bytes are thrown away with no warning.",
+   "A UDP receiver does not need a connection: it binds to a port and the sender's address comes with every message. To hear a multicast group you bind to 0.0.0.0 and also join the group.",
+   "UDP never tells you about loss, so the program adds its own help. Ids match answers to questions, sequence numbers reveal gaps, and one fixed deadline stops the wait even when rubbish keeps arriving."
   ],
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "290e956601e34255bc27e7e34ba84e0f",
-  "pack": "sha256:eb8a6f329fe88dc9ad49136fb5f323a7e3785b9c3d40d78922967842fde631df",
-  "source": "sha256:d28f38b1e2779aedf7bc00322f1da452bed313a852b5ec982bd6e343ea25c932",
-  "revision": "33c936531d0e0feaa9c3abd175877fc717f406e9",
-  "graded": "2026-12-29T09:46:09-05:00",
+  "pack_id": "f35aa1dc14bf4ab899e979a52151fdf5",
+  "pack": "sha256:e5d1276e56413e9fb75903f86d28629ec887690d0f16fa74ee959de3dc8eabb6",
+  "source": "sha256:6e98aca08a9336ac04576b697423f046a479ee2d7b04109e17860ada7d6529a7",
+  "revision": "a1982271a31bb34d96f52cd3470c94b6a21b0bcd",
+  "graded": "2026-12-29T12:51:49-05:00",
   "handed_in": [
    "quiz",
    "task",

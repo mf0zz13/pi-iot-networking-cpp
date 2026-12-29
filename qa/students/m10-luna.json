@@ -3,15 +3,15 @@
  "module": "10",
  "quiz": {
   "module": "10",
-  "score": 11,
+  "score": 9,
   "of": 12,
   "kinds": {
    "concept": [
-    3,
+    2,
     4
    ],
    "applied": [
-    4,
+    3,
     4
    ],
    "course": [
@@ -20,38 +20,41 @@
    ]
   },
   "wrong": [
-   2
+   2,
+   4,
+   6
   ]
  },
  "transfer_passed": false,
  "transfer_output": "withheld: the output of the hidden test is kept outside git",
- "lab_verified": false,
+ "lab_verified": true,
  "report": {
-  "lab_passed": false,
-  "tests_passed": "0/28 (lab stopped at starter TODOs)",
-  "test_runs": 1,
+  "lab_passed": true,
+  "tests_passed": "15/15 discovery, 2/2 responder, 11/11 UDP",
+  "test_runs": 2,
   "learned": [
-   "UDP keeps each message separate, but a short receive buffer throws away the tail instead of saving it for later. An empty UDP message is still a message, not a hangup.",
-   "A successful send only says the local kernel accepted the message, so queues and networks can lose it without telling the sender. Numbering helps spot gaps or duplicates, but can't detect the very last missing message.",
-   "A retrying question needs an id and a firm deadline so an old answer cannot masquerade as a new one. Discovery can ask a local multicast group and then use the sender's address to reply directly."
+   "UDP keeps each message separate, but a successful send does not mean the other program got it. If a message is too big for the receive space, the leftover part disappears.",
+   "UDP messages can vanish, repeat, or arrive out of order, so a counter helps spot some of that. A gap might be a late message or a lost one, and the last message can vanish without a gap afterward.",
+   "For finding devices, a listener joins a group and binds broadly, then a finder asks several times and collects answers until each time window ends. The answer's source address lets the finder contact the device without having its address written down first."
   ],
   "explain_back": [
-   "UDP keeps each message separate, but a short receive buffer throws away the tail instead of saving it for later. An empty UDP message is still a message, not a hangup.",
-   "A successful send only says the local kernel accepted the message, so queues and networks can lose it without telling the sender. Numbering helps spot gaps or duplicates, but can't detect the very last missing message.",
-   "A retrying question needs an id and a firm deadline so an old answer cannot masquerade as a new one. Discovery can ask a local multicast group and then use the sender's address to reply directly."
+   "UDP keeps each message separate, but a successful send does not mean the other program got it. If a message is too big for the receive space, the leftover part disappears.",
+   "UDP messages can vanish, repeat, or arrive out of order, so a counter helps spot some of that. A gap might be a late message or a lost one, and the last message can vanish without a gap afterward.",
+   "For finding devices, a listener joins a group and binds broadly, then a finder asks several times and collects answers until each time window ends. The answer's source address lets the finder contact the device without having its address written down first."
   ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/02-how-big.md — The arithmetic",
-    "what": "I found it hard to keep straight that the MTU includes headers, so the usable data limit is lower than 1500."
+    "what": "I had to keep straight whether the 1500-byte MTU included IP/UDP headers or only our payload."
    },
    {
     "where": "read/03-lost-doubled-overtaken.md — Number every message",
-    "what": "I had to trace the expected number and missing set together to understand why a late packet and a duplicate look different."
+    "what": "A missing number can mean it is only late, so the counter cannot claim immediate loss."
    },
    {
     "where": "read/04-ask-again.md — The id",
-    "what": "The rule about one deadline, including when wrong answers arrive, took careful rereading."
+    "what": "The fixed deadline and repeatedly recalculated time left took a second read to follow."
    }
   ],
   "undefined_terms": [],
@@ -59,15 +62,14 @@
    "withheld: about the hidden task"
   ],
   "errors_found": [],
-  "hardest_step": "The UDP lab's receive loop: I got stuck on the provided starter TODOs before implementing the discovery format and finder.",
-  "task_notes": "withheld: about the hidden task"
+  "hardest_step": "Keeping a single deadline for each receive round while ignoring malformed and unrelated datagrams."
  },
  "evidence": {
-  "pack_id": "290e956601e34255bc27e7e34ba84e0f",
-  "pack": "sha256:eb8a6f329fe88dc9ad49136fb5f323a7e3785b9c3d40d78922967842fde631df",
-  "source": "sha256:d28f38b1e2779aedf7bc00322f1da452bed313a852b5ec982bd6e343ea25c932",
-  "revision": "33c936531d0e0feaa9c3abd175877fc717f406e9",
-  "graded": "2026-12-29T09:44:22-05:00",
+  "pack_id": "f35aa1dc14bf4ab899e979a52151fdf5",
+  "pack": "sha256:e5d1276e56413e9fb75903f86d28629ec887690d0f16fa74ee959de3dc8eabb6",
+  "source": "sha256:6e98aca08a9336ac04576b697423f046a479ee2d7b04109e17860ada7d6529a7",
+  "revision": "a1982271a31bb34d96f52cd3470c94b6a21b0bcd",
+  "graded": "2026-12-29T12:50:12-05:00",
   "handed_in": [
    "quiz",
    "task",
