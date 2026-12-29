@@ -1,20 +1,21 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-28: Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB",
-  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 26.7 C, throttled=0x0",
+  "bench.py facts, 2026-12-28 evening: Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB",
+  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 27.2 C, throttled=0x0",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 10 at 35e4aad with NK_SIM=1: the solution passed plain (63 s) and with SAN=1 (95 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
+  "bench.py test 10 at 95fa753 with NK_SIM=1: the solution passed plain (63 s) and with SAN=1 (95 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
+  "since the verdict at 35e4aad the only change under content/ and code/ is seven time values in visuals/seven-datagrams.html; the code fingerprint is the same, and the animation is a web page that was not opened on the bench Pi",
   "not shown by this run: which memory checker SAN=1 selected, case counts, compiler warnings (bench.py keeps output of failed runs only)",
   "no demo, tutorial or lab program was run on the bench Pi, and no pin or sensor was touched"
  ],
  "changed": [],
  "module": "10",
  "by": "course-checker",
- "when": "2026-12-28T11:34:37-05:00",
- "source": "sha256:d17c47c977a1fb6fc9cc229bbc4af81257f1395e444778f4f8c16444e6c34131",
- "revision": "35e4aad175d0f800edfc839bef0b3ba804c8d47a",
+ "when": "2026-12-28T21:26:11-05:00",
+ "source": "sha256:4058e9b5d48c60c6bde99d760323e757eb0ea672c0b2348771f155745b08213a",
+ "revision": "95fa753c1e674e5bd1df82cd2880dc831fa50c78",
  "verdict": "wired checks deferred",
  "not_checked": [
   "10-W01: > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",
