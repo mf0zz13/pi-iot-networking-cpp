@@ -1,15 +1,15 @@
 {
  "module": "10",
  "passed": true,
- "when": "2026-12-28T21:17:21-05:00",
+ "when": "2026-12-28T23:27:42-05:00",
  "checked": {
-  "full-box.svg": {
-   "sha256": "be333bc1a30d2fe5282f50fe9846079e3816d36d3f732f72cfe4aeed0aa5a991",
+  "full-box.html": {
+   "sha256": "2aa5795a6e2e2ae5b5241d5b6921c02d6d0dd0fa4fb56b344c6ae75738e8830b",
    "problems": [],
    "notes": []
   },
   "late-answer.html": {
-   "sha256": "15d88e006587ea2170f48d690d1db99862c833ca6c15e69954ce1ed026e1eb2d",
+   "sha256": "01795ec28210029e632bb383d2eddb478568ee3816228f424c63f7aed9c3aaa3",
    "problems": [],
    "notes": []
   },
@@ -19,15 +19,15 @@
    "notes": []
   },
   "who-hears.html": {
-   "sha256": "775b8b70ed32c3c9c9408e64d3bbd1ba7fc778fdf28dcd061d1e3963ac951e0d",
+   "sha256": "009ac2295bac8094d6b2ea6b8cb917abe6cc4bd8cacce0273ca6a47762184da7",
    "problems": [],
    "notes": []
   }
  },
  "made": {
-  "full-box.svg": "claude-opus-5-6 drew it alone",
   "seven-datagrams.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: cards get their mark only in the relay, pause completes the step, the label 'second copy' fits its box, Play goes on after the phone is turned, the legend says 'held, overtaken' (the last two found by the reviewer); claude-opus-5-6 doubled the movement times and reading pauses, as Mike asked",
-  "late-answer.html": "claude-opus-5-6 drew it; gemini-helium-xhigh found that the wait for question 2 was longer than the timeout, claude-opus-5-6 corrected it",
-  "who-hears.html": "claude-opus-5-6 drew it alone"
+  "late-answer.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the verdict 'wrong' or 'right' stands outside the zone 'What you can know', the right side says that answer 1 arrived, also with reduced motion",
+  "who-hears.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: a copy gets its mark only when it has arrived, the chosen button looks as in late-answer.html, less high on a computer, 'network card' has room on a phone",
+  "full-box.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the numbers 0 and 220 stand at the box only while those datagrams lie in it, the counters run along with the moving cards, no border changes after Pause, less high on a computer"
  }
 }
