@@ -1,0 +1,39 @@
+{
+ "facts": [
+  "Bench Pi: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64",
+  "g++ (Debian 14.2.0-19) 14.2.0, cmake 3.31.6, OpenSSL 3.5.10",
+  "/dev/gpiochip0, 1 and 4, /dev/i2c-1, 20 and 21; user pi is in sudo, gpio and i2c",
+  "26.2 °C at rest (vcgencmd), get_throttled 0x0"
+ ],
+ "confirmed": [
+  "bench.py test 01 with NK_SIM=1, reference solution: plain and memory checkers passed, also after touching the sources so that the bench compiled them again (16 s and 53 s)",
+  "Board, system, kernel release, g++ and cmake versions are those that lessons 1 and 2 print and SYLLABUS.md names"
+ ],
+ "changed": [
+  "content/m01/04-files-and-system-calls.md: normal temperature range at rest is now about 20 to 70 °C, was 30 to 70; the bench read 26.2 °C (finding 01-24)"
+ ],
+ "module": "01",
+ "by": "course-checker",
+ "when": "2026-12-29T14:18:44-05:00",
+ "source": "sha256:527f8cc67e8414540fcad96345bc63676dff6209f5830b625b80acefce1b6243",
+ "revision": "52637d025524e8260641d3c93eb1f2ed6927c0c2",
+ "verdict": "wired checks deferred",
+ "not_checked": [
+  "01-W01: After a few lines of welcome text you should see this. Expected on the Pi:",
+  "01-W02: > **On the bench:** Today that is only the Pi, its power supply and perhaps a network cable. The breadboard stays in its bag.",
+  "01-W03: > **On the bench:** Still only the Pi. If `hello_pi` runs, your compiler, the course files and your connection all work.",
+  "01-W04: > **On the bench:** Run `./check.sh 01` on the Pi now. A failing test run proves that the compiler, CMake and the course files all work. The breadboard stays in its bag.",
+  "01-W05: > **On the bench:** Run the command every few seconds and watch the value move a little by itself. No part of this needs the breadboard: the sensor is inside the processor.",
+  "01-W06: > **On the bench:** Run `count_reads` on `/sys/class/thermal/thermal_zone0/temp`. The sensor file gives its few bytes in one read, then 0. Even a sensor has an end.",
+  "01-W07: > **On the bench:** Still only the Pi. Run all of this over SSH, so that you know the tools work here before the first wire goes in.",
+  "01-W08: ## On the bench",
+  "01-W09: Lesson 1, a newly written card: the Imager 2.0 pages and names, the Lite 64-bit image, the first start within five minutes, red and green lights",
+  "01-W10: Lesson 1, first login and first commands on a new card: fingerprint question, hidden password, hostname says sentinel, uname -m aarch64, dpkg --print-architecture arm64, uptime -p; after sudo poweroff the green light stops and the red one stays",
+  "01-W11: Lesson 2 on a new card: apt update, full-upgrade, reboot, the one-line install, then g++, cmake and valgrind --version answer as printed (valgrind brings libc6-dbg with it)",
+  "01-W12: Lesson 2: git clone on the Pi from GitHub after module 01 is published, ls of code/, compile and run of hello_pi and of the changed copy",
+  "01-W13: Lessons 3 and 6: SAN=1 ./check.sh 01 on the untouched starter prints the line 'Memory checkers: UBSan + Valgrind Memcheck (ASan cannot start on this kernel)' and 0/14; a program built with -fsanitize=address dies with the quoted message; valgrind and gdb sessions as printed",
+  "01-W14: Tutorial step 4, load test: with four 'yes' running the temperature climbs and then sinks again",
+  "01-W15: Tutorial: cputemp reads the processor's real sensor and prints one sample per second",
+  "01-W16: Lessons 2 and tutorial step 5: /tmp is tmpfs on the fresh system (findmnt /tmp) and is empty after a restart"
+ ]
+}
