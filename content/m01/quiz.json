@@ -15,28 +15,28 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "`buffer` is a `std::vector<char>` with 8 elements. By a mistake the program writes to `buffer[5000]`, and that address happens to lie inside another vector that is in use. What does AddressSanitizer do?",
+  "q": "A function has the plain array `char text[16];`. By a mistake it writes `text[n] = '\\0';` while `n` is 16. You run the program under Valgrind, with no other checker. What does Valgrind say about this line?",
   "options": [
-   "It says nothing about this write",
-   "It reports a write 4992 bytes past the block",
-   "It reports it when the other vector is freed",
-   "It refuses to compile the line"
+   "Nothing at all",
+   "Invalid write, 0 bytes after a block",
+   "Invalid write, on the stack of the function",
+   "Use of an uninitialised value"
   ],
   "answer": 0,
-  "explain": "ASan leaves guarded gaps around each block and stops at the first access that lands in a gap. This write jumped over the gap into memory that is in use. No report means only that no gap was touched."
+  "explain": "Valgrind keeps its notes about memory that the program asks for while running, such as the inside of a std::vector. For a plain array inside a function it sees nothing wrong. UBSan reports the index, and that is why SAN=1 uses both."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "On the Pi's current system, a program adds a line to `/tmp/temps.csv` every second. What does that normally mean for the microSD card and the file?",
+  "q": "You compile a program without any bug with `-fsanitize=address` and start it on your Pi 4B. What happens?",
   "options": [
-   "The card is written; the file survives a restart",
-   "The card is written; the file is deleted at the next start",
-   "The card is not written; the file is saved at shutdown",
-   "The card is not written; the file is gone after a restart"
+   "It runs normally, but clearly slower",
+   "It runs, and warns that it checks only the heap",
+   "It is not built: g++ refuses the flag on ARM",
+   "It ends with an error before `main` begins"
   ],
   "answer": 3,
-  "explain": "Raspberry Pi OS normally keeps /tmp in memory. `findmnt /tmp` shows `tmpfs` if yours does. The log costs the card nothing, and it does not survive a restart."
+  "explain": "AddressSanitizer wants a place at a fixed address that lies beyond the 39-bit addresses of this kernel. It gives up before main begins, whatever the program is. On the Pi, use -fsanitize=undefined and Valgrind instead."
  },
  {
   "id": 4,
@@ -62,17 +62,17 @@
    "3, one for each <<"
   ],
   "answer": 3,
-  "explain": "The trace in lesson 3 shows it: \"read gave me \", \"6\" and \" bytes\\n\" are three separate write(2, ...) calls. std::cerr hands over each piece at once."
+  "explain": "The trace in lesson 4 shows it: \"read gave me \", \"6\" and \" bytes\\n\" are three separate write(2, ...) calls. std::cerr hands over each piece at once."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "This is the core of the demo `off_by_one`. You build it with AddressSanitizer and run `echo sensors | /tmp/off_by_one`. What happens?\n\nstd::vector<char> buffer(8);\nssize_t got = read(fd, buffer.data(), buffer.size());\nbuffer[got] = '\\0';\nstd::cout << \"you typed: \" << buffer.data() << \"\\n\";",
+  "q": "This is the core of the demo `off_by_one`. You run `echo sensors | valgrind -q ./build/m01/off_by_one`. What do you see first?\n\nstd::vector<char> buffer(8);\nssize_t got = read(fd, buffer.data(), buffer.size());\nbuffer[got] = '\\0';\nstd::cout << \"you typed: \" << buffer.data() << \"\\n\";",
   "options": [
-   "It prints `you typed: sensors`, with no report",
-   "It prints `you typed: sensor`, with no report",
-   "ASan reports a write, 0 bytes after the block",
-   "ASan reports a read, 1 byte after the block"
+   "Only `you typed: sensors`, and no report",
+   "Only `you typed: sensor`, and no report",
+   "A report: write, 0 bytes after the block",
+   "A report: write, 1 byte after the block"
   ],
   "answer": 2,
   "explain": "echo adds a newline, so seven letters make 8 bytes. read fills all eight places, got is 8, and the '\\0' goes to buffer[8], the very next byte after the block."
@@ -140,7 +140,7 @@
    "The number of the sample, then degrees Celsius"
   ],
   "answer": 1,
-  "explain": "A line looks like 1,48212. The numbering starts at 1 again in every run, and the value is the sensor's own whole number. Only the screen shows degrees Celsius."
+  "explain": "A line looks like 1,31641. The numbering starts at 1 again in every run, and the value is the sensor's own whole number. Only the screen shows degrees Celsius."
  },
  {
   "id": 12,

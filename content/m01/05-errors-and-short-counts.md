@@ -1,6 +1,6 @@
 # When the kernel says no, or only partly yes: errno and short counts
 
-**Where we are.** In lesson 3 you opened and read a file with four system calls. `first_read` had two weaknesses. When something failed it could not say why, and it called `read` and `write` once and hoped for the best. A device that runs for months cannot do either.
+**Where we are.** In lesson 4 you opened and read a file with four system calls. `first_read` had two weaknesses. When something failed it could not say why, and it called `read` and `write` once and hoped for the best. A device that runs for months cannot do either.
 
 ## Two kinds of bad news
 
@@ -45,6 +45,8 @@ You will also meet `EINTR`, "Interrupted system call", in the manual. It can onl
 Getting fewer bytes than you asked for is called a **short read**. It does not mean the file has ended. It means "this is what I have right now". Only 0 means the end.
 
 `write` can come up short as well. If you offer 600 bytes and it returns 400, the first 400 are written. The other 200 are your job:
+
+<!-- visual: write_all as cards in a queue: 2500 bytes offered, the kernel takes 1000, 1000, 500; data moves forward, size shrinks. Border between what the kernel took and what the program knows (only the returned number) -->
 
 ```text
 data                data + 400        data + 600
@@ -109,7 +111,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-If you built the module in lesson 2, the program is ready. First, three failures:
+You built the module in lesson 3, so the program is ready. First, three failures:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m01/count_reads /nope
@@ -171,13 +173,13 @@ asked to write 200, write returned -1 (File too large)
 
 The second call was not a failure, so it gave no reason. You had to ask for the remaining 200 bytes to learn that there was no room. A program that never compares the count loses 200 bytes and reports success.
 
-> **Pi 4B limit:** A small SD card fills up, often because of a device's own log. The write that hits the limit can look exactly like this. Linux has a pretend full disk to practise on, called `/dev/full`: try `echo hello > /dev/full`. Its counterpart `/dev/null` accepts everything and keeps nothing.
+> **Pi 4B limit:** A small SD card fills up, often because of a device's own log. The write that hits the limit can look exactly like this. Linux has a pretend full disk to practise on, called `/dev/full`. Try `echo hello > /dev/full`: the shell answers `write error: No space left on device`. Its counterpart `/dev/null` accepts everything and keeps nothing.
 
 > **On the bench:** Run `count_reads` on `/sys/class/thermal/thermal_zone0/temp`. The sensor file gives its few bytes in one read, then 0. Even a sensor has an end.
 
 ## The manual is on the Pi
 
-How would you know all this without a course? From the manual pages, which you installed in lesson 1:
+How would you know all this without a course? From the manual pages, which you installed in lesson 2:
 
 ```text
 pi@sentinel:~ $ man 2 read
@@ -205,4 +207,4 @@ The number is the section: 1 for commands, 2 for system calls, 3 for C library f
 - Fewer bytes than you asked for is normal. For `read`, only 0 means the end.
 - After a short `write`, carry on at the first byte that was not written.
 
-These bugs at least leave a trace in a return value. The next lesson is about bugs that leave none, and the two tools that find them.
+These bugs at least leave a trace in a return value. The next lesson is about bugs that leave none, and the tools that find them.

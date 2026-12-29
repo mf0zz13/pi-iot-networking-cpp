@@ -1,6 +1,6 @@
 # How a program talks to the kernel: processes, descriptors and system calls
 
-**Where we are.** In lesson 2 you sent text through standard output and standard error, and the shell redirected them for you. That works because of a mechanism we have not looked at yet. Everything your device will do, from reading a sensor to sending a message, goes through the same mechanism.
+**Where we are.** In lesson 3 you sent text through standard output and standard error, and the shell redirected them for you. That works because of a mechanism we have not looked at yet. Everything your device will do, from reading a sensor to sending a message, goes through the same mechanism.
 
 ## The kernel's service counter
 
@@ -41,7 +41,20 @@ Three are already open when `main` starts:
 | 1 | standard output | `std::cout` |
 | 2 | standard error | `std::cerr` |
 
-The kernel always gives out the lowest free number, so the first file you open is usually 3.
+The kernel always gives out the lowest free number, so the first file you open is usually 3. Follow the table of one process while it opens and closes files:
+
+<!-- visual: the descriptor table of one process, one call per step: open gives 3, open gives 4, close(3) frees a place, the next open gets 3 again. Border between what the kernel keeps (file, position) and what the program holds (a number) -->
+
+```text
+ call                   answer   open after it
+ (main starts)                   0 1 2
+ open("a.txt", …)       3        0 1 2 3
+ open("b.txt", …)       4        0 1 2 3 4
+ close(3)               0        0 1 2   4
+ open("c.txt", …)       3        0 1 2 3 4
+```
+
+After the last line, 3 stands for another file than before. A program that still uses its old 3 for `a.txt` now reads `c.txt`, and no call complains.
 
 "File" is meant broadly. On Linux, a keyboard, a temperature sensor, a pin and a network connection are all reached through descriptors. Learn these four calls and you have the base for every one of them:
 
@@ -106,19 +119,18 @@ int main(int argc, char** argv) {
 The Pi's processor has a temperature sensor inside. The kernel presents it as a file under `/sys`. Nothing in that folder is on the SD card. It is a view into the kernel: when you read this file, the kernel asks the sensor and hands you the answer as text.
 
 ```text
-$ ./build/m01/first_read /sys/class/thermal/thermal_zone0/temp
-```
-
-Expected on the Pi (your process id and temperature will differ):
-
-```text
-my process id is 7644
+pi@sentinel:~/course/code $ cat /sys/class/thermal/thermal_zone0/temp
+35537
+pi@sentinel:~/course/code $ ./build/m01/first_read /sys/class/thermal/thermal_zone0/temp
+my process id is 1927108
 open gave me file descriptor 3
 read gave me 6 bytes
-48212
+36024
 ```
 
-Six bytes: five digits and a newline. The unit is thousandths of a degree, so this is 48.212 °C. You have just read a hardware sensor from C++.
+Six bytes: five digits and a newline. The unit is thousandths of a degree, so this is 36.024 °C. Anything between about 30 and 70 °C is normal. You have just read a hardware sensor from C++.
+
+If the shell says `./build/m01/first_read: No such file or directory`, the module is not built yet, or you are in another folder. Go back to the two `cmake` commands of lesson 3.
 
 > **On the bench:** Run the command every few seconds and watch the value move a little by itself. No part of this needs the breadboard: the sensor is inside the processor.
 
@@ -150,17 +162,18 @@ exit_group(0)                           = ?
 - `open` shows up as `openat`, a newer form that the C library uses for you. `AT_FDCWD` means "relative to the current folder".
 - `std::cerr` ends in `write(2, …)`. Every stream you ever used was built on calls like this.
 - `exit_group` is the last request of every program: "end this process, with exit code 0". It never returns, so strace prints `?` for the answer.
-- The whole file is about 90 lines long. The rest is the program being loaded, before `main` starts. That is why we look at the end.
 
-To see only some calls, name them: `strace -e trace=openat,read,write,close ./build/m01/first_read /tmp/fake_temp`.
+The whole file has 84 lines. Most of the others load the program, before `main` starts. That is why we look at the end.
+
+To record only some calls, name them: `strace -e trace=openat,read,write,close -o /tmp/trace.txt` and then the program, as before.
 
 > **Common mistake:** Passing `sizeof buffer` to `write` after a `read`. You then send leftover memory along with the data. In a network program, that can leak a password to a stranger.
 
 ## Check yourself
 
-1. A program opens two files, closes the first, then opens a third. Which descriptors does it get?
+1. A program opens two files, closes the **second**, then opens a third. Which descriptor does the third file get?
 
-<details><summary>Answer</summary>3, 4, and then 3 again. Closing 3 frees it, and the kernel gives out the lowest free number.</details>
+<details><summary>Answer</summary>4. The first two files got 3 and 4, and closing the second frees 4 again. 3 is still taken, so 4 is the lowest free number.</details>
 
 2. In the trace, why does `read(3, …, 64)` return 6?
 

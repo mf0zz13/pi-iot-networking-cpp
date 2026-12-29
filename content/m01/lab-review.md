@@ -136,7 +136,22 @@ The test sends `first piece, `, waits until it comes out, and only then sends th
 
 **Another one:** `write_all(kStandardOutput, buffer, sizeof buffer)`. It always writes 4096 bytes, and the tests report `got 4096 bytes, expected 18`. What follows the 18 real bytes is whatever was in that memory before.
 
-**And a third:** no check for 0 at all. The program reads "nothing" forever. The tests stop it after three seconds and tell you which return value to look at.
+**One that only `SAN=1` finds:** the habit of ending every text with a zero byte.
+
+```cpp
+    buffer[got] = '\0';
+```
+
+With small files this is harmless, and with large ones it seems to be: `./check.sh 01` says `14/14 passed`. But when `read` fills the buffer, `got` is 4096, and the last valid position is 4095. `SAN=1 ./check.sh 01` stops at that moment:
+
+```text
+…/picat.cpp:44:15: runtime error: index 4096 out of bounds for type
+  'char [4096]'
+```
+
+That is UBSan's voice. Our buffer is a plain array inside a function, where Valgrind sees nothing wrong. The cure is to leave the line out. `write_all` gets the size, so nobody needs a zero byte.
+
+**And a fourth:** no check for 0 at all. The program reads "nothing" forever. The tests stop it after three seconds and tell you which return value to look at.
 
 ## TODO 4: the loop in run
 
@@ -165,7 +180,7 @@ Here you see why `CopyResult` has three values. A missing input is a problem wit
   FAIL  when the output is full, says so once, stops at once, ...
         standard error is wrong. It said:
         picat: stdout: No space left on device
-picat: stdout: No space left on device
+        picat: stdout: No space left on device
 ```
 
 If both return at once, one mistyped name costs the user all the files behind it, and two other tests fail.
@@ -195,7 +210,7 @@ For the file that we did open, there is one `close`, and every path after a succ
 **A wrong version people write:** `return copy_to_stdout(fd, name);` with the `close(fd);` on the line below. That line never runs. Small tests pass, because the kernel cleans up when the process ends. The test with 100 files and room for 20 does not:
 
 ```text
-        picat: /tmp/picat-test-37CrsY/17: Too many open files
+        picat: /tmp/picat-test-l1Rq8W/16: Too many open files
 ```
 
 Your device will be one process that runs for months. Nobody cleans up after it.

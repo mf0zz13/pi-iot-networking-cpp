@@ -6,10 +6,18 @@ Write `picat`. It copies files, or its standard input, to standard output. That 
 
 ## What you already have
 
-- From lesson 3: `open`, `read`, `write`, `close`, and descriptors 0, 1 and 2.
-- From lesson 4: `errno`, `std::strerror`, and what short reads and short writes mean.
+- From lesson 4: `open`, `read`, `write`, `close`, and descriptors 0, 1 and 2.
+- From lesson 5: `errno`, `std::strerror`, and what short reads and short writes mean.
 - From the tutorial: the form of an error message, and saving `errno` before the next call.
 - The starter, `m01-pi-bench/lab/starter/picat.cpp`. It compiles already. The includes, the function signatures and `main` are done, and six TODOs are left.
+
+Open it in the editor of your choice, for example:
+
+```text
+pi@sentinel:~/course/code $ nano m01-pi-bench/lab/starter/picat.cpp
+```
+
+If you ever want to begin again from the untouched starter, `git checkout m01-pi-bench/lab/starter/picat.cpp` brings it back. **It throws your version away without asking.**
 
 The starter defines one small type for you: `enum class CopyResult { Ok, InputFailed, OutputFailed };`. It works like an `enum` in C#: a value is exactly one of the three names, and you write it with the type in front, as in `return CopyResult::Ok;`. You compare it with `==`.
 
@@ -50,7 +58,7 @@ An unfinished TODO throws an exception, and `main` turns that into a line such a
 The TODO numbers are the order that lets you test earliest. It is not the order in the file.
 
 1. **TODO 1, `complain`:** one line of output. You know it from the tutorial.
-2. **TODO 2, `write_all`:** write until nothing is left. Draw the picture from lesson 4 first, with `data` and `size` on it.
+2. **TODO 2, `write_all`:** write until nothing is left. Draw the picture from lesson 5 first, with `data` and `size` on it.
 3. **TODO 3, `copy_to_stdout`:** the read loop. Three possible answers from `read`, three reactions.
 4. **TODO 4, the loop in `run`:** call `copy_one` for every name and work out the exit code. Now `picat` works with standard input. Try it before you go on. Expect 3/14 tests.
 5. **TODO 5, `copy_one`:** open, copy, close. Expect 13/14.
@@ -104,7 +112,7 @@ pi@sentinel:~/course/code $ ./check.sh 01
 pi@sentinel:~/course/code $ SAN=1 ./check.sh 01
 ```
 
-Each must end with `14/14 passed`. The second runs the same tests with the memory checkers. Do both: a write outside your buffer can slip through the first.
+Each must end with `14/14 passed`. The second runs the same tests with the checkers from lesson 6 and takes a minute or two. Do both: a write outside your buffer passes the first without a word. If the second complains, look for the first line that names `picat.cpp`.
 
 One test plays a trick you cannot easily do by hand. It stops `picat` at each write to standard output and lowers the number of bytes to 1000 at most, so you get real short writes. If only that test fails, look at `write_all`.
 

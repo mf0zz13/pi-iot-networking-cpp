@@ -3,32 +3,92 @@
  "slug": "pi-bench",
  "title": "Your Pi, your toolchain, and how Linux programs talk to the kernel",
  "part": "Part 1 — The bench",
- "hours": 3.5,
+ "hours": 4,
  "summary": "Set up a Raspberry Pi 4B you reach over SSH, learn the terminal and the build tools, and write a program that talks to the Linux kernel directly without losing a byte.",
  "outcomes": [
-  "you can set up a Pi 4B without a screen and log in over SSH",
+  "you can set up a Pi 4B without a screen, log in over SSH and switch it off safely",
+  "you can move around in the terminal, install software and fetch the course",
   "you can compile a program with warnings on, build it with CMake and grade a lab with check.sh",
   "you can explain what a process, a file descriptor and a system call are",
   "you can read and write files with open, read, write and close, and handle errno, short reads and short writes",
-  "you can find a bug with strace, gdb and AddressSanitizer"
+  "you can find a bug with strace, Valgrind, UBSan and gdb, and you know why AddressSanitizer does not start on this Pi"
  ],
- "assumes": ["basic C++ or C#: variables, functions, loops, classes, std::string, std::vector"],
+ "assumes": [
+  "basic C++ or C#: variables, functions, loops, classes, std::string, std::vector"
+ ],
  "introduces": [
-  "flashing Raspberry Pi OS Lite and headless SSH setup", "terminal basics: paths, redirection, pipes, sudo, apt",
-  "standard input, output and error, exit codes", "g++ flags and warnings", "CMake minimum",
-  "the course repository and check.sh", "processes", "file descriptors", "system calls",
-  "open, read, write, close", "errno and strerror", "short reads and short writes", "man pages",
-  "strace", "gdb basics", "AddressSanitizer", "std::from_chars", "reading the SoC temperature from /sys"
+  "flashing Raspberry Pi OS Lite and headless SSH setup",
+  "terminal basics: paths, redirection, pipes, sudo, apt, git clone",
+  "standard input, output and error, exit codes",
+  "g++ flags and warnings",
+  "CMake minimum",
+  "the course repository and check.sh",
+  "processes",
+  "file descriptors",
+  "system calls",
+  "open, read, write, close",
+  "errno and strerror",
+  "short reads and short writes",
+  "man pages",
+  "strace",
+  "gdb basics",
+  "undefined behaviour",
+  "Valgrind (Memcheck)",
+  "UBSan",
+  "AddressSanitizer, and why it cannot start on the Pi 4B",
+  "SAN=1",
+  "std::from_chars",
+  "reading the SoC temperature from /sys"
  ],
- "builds": ["picat (a program, not a netkit header)"],
+ "builds": [
+  "picat (a program, not a netkit header)"
+ ],
  "lessons": [
-  {"file": "01-meet-the-pi.md", "title": "Meet the Pi: parts, first boot and your first program", "minutes": 35, "demo": "code/m01-pi-bench/demos/hello_pi.cpp"},
-  {"file": "02-terminal-and-toolchain.md", "title": "From the terminal to a checked program: g++, warnings, CMake and check.sh", "minutes": 22, "demo": "code/m01-pi-bench/demos/greet.cpp"},
-  {"file": "03-files-and-system-calls.md", "title": "How a program talks to the kernel: processes, descriptors and system calls", "minutes": 18, "demo": "code/m01-pi-bench/demos/first_read.cpp"},
-  {"file": "04-errors-and-short-counts.md", "title": "When the kernel says no, or only partly yes: errno and short counts", "minutes": 18, "demo": "code/m01-pi-bench/demos/count_reads.cpp"},
-  {"file": "05-gdb-and-asan.md", "title": "Finding bugs that hide: gdb and AddressSanitizer", "minutes": 18, "demo": "code/m01-pi-bench/demos/off_by_one.cpp"}
+  {
+   "file": "01-meet-the-pi.md",
+   "title": "Meet the Pi: a card, a first start and a first login",
+   "minutes": 30
+  },
+  {
+   "file": "02-tools-and-first-program.md",
+   "title": "Install the tools and run your first program",
+   "minutes": 25,
+   "demo": "code/m01-pi-bench/demos/hello_pi.cpp"
+  },
+  {
+   "file": "03-from-command-to-checked-program.md",
+   "title": "From a command to a checked program: g++, warnings, CMake and check.sh",
+   "minutes": 20,
+   "demo": "code/m01-pi-bench/demos/greet.cpp"
+  },
+  {
+   "file": "04-files-and-system-calls.md",
+   "title": "How a program talks to the kernel: processes, descriptors and system calls",
+   "minutes": 18,
+   "demo": "code/m01-pi-bench/demos/first_read.cpp"
+  },
+  {
+   "file": "05-errors-and-short-counts.md",
+   "title": "When the kernel says no, or only partly yes: errno and short counts",
+   "minutes": 18,
+   "demo": "code/m01-pi-bench/demos/count_reads.cpp"
+  },
+  {
+   "file": "06-bugs-that-hide.md",
+   "title": "Finding bugs that hide: Valgrind, UBSan and gdb",
+   "minutes": 22,
+   "demo": "code/m01-pi-bench/demos/off_by_one.cpp"
+  }
  ],
- "tutorial": {"title": "cputemp, a thermometer for the Pi's own processor", "minutes": 35},
- "lab": {"title": "picat, a program that loses nothing", "minutes": 50},
- "review": {"minutes": 15}
+ "tutorial": {
+  "title": "cputemp, a thermometer for the Pi's own processor",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "picat, a program that loses nothing",
+  "minutes": 50
+ },
+ "review": {
+  "minutes": 15
+ }
 }

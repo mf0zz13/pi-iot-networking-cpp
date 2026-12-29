@@ -2,7 +2,9 @@
 
 You are going to build one small, useful program: `cputemp`. It reads the temperature of the Pi's processor, shows it once a second and keeps a log. Every call is checked, and every failure says what went wrong and with which file.
 
-You need an SSH session to the Pi and about 35 minutes. Nothing is wired: the sensor is inside the processor. Type the code instead of pasting it. Typing is slower, and that is when you notice things.
+You need an SSH session to the Pi and about 40 minutes. Nothing is wired: the sensor is inside the processor. Type the code instead of pasting it. Typing is slower, and that is when you notice things.
+
+The circle is always the same: save in `nano` with Ctrl-O and Enter, leave with Ctrl-X, compile, run. If the program behaves as before your change, one of these steps is missing.
 
 **Without a Pi in reach?** On any 64-bit Linux PC, make a stand-in sensor with `printf '48212\n' > /tmp/fake_temp` and use that path wherever the text names the sensor file. From module 03 on, the course code has a built-in simulation, switched on with `NK_SIM=1`.
 
@@ -10,18 +12,24 @@ You need an SSH session to the Pi and about 35 minutes. Nothing is wired: the se
 
 **Goal:** see the raw data before writing any code.
 
-```text
-$ cat /sys/class/thermal/thermal_zone0/temp
-$ strace -e trace=openat,read cat /sys/class/thermal/thermal_zone0/temp
+```sh
+cat /sys/class/thermal/thermal_zone0/temp
 ```
 
-**What you should see.** Expected on the Pi: a number such as `48212`, and near the end of the trace:
+```sh
+strace -e trace=openat,read cat /sys/class/thermal/thermal_zone0/temp
+```
+
+**What you should see.** The first command prints a number such as `35537`. The second prints the trace, and near its end stand these lines. Your number is another one, because the sensor is measured anew:
 
 ```text
 openat(AT_FDCWD, "/sys/class/thermal/thermal_zone0/temp", O_RDONLY) = 3
-read(3, "48212\n", 262144)              = 6
+read(3, "36511\n", 262144)              = 6
+36511
 read(3, "", 262144)                     = 0
 ```
+
+The `36511` on a line of its own is what `cat` prints. Trace and output share the screen.
 
 **Why.** Three facts decide our design. The value is text, not a binary number. It ends with a newline. And it is tiny, so a small buffer will do. (`cat` offers a large one because it is built for large files.) Look at `cat`, too: it read a second time and got 0. It does not trust a short read to be the end.
 
@@ -29,12 +37,15 @@ read(3, "", 262144)                     = 0
 
 **Goal:** a program that opens the sensor and reports failure properly.
 
-Make a folder of your own, then create the file with `nano cputemp.cpp`:
+Go to your own folder from lesson 2, and create the file. `-p` means "no complaint if the folder exists already":
 
 ```text
 pi@sentinel:~ $ mkdir -p ~/bench
 pi@sentinel:~ $ cd ~/bench
+pi@sentinel:~/bench $ nano cputemp.cpp
 ```
+
+Type this:
 
 ```cpp
 #include <fcntl.h>
@@ -62,13 +73,18 @@ int main() {
 }
 ```
 
-**Run it:**
+**Run it.** This is the command that compiles from now on:
+
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g cputemp.cpp -o cputemp
+```
+
+It should print nothing. If it prints an `error:`, compare the line it names, and the one above it, with the text here. Most often a `;` or a `}` is missing. Then:
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -g cputemp.cpp -o cputemp
-$ ./cputemp
+pi@sentinel:~/bench $ ./cputemp
 cputemp: /sys/class/thermal/thermal_zone9/temp: No such file or directory
-$ echo $?
+pi@sentinel:~/bench $ echo $?
 1
 ```
 
@@ -126,17 +142,18 @@ int main() {
 }
 ```
 
-**Run it.** Compile with the same command, then `./cputemp`. Expected on the Pi, with your own value:
+**Run it.** Compile with the same command, then `./cputemp`:
 
 ```text
-48.212 C
+pi@sentinel:~/bench $ ./cputemp
+33.589 C
 ```
 
 **Why.** Four decisions are hiding in here.
 
 - **One `read` is enough here, and only here.** The kernel builds the whole sensor text for one request, and six bytes fit easily in 32. For anything that can be longer than the buffer, or that arrives in pieces, you need a loop. The lab is about exactly that.
 - **`errno` is saved before `close`.** We want to close the file in every case, and `close` could replace the reason.
-- **`std::from_chars` takes two pointers**, the start and the end of the text. It stops at the first character that is not part of a number, here the newline. We don't need a `'\0'`, so the bug from lesson 5 cannot happen.
+- **`std::from_chars` takes two pointers**, the start and the end of the text. It stops at the first character that is not part of a number, here the newline. We don't need a `'\0'`, so the bug from lesson 6 cannot happen.
 - **The number is checked.** `result.ec` is the error code; `std::errc{}` means "no error". A file that holds `banana` gets a message, not a temperature of 0.
 
 ## Step 4: Watch it over time
@@ -167,22 +184,26 @@ int main(int argc, char** argv) {
 
 `log_path` is not used yet. It is for step 5.
 
-**Run it on the bench.** Compile, then open a second SSH window from your laptop so you have two prompts. In the first, start `./cputemp 30`. In the second, give one of the Pi's four cores pointless work:
+**Run it on the bench.** Compile. Then open a second terminal window on your laptop and log in there too, so that you have two prompts. In the first, start `./cputemp 60`. In the second, give the Pi pointless work:
 
-```text
-pi@sentinel:~ $ yes > /dev/null
+```sh
+timeout 25 yes > /dev/null &
 ```
 
-`yes` prints the letter y forever, and `/dev/null` throws it away. Let it run for about 20 seconds and stop it with Ctrl-C. Expected on the Pi, with your own numbers:
+`yes` prints the letter y forever, `/dev/null` throws it away, and `timeout 25` ends it after 25 seconds. The `&` at the end means "in the background": the prompt comes back at once, after a line with a number. Each `yes` keeps one of the four cores busy, so start it four times, with up arrow and Enter.
+
+These lines are from our run. The work began after sample 10 and ended with sample 36:
 
 ```text
-sample 1: 46.738 C
-sample 2: 46.738 C
-sample 3: 48.199 C
-sample 4: 49.173 C
+sample 10: 33.102 C
+sample 15: 36.024 C
+sample 25: 36.998 C
+sample 36: 38.459 C
+sample 37: 35.05 C
+sample 45: 31.641 C
 ```
 
-The temperature climbs while `yes` works, and sinks again afterwards.
+The temperature climbs while the cores work, and sinks again afterwards. It also jumps up and down by a degree or two all the time. How warm yours gets depends on the room and on what cools the processor. This Pi stays cool; 20 degrees more would be no fault.
 
 **Why.** `std::atoi` turns text into a number and gives 0 for nonsense, so `./cputemp hello` lands in the usage message with exit code 2. We open the file again for every sample, because each fresh read makes the kernel ask the sensor again. And `sleep(1)` hands the processor back to Linux for a second. An empty loop that waits would keep a core busy, and would heat the thing we are measuring.
 
@@ -230,24 +251,25 @@ In `main`, add this between the `std::cout` line and the `sleep` line:
 
 ```text
 pi@sentinel:~/bench $ ./cputemp 2 /tmp/temps.csv
+sample 1: 31.641 C
+sample 2: 31.154 C
 pi@sentinel:~/bench $ ./cputemp 2 /tmp/temps.csv
+sample 1: 31.154 C
+sample 2: 31.641 C
 pi@sentinel:~/bench $ cat /tmp/temps.csv
+1,31641
+2,31154
+1,31154
+2,31641
 ```
 
-This is a real run with the stand-in sensor, so the value never changes. Yours will:
-
-```text
-1,48212
-2,48212
-1,48212
-2,48212
-```
+The first number is that of the sample, and it starts again at 1 in every run.
 
 Then make it fail:
 
 ```text
 pi@sentinel:~/bench $ ./cputemp 1 /dev/full
-sample 1: 48.212 C
+sample 1: 32.128 C
 cputemp: /dev/full: No space left on device
 ```
 
@@ -263,11 +285,11 @@ cputemp: /dev/full: No space left on device
 
 `append_line` treats a short write as a failure, and says so. For one short log line that is honest and good enough. A program that must deliver every byte has to carry on writing instead.
 
-> **Pi 4B limit:** A microSD card wears out with every write. The log above goes to `/tmp`, which Raspberry Pi OS normally keeps in memory, so it costs the card nothing and is gone after a restart. Check yours with `findmnt /tmp`. If the line says `tmpfs`, the folder is kept in memory; that is Linux's name for a file system without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card. Module 20 designs a log that survives a restart without wearing out the card.
+> **Pi 4B limit:** A microSD card wears out with every write. The log above goes to `/tmp`, which this system keeps in memory, so it costs the card nothing and is gone after a restart. Check yours with `findmnt /tmp`. If the line says `tmpfs`, the folder is kept in memory; that is Linux's name for a file system without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card. Module 20 designs a log that survives a restart without wearing out the card.
 
 ## Step 6: A build file, and a last inspection
 
-**Goal:** build with CMake, then check the finished program with the tools from lessons 3 and 5.
+**Goal:** build with CMake, then check the finished program with the tools from lessons 4 and 6.
 
 Create `CMakeLists.txt` next to your source:
 
@@ -280,20 +302,25 @@ target_compile_options(cputemp PRIVATE -Wall -Wextra -Wpedantic -g)
 ```
 
 ```text
-$ cmake -S . -B build
-$ cmake --build build
+pi@sentinel:~/bench $ cmake -S . -B build
+pi@sentinel:~/bench $ cmake --build build
+```
+
+The program is now `./build/cputemp`. Record its calls:
+
+```text
 $ strace -e trace=openat,close -o trace.txt ./build/cputemp 2 /tmp/temps.csv
 $ tail -9 trace.txt
 ```
 
-**What you should see.** This trace used the stand-in sensor; yours shows the path under `/sys`:
+**What you should see:**
 
 ```text
-openat(AT_FDCWD, "/tmp/fake_temp", O_RDONLY) = 3
+openat(AT_FDCWD, "/sys/class/thermal/thermal_zone0/temp", O_RDONLY) = 3
 close(3)                                = 0
 openat(AT_FDCWD, "/tmp/temps.csv", O_WRONLY|O_CREAT|O_APPEND, 0644) = 3
 close(3)                                = 0
-openat(AT_FDCWD, "/tmp/fake_temp", O_RDONLY) = 3
+openat(AT_FDCWD, "/sys/class/thermal/thermal_zone0/temp", O_RDONLY) = 3
 close(3)                                = 0
 openat(AT_FDCWD, "/tmp/temps.csv", O_WRONLY|O_CREAT|O_APPEND, 0644) = 3
 close(3)                                = 0
@@ -302,15 +329,17 @@ close(3)                                = 0
 
 **Why.** Every `openat` has its `close`, and the descriptor is 3 every time. If the numbers climbed to 4, 5, 6, you would have found a leak. A device that leaks one descriptor per second reaches the usual limit of 1024 in about 17 minutes, and then nothing opens any more.
 
-Finish with the memory checker:
+Finish with both checkers from lesson 6. UBSan is compiled in, and Valgrind goes in front:
 
 ```text
-$ g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined \
+$ g++ -std=c++20 -Wall -Wextra -Wpedantic -g -fsanitize=undefined \
     cputemp.cpp -o cputemp_san
-$ ./cputemp_san 2 /tmp/temps.csv
+$ valgrind -q ./cputemp_san 2 /tmp/temps.csv
+sample 1: 33.102 C
+sample 2: 31.641 C
 ```
 
-No report means that this run was clean.
+It takes a moment longer to start. You see the two samples and nothing else, so this run was clean.
 
 ## What you built
 
