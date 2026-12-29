@@ -1,11 +1,11 @@
 {
  "module": "10",
- "gate": "ready",
- "passed": false,
+ "gate": "build",
+ "passed": true,
  "hardware_verified": false,
- "revision": "3a9a55e679bbca02f600a88bb45b0791134cbe66",
- "source": "sha256:d28f38b1e2779aedf7bc00322f1da452bed313a852b5ec982bd6e343ea25c932",
- "when": "2026-12-29T09:52:52-05:00",
+ "revision": "251d583f1151a6172749ec9c42f28bd38b28ea8d",
+ "source": "sha256:06d1b79c522eae43eaedf1b24580e6c72859ac43bebed36411ea0000299808f5",
+ "when": "2026-12-29T10:52:58-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -46,114 +46,6 @@
   },
   {
    "check": "the visuals passed in a browser, as they are now",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "everything is committed",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "the evidence can be read",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "the evidence is in the commit",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "student luna: lab passed",
-   "ok": false,
-   "state": "failed",
-   "detail": "see qa/students"
-  },
-  {
-   "check": "student luna: quiz 10 of 12 or better",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "student haiku: lab passed",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "student haiku: quiz 10 of 12 or better",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "a student passed the new task",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "blind quiz 6 of 12 or less",
-   "ok": false,
-   "state": "failed",
-   "detail": "scored 7"
-  },
-  {
-   "check": "findings file is valid",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "no open blocker or major finding",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "ordinary tests passed on the bench Pi",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "register of wired checks is valid",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "every promise about the real Pi is in the register",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "no known failure on the hardware",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "wired checks done",
-   "ok": false,
-   "state": "deferred",
-   "detail": "12 wait for the wired bench: 10-W01, 10-W02, 10-W03, 10-W04, 10-W05, 10-W06, 10-W07, 10-W08, 10-W09, 10-W10, 10-W11, 10-W12"
-  },
-  {
-   "check": "bench verdict by a checker",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
-  },
-  {
-   "check": "everything is still committed at the end",
    "ok": true,
    "state": "ok",
    "detail": ""
