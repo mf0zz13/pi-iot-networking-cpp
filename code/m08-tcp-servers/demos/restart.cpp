@@ -1,61 +1,83 @@
-// Plays "server stops, server starts again" twice: without and with SO_REUSEADDR.
+// A server hangs up on its visitor and stops. Can the next one have the port at once?
+// Tries it with SO_REUSEADDR in neither server, in one of them, and in both.
+#include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 
+#include <cerrno>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <string>
 
-#include "nk/error.hpp"
+#include "nk/address.hpp"
 #include "nk/tcp.hpp"
-#include "nk/unique_fd.hpp"
 
-// Tries to start a server. Returns 0, or the errno value that stopped it.
-int start_server(nk::UniqueFd& listener, std::uint16_t port, bool reuse) {
-  listener.reset(::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
-  if (!listener) return errno;
-  const int on = 1;
-  if (reuse && ::setsockopt(listener.get(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) < 0) {
-    return errno;
+struct Attempt {
+  nk::UniqueFd door;
+  int error = 0;   // 0, or the errno value of the bind that failed
+};
+
+Attempt start_server(std::uint16_t port, bool reuse) {
+  sockaddr_in mine{};
+  mine.sin_family = AF_INET;
+  mine.sin_port = htons(port);
+  mine.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  nk::UniqueFd fd(::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
+  if (!fd) nk::throw_errno("socket");
+  const int on = reuse ? 1 : 0;
+  if (::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) != 0) {
+    nk::throw_errno("SO_REUSEADDR");
   }
-  sockaddr_in address{};
-  address.sin_family = AF_INET;
-  address.sin_port = htons(port);
-  address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  if (::bind(listener.get(), reinterpret_cast<const sockaddr*>(&address), sizeof address) < 0) return errno;
-  if (::listen(listener.get(), 64) < 0) return errno;
-  return 0;
+  Attempt attempt;
+  if (::bind(fd.get(), reinterpret_cast<const sockaddr*>(&mine), sizeof mine) != 0) {
+    attempt.error = errno;
+    return attempt;
+  }
+  if (::listen(fd.get(), 64) != 0) nk::throw_errno("listen");
+  attempt.door = std::move(fd);
+  return attempt;
 }
 
-std::string result(int error) { return error == 0 ? "ok" : std::strerror(error); }
+std::uint16_t port_of(int fd) {
+  nk::SocketAddress address;
+  address.length = sizeof address.storage;
+  if (::getsockname(fd, reinterpret_cast<sockaddr*>(&address.storage), &address.length) != 0) {
+    nk::throw_errno("getsockname");
+  }
+  return address.port();
+}
 
-void play(std::uint16_t port, bool reuse) {
-  std::cout << (reuse ? "with" : "without") << " SO_REUSEADDR, port " << port << "\n";
-  nk::UniqueFd listener;
-  const int error = start_server(listener, port, reuse);
-  std::cout << "  first start:           " << result(error) << "\n";
-  if (error != 0) return;   // a run of this demo less than a minute ago is still in the way
+std::string result(const Attempt& attempt) {
+  return attempt.error == 0 ? "ok" : std::strerror(attempt.error);
+}
+
+void play(const std::string& title, bool old_reuses, bool new_reuses) {
+  Attempt old_server = start_server(0, old_reuses);
+  if (old_server.error != 0) throw std::runtime_error("no free port");
+  const std::uint16_t port = port_of(old_server.door.get());
   {
-    // One client visits. The server hangs up first, then the client does.
     nk::UniqueFd visitor = nk::tcp_connect("127.0.0.1", port);
-    nk::UniqueFd conversation(::accept(listener.get(), nullptr, nullptr));
+    nk::UniqueFd conversation(::accept4(old_server.door.get(), nullptr, nullptr, SOCK_CLOEXEC));
     if (!conversation) nk::throw_errno("accept");
-    conversation.reset();
+    conversation.reset();   // the server hangs up first ...
     visitor.reset();
   }
-  listener.reset();   // the server stops
-  std::cout << "  restart at once:       " << result(start_server(listener, port, reuse)) << "\n";
-  nk::UniqueFd rival;
-  if (reuse) {
-    std::cout << "  second server as well: " << result(start_server(rival, port, reuse)) << "\n";
+  old_server.door.reset();   // ... and stops
+  const Attempt new_server = start_server(port, new_reuses);
+  std::cout << title << result(new_server) << "\n";
+  if (new_server.error == 0) {
+    std::cout << "a second one beside it:   " << result(start_server(port, new_reuses)) << "\n";
   }
 }
 
 int main() {
   try {
-    play(5061, false);
-    play(5062, true);
+    play("option in neither:        ", false, false);
+    play("only in the new server:   ", false, true);
+    play("only in the old server:   ", true, false);
+    play("in both:                  ", true, true);
   } catch (const std::exception& problem) {
     std::cerr << "restart: " << problem.what() << "\n";
     return 1;

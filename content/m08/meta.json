@@ -3,34 +3,127 @@
  "slug": "tcp-servers",
  "title": "Accepting visitors: TCP servers",
  "part": "Part 2 — Talking: sockets and protocols",
- "hours": 3.5,
- "summary": "Write the server side of TCP: claim a port, accept clients, choose who may connect, restart without waiting, and control the breadboard LEDs from your laptop. You also meet the limit of serving one client at a time.",
+ "hours": 4.5,
+ "summary": "You change sides: your own program opens a port, takes calls, and decides who may knock. It survives rude visitors, restarts at once, and lets your laptop switch the LEDs on the breadboard. And you measure what it costs to serve one visitor at a time.",
  "outcomes": [
-  "you can write a TCP server with socket, bind, listen and accept, and explain what each call does",
-  "you can choose a bind address and say who can reach the server, and what you risk with 0.0.0.0",
-  "you can explain TIME_WAIT and make a server restart at once with SO_REUSEADDR",
-  "you can keep a server alive when clients break off, stay silent or send nonsense",
-  "you can show with ss and a stopwatch why one slow client blocks everyone in an iterative server"
+  "you can open a port with socket, bind and listen, and say what the kernel does after that without your program",
+  "you can take visitors with accept, and keep the door and the conversations apart",
+  "you can choose who gets to your server, and reach it safely from your laptop through an SSH tunnel",
+  "you can decide for every error whose problem it is, so that no visitor can end your server",
+  "you can explain why a port is blocked after a stop, and make a server restart at once",
+  "you can measure why one slow client blocks everybody, and say what a time limit does about it"
  ],
  "assumes": [
-  "UniqueFd, exceptions and std::optional (module 02)", "LEDs and button through OutputPin and InputPin (module 03)",
-  "network byte order (module 04)", "open_bench() and Sensor (module 05)", "ports, ss and nc (module 06)",
-  "resolve, SocketAddress, send_all, recv_some, timeouts (module 07)"
+  "descriptors, errno, strace, std::from_chars, exit codes (module 01)",
+  "UniqueFd, throw_errno, making a text before the call, std::optional, std::chrono, where a catch stands (module 02)",
+  "the circuit with three LEDs and a button, pins that keep their last state, Ctrl-Z and fg, NK_SIM (module 03)",
+  "network byte order, ByteView, ParseError (module 04)",
+  "open_bench() and Sensor (module 05)",
+  "ports, 0.0.0.0 and 127.0.0.1, ss, nc, the three-way handshake, NAT, Ipv4Addr (module 06)",
+  "resolve, SocketAddress, send_all, recv_some, set_io_timeout, EINTR, ECONNRESET (module 07)"
  ],
  "introduces": [
-  "bind", "listen and listening sockets", "backlog", "accept and accept4", "getsockname", "SO_REUSEADDR", "ephemeral ports",
-  "loopback vs all interfaces (0.0.0.0)", "SSH tunnel to a loopback server", "iterative servers", "TIME_WAIT",
-  "blocking calls and why one slow client blocks everyone"
+  "bind()",
+  "listen() and listening sockets",
+  "EADDRINUSE, EACCES and EADDRNOTAVAIL from bind",
+  "ephemeral ports and port 0",
+  "getsockname()",
+  "the queue of a listening socket and the backlog",
+  "SYN-SENT and ESTAB in ss",
+  "accept() and accept4()",
+  "a new descriptor for each conversation",
+  "loopback, one address, or all interfaces (0.0.0.0) as bind address",
+  "SSH tunnel (ssh -L) to a loopback server",
+  "ECONNABORTED and EMFILE from accept",
+  "errors of the visitor and errors of the server",
+  "/dev/tcp in bash",
+  "TIME_WAIT",
+  "SO_REUSEADDR",
+  "iterative servers",
+  "blocking calls, and why one slow client blocks everyone",
+  "idle limits and what they do not limit"
  ],
- "builds": ["nk/tcp_server.hpp", "led_server (a program)"],
+ "builds": [
+  "nk/tcp_server.hpp",
+  "led_server (a program)"
+ ],
  "lessons": [
-  {"file": "01-claim-a-port.md", "title": "Claim a port: bind and listen", "minutes": 22, "demo": "code/m08-tcp-servers/demos/open_door.cpp"},
-  {"file": "02-accept-a-visitor.md", "title": "Accept a visitor: one listener, many conversations", "minutes": 18, "demo": "code/m08-tcp-servers/demos/visitor_book.cpp"},
-  {"file": "03-who-can-knock.md", "title": "Who can knock? Loopback, one address, or everybody", "minutes": 20, "demo": "code/m08-tcp-servers/demos/who_can_knock.cpp"},
-  {"file": "04-restart-at-once.md", "title": "Restart at once: TIME_WAIT and SO_REUSEADDR", "minutes": 18, "demo": "code/m08-tcp-servers/demos/restart.cpp"},
-  {"file": "05-one-slow-client.md", "title": "One slow client blocks everyone", "minutes": 22, "demo": "code/m08-tcp-servers/demos/one_at_a_time.cpp"}
+  {
+   "file": "01-a-name-and-a-door.md",
+   "title": "A name and a door",
+   "minutes": 14,
+   "demo": "code/m08-tcp-servers/demos/claim_port.cpp"
+  },
+  {
+   "file": "02-any-free-port.md",
+   "title": "Any free port",
+   "minutes": 11,
+   "demo": "code/m08-tcp-servers/demos/free_port.cpp"
+  },
+  {
+   "file": "03-the-queue-at-the-door.md",
+   "title": "The queue at the door",
+   "minutes": 13,
+   "demo": "code/m08-tcp-servers/demos/full_house.cpp"
+  },
+  {
+   "file": "04-one-door-many-conversations.md",
+   "title": "One door, many conversations",
+   "minutes": 14,
+   "demo": "code/m08-tcp-servers/demos/visitor_book.cpp"
+  },
+  {
+   "file": "05-who-can-knock.md",
+   "title": "Who can knock?",
+   "minutes": 14,
+   "demo": "code/m08-tcp-servers/demos/who_can_knock.cpp"
+  },
+  {
+   "file": "06-through-the-tunnel.md",
+   "title": "Through the tunnel",
+   "minutes": 10,
+   "demo": "code/m08-tcp-servers/demos/who_can_knock.cpp"
+  },
+  {
+   "file": "07-whose-problem-is-it.md",
+   "title": "Whose problem is it?",
+   "minutes": 13,
+   "demo": "code/m08-tcp-servers/demos/whose_problem.cpp"
+  },
+  {
+   "file": "08-a-minute-of-memory.md",
+   "title": "A minute of memory",
+   "minutes": 13,
+   "demo": "code/m08-tcp-servers/demos/who_hangs_up.cpp"
+  },
+  {
+   "file": "09-restart-at-once.md",
+   "title": "Restart at once",
+   "minutes": 12,
+   "demo": "code/m08-tcp-servers/demos/restart.cpp"
+  },
+  {
+   "file": "10-one-silent-client.md",
+   "title": "One silent client",
+   "minutes": 13,
+   "demo": "code/m08-tcp-servers/demos/one_at_a_time.cpp"
+  },
+  {
+   "file": "11-a-limit-is-no-cure.md",
+   "title": "A limit is no cure",
+   "minutes": 11,
+   "demo": "code/m08-tcp-servers/demos/one_at_a_time.cpp"
+  }
  ],
- "tutorial": {"title": "The temperature desk", "minutes": 40},
- "lab": {"title": "The LED command server", "minutes": 60},
- "review": {"minutes": 15}
+ "tutorial": {
+  "title": "The temperature desk",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "The LED command server",
+  "minutes": 65
+ },
+ "review": {
+  "minutes": 15
+ }
 }

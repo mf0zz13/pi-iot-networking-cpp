@@ -28,9 +28,9 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 | 05 | NOT verified. no record yet |
 | 06 | NOT verified. no record yet |
 | 07 | NOT verified. no record yet |
-| 08 | NOT verified. no record yet |
+| 08 | NOT verified. wired checks: 21 waiting; ordinary tests on the bench Pi: missing; bench verdict: missing |
 | 09 | NOT verified. no record yet |
-| 10 | NOT verified. wired checks: 12 waiting |
+| 10 | NOT verified. wired checks: 12 waiting; ordinary tests on the bench Pi: out of date; bench verdict: out of date |
 | 11 | NOT verified. no record yet |
 | 12 | NOT verified. no record yet |
 | 13 | NOT verified. no record yet |

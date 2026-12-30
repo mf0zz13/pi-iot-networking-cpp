@@ -1,0 +1,220 @@
+{
+ "module": "08",
+ "checks": [
+  {
+   "id": "08-W01",
+   "place": "01-a-name-and-a-door.md › Run it › 1",
+   "what": "Lesson 1: ss -tln on the Pi as Mike set it up shows port 22, and which other ports are open",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W02",
+   "place": "02-any-free-port.md › Run it › 1",
+   "what": "Lesson 2: ip_local_port_range on the bench Pi says 32768 60999 (so on the studio Pi). ss -tn shows both ends of nc, and the client's port lies in that range",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W03",
+   "place": "03-the-queue-at-the-door.md › How long should the bench be? › 1",
+   "what": "Lesson 3: full_house paused with Ctrl-Z, then nc -v from another window: 'succeeded', although the program is stopped",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W04",
+   "place": "04-one-door-many-conversations.md › Run it › 1",
+   "what": "Lesson 4: two visitors at the same moment, both are served one after the other, both with descriptor 4",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W05",
+   "place": "05-who-can-knock.md › What you give away with 0.0.0.0 › 1",
+   "what": "Lesson 5: who_can_knock 0.0.0.0 5050, called from a real laptop. With cable and Wi-Fi at the same time both addresses get through, and 'dialled' names the one that was called",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W06",
+   "place": "06-through-the-tunnel.md › What your server sees › 1",
+   "what": "Lesson 6: with the tunnel up, ss -tln shows 127.0.0.1:5050 on the laptop AND on the Pi; without the tunnel the laptop's call is refused",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W07",
+   "place": "07-whose-problem-is-it.md › Write it down, but not on the card › 1",
+   "what": "Lesson 7: nc ended with Ctrl-D (-N) and with kill -9 after it has read everything: the server says 'finished' both times",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W08",
+   "place": "08-a-minute-of-memory.md › Run it › 1",
+   "what": "Lesson 8: exit in one SSH window, then ss -tan state time-wait on the Pi: note whether an entry for port 22 appears, so who hangs up first in SSH",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W09",
+   "place": "09-restart-at-once.md › Who is it this time? › 1",
+   "what": "Lesson 9: door.hpp without the option: visitor_book can't restart. With the line back and built again within the minute it still can't, after the minute it can",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W10",
+   "place": "10-one-silent-client.md › Run it › 1",
+   "what": "Lesson 10: one_at_a_time with the real LEDs: green while free, yellow for as long as a silent nc is connected",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W11",
+   "place": "11-a-limit-is-no-cure.md › What a limit can do, and what it can't › 1",
+   "what": "Lesson 11: limit 5 seconds and a line every 3 seconds: yellow stays on without a break until the visitor leaves",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W12",
+   "place": "lab.md › On the bench › 1",
+   "what": "Lab, bench step 1: led_server through the tunnel from a laptop: 'led red on' lights the red LED, status, temp with the TMP102, quit",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W13",
+   "place": "tutorial.md › Step 5: Lights and a button › 1",
+   "what": "Tutorial, step 5: button held down while somebody connects: nc prints 'The desk is closed.' and the desk hangs up",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:24-05:00"
+  },
+  {
+   "id": "08-W14",
+   "what": "Lesson 6 and tutorial, step 6: from a real laptop, ssh -N -L 5080:127.0.0.1:5080 pi@sentinel.local, then nc 127.0.0.1 5080 there: the greeting comes from the Pi, and the desk names 127.0.0.1 as the visitor",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:25-05:00"
+  },
+  {
+   "id": "08-W15",
+   "what": "Tutorial, step 3: nc on the Pi, Enter twice with a finger on the TMP102 in between: the second reading is higher",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:26-05:00"
+  },
+  {
+   "id": "08-W16",
+   "what": "Tutorial, step 5: rude visitor, then a polite one: green while free, yellow while busy, red comes on when the rude one is dropped, stays on DURING the next visit and goes off when that one has ended. Quiz question 12 rests on it (seen so with pretend LEDs)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:27-05:00"
+  },
+  {
+   "id": "08-W17",
+   "what": "Tutorial, step 5: Ctrl-C while the desk is free: the program is gone and the GREEN LED IS STILL ON. PREDICTION, from module 03",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:27-05:00"
+  },
+  {
+   "id": "08-W18",
+   "what": "Tutorial, step 5 and quiz question 11: the button is pressed and held while a visitor sits at the desk: Enter still brings a reading",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:28-05:00"
+  },
+  {
+   "id": "08-W19",
+   "what": "Tutorial, step 6: temp_desk 0.0.0.0 5080 and a real laptop: readings arrive, and a second visitor from the Pi gets no greeting until the laptop is dropped after 10 seconds. Yellow stays on in between",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:29-05:00"
+  },
+  {
+   "id": "08-W20",
+   "what": "Lab, bench steps 2 and 3: led_server 5050 0.0.0.0, the laptop stays silent, led green on from the Pi: green comes on about 30 seconds later. After Ctrl-C the LEDs keep their state",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:29-05:00"
+  },
+  {
+   "id": "08-W21",
+   "what": "Lessons 5 and 6, tutorial and lab with a Windows laptop (ncat from Nmap, ssh in PowerShell) and with macOS (nc -d, ssh -L): note every difference",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T08:57:30-05:00"
+  }
+ ]
+}

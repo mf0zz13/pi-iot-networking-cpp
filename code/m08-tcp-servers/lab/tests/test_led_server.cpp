@@ -1,5 +1,5 @@
-// Tests the finished led_server program over loopback (TODO 7, and everything it needs).
-#include <fcntl.h>
+// Tests the finished led_server (TODO 7, and everything it needs): as a program, over loopback, and
+// in the last test serve_forever() by itself.
 #include <signal.h>
 #include <sys/prctl.h>
 #include <sys/socket.h>
@@ -7,11 +7,20 @@
 #include <unistd.h>
 
 #include <chrono>
-#include <optional>
+#include <cstring>
+#include <iostream>
+#include <streambuf>
 #include <string>
 
 #include "nk/tcp.hpp"
 #include "nktest.hpp"
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wreturn-type"   // only a real main() may end without a return
+#define main led_server_main                     // this program has a main() of its own
+#include "led_server.cpp"
+#undef main
+#pragma GCC diagnostic pop
 
 using namespace std::chrono_literals;
 
@@ -20,11 +29,11 @@ class Server {
  public:
   explicit Server(const std::string& idle_seconds = "20") {
     int ends[2];
-    if (::pipe2(ends, O_CLOEXEC) < 0) nk::throw_errno("pipe2");
+    if (::pipe2(ends, O_CLOEXEC) < 0) nk::throw_errno("test: pipe2");
     output_.reset(ends[0]);
     nk::UniqueFd child_end(ends[1]);
     pid_ = ::fork();
-    if (pid_ < 0) nk::throw_errno("fork");
+    if (pid_ < 0) nk::throw_errno("test: fork");
     if (pid_ == 0) {
       ::prctl(PR_SET_PDEATHSIG, SIGKILL);   // a crashed test must not leave servers behind
       ::dup2(child_end.get(), STDOUT_FILENO);
@@ -125,15 +134,26 @@ TEST_CASE("one command in two pieces, two commands in one piece") {
 
 TEST_CASE("the server survives bad clients") {
   const Server server;
+  const auto still_there = [&](const std::string& after) {
+    std::string reply = "(closed)";
+    try {
+      Client polite(server);
+      reply = polite.ask("status");
+    } catch (const std::system_error&) {   // nobody listens any more
+    }
+    if (reply != "OK red=off yellow=off green=off") {
+      throw nktest::Failure{"after a client that " + after + ", the next one got no answer: the server has ended.\n"
+                            "        Does serve_forever catch the exceptions of each client?"};
+    }
+  };
   Client rude(server);
   CHECK_EQ(rude.ask("status"), "OK red=off yellow=off green=off");
   rude.slam_the_door();
+  still_there("broke the connection");
   Client endless(server);
   endless.say(std::string(300, 'a'));
   CHECK_EQ(endless.hear(), "(closed)");
-  Client polite(server);
-  // "(closed)" here means the server died: does serve_forever catch exceptions per client?
-  CHECK_EQ(polite.ask("status"), "OK red=off yellow=off green=off");
+  still_there("sent an endless line");
 }
 
 TEST_CASE("a silent client is dropped, and then the next one gets its turn") {
@@ -153,6 +173,39 @@ TEST_CASE("one at a time: the second client waits until the first has finished")
   CHECK_EQ(second.hear(300ms), "(no answer)");
   CHECK_EQ(first.ask("quit"), "OK bye");
   CHECK_EQ(second.hear(), "OK red=off yellow=off green=off");
+}
+
+// Swallows what serve_forever() prints. If that is no end of lines, it says why and stops the program.
+class Quiet : public std::streambuf {
+ public:
+  Quiet() : old_(std::cout.rdbuf()) {
+    std::cout << std::flush;
+    std::cout.rdbuf(this);
+  }
+  ~Quiet() override { std::cout.rdbuf(old_); }
+
+ protected:
+  int overflow(int c) override {
+    if (c == '\n' && ++lines_ == 1000) {
+      const char* const message =
+          "  FAIL  TODO 7: a broken listener ends the server\n"
+          "        serve_forever printed 1000 lines, and still goes round and round.\n"
+          "        Is tcp_accept inside the try? Then a broken listener is retried for ever.\n";
+      if (::write(STDOUT_FILENO, message, std::strlen(message)) < 0) ::_exit(2);
+      ::_exit(1);
+    }
+    return c;
+  }
+
+ private:
+  std::streambuf* old_;
+  int lines_ = 0;
+};
+
+TEST_CASE("TODO 7: a broken listener ends the server") {
+  nk::Bench bench = nk::open_bench();
+  const Quiet quiet;
+  CHECK_THROWS(serve_forever(-1, bench, 1s), std::system_error);
 }
 
 TEST_MAIN()

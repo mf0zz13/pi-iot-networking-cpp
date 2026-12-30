@@ -1,4 +1,4 @@
-// Lab 08 — the conversation with one client of the LED command server.
+// Lab 08: the conversation with one client of the LED command server.
 // The rules of the conversation are in lab.md, "The commands".
 #pragma once
 #include <chrono>

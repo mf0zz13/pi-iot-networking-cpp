@@ -1,15 +1,31 @@
-// Listens on the address you name, waits for one visitor, and tells how they got in.
-//   who_can_knock ADDRESS PORT
+// Opens a door at the address you name, and tells how each visitor got in. Ctrl-C ends it.
+//   who_can_knock ADDRESS PORT          for example: who_can_knock 0.0.0.0 5050
 #include <sys/socket.h>
 
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <string>
 
+#include "door.hpp"   // for parse_number
 #include "nk/address.hpp"
+#include "nk/bytes.hpp"
 #include "nk/error.hpp"
 #include "nk/tcp.hpp"
-#include "nk/unique_fd.hpp"
+
+// open_door with an address of any family, made by resolve() from module 07.
+nk::UniqueFd open_at(const nk::SocketAddress& address) {
+  const std::string what = "bind " + address.to_string();   // before the call: it may change errno
+  nk::UniqueFd fd(::socket(address.family(), SOCK_STREAM | SOCK_CLOEXEC, 0));
+  if (!fd) nk::throw_errno("socket");
+  const int on = 1;   // lesson 9
+  if (::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) != 0) {
+    nk::throw_errno("SO_REUSEADDR");
+  }
+  if (::bind(fd.get(), address.data(), address.length) != 0) nk::throw_errno(what);
+  if (::listen(fd.get(), 64) != 0) nk::throw_errno("listen");
+  return fd;
+}
 
 int main(int argc, char** argv) {
   if (argc != 3) {
@@ -17,33 +33,27 @@ int main(int argc, char** argv) {
     return 2;
   }
   try {
-    const auto port = static_cast<std::uint16_t>(std::stoi(argv[2]));
-    // resolve() from module 07 also turns text such as "0.0.0.0" into a socket address.
+    const auto port = static_cast<std::uint16_t>(parse_number(argv[2], 0, 65535));
     const nk::SocketAddress address = nk::resolve(argv[1], port, SOCK_STREAM).front();
+    const nk::UniqueFd door = open_at(address);
+    std::cout << "open at " << address.to_string() << std::endl;
 
-    const nk::UniqueFd listener(::socket(address.family(), SOCK_STREAM | SOCK_CLOEXEC, 0));
-    if (!listener) nk::throw_errno("socket");
-    if (::bind(listener.get(), address.data(), address.length) < 0) {
-      nk::throw_errno("bind " + address.to_string());
+    while (true) {
+      nk::SocketAddress peer;
+      peer.length = sizeof peer.storage;
+      const nk::UniqueFd visitor(::accept4(door.get(), reinterpret_cast<sockaddr*>(&peer.storage),
+                                           &peer.length, SOCK_CLOEXEC));
+      if (!visitor) nk::throw_errno("accept");
+
+      // Our side of THIS conversation: the address that the visitor has dialled.
+      nk::SocketAddress ours;
+      ours.length = sizeof ours.storage;
+      if (::getsockname(visitor.get(), reinterpret_cast<sockaddr*>(&ours.storage), &ours.length) != 0) {
+        nk::throw_errno("getsockname");
+      }
+      std::cout << peer.to_string() << " has dialled " << ours.to_string() << std::endl;
+      nk::send_all(visitor.get(), nk::as_bytes("I see you as " + peer.to_string() + "\n"));
     }
-    if (::listen(listener.get(), 64) < 0) nk::throw_errno("listen");
-    std::cout << "listening on " << address.to_string() << std::endl;
-
-    nk::SocketAddress peer;
-    peer.length = sizeof peer.storage;
-    const nk::UniqueFd client(::accept4(listener.get(), reinterpret_cast<sockaddr*>(&peer.storage),
-                                        &peer.length, SOCK_CLOEXEC));
-    if (!client) nk::throw_errno("accept");
-
-    // The listener may be bound to "every address", but a conversation always has exactly one
-    // address on our side: the one that this visitor dialled.
-    nk::SocketAddress ours;
-    ours.length = sizeof ours.storage;
-    if (::getsockname(client.get(), reinterpret_cast<sockaddr*>(&ours.storage), &ours.length) < 0) {
-      nk::throw_errno("getsockname");
-    }
-    std::cout << "visitor " << peer.to_string() << " dialled " << ours.to_string() << "\n";
-    nk::send_all(client.get(), nk::as_bytes("You got in through " + ours.to_string() + "\n"));
   } catch (const std::exception& problem) {
     std::cerr << "who_can_knock: " << problem.what() << "\n";
     return 1;

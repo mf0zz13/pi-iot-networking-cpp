@@ -1,14 +1,158 @@
 [
- {"id": 1, "kind": "concept", "q": "A server program calls listen(fd, 1) and then never calls accept(). Four clients on the same Pi connect, one after the other. How many of them are told that they are connected?", "options": ["None", "One", "Two", "All four"], "answer": 2, "explain": "The kernel finishes connections without the program. Linux lets one more wait than the backlog says, so two are connected. The other two stay in SYN-SENT and keep trying."},
- {"id": 2, "kind": "concept", "q": "A server that has never set SO_REUSEADDR hangs up on a client and stops. A few seconds later you start a new version of it on the same port, and this one sets the option before bind(). What happens?", "options": ["bind() succeeds, because the new socket has the option", "bind() succeeds, but listen() fails while the old connection is remembered", "bind() fails until the client's program has ended as well", "bind() fails until the old connection has left TIME_WAIT"], "answer": 3, "explain": "On Linux the old connection must have belonged to a socket with the option too. That is why it belongs in a server from the first version on."},
- {"id": 3, "kind": "concept", "q": "The Pi has 192.168.1.50 on eth0 and 192.168.1.61 on wlan0. A server is bound to 192.168.1.50. A packet from a new client comes in over Wi-Fi, addressed to 192.168.1.50, port 5050. What happens?", "options": ["The client gets in, and getsockname() on the conversation gives 192.168.1.50", "The client gets in, and getsockname() on the conversation gives 192.168.1.61", "The client is refused, because the server is bound to the other interface", "The client gets no answer, because the kernel drops what arrives at the wrong interface"], "answer": 0, "explain": "A bind address is a filter on the address that was dialled, not on the cable. The conversation has the address that the client dialled."},
- {"id": 4, "kind": "concept", "q": "A listener was made with SOCK_CLOEXEC, but the server takes its clients with plain accept(). It starts another program during a conversation, and that program runs on. Then the server closes the conversation. What does the client notice?", "options": ["The conversation ends at once, because accept() passes the listener's flag on", "Nothing yet, because the other program still holds a copy of the conversation", "The conversation ends at once, because only the server's own descriptor counts", "Connection reset, because two programs had the same conversation open"], "answer": 1, "explain": "The flag is not passed on from the listener. The other program inherited a copy, and the connection stays open as long as anyone holds one. accept4() with SOCK_CLOEXEC prevents it."},
- {"id": 5, "kind": "applied", "q": "In a server, the line that should answer the client says: send(listener.get(), text, size, MSG_NOSIGNAL). A client is connected and waiting. Which error do you get?", "options": ["Transport endpoint is not connected", "Bad file descriptor", "Broken pipe", "Invalid argument"], "answer": 2, "explain": "The listening socket has no other end. recv on it reports \"Transport endpoint is not connected\", but send reports \"Broken pipe\"."},
- {"id": 6, "kind": "applied", "q": "sockaddr_storage a; socklen_t n = sizeof a;\nwhile (true) { UniqueFd c(accept4(fd, (sockaddr*)&a, &n, SOCK_CLOEXEC)); print(a); }\n\nThe listener is bound to 127.0.0.1, and n is not set again inside the loop. What does the program print for the second client?", "options": ["The address of the second client", "The address of the first client once more", "An empty address, because n is 0 by then", "Nothing, because accept4() fails with EINVAL"], "answer": 0, "explain": "After the first IPv4 client n is 16, and that is enough for the next IPv4 address. So the mistake stays hidden until a longer IPv6 address follows."},
- {"id": 7, "kind": "applied", "q": "one_at_a_time runs with an idle limit of 5 seconds. At second 0 three clients connect in this order: A sends a line every 3 seconds and hangs up at second 12. B sends one line at once and then stays connected in silence. C sends one line at once. When does C get its answer?", "options": ["At about second 5", "At about second 10", "At about second 12", "At about second 17"], "answer": 3, "explain": "A never reaches the limit and leaves at 12. B's line is echoed at once then, but the server waits 5 more seconds for B before it drops it. C's turn comes at about 17."},
- {"id": 8, "kind": "applied", "q": "In restart.cpp you swap two lines, so that visitor.reset() comes before conversation.reset(). Then you run it. What does the half without SO_REUSEADDR say after \"restart at once\"?", "options": ["Address already in use, because both ends are on the same Pi", "ok, because the note is now about the client's port", "Address already in use, because any closed connection blocks the port", "ok, because no connection reaches TIME_WAIT in this order"], "answer": 1, "explain": "The visitor closes first now, so TIME_WAIT is on its side, with its ephemeral port as the local one. The server's port has no note."},
- {"id": 9, "kind": "course", "q": "A client of the lab's LED server sends the line: led red. The red LED is off. What is the reply?", "options": ["ERR say on or off", "OK red off", "ERR unknown command", "ERR no such led"], "answer": 2, "explain": "The led replies are for lines with two words after led. A missing word makes it an unknown command."},
- {"id": 10, "kind": "course", "q": "A client of the lab's LED server sends one line of 200 letters and a line ending. What does it get back?", "options": ["ERR unknown command", "No reply: the server hangs up", "ERR line too long", "ERR unknown command, twice"], "answer": 1, "explain": "read_line throws after 128 bytes. serve_client does not catch that, and serve_forever drops the client without a reply."},
- {"id": 11, "kind": "course", "q": "A visitor of the tutorial's temperature desk has already had two readings. Now you press the button and hold it, and the visitor presses Enter. What does the visitor get?", "options": ["A third reading", "The line \"The desk is closed.\"", "Nothing: the desk hangs up without a word", "Nothing, until you let go of the button"], "answer": 0, "explain": "serve_visitor asks the button once, when a visitor arrives. The person who is already at the desk is served to the end."},
- {"id": 12, "kind": "course", "q": "At the temperature desk a rude visitor has switched on the red LED. When does it go off?", "options": ["Three seconds after the rude visitor was dropped", "As soon as the next visitor is accepted", "When somebody presses the button", "When a later visit ends without an error"], "answer": 3, "explain": "bench.red->set(false) stands after serve_visitor(), inside the try. So red stays on during the next visit and goes off when that one ends well."}
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "In a server somebody has deleted the line with `bind` by accident. `socket` and `listen` are still there. What happens when it starts?",
+  "options": [
+   "`listen` fails with \"Invalid argument\"",
+   "`listen` fails with \"Destination address required\"",
+   "It is open at 127.0.0.1, on some free port",
+   "It is open at all addresses, on some free port"
+  ],
+  "answer": 3,
+  "explain": "listen without bind is no error. The kernel chooses an ephemeral port and the address 0.0.0.0, so the door is open to the whole network, and nobody was told (lesson 2)."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A server that never set `SO_REUSEADDR` has hung up on a client and stopped. Ten seconds later you start its new version. It sets the option before `bind`. What happens?",
+  "options": [
+   "`bind` works, because the new server asks for it",
+   "`bind` works, but `listen` is refused for a while",
+   "`bind` is refused until the old note has gone",
+   "`bind` is refused until the client has ended, too"
+  ],
+  "answer": 2,
+  "explain": "Both servers need the option, the old one and the new one. The old version left the note without it. Wait for the rest of the minute, once. From then on it works (lesson 9)."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "On the laptop runs `ssh -N -L 6050:127.0.0.1:5050 pi@sentinel.local`, and there you type `nc 127.0.0.1 6050`. On the Pi, `who_can_knock` is bound to 127.0.0.1, port 5050. Which visitor does it report?",
+  "options": [
+   "127.0.0.1 with some high port",
+   "127.0.0.1 with port 6050",
+   "The laptop's address with port 6050",
+   "The laptop's address with some high port"
+  ],
+  "answer": 0,
+  "explain": "The call to the server is made by SSH on the Pi itself, with an ephemeral port as always. 6050 exists on the laptop only. So an address says nothing about who sits at the other end (lesson 6)."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "The Pi has 192.168.1.50 on the cable and 192.168.1.61 on Wi-Fi. A server is bound to 192.168.1.50. A laptop dials 192.168.1.50, and its packets reach the Pi over Wi-Fi. What does the laptop get?",
+  "options": [
+   "It is refused, because the server is on the cable",
+   "It gets in, as if it had come over the cable",
+   "It gets no answer: the kernel drops the packets",
+   "It gets in, and the server sees 192.168.1.61"
+  ],
+  "answer": 1,
+  "explain": "The address in bind looks at the address that was dialled, and not at the cable. We tried it with two entrances. So binding to one address is no wall between two networks (lesson 5)."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "You start `full_house 5050 0`, so with a backlog of 0. Three clients knock, one after the other. Which number does `ss -tln` show under `Recv-Q`?",
+  "options": [
+   "0",
+   "2",
+   "1",
+   "3"
+  ],
+  "answer": 2,
+  "explain": "Recv-Q is the number of finished connections that wait. Linux lets in one more than the backlog says, so one client gets a seat even with 0. The other two stay in SYN-SENT (lesson 3)."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "A server is bound to 127.0.0.1. It sets `peer.length = sizeof peer.storage` once, in front of the loop, and never again. The first two visitors have come and gone normally. What does it print as the address of the second one?",
+  "options": [
+   "The second visitor's address",
+   "The first visitor's address",
+   "The text `(unknown address)`",
+   "The address with port 0"
+  ],
+  "answer": 0,
+  "explain": "After the first visitor the length is 16, and 16 is enough for the next IPv4 address. So the mistake can't be seen, until an IPv6 visitor comes or an attempt fails (lesson 4)."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "`one_at_a_time` runs with a limit of 5 seconds. At second 0 three clients connect, in this order. A sends a line every 3 seconds and hangs up at second 12. B sends one line at once, and then stays connected without a word. C sends one line at once. When does C get its answer?",
+  "options": [
+   "At about second 5",
+   "At about second 10",
+   "At about second 12",
+   "At about second 17"
+  ],
+  "answer": 3,
+  "explain": "A never reaches the limit and leaves at 12. B's line has been waiting and is answered at once. Then the server waits 5 seconds for B and drops it. We measured it (lessons 10 and 11)."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "In `restart.cpp` somebody swaps two lines, so that `visitor.reset()` comes before `conversation.reset()`. What does the first line of the output say now, `option in neither:`?",
+  "options": [
+   "Address already in use",
+   "ok",
+   "Connection refused",
+   "Connection reset by peer"
+  ],
+  "answer": 1,
+  "explain": "Now the visitor hangs up first, and the note lies at its ephemeral port. Nothing mentions the server's port as the own one any more, so bind works without any option (lesson 8)."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "A client of the lab's LED server sends the line `led Red maybe`. What is the reply?",
+  "options": [
+   "`ERR unknown command`",
+   "`ERR say on or off`",
+   "`ERR no such led`",
+   "`OK Red off`"
+  ],
+  "answer": 2,
+  "explain": "Three words with led in front: the line is a led command. Colours have small letters, so Red is unknown, and if colour and last word are both wrong, the reply is about the colour (lab, requirement 4)."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "A client of the lab's LED server sends a line of 200 letters, with a proper line ending. What does it get?",
+  "options": [
+   "No reply: the server hangs up",
+   "`ERR line too long`, and it may stay",
+   "`ERR unknown command`, and it may stay",
+   "`ERR unknown command`, then a hang-up"
+  ],
+  "answer": 0,
+  "explain": "read_line throws after 128 bytes. serve_client lets the exception pass, and serve_forever drops the client. An ERR is only for lines that could be read (lab, requirement 8)."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "At the finished temperature desk of the tutorial a visitor has taken two readings. Now you press the button on the breadboard and hold it down, and the visitor presses Enter. What does the visitor get?",
+  "options": [
+   "\"The desk is closed.\"",
+   "A third reading",
+   "Nothing, and the desk hangs up",
+   "Nothing, until you let go"
+  ],
+  "answer": 1,
+  "explain": "The desk asks the button once, when a visitor arrives. Whoever sits at the desk already is served to the end (tutorial, step 5)."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "A rude visitor has been dropped by the temperature desk. Now a polite one sits there and takes a reading. Which LEDs are on?",
+  "options": [
+   "Only yellow",
+   "Only green",
+   "Green and red",
+   "Yellow and red"
+  ],
+  "answer": 3,
+  "explain": "Yellow means busy. Red means that the last visit that is over went wrong, and it is switched off only when a later visit has ended well (tutorial, step 5)."
+ }
 ]
