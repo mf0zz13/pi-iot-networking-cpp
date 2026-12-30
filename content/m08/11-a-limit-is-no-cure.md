@@ -63,7 +63,7 @@ serving 127.0.0.1:41398
   has finished
 ```
 
-"Resource temporarily unavailable" is `EAGAIN`, as you know. Nobody had to press Ctrl-C this time. The device has helped itself.
+"Resource temporarily unavailable" is `EAGAIN`, as you know. Nobody had to press Ctrl-C this time. The device has helped itself. B's 3 bytes, `hi` and the newline, had been lying in the kernel all the time, and now `recv` got them at once.
 
 **Now the one with the holiday.** In C, send a short line every three seconds:
 
@@ -80,7 +80,19 @@ sent after 0 ms
 answered after 14719 ms
 ```
 
-Nearly fifteen seconds. The server says `has finished`, not `dropped`. Every silence was shorter than five seconds, so the rule was never broken. With more lines it would have been an hour.
+Nearly fifteen seconds. The server says `has finished`, not `dropped`. Every three seconds `recv` returned 2 bytes, the digit and the newline, and the next `recv` began to count from 0 again. Every silence was shorter than five seconds, so the rule was never broken. Five lines with three seconds after each make a visit of fifteen seconds. With more lines it would have been an hour.
+
+```visual
+file: five-seconds.html
+caption: Watch the bar of silence and the length of the visit. Which of the two does the limit look at?
+text: At the top is visitor A, who has the desk, with the length of the visit so far. In the middle is the server in recv: the line that arrived last, a bar that shows how long A has been silent, with its end at the limit of 5 seconds, the result of recv, and what the server says. At the bottom is visitor B, who has sent "hi" and waits for the answer. You choose what A does.
+  A is silent, step 1: the bar fills up to 5 seconds. recv returns -1 with EAGAIN, and the server says "dropped".
+  Step 2: the server serves B. recv returns the 3 bytes of "hi" and its newline, and B gets the answer after 4.9 seconds.
+  A line every 3 seconds, steps 1 to 4: the bar gets to 3 seconds, then the next line arrives, recv returns 2 bytes, and the silence begins again at 0. In the meantime the visit grows to 3, 6, 9 and 12 seconds.
+  Step 5: after 15 seconds A hangs up. recv returns 0, and the server says "has finished".
+  Step 6: the server serves B, and B gets the answer after 14.7 seconds.
+  The limit looks only at the bar. Nothing looks at the length of the visit. The picture is a simulation of the two runs above. B came a moment after A, so its times are a little shorter than 5 and 15 seconds.
+```
 
 ## What a limit can do, and what it can't
 

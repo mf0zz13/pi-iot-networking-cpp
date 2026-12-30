@@ -115,7 +115,7 @@ visitor 2, calling from 127.0.0.1:45492, descriptor 4
 visitor 3, calling from 127.0.0.1:45508, descriptor 4
 ```
 
-The door is 3 the whole time. But every visitor is 4, and not 4, 5 and 6 as in the picture. The first conversation was closed before the second one began, so number 4 was free again. You would see 4, 5 and 6 if all three were there at the same time.
+The door is 3 the whole time. But every visitor is 4, and not 4, 5 and 6 as in the picture. The first conversation was closed before the second one began, so number 4 was free again, and the kernel always gives out the lowest free number (module 01). It is the same if all three sit on the bench already, because the server hangs up on one before it calls in the next. You would see 4, 5 and 6 only if the server let all three stay.
 
 `strace` shows how door and desk take turns. This is the first visit:
 
@@ -130,7 +130,16 @@ accept4(3,
 
 `[128 => 16]` is the length, going in and coming out. And the last line stands there unfinished: the program is waiting for the next one.
 
-<!-- visual: door and desks. Fields: descriptor 3 (listening) stays; accept takes the first from the bench and gives a new descriptor; the closing brace frees it. Two choices: one after the other (always 4) and three at the same time (4, 5, 6). Show the visitors' ports as in the run. -->
+```visual
+file: door-and-desks.html
+caption: Three visitors are waiting. Which descriptors do they get if you hang up after each, and which if all three stay?
+text: At the top is the kernel's queue with three visitors, known by their ports: :45486, :45492 and :45508. Below it are the descriptors of your program: 3 is the door, and 4, 5 and 6 are free. Fields show what accept4 returned last, how many sockets are in use, and on whom the program has hung up. You choose between two servers.
+  Hang up after each, step 1: accept4 takes :45486 out of the queue and returns 4. Now two sockets are in use.
+  Step 2: the closing brace hangs up, and 4 is free again.
+  Steps 3 and 4: :45492 gets 4 as well, and leaves. Steps 5 and 6: the same with :45508. Three visitors, and each of them was 4.
+  All three stay, step 1: :45486 gets 4. Step 2: 4 is taken, so :45492 gets 5. Step 3: :45508 gets 6. Now four sockets are in use, three conversations and the door.
+  With both servers the door is 3 the whole time. The number only says which one was free, and not how many visitors there have been. The picture is a simulation with the ports of our run.
+```
 
 > **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network.
 

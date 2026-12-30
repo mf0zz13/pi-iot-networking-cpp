@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five seconds</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app {
+  --slot-w: 40px;
+  --slot-h: 30px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 1px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.sim {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+
+.badge {
+  min-width: 5.8em;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.choice-btn,
+.control-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.choice-btn {
+  gap: 4px;
+  letter-spacing: -0.01em;
+}
+
+.choice-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.choice-btn .check {
+  display: inline-block;
+  width: 14px;
+  flex: 0 0 14px;
+  text-align: center;
+  visibility: hidden;
+}
+
+.choice-btn[aria-pressed="true"] .check {
+  visibility: visible;
+}
+
+.control-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.choice-btn:focus-visible,
+.control-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .choice-btn[aria-pressed="false"]:hover,
+  .control-btn:not(:disabled):hover {
+    background: var(--field);
+  }
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.zone {
+  border-radius: 6px;
+}
+
+.zone-world {
+  background: var(--field);
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+}
+
+.zone-server {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  padding: 6px 10px;
+}
+
+.zone-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--ink);
+}
+
+.lane-row {
+  display: grid;
+  grid-template-columns: var(--slot-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.slot {
+  width: var(--slot-w);
+  height: var(--slot-h);
+  border-radius: 4px;
+  border: 1px dashed var(--soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.slot.has-card,
+.card-clone {
+  border: 1.5px solid var(--ink);
+  background: var(--bg);
+}
+
+.card-clone {
+  position: absolute;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.bar-block {
+  margin-top: 8px;
+}
+
+.bar {
+  width: 100%;
+  height: 14px;
+  padding: 1px;
+  border: 1px solid var(--soft);
+  border-radius: 3px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--yellow);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.bar.is-empty .bar-fill {
+  visibility: hidden;
+}
+
+.bar.is-bad {
+  border: 1.5px dashed var(--red);
+}
+
+.bar.is-bad .bar-fill {
+  visibility: visible;
+  transform: scaleX(1);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0 4px,
+    color-mix(in srgb, var(--red) 15%, var(--bg)) 4px 8px
+  );
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+.server-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.field-value {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.field.is-good {
+  border: 1.5px solid var(--green);
+}
+
+.field.is-good .field-value {
+  color: var(--green);
+}
+
+.field.is-wait {
+  border: 1.5px dashed var(--yellow);
+}
+
+.field.is-wait .field-value {
+  color: var(--yellow);
+}
+
+.field.is-bad {
+  border: 1.5px dashed var(--red);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--red) 15%, var(--bg)) 0 5px,
+    var(--bg) 5px 10px
+  );
+}
+
+.field.is-bad .field-label {
+  color: var(--ink);
+}
+
+.field.is-bad .field-value {
+  color: var(--red);
+}
+
+.status-box {
+  display: grid;
+  align-items: start;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--ink);
+}
+
+.status-sizer,
+.status-text {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.status-sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+@media (min-width: 520px) {
+  .app {
+    --slot-w: 56px;
+    --slot-h: 38px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .header {
+    column-gap: 12px;
+  }
+
+  .title {
+    font-size: 17px;
+    line-height: 22px;
+    letter-spacing: normal;
+  }
+
+  .meta {
+    gap: 10px;
+  }
+
+  .sim,
+  .badge {
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: normal;
+  }
+
+  .choices {
+    gap: 10px;
+  }
+
+  .choice-btn {
+    letter-spacing: normal;
+    padding: 4px 12px;
+  }
+
+  .stage {
+    gap: 10px;
+  }
+
+  .zone-world {
+    padding: 11px 15px;
+  }
+
+  .zone-server {
+    padding: 10px 14px;
+  }
+
+  .zone-title {
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .lane-row {
+    gap: 14px;
+  }
+
+  .slot,
+  .card-clone {
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .bar-block {
+    margin-top: 12px;
+  }
+
+  .bar {
+    height: 16px;
+  }
+
+  .scale {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .server-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .field {
+    gap: 10px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 12px;
+  }
+
+  .field-label,
+  .field-value {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .status-box {
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .controls {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <h1 class="title">Five seconds</h1>
+    <div class="meta">
+      <span class="sim">Simulation</span>
+      <span class="badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Visitor behaviour">
+    <button type="button" class="choice-btn" data-choice="silent" aria-pressed="true"><span class="check" aria-hidden="true">&#x2713;</span><span>A is silent</span></button>
+    <button type="button" class="choice-btn" data-choice="every3" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span><span>a line every 3 s</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-world" aria-label="Visitor A">
+      <h2 class="zone-title">Visitor A</h2>
+      <div class="lane-row">
+        <div class="slot" id="slot-a"></div>
+        <div class="field" id="field-visit">
+          <span class="field-label">visit so far</span>
+          <span class="field-value" id="val-visit">0 s</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-server" aria-label="The server, in recv">
+      <h2 class="zone-title">The server, in recv</h2>
+      <div class="lane-row">
+        <div class="slot" id="slot-server"></div>
+        <div class="field" id="field-recv">
+          <span class="field-label">recv</span>
+          <span class="field-value" id="val-recv">waits</span>
+        </div>
+      </div>
+
+      <div class="bar-block">
+        <div class="bar is-empty" id="silence-bar" role="progressbar" aria-label="Silence" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="0 s">
+          <div class="bar-fill" id="silence-fill"></div>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <span>0 s</span>
+          <span>limit 5 s</span>
+        </div>
+      </div>
+
+      <div class="server-fields">
+        <div class="field" id="field-silence">
+          <span class="field-label">silence</span>
+          <span class="field-value" id="val-silence">0 s</span>
+        </div>
+        <div class="field" id="field-says">
+          <span class="field-label">it says</span>
+          <span class="field-value" id="val-says">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-world" aria-label="Visitor B">
+      <h2 class="zone-title">Visitor B</h2>
+      <div class="lane-row">
+        <div class="slot" id="slot-b"></div>
+        <div class="field is-wait" id="field-answered">
+          <span class="field-label">answered</span>
+          <span class="field-value" id="val-answered">waits</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <p class="status-sizer" aria-hidden="true">B's turn comes after 14.7 seconds. With more lines it would have been an hour, and the limit would never have helped.</p>
+    <p class="status-text" id="status" aria-live="polite" aria-atomic="true">A has the desk and says nothing. B has sent hi and waits. The limit is 5 seconds of silence.</p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Controls">
+    <button type="button" class="control-btn" data-control="play">Play</button>
+    <button type="button" class="control-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="control-btn" data-control="step">Step</button>
+    <button type="button" class="control-btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const CHOICES = {
+    silent: [
+      {
+        a: "",
+        server: "",
+        b: "",
+        visit: "0 s",
+        recv: ["waits", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "A has the desk and says nothing. B has sent hi and waits. The limit is 5 seconds of silence."
+      },
+      {
+        a: "",
+        server: "",
+        b: "",
+        visit: "5 s",
+        recv: ["-1, EAGAIN", "bad"],
+        bar: "bad",
+        silence: "5 s",
+        says: ["dropped", "bad"],
+        answered: ["waits", "wait"],
+        status: "Five seconds without a word. recv gives up with EAGAIN, and the server drops A.",
+        barTo: 1,
+        duration: 1600,
+        pause: 3500
+      },
+      {
+        a: "",
+        server: "",
+        b: "hi",
+        visit: "5 s",
+        recv: ["3 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["serving B", ""],
+        answered: ["after 4.9 s", "good"],
+        status: "B's turn comes, after 4.9 seconds. Nobody had to press Ctrl-C. The limit has done its work.",
+        clearBarAtStart: true,
+        card: { from: "server", to: "b", label: "hi", duration: 1300, delay: 0 },
+        pause: 3500
+      }
+    ],
+    every3: [
+      {
+        a: "2",
+        server: "1",
+        b: "",
+        visit: "0 s",
+        recv: ["waits", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "A says 1, and will say something every 3 seconds. B has sent hi and waits. The limit is the same."
+      },
+      {
+        a: "3",
+        server: "2",
+        b: "",
+        visit: "3 s",
+        recv: ["2 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "After 3 seconds of silence A says 2. A sign of life, so the clock begins again at 0.",
+        clearServerAtStart: true,
+        barTo: 0.6,
+        duration: 1600,
+        card: { from: "a", to: "server", label: "2", duration: 1100, delay: 500 },
+        pause: 3500
+      },
+      {
+        a: "4",
+        server: "3",
+        b: "",
+        visit: "6 s",
+        recv: ["2 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "The visit is longer than 5 seconds now. The rule isn't broken, because it only measures the silence.",
+        clearServerAtStart: true,
+        barTo: 0.6,
+        duration: 1600,
+        card: { from: "a", to: "server", label: "3", duration: 1100, delay: 500 },
+        pause: 3500
+      },
+      {
+        a: "5",
+        server: "4",
+        b: "",
+        visit: "9 s",
+        recv: ["2 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "Three seconds, and a line. The clock never gets to 5.",
+        clearServerAtStart: true,
+        barTo: 0.6,
+        duration: 1600,
+        card: { from: "a", to: "server", label: "4", duration: 1100, delay: 500 },
+        pause: 2500
+      },
+      {
+        a: "",
+        server: "5",
+        b: "",
+        visit: "12 s",
+        recv: ["2 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["-", ""],
+        answered: ["waits", "wait"],
+        status: "And once more. B is still waiting.",
+        clearServerAtStart: true,
+        barTo: 0.6,
+        duration: 1600,
+        card: { from: "a", to: "server", label: "5", duration: 1100, delay: 500 },
+        pause: 2500
+      },
+      {
+        a: "",
+        server: "",
+        b: "",
+        visit: "15 s",
+        recv: ["0", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["has finished", "good"],
+        answered: ["waits", "wait"],
+        status: 'A has nothing more to say and hangs up. The server says "has finished", not "dropped".',
+        clearServerAtStart: true,
+        barTo: 0.6,
+        duration: 1600,
+        pause: 3500
+      },
+      {
+        a: "",
+        server: "",
+        b: "hi",
+        visit: "15 s",
+        recv: ["3 bytes", ""],
+        bar: "empty",
+        silence: "0 s",
+        says: ["serving B", ""],
+        answered: ["after 14.7 s", "bad"],
+        status: "B's turn comes after 14.7 seconds. With more lines it would have been an hour, and the limit would never have helped.",
+        card: { from: "server", to: "b", label: "hi", duration: 1300, delay: 0 },
+        pause: 3500
+      }
+    ]
+  };
+
+  const badgeEl = document.getElementById("step-badge");
+  const slotA = document.getElementById("slot-a");
+  const slotServer = document.getElementById("slot-server");
+  const slotB = document.getElementById("slot-b");
+  const valVisit = document.getElementById("val-visit");
+  const fieldRecv = document.getElementById("field-recv");
+  const valRecv = document.getElementById("val-recv");
+  const barEl = document.getElementById("silence-bar");
+  const barFill = document.getElementById("silence-fill");
+  const valSilence = document.getElementById("val-silence");
+  const fieldSays = document.getElementById("field-says");
+  const valSays = document.getElementById("val-says");
+  const fieldAnswered = document.getElementById("field-answered");
+  const valAnswered = document.getElementById("val-answered");
+  const flightLayer = document.getElementById("flight-layer");
+  const statusEl = document.getElementById("status");
+
+  const choiceButtons = Array.from(document.querySelectorAll("[data-choice]"));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let choice = "silent";
+  let step = 0;
+  let playing = false;
+  let moving = false;
+  let targetStep = null;
+  let runToken = 0;
+  let pauseTimer = null;
+  let activeAnims = [];
+  let lastWidth = window.innerWidth;
+
+  function setSlotCard(slot, label) {
+    slot.textContent = label;
+    slot.classList.toggle("has-card", label !== "");
+  }
+
+  function setField(field, valueEl, pair) {
+    valueEl.textContent = pair[0];
+    field.classList.remove("is-good", "is-bad", "is-wait");
+    if (pair[1]) {
+      field.classList.add("is-" + pair[1]);
+    }
+  }
+
+  function setBar(mode) {
+    barEl.classList.toggle("is-empty", mode === "empty");
+    barEl.classList.toggle("is-bad", mode === "bad");
+    const seconds = mode === "bad" ? "5" : "0";
+    barEl.setAttribute("aria-valuenow", seconds);
+    barEl.setAttribute("aria-valuetext", seconds + " s");
+  }
+
+  function renderChoices() {
+    for (const btn of choiceButtons) {
+      btn.setAttribute("aria-pressed", btn.dataset.choice === choice ? "true" : "false");
+    }
+  }
+
+  function renderState() {
+    const steps = CHOICES[choice];
+    const state = steps[step];
+    const total = steps.length - 1;
+
+    badgeEl.textContent = step === 0 ? "Ready" : "Step " + step + " of " + total;
+    setSlotCard(slotA, state.a);
+    setSlotCard(slotServer, state.server);
+    setSlotCard(slotB, state.b);
+    valVisit.textContent = state.visit;
+    setField(fieldRecv, valRecv, state.recv);
+    setBar(state.bar);
+    valSilence.textContent = state.silence;
+    setField(fieldSays, valSays, state.says);
+    setField(fieldAnswered, valAnswered, state.answered);
+    statusEl.textContent = state.status;
+  }
+
+  function updateButtons() {
+    const last = CHOICES[choice].length - 1;
+    const atEnd = !moving && step >= last;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearMotion() {
+    runToken += 1;
+    clearPauseTimer();
+    for (const anim of activeAnims) {
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.replaceChildren();
+    moving = false;
+    targetStep = null;
+  }
+
+  function finishStep(nextStep) {
+    clearMotion();
+    step = nextStep;
+    renderState();
+
+    const last = CHOICES[choice].length - 1;
+    if (playing) {
+      if (step < last) {
+        const pauseMs = CHOICES[choice][step].pause;
+        const token = runToken;
+        pauseTimer = setTimeout(() => {
+          if (token !== runToken || !playing) return;
+          pauseTimer = null;
+          startStep(step + 1);
+        }, pauseMs);
+      } else {
+        playing = false;
+      }
+    }
+    updateButtons();
+  }
+
+  function startStep(nextStep) {
+    const state = CHOICES[choice][nextStep];
+    const token = ++runToken;
+    moving = true;
+    targetStep = nextStep;
+    clearPauseTimer();
+    updateButtons();
+
+    if (reducedMotion.matches) {
+      finishStep(nextStep);
+      return;
+    }
+
+    const anims = [];
+
+    if (state.clearServerAtStart) {
+      setSlotCard(slotServer, "");
+    }
+    if (state.clearBarAtStart) {
+      setBar("empty");
+    }
+
+    if (state.barTo > 0) {
+      barEl.classList.remove("is-empty", "is-bad");
+      const barAnim = barFill.animate(
+        [
+          { transform: "scaleX(0)" },
+          { transform: "scaleX(" + state.barTo + ")" }
+        ],
+        {
+          duration: state.duration,
+          easing: "linear",
+          fill: "forwards"
+        }
+      );
+      anims.push(barAnim);
+    }
+
+    if (state.card) {
+      const fromSlot = state.card.from === "a" ? slotA : slotServer;
+      const toSlot = state.card.to === "server" ? slotServer : slotB;
+      const layerRect = flightLayer.getBoundingClientRect();
+      const fromRect = fromSlot.getBoundingClientRect();
+      const toRect = toSlot.getBoundingClientRect();
+
+      const clone = document.createElement("div");
+      clone.className = "card-clone";
+      clone.textContent = state.card.label;
+      clone.style.left = (fromRect.left - layerRect.left) + "px";
+      clone.style.top = (fromRect.top - layerRect.top) + "px";
+      clone.style.width = fromRect.width + "px";
+      clone.style.height = fromRect.height + "px";
+      flightLayer.appendChild(clone);
+
+      if (state.card.from === "a") {
+        setSlotCard(slotA, "");
+      }
+
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+      // Both bar and card share one start time so delay keeps them arriving together.
+      const cardAnim = clone.animate(
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + dx + "px, " + dy + "px)" }
+        ],
+        {
+          duration: state.card.duration,
+          delay: state.card.delay,
+          easing: "ease-in-out",
+          fill: "forwards"
+        }
+      );
+      anims.push(cardAnim);
+    }
+
+    activeAnims = anims;
+
+    Promise.all(anims.map((anim) => anim.finished)).then(
+      () => {
+        if (token !== runToken) return;
+        finishStep(nextStep);
+      },
+      () => {}
+    );
+  }
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener("click", () => {
+      const nextChoice = btn.dataset.choice;
+      if (!CHOICES[nextChoice]) return;
+      playing = false;
+      clearMotion();
+      choice = nextChoice;
+      step = 0;
+      renderChoices();
+      renderState();
+      updateButtons();
+    });
+  }
+
+  playBtn.addEventListener("click", () => {
+    const last = CHOICES[choice].length - 1;
+    if (playing) return;
+    if (moving && targetStep !== null) {
+      playing = true;
+      updateButtons();
+      return;
+    }
+    if (step >= last) return;
+    playing = true;
+    clearPauseTimer();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (moving && targetStep !== null) {
+      finishStep(targetStep);
+    } else {
+      updateButtons();
+    }
+  });
+
+  stepBtn.addEventListener("click", () => {
+    playing = false;
+    const last = CHOICES[choice].length - 1;
+    if (moving && targetStep !== null) {
+      finishStep(targetStep);
+      if (step < last) {
+        startStep(step + 1);
+      }
+      return;
+    }
+    if (step >= last) return;
+    clearPauseTimer();
+    startStep(step + 1);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    playing = false;
+    clearMotion();
+    step = 0;
+    renderState();
+    updateButtons();
+  });
+
+  window.addEventListener("resize", () => {
+    const width = window.innerWidth;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    if (moving && targetStep !== null) {
+      finishStep(targetStep);
+    }
+  });
+
+  renderChoices();
+  renderState();
+  updateButtons();
+})();
+</script>
+</body>
+</html>

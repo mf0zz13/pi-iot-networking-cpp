@@ -167,7 +167,7 @@ connected after 0 ms
 sent after 0 ms
 ```
 
-And there it stands. Count to seven, then press Ctrl-C in C. In the same moment B goes on:
+And there it stands. Count to seven, then press Ctrl-C in C. The server's `recv` returns 0, `echo` is finished, and the loop calls `accept4` again. In the same moment B goes on:
 
 ```text
 answered after 7006 ms
@@ -189,7 +189,19 @@ ESTAB 0      0          127.0.0.1:5050    127.0.0.1:52544
 
 One visitor sits on the bench. Three bytes, `hi` and the newline, have arrived and lie there. The other line is the silent one, at the desk.
 
-<!-- visual: one counter. The desk, the bench, and the clock. A sits at the desk and is silent; B arrives, connects at 0 ms, sends at 0 ms, waits on the bench; A leaves at about 7 s; B is answered. Fields: what the server is doing (recv for A), green/yellow LED, bytes waiting, B's three times. Processor: idle the whole time. -->
+```visual
+file: one-counter.html
+caption: Step 4 is the one to watch. What moves in these seven seconds, and who is working?
+text: At the top are the visitors: A is an nc that says nothing, and B is knock, with its three times "connected", "sent" and "answered". Below them is the kernel's queue, with a place for a waiting visitor and one for bytes that have arrived. Below that is the server with its desk, the call in which it stands, and its LEDs: green for free, yellow for busy. At the bottom are a clock and the load of the processor.
+  At the start the server stands in accept4, and green is on.
+  Step 1: A connects and gets the desk. The server stands in recv for A. Green goes off, yellow comes on.
+  Step 2: B connects. The kernel lets B in by itself, after 0 ms, and B sits in the queue.
+  Step 3: B sends "hi" and a newline. The 3 bytes lie in the kernel. "sent" says 0 ms, and now B waits for the answer.
+  Step 4: seven seconds go by, and nothing else changes. The processor is at 0 %.
+  Step 5: A hangs up. Only now B gets the desk, and the server stands in recv for B.
+  Step 6: the answer reaches B after 7006 ms.
+  The server wasn't slow, and neither was the network. The server was waiting for A. The picture is a simulation of the run above.
+```
 
 > **Pi 4B limit:** This is not a matter of speed. The Pi 4B has four cores, and during these seven seconds all four were idle. Look at it with `top`: the server takes 0 % of the processor. A machine that is ten times faster waits exactly as long.
 

@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two seats</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2px;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .head-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .sim-word {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .badge {
+    min-width: 78px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .zone {
+    border-radius: 6px;
+    padding: 6px;
+  }
+
+  .zone-real {
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+
+  .zone-prog {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone-title {
+    margin: 0 0 5px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    color: var(--ink);
+  }
+
+  .zone-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .zone-head .zone-title {
+    margin: 0;
+  }
+
+  .visitors-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .visitor-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+  }
+
+  .visitor-state {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--soft);
+  }
+
+  .visitor-state.state-estab {
+    color: var(--green);
+  }
+
+  .visitor-state.state-syn {
+    color: var(--yellow);
+  }
+
+  .visitor-state.state-ended {
+    color: var(--ink);
+  }
+
+  .visitor-state.state-refused {
+    color: var(--red);
+  }
+
+  .card-slot {
+    position: relative;
+    width: 32px;
+    height: 30px;
+    flex-shrink: 0;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    background: transparent;
+  }
+
+  .card-slot.has-card {
+    border-color: transparent;
+  }
+
+  .card {
+    position: absolute;
+    inset: -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .flight-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    will-change: transform, opacity;
+  }
+
+  .msg-chip,
+  .refused-chip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 4px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    will-change: transform, opacity;
+  }
+
+  .msg-chip {
+    padding: 3px 6px;
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+  }
+
+  .refused-chip {
+    padding: 3px 7px;
+    border: 1.5px dashed var(--red);
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--bg),
+      var(--bg) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 10px
+    );
+  }
+
+  .door-mark {
+    display: inline-block;
+    min-width: 78px;
+    padding: 2px 6px;
+    text-align: center;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .door-mark[data-state="listening"] {
+    color: var(--green);
+    background: var(--bg);
+    border: 1.5px solid var(--green);
+  }
+
+  .door-mark[data-state="closed"] {
+    color: var(--ink);
+    border: 1.5px dashed var(--red);
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--bg),
+      var(--bg) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 10px
+    );
+  }
+
+  .queue-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .queue-label {
+    justify-self: end;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .seats-pair {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .fields-row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .kernel-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prog-fields {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .field {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    letter-spacing: -0.02em;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .field-value {
+    min-width: 10px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .status {
+    margin: 0 0 6px;
+    padding: 6px 10px;
+    min-height: 86px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .btn:active:not(:disabled) {
+    background: var(--field);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      background: var(--field);
+    }
+  }
+
+  @media (min-width: 520px) {
+    .app {
+      padding: 10px 14px;
+    }
+
+    .head {
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .sim-word,
+    .badge {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .badge {
+      min-width: 86px;
+    }
+
+    .stage {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .zone {
+      padding: 10px;
+    }
+
+    .zone-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .zone-head {
+      margin-bottom: 14px;
+    }
+
+    .visitors-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .visitor-cell {
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 6px;
+    }
+
+    .visitor-state {
+      width: 100%;
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .card-slot {
+      width: 38px;
+      height: 34px;
+    }
+
+    .card,
+    .flight-card {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .msg-chip,
+    .refused-chip {
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0;
+    }
+
+    .msg-chip {
+      padding: 4px 8px;
+    }
+
+    .refused-chip {
+      padding: 4px 9px;
+    }
+
+    .door-mark {
+      min-width: 86px;
+      padding: 3px 8px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .queue-row {
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .queue-label {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .seats-pair {
+      gap: 24px;
+    }
+
+    .fields-row,
+    .prog-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      gap: 8px;
+      padding: 7px 10px;
+    }
+
+    .field-label,
+    .field-value {
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .status {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      min-height: 78px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .controls {
+      gap: 10px;
+    }
+  }
+
+  @media (min-width: 660px) {
+    .visitors-grid {
+      gap: 10px;
+    }
+
+    .visitor-cell {
+      flex-direction: row;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .visitor-state {
+      width: auto;
+    }
+
+    .card-slot {
+      width: 42px;
+      height: 36px;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .status {
+      min-height: 58px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <h1 class="title">Two seats</h1>
+    <div class="head-meta">
+      <span class="sim-word">Simulation</span>
+      <span class="badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-real" aria-labelledby="z1-title">
+      <h2 class="zone-title" id="z1-title">Four visitors</h2>
+      <div class="visitors-grid">
+        <div class="visitor-cell" id="vcell-0">
+          <div class="card-slot" id="vslot-0"></div>
+          <span class="visitor-state" id="vstate-0">-</span>
+        </div>
+        <div class="visitor-cell" id="vcell-1">
+          <div class="card-slot" id="vslot-1"></div>
+          <span class="visitor-state" id="vstate-1">-</span>
+        </div>
+        <div class="visitor-cell" id="vcell-2">
+          <div class="card-slot" id="vslot-2"></div>
+          <span class="visitor-state" id="vstate-2">-</span>
+        </div>
+        <div class="visitor-cell" id="vcell-3">
+          <div class="card-slot" id="vslot-3"></div>
+          <span class="visitor-state" id="vstate-3">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-real" aria-labelledby="z2-title">
+      <div class="zone-head">
+        <h2 class="zone-title" id="z2-title">The kernel, at port 5050</h2>
+        <span class="door-mark" id="door-mark" data-state="listening">listening</span>
+      </div>
+      <div class="queue-row">
+        <span class="queue-label">queue</span>
+        <div class="seats-pair">
+          <div class="card-slot" id="seat-0"></div>
+          <div class="card-slot" id="seat-1"></div>
+        </div>
+        <span aria-hidden="true"></span>
+      </div>
+      <div class="fields-row kernel-fields">
+        <div class="field">
+          <span class="field-label">Recv-Q (waiting)</span>
+          <span class="field-value" id="recv-q">0</span>
+        </div>
+        <div class="field">
+          <span class="field-label">Send-Q (backlog)</span>
+          <span class="field-value" id="send-q">1</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-prog" aria-labelledby="z3-title">
+      <h2 class="zone-title" id="z3-title">full_house, your program</h2>
+      <div class="fields-row prog-fields">
+        <div class="field">
+          <span class="field-label">it</span>
+          <span class="field-value" id="prog-it">waits for the Enter key</span>
+        </div>
+        <div class="field">
+          <span class="field-label">it knows of</span>
+          <span class="field-value" id="prog-knows">nobody</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause">Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const TOTAL = 5;
+
+  const STATES = [
+    {
+      badge: 'Ready',
+      visitors: [
+        { card: 1, text: '-', cls: '' },
+        { card: 2, text: '-', cls: '' },
+        { card: 3, text: '-', cls: '' },
+        { card: 4, text: '-', cls: '' }
+      ],
+      door: 'listening',
+      seats: [null, null],
+      recvQ: '0',
+      sendQ: '1',
+      progIt: 'waits for the Enter key',
+      progKnows: 'nobody',
+      status: 'The door is open, with a backlog of 1. Your program only waits for the Enter key. Four visitors come.'
+    },
+    {
+      badge: 'Step 1 of 5',
+      visitors: [
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: 2, text: '-', cls: '' },
+        { card: 3, text: '-', cls: '' },
+        { card: 4, text: '-', cls: '' }
+      ],
+      door: 'listening',
+      seats: [1, null],
+      recvQ: '1',
+      sendQ: '1',
+      progIt: 'waits for the Enter key',
+      progKnows: 'nobody',
+      status: "Visitor 1 knocks. The kernel says yes by itself, and gives the visitor a seat. Your program hasn't noticed."
+    },
+    {
+      badge: 'Step 2 of 5',
+      visitors: [
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: 3, text: '-', cls: '' },
+        { card: 4, text: '-', cls: '' }
+      ],
+      door: 'listening',
+      seats: [1, 2],
+      recvQ: '2',
+      sendQ: '1',
+      progIt: 'waits for the Enter key',
+      progKnows: 'nobody',
+      status: 'Visitor 2 gets a seat, too. We asked for one, and Linux lets in one more. Both seats are taken now.'
+    },
+    {
+      badge: 'Step 3 of 5',
+      visitors: [
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: 3, text: 'SYN-SENT', cls: 'state-syn' },
+        { card: 4, text: '-', cls: '' }
+      ],
+      door: 'listening',
+      seats: [1, 2],
+      recvQ: '2',
+      sendQ: '1',
+      progIt: 'waits for the Enter key',
+      progKnows: 'nobody',
+      status: 'Visitor 3 knocks, and the queue is full. The kernel gives no answer, no yes and no no. So connect goes on waiting.'
+    },
+    {
+      badge: 'Step 4 of 5',
+      visitors: [
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: null, text: 'ESTAB', cls: 'state-estab' },
+        { card: 3, text: 'SYN-SENT', cls: 'state-syn' },
+        { card: 4, text: 'SYN-SENT', cls: 'state-syn' }
+      ],
+      door: 'listening',
+      seats: [1, 2],
+      recvQ: '2',
+      sendQ: '1',
+      progIt: 'waits for the Enter key',
+      progKnows: 'nobody',
+      status: 'Visitor 4 gets no answer either. Visitor 3 has asked again, and will go on asking, after longer and longer pauses.'
+    },
+    {
+      badge: 'Step 5 of 5',
+      visitors: [
+        { card: null, text: 'ended', cls: 'state-ended' },
+        { card: null, text: 'ended', cls: 'state-ended' },
+        { card: 3, text: 'refused', cls: 'state-refused' },
+        { card: 4, text: 'refused', cls: 'state-refused' }
+      ],
+      door: 'closed',
+      seats: [null, null],
+      recvQ: '-',
+      sendQ: '-',
+      progIt: 'has ended',
+      progKnows: 'nobody',
+      status: 'You press Enter, and the program ends. Only now 3 and 4 get an answer: Connection refused. A full queue is silent, a closed door says no.'
+    }
+  ];
+
+  const STEPS = [
+    { duration: 1200, pause: 2500 },
+    { duration: 1200, pause: 3500 },
+    { duration: 1400, pause: 3500 },
+    { duration: 1400, pause: 2500 },
+    { duration: 1600, pause: 3500 }
+  ];
+
+  const stage = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const stepBadge = document.getElementById('step-badge');
+  const doorMark = document.getElementById('door-mark');
+  const recvQEl = document.getElementById('recv-q');
+  const sendQEl = document.getElementById('send-q');
+  const progItEl = document.getElementById('prog-it');
+  const progKnowsEl = document.getElementById('prog-knows');
+  const statusEl = document.getElementById('status');
+
+  const vCells = [0, 1, 2, 3].map((i) => document.getElementById('vcell-' + i));
+  const vSlots = [0, 1, 2, 3].map((i) => document.getElementById('vslot-' + i));
+  const vStates = [0, 1, 2, 3].map((i) => document.getElementById('vstate-' + i));
+  const seatSlots = [0, 1].map((i) => document.getElementById('seat-' + i));
+
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let currentStep = 0;
+  let targetStep = 0;
+  let animating = false;
+  let playing = false;
+  let finishTimer = null;
+  let pauseTimer = null;
+  let activeAnimations = [];
+  let lastWidth = window.innerWidth;
+
+  function clamp(value, low, high) {
+    if (low > high) return (low + high) / 2;
+    return Math.min(Math.max(value, low), high);
+  }
+
+  function setSlot(slotEl, label) {
+    if (label === null) {
+      slotEl.classList.remove('has-card');
+      slotEl.replaceChildren();
+      return;
+    }
+    slotEl.classList.add('has-card');
+    const card = document.createElement('span');
+    card.className = 'card';
+    card.textContent = String(label);
+    slotEl.replaceChildren(card);
+  }
+
+  function setDoorMark(state) {
+    doorMark.dataset.state = state;
+    doorMark.textContent = state;
+  }
+
+  function render(step) {
+    const s = STATES[step];
+    stepBadge.textContent = s.badge;
+    for (let i = 0; i < 4; i++) {
+      setSlot(vSlots[i], s.visitors[i].card);
+      vStates[i].textContent = s.visitors[i].text;
+      vStates[i].className = s.visitors[i].cls ? 'visitor-state ' + s.visitors[i].cls : 'visitor-state';
+    }
+    setDoorMark(s.door);
+    setSlot(seatSlots[0], s.seats[0]);
+    setSlot(seatSlots[1], s.seats[1]);
+    recvQEl.textContent = s.recvQ;
+    sendQEl.textContent = s.sendQ;
+    progItEl.textContent = s.progIt;
+    progKnowsEl.textContent = s.progKnows;
+    statusEl.textContent = s.status;
+  }
+
+  function updateButtons() {
+    playBtn.disabled = playing || currentStep >= TOTAL;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = currentStep >= TOTAL;
+  }
+
+  function clearTimers() {
+    if (finishTimer !== null) {
+      clearTimeout(finishTimer);
+      finishTimer = null;
+    }
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function cancelAnimations() {
+    for (const anim of activeAnimations) {
+      anim.cancel();
+    }
+    activeAnimations = [];
+    flightLayer.replaceChildren();
+  }
+
+  function trackAnim(anim) {
+    activeAnimations.push(anim);
+    return anim;
+  }
+
+  function rectInStage(el, stageRect) {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left - stageRect.left,
+      top: r.top - stageRect.top,
+      right: r.right - stageRect.left,
+      bottom: r.bottom - stageRect.top,
+      width: r.width,
+      height: r.height,
+      cx: r.left - stageRect.left + r.width / 2,
+      cy: r.top - stageRect.top + r.height / 2
+    };
+  }
+
+  function makeChip(className, text) {
+    const el = document.createElement('div');
+    el.className = className;
+    el.textContent = text;
+    el.style.visibility = 'hidden';
+    flightLayer.appendChild(el);
+    const r = el.getBoundingClientRect();
+    el.style.visibility = '';
+    return { el, w: r.width, h: r.height };
+  }
+
+  function makeFlightCard(label, width, height) {
+    const el = document.createElement('div');
+    el.className = 'flight-card';
+    el.textContent = String(label);
+    el.style.width = width + 'px';
+    el.style.height = height + 'px';
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  // Keep visitor 3 strictly left of the midpoint between seats and visitor 4 strictly right
+  // so both lanes stay separated at start, end, and every frame between.
+  function computeKnockLanes(stageRect, chipW, chipH) {
+    const seat0 = rectInStage(seatSlots[0], stageRect);
+    const seat1 = rectInStage(seatSlots[1], stageRect);
+    const cell2 = rectInStage(vCells[2], stageRect);
+    const cell3 = rectInStage(vCells[3], stageRect);
+    const midX = (seat0.right + seat1.left) / 2;
+    const pad = 4;
+    const halfGap = 6;
+
+    let sx2 = clamp(cell2.cx - chipW / 2, pad, stageRect.width - pad - chipW);
+    let sx3 = clamp(cell3.cx - chipW / 2, pad, stageRect.width - pad - chipW);
+    const overlap = sx2 + chipW + 8 - sx3;
+    if (overlap > 0) {
+      sx2 = clamp(sx2 - overlap / 2, pad, stageRect.width - pad - chipW);
+      sx3 = clamp(sx2 + chipW + 8, pad, stageRect.width - pad - chipW);
+    }
+
+    const ex2 = clamp(seat0.cx - chipW / 2, pad, midX - halfGap - chipW);
+    const ex3 = clamp(seat1.cx - chipW / 2, midX + halfGap, stageRect.width - pad - chipW);
+    const sy = cell2.bottom - 6;
+    const ey = seat0.cy - chipH / 2;
+
+    return [
+      { sx: sx2, sy, ex: ex2, ey },
+      { sx: sx3, sy, ex: ex3, ey }
+    ];
+  }
+
+  function computeRefusedLanes(stageRect, chipW, chipH) {
+    const seat0 = rectInStage(seatSlots[0], stageRect);
+    const seat1 = rectInStage(seatSlots[1], stageRect);
+    const state2 = rectInStage(vStates[2], stageRect);
+    const state3 = rectInStage(vStates[3], stageRect);
+    const midX = (seat0.right + seat1.left) / 2;
+    const pad = 4;
+    const halfGap = 6;
+
+    const sx2 = clamp(seat0.cx - chipW / 2, pad, midX - halfGap - chipW);
+    const sx3 = clamp(seat1.cx - chipW / 2, midX + halfGap, stageRect.width - pad - chipW);
+    const sy = seat0.cy - chipH / 2;
+
+    let ex2 = clamp(state2.cx - chipW / 2, pad, stageRect.width - pad - chipW);
+    let ex3 = clamp(state3.cx - chipW / 2, pad, stageRect.width - pad - chipW);
+    const overlap = ex2 + chipW + 8 - ex3;
+    if (overlap > 0) {
+      ex2 = clamp(ex2 - overlap / 2, pad, stageRect.width - pad - chipW);
+      ex3 = clamp(ex2 + chipW + 8, pad, stageRect.width - pad - chipW);
+    }
+
+    return [
+      { sx: sx2, sy, ex: ex2, ey: state2.cy - chipH / 2 },
+      { sx: sx3, sy, ex: ex3, ey: state3.cy - chipH / 2 }
+    ];
+  }
+
+  function animateCardMove(fromSlot, toSlot, label, stageRect, duration) {
+    const from = rectInStage(fromSlot, stageRect);
+    const to = rectInStage(toSlot, stageRect);
+    setSlot(fromSlot, null);
+    const card = makeFlightCard(label, from.width, from.height);
+    trackAnim(card.animate(
+      [
+        { transform: `translate(${from.left}px, ${from.top}px)` },
+        { transform: `translate(${to.left}px, ${to.top}px)` }
+      ],
+      { duration, easing: 'ease-in-out', fill: 'forwards' }
+    ));
+  }
+
+  function animateCardFade(slotEl, label, stageRect, duration) {
+    const from = rectInStage(slotEl, stageRect);
+    setSlot(slotEl, null);
+    const card = makeFlightCard(label, from.width, from.height);
+    card.style.transform = `translate(${from.left}px, ${from.top}px)`;
+    trackAnim(card.animate(
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration, easing: 'ease-in-out', fill: 'forwards' }
+    ));
+  }
+
+  function animateKnock(chipEl, lane, duration, fadeStart) {
+    trackAnim(chipEl.animate(
+      [
+        { transform: `translate(${lane.sx}px, ${lane.sy}px)` },
+        { transform: `translate(${lane.ex}px, ${lane.ey}px)` }
+      ],
+      { duration, easing: 'ease-in-out', fill: 'forwards' }
+    ));
+    trackAnim(chipEl.animate(
+      [
+        { opacity: 1, offset: 0 },
+        { opacity: 1, offset: fadeStart },
+        { opacity: 0, offset: 1 }
+      ],
+      { duration, easing: 'linear', fill: 'forwards' }
+    ));
+  }
+
+  function animateRefused(chipEl, lane, delay, duration) {
+    chipEl.style.opacity = '0';
+    trackAnim(chipEl.animate(
+      [
+        { transform: `translate(${lane.sx}px, ${lane.sy}px)`, opacity: 1 },
+        { transform: `translate(${lane.ex}px, ${lane.ey}px)`, opacity: 1 }
+      ],
+      { delay, duration, easing: 'ease-in-out', fill: 'forwards' }
+    ));
+  }
+
+  function finishMovement() {
+    if (finishTimer !== null) {
+      clearTimeout(finishTimer);
+      finishTimer = null;
+    }
+    cancelAnimations();
+    animating = false;
+    currentStep = targetStep;
+    render(currentStep);
+  }
+
+  function scheduleNextOrStop() {
+    if (currentStep >= TOTAL) {
+      playing = false;
+      return;
+    }
+    const waitMs = STEPS[currentStep - 1].pause;
+    pauseTimer = setTimeout(() => {
+      pauseTimer = null;
+      if (playing && currentStep < TOTAL) {
+        startStep(currentStep + 1);
+      }
+    }, waitMs);
+  }
+
+  function startStep(next) {
+    const info = STEPS[next - 1];
+    targetStep = next;
+
+    if (motionQuery.matches) {
+      currentStep = next;
+      animating = false;
+      render(currentStep);
+      if (playing) {
+        scheduleNextOrStop();
+      }
+      updateButtons();
+      return;
+    }
+
+    animating = true;
+    const stageRect = stage.getBoundingClientRect();
+
+    if (next === 1) {
+      animateCardMove(vSlots[0], seatSlots[0], 1, stageRect, info.duration);
+    } else if (next === 2) {
+      animateCardMove(vSlots[1], seatSlots[1], 2, stageRect, info.duration);
+    } else if (next === 3) {
+      const msg = makeChip('msg-chip', 'can we talk?');
+      const lanes = computeKnockLanes(stageRect, msg.w, msg.h);
+      animateKnock(msg.el, lanes[0], info.duration, 0.8);
+    } else if (next === 4) {
+      const msg3 = makeChip('msg-chip', 'can we talk?');
+      const msg4 = makeChip('msg-chip', 'can we talk?');
+      const lanes = computeKnockLanes(stageRect, Math.max(msg3.w, msg4.w), Math.max(msg3.h, msg4.h));
+      animateKnock(msg3.el, lanes[0], info.duration, 0.8);
+      animateKnock(msg4.el, lanes[1], info.duration, 0.8);
+    } else if (next === 5) {
+      const half = info.duration / 2;
+      setDoorMark('closed');
+      animateCardFade(seatSlots[0], 1, stageRect, 700);
+      animateCardFade(seatSlots[1], 2, stageRect, 700);
+
+      const msg3 = makeChip('msg-chip', 'can we talk?');
+      const msg4 = makeChip('msg-chip', 'can we talk?');
+      const knockLanes = computeKnockLanes(stageRect, Math.max(msg3.w, msg4.w), Math.max(msg3.h, msg4.h));
+      animateKnock(msg3.el, knockLanes[0], half, 0.72);
+      animateKnock(msg4.el, knockLanes[1], half, 0.72);
+
+      const ref3 = makeChip('refused-chip', 'refused');
+      const ref4 = makeChip('refused-chip', 'refused');
+      const refLanes = computeRefusedLanes(stageRect, Math.max(ref3.w, ref4.w), Math.max(ref3.h, ref4.h));
+      animateRefused(ref3.el, refLanes[0], half, half);
+      animateRefused(ref4.el, refLanes[1], half, half);
+    }
+
+    finishTimer = setTimeout(() => {
+      finishTimer = null;
+      if (!animating) return;
+      finishMovement();
+      if (playing) {
+        scheduleNextOrStop();
+      }
+      updateButtons();
+    }, info.duration);
+
+    updateButtons();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (currentStep >= TOTAL || playing) return;
+    playing = true;
+    if (animating) {
+      updateButtons();
+      return;
+    }
+    startStep(currentStep + 1);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (!playing) return;
+    playing = false;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    if (animating) {
+      finishMovement();
+    }
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', () => {
+    if (currentStep >= TOTAL) return;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    playing = false;
+    if (animating) {
+      finishMovement();
+      if (currentStep >= TOTAL) {
+        updateButtons();
+        return;
+      }
+    }
+    startStep(currentStep + 1);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    clearTimers();
+    cancelAnimations();
+    playing = false;
+    animating = false;
+    currentStep = 0;
+    targetStep = 0;
+    render(0);
+    updateButtons();
+  });
+
+  window.addEventListener('resize', () => {
+    const width = window.innerWidth;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    if (animating) {
+      finishMovement();
+      if (playing) {
+        scheduleNextOrStop();
+      }
+      updateButtons();
+    }
+  });
+
+  render(0);
+  updateButtons();
+})();
+</script>
+</body>
+</html>

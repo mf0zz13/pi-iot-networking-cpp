@@ -149,6 +149,8 @@ nc: connect to 127.0.0.1 port 5050 (tcp) failed: Connection refused
 nc: connect to 127.0.0.1 port 5050 (tcp) failed: Connection refused
 ```
 
+The two on the bench had already reported success. Their `nc` ends as well, without a word. `full_house` never knew that they were there.
+
 ## They can even talk
 
 Do it once more, with a longer bench and a single visitor. A: `./build/m08/full_house 5050 64`. B: `nc 127.0.0.1 5050`, type `is anybody there?` and Enter. Then look, in window C, at the server's end of this conversation:
@@ -161,7 +163,17 @@ ESTAB 18     0          127.0.0.1:5050    127.0.0.1:42518
 
 18 bytes have arrived: the question, and the Enter key. They lie in the kernel, in the receive buffer of a connection that no program has seen yet. You know the sentence from module 07: accepted is not delivered. Here you see it from the other side.
 
-<!-- visual: the bench in the corridor. Backlog 1. The student lets visitors knock one by one: 1 and 2 get a seat although the program does nothing, 3 and 4 stand outside with SYN-SENT and knock again. Fields: Recv-Q, Send-Q, what each visitor believes. Then the door closes: "Connection refused" for those outside. Numbers from the run above. -->
+```visual
+file: two-seats.html
+caption: Four visitors, a queue with two seats, and a program that does nothing. Watch the lowest box while visitors 1 and 2 are told "yes".
+text: At the top are four visitors, each with the state of their call. In the middle is the kernel at port 5050 with two seats, the word "listening", and the two numbers from ss: Recv-Q, how many are waiting, and Send-Q, the backlog. At the bottom is your program full_house, which waits for the Enter key and knows of nobody. The backlog is 1.
+  Step 1: visitor 1 knocks. The kernel says yes by itself and gives the visitor a seat. The state is ESTAB, and Recv-Q is 1.
+  Step 2: visitor 2 gets the second seat, because Linux lets in one more than we asked for. Recv-Q is 2, Send-Q is 1.
+  Step 3: visitor 3 asks "can we talk?". The queue is full, and there is no answer. The state is SYN-SENT.
+  Step 4: visitor 4 gets no answer either. Visitor 3 has asked again.
+  Step 5: you press Enter, and the program ends. The mark says "closed", and the two on the seats are gone: their calls have ended. 3 and 4 ask once more and now get an answer, "refused".
+  Up to step 4 nothing has changed in the box of your program. And a full queue is silent, while a closed door says no. The picture is a simulation of the run above, with the visitors one after the other.
+```
 
 ## How long should the bench be?
 

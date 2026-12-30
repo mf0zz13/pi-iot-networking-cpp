@@ -166,7 +166,18 @@ port 5064 is still taken
 
 A new program, and the same answer. The note doesn't care which program is asking.
 
-<!-- visual: who hangs up first. Two places, the visitor's kernel and the server's kernel, with the goodbye frames as cards and one note each (TIME_WAIT, 60 s, with the port it blocks). The student chooses who hangs up first. Last step: a new server asks bind for 5060. Fields: note lies with, port in the note, answer of bind. -->
+```visual
+file: who-keeps-the-note.html
+caption: The same goodbye twice. Choose who hangs up first, and see on which side the note stays, and which port is in it.
+text: At the top is the visitor's kernel, below it the server's kernel, and at the bottom the server's program. The visitor has port 50980, the server port 5060. Each kernel shows its side of the conversation, and has a place for a note. You choose who hangs up first.
+  Server first, step 1: the server's kernel says "that was all". Step 2: the visitor's kernel says "from me too".
+  Step 3: the server's kernel says the last "got it". The visitor's kernel forgets the conversation at once. The server's kernel keeps a note: TIME_WAIT, own port 5060.
+  Step 4: the old server has stopped, and a new one asks for port 5060. bind says "Address already in use", although no program has the port.
+  Step 5: about a minute later the note is gone, and the same bind works.
+  Visitor first, steps 1 to 3: the same three messages the other way round. Now the note lies in the visitor's kernel and says: own port 50980.
+  Step 4: a new server asks for port 5060 and gets it at once. The note blocks only 50980, and nobody needs that number again.
+  So the messages are the same, and only the side of the note is different. The picture is a simulation. It uses the ports of our second run for both cases.
+```
 
 > **Common mistake:** Looking for the program that has the port, finding none, and rebooting the Pi. That helps, because a reboot takes longer than the note lasts. `ss -tan` shows such notes with the state `TIME-WAIT`. No program name stands beside them, because no program owns them.
 

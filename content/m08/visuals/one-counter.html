@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One counter</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:2px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:18px}
+.app{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:7px}
+.header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
+.title{margin:0;font-size:15px;line-height:20px;font-weight:700;color:var(--ink);white-space:nowrap}
+.header-right{display:flex;align-items:baseline;gap:8px;flex:none}
+.sim-tag{font-size:13px;line-height:18px;font-weight:400;color:var(--soft);white-space:nowrap}
+.badge{font-size:13px;line-height:18px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:80px;text-align:right}
+.stage{position:relative;display:flex;flex-direction:column;gap:8px}
+.flight-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+.zone{border-radius:6px}
+.zone-kernel{background:var(--field);border:1px solid var(--line);padding:7px}
+.zone-program{background:var(--bg);border:2px solid var(--ink);padding:6px}
+.zone-title{margin:0 0 6px;font-size:13px;line-height:16px;font-weight:700;color:var(--ink)}
+.lane-row{display:grid;grid-template-columns:64px 44px 44px minmax(0,1fr);column-gap:6px;align-items:center;min-height:30px}
+.hint{font-size:13px;line-height:16px;color:var(--soft);white-space:nowrap;letter-spacing:-0.02em}
+.hint-left{text-align:right}
+.hint-right{text-align:left}
+.slot{position:relative;width:44px;height:30px;border:1px dashed var(--soft);border-radius:4px;background:transparent}
+.card{border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);font-size:13px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;user-select:none}
+.slot .card{position:absolute;inset:-1px}
+.flyer{position:absolute;margin:0;will-change:transform}
+.flyer-inner{width:100%;height:100%}
+.fields-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);padding:4px 5px;min-width:0}
+.fields-3 .field{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+.field-label{color:var(--soft);font-size:13px;line-height:16px;font-weight:600;white-space:nowrap;letter-spacing:-0.02em}
+.field-val{color:var(--ink);font-size:13px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-0.01em}
+.field-bytes{grid-column:4;width:100%}
+.field-stands{grid-column:3 / 5;justify-self:end;width:170px}
+.field.mark-good{border-color:var(--green);border-style:solid}
+.field.mark-good .field-val{color:var(--green)}
+.field.mark-wait{border-color:var(--yellow);border-style:dashed}
+.field.mark-wait .field-val{color:var(--yellow)}
+.field.mark-bad{border-color:var(--red);border-style:dashed;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 4px,var(--bg) 4px 8px)}
+.field.mark-bad .field-label{color:var(--ink)}
+.field.mark-bad .field-val{color:var(--red)}
+.leds{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:8px;margin-top:8px;align-items:center}
+.led{display:flex;align-items:center;gap:5px;font-size:13px;line-height:18px;font-weight:400;color:var(--soft);white-space:nowrap;letter-spacing:-0.02em}
+.led-dot{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid var(--soft);background:transparent}
+.led.is-on{color:var(--ink);font-weight:700}
+.led-green.is-on .led-dot{background:var(--green);border-color:var(--green)}
+.led-yellow.is-on .led-dot{background:var(--yellow);border-color:var(--yellow)}
+.row-bottom{display:flex;flex-direction:column;gap:6px}
+.fields-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bar{width:100%;height:8px;border:1px solid var(--soft);border-radius:3px;background:var(--field);overflow:hidden}
+.bar-fill{width:100%;height:100%;background:var(--yellow);transform-origin:left center;transform:scaleX(0)}
+.status{margin:0;padding:6px 8px;min-height:86px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-size:13px;line-height:18px}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.btn{min-height:44px;padding:0 6px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px;line-height:18px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:0.45;cursor:default}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (hover:hover){
+.btn:not(:disabled):hover{background:var(--field)}
+}
+@media (min-width:520px){
+body{padding:10px 14px;font-size:14px;line-height:20px}
+.app{gap:10px}
+.title{font-size:17px;line-height:22px}
+.stage{gap:10px}
+.zone-kernel{padding:11px}
+.zone-program{padding:10px}
+.zone-title{margin-bottom:8px;font-size:14px;line-height:20px}
+.lane-row{grid-template-columns:80px 56px 56px minmax(0,1fr);column-gap:10px;min-height:36px}
+.hint{font-size:14px;line-height:18px;letter-spacing:0}
+.slot{width:56px;height:36px}
+.card{font-size:14px;line-height:18px}
+.fields-3{grid-template-columns:minmax(0,1.06fr) minmax(0,0.78fr) minmax(0,1.16fr);gap:6px;margin-top:9px}
+.fields-3 .field{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px}
+.field{padding:5px 7px}
+.field-label,.field-val{font-size:14px;line-height:18px;letter-spacing:0}
+.field-bytes,.field-stands{grid-column:4;justify-self:end;width:198px}
+.leds{grid-template-columns:166px 186px;gap:16px;margin-top:10px}
+.led{gap:7px;font-size:14px;line-height:20px;letter-spacing:0}
+.row-bottom{gap:8px}
+.fields-2{gap:10px}
+.status{padding:8px 10px;min-height:78px;font-size:14px;line-height:20px}
+.controls{gap:8px}
+}
+@media (min-width:640px){
+.lane-row{grid-template-columns:104px 60px 60px minmax(0,1fr);column-gap:14px;min-height:38px}
+.slot{width:60px;height:38px}
+.fields-3{gap:8px}
+.fields-3 .field,.field{padding:6px 10px}
+.field-bytes,.field-stands{width:224px}
+.leds{grid-template-columns:180px 200px;gap:20px}
+.status{min-height:58px}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:0.001ms !important;transition-duration:0.001ms !important}
+}
+</style>
+</head>
+<body>
+<main class="app" aria-label="One counter">
+  <header class="header">
+    <h1 class="title">One counter</h1>
+    <div class="header-right">
+      <span class="sim-tag">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-kernel" aria-label="The visitors">
+      <h2 class="zone-title">The visitors</h2>
+      <div class="lane-row">
+        <span class="hint hint-left">nc, silent</span>
+        <div class="slot" id="slot-a"></div>
+        <div class="slot" id="slot-b"></div>
+        <span class="hint hint-right">knock</span>
+      </div>
+      <div class="fields-3">
+        <div class="field" id="f-connected">
+          <span class="field-label">connected</span>
+          <span class="field-val" id="v-connected">-</span>
+        </div>
+        <div class="field" id="f-sent">
+          <span class="field-label">sent</span>
+          <span class="field-val" id="v-sent">-</span>
+        </div>
+        <div class="field" id="f-answered">
+          <span class="field-label">answered</span>
+          <span class="field-val" id="v-answered">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-kernel" aria-label="The kernel: the queue">
+      <h2 class="zone-title">The kernel: the queue</h2>
+      <div class="lane-row">
+        <span aria-hidden="true"></span>
+        <div class="slot" id="slot-q"></div>
+        <div class="slot" id="slot-bytes"></div>
+        <div class="field field-bytes">
+          <span class="field-label">bytes waiting</span>
+          <span class="field-val" id="v-bytes">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-program" aria-label="The server: one_at_a_time">
+      <h2 class="zone-title">The server: one_at_a_time</h2>
+      <div class="lane-row">
+        <span class="hint hint-left">desk</span>
+        <div class="slot" id="slot-desk"></div>
+        <div class="field field-stands">
+          <span class="field-label">stands in</span>
+          <span class="field-val" id="v-stands">accept4</span>
+        </div>
+      </div>
+      <div class="leds">
+        <div class="led led-green is-on" id="led-green">
+          <span class="led-dot" aria-hidden="true"></span>
+          <span id="led-green-text">green: free, on</span>
+        </div>
+        <div class="led led-yellow" id="led-yellow">
+          <span class="led-dot" aria-hidden="true"></span>
+          <span id="led-yellow-text">yellow: busy, off</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="row-bottom">
+      <div class="fields-2">
+        <div class="field">
+          <span class="field-label">clock</span>
+          <span class="field-val" id="v-clock">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">processor</span>
+          <span class="field-val">0 %</span>
+        </div>
+      </div>
+      <div class="bar" id="bar" role="progressbar" aria-label="Seven seconds" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+        <div class="bar-fill" id="bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div class="controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const STATES = [
+    {
+      badge: 'Ready',
+      slotA: 'A', slotB: 'B', slotQ: '', slotBytes: '', slotDesk: '',
+      connected: ['-', ''], sent: ['-', ''], answered: ['-', ''],
+      bytes: '0', stands: 'accept4',
+      green: true, yellow: false,
+      clock: '-', bar: 0,
+      status: 'The server is free. It stands in accept4 and waits for a visitor.'
+    },
+    {
+      badge: 'Step 1 of 6',
+      slotA: '', slotB: 'B', slotQ: '', slotBytes: '', slotDesk: 'A',
+      connected: ['-', ''], sent: ['-', ''], answered: ['-', ''],
+      bytes: '0', stands: 'recv, for A',
+      green: false, yellow: true,
+      clock: '-', bar: 0,
+      status: 'A connects, is called in at once, and says nothing. The server stands in recv and waits for A.'
+    },
+    {
+      badge: 'Step 2 of 6',
+      slotA: '', slotB: '', slotQ: 'B', slotBytes: '', slotDesk: 'A',
+      connected: ['0 ms', 'mark-good'], sent: ['-', ''], answered: ['-', ''],
+      bytes: '0', stands: 'recv, for A',
+      green: false, yellow: true,
+      clock: '0 ms', bar: 0,
+      status: 'B connects. The kernel does that by itself, so it takes 0 ms, although the server is busy.'
+    },
+    {
+      badge: 'Step 3 of 6',
+      slotA: '', slotB: '', slotQ: 'B', slotBytes: 'hi', slotDesk: 'A',
+      connected: ['0 ms', 'mark-good'], sent: ['0 ms', 'mark-good'], answered: ['waits', 'mark-wait'],
+      bytes: '3', stands: 'recv, for A',
+      green: false, yellow: true,
+      clock: '0 ms', bar: 0,
+      status: 'B sends hi and a newline, 3 bytes. They have arrived, and they lie in the kernel. For B everything looks perfect.'
+    },
+    {
+      badge: 'Step 4 of 6',
+      slotA: '', slotB: '', slotQ: 'B', slotBytes: 'hi', slotDesk: 'A',
+      connected: ['0 ms', 'mark-good'], sent: ['0 ms', 'mark-good'], answered: ['waits', 'mark-wait'],
+      bytes: '3', stands: 'recv, for A',
+      green: false, yellow: true,
+      clock: '7 s', bar: 1,
+      status: 'Seven seconds go by. Nobody is working: A is silent, the server waits, and so does B.'
+    },
+    {
+      badge: 'Step 5 of 6',
+      slotA: '', slotB: '', slotQ: '', slotBytes: '', slotDesk: 'B',
+      connected: ['0 ms', 'mark-good'], sent: ['0 ms', 'mark-good'], answered: ['waits', 'mark-wait'],
+      bytes: '0', stands: 'recv, for B',
+      green: false, yellow: true,
+      clock: '7 s', bar: 1,
+      status: 'A hangs up, and recv returns 0. Only now the server can call accept4 again, and B gets the desk.'
+    },
+    {
+      badge: 'Step 6 of 6',
+      slotA: '', slotB: 'hi', slotQ: '', slotBytes: '', slotDesk: 'B',
+      connected: ['0 ms', 'mark-good'], sent: ['0 ms', 'mark-good'], answered: ['7006 ms', 'mark-bad'],
+      bytes: '0', stands: 'recv, for B',
+      green: false, yellow: true,
+      clock: '7 s', bar: 1,
+      status: 'The answer took 7006 ms. The network was fast all the time. The server was waiting for somebody else.'
+    }
+  ];
+
+  const LAST_STEP = STATES.length - 1;
+  const PAUSE_AFTER = { 3: 3500, 4: 3500, 6: 3500 };
+
+  const stage = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const badge = document.getElementById('badge');
+  const slotA = document.getElementById('slot-a');
+  const slotB = document.getElementById('slot-b');
+  const slotQ = document.getElementById('slot-q');
+  const slotBytes = document.getElementById('slot-bytes');
+  const slotDesk = document.getElementById('slot-desk');
+  const fConnected = document.getElementById('f-connected');
+  const fSent = document.getElementById('f-sent');
+  const fAnswered = document.getElementById('f-answered');
+  const vConnected = document.getElementById('v-connected');
+  const vSent = document.getElementById('v-sent');
+  const vAnswered = document.getElementById('v-answered');
+  const vBytes = document.getElementById('v-bytes');
+  const vStands = document.getElementById('v-stands');
+  const vClock = document.getElementById('v-clock');
+  const ledGreen = document.getElementById('led-green');
+  const ledGreenText = document.getElementById('led-green-text');
+  const ledYellow = document.getElementById('led-yellow');
+  const ledYellowText = document.getElementById('led-yellow-text');
+  const bar = document.getElementById('bar');
+  const barFill = document.getElementById('bar-fill');
+  const statusEl = document.getElementById('status');
+
+  const btnPlay = document.querySelector('[data-control="play"]');
+  const btnPause = document.querySelector('[data-control="pause"]');
+  const btnStep = document.querySelector('[data-control="step"]');
+  const btnReset = document.querySelector('[data-control="reset"]');
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let currentStep = 0;
+  let targetStep = null;
+  let playing = false;
+  let activeAnims = [];
+  let pauseTimer = null;
+  let runId = 0;
+  let lastWidth = window.innerWidth;
+
+  function makeCard(text) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.textContent = text;
+    return el;
+  }
+
+  function setSlot(slot, text) {
+    slot.textContent = '';
+    if (text) slot.appendChild(makeCard(text));
+  }
+
+  function setField(field, valEl, pair) {
+    valEl.textContent = pair[0];
+    field.classList.remove('mark-good', 'mark-wait', 'mark-bad');
+    if (pair[1]) field.classList.add(pair[1]);
+  }
+
+  function setLed(el, labelEl, baseText, isOn) {
+    el.classList.toggle('is-on', isOn);
+    labelEl.textContent = baseText + (isOn ? ', on' : ', off');
+  }
+
+  function render(step) {
+    const s = STATES[step];
+    badge.textContent = s.badge;
+    setSlot(slotA, s.slotA);
+    setSlot(slotB, s.slotB);
+    setSlot(slotQ, s.slotQ);
+    setSlot(slotBytes, s.slotBytes);
+    setSlot(slotDesk, s.slotDesk);
+    setField(fConnected, vConnected, s.connected);
+    setField(fSent, vSent, s.sent);
+    setField(fAnswered, vAnswered, s.answered);
+    vBytes.textContent = s.bytes;
+    vStands.textContent = s.stands;
+    setLed(ledGreen, ledGreenText, 'green: free', s.green);
+    setLed(ledYellow, ledYellowText, 'yellow: busy', s.yellow);
+    vClock.textContent = s.clock;
+    barFill.style.transform = s.bar ? 'scaleX(1)' : 'scaleX(0)';
+    bar.setAttribute('aria-valuenow', s.bar ? '7' : '0');
+    statusEl.textContent = s.status;
+  }
+
+  function updateButtons() {
+    const done = currentStep >= LAST_STEP && targetStep === null;
+    btnPlay.disabled = done || playing;
+    btnPause.disabled = !playing;
+    btnStep.disabled = done;
+  }
+
+  function clearPause() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearFlight() {
+    for (const anim of activeAnims) anim.cancel();
+    activeAnims = [];
+    flightLayer.textContent = '';
+  }
+
+  function placeAt(el, rect, stageRect) {
+    el.style.left = (rect.left - stageRect.left) + 'px';
+    el.style.top = (rect.top - stageRect.top) + 'px';
+    el.style.width = rect.width + 'px';
+    el.style.height = rect.height + 'px';
+  }
+
+  function flyCard(text, fromSlot, toSlot, duration, stageRect, options) {
+    const fromRect = fromSlot.getBoundingClientRect();
+    const toRect = toSlot.getBoundingClientRect();
+    const clone = makeCard(text);
+    clone.classList.add('flyer');
+    placeAt(clone, fromRect, stageRect);
+    flightLayer.appendChild(clone);
+
+    const dx = toRect.left - fromRect.left;
+    const dy = toRect.top - fromRect.top;
+    const timing = {
+      duration: duration,
+      delay: (options && options.delay) || 0,
+      easing: 'ease-in-out',
+      fill: 'both'
+    };
+    const anim = clone.animate(
+      [
+        { transform: 'translate(0px, 0px)' },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px)' }
+      ],
+      timing
+    );
+    activeAnims.push(anim);
+    return anim;
+  }
+
+  function scheduleNext() {
+    clearPause();
+    const myRun = runId;
+    const wait = PAUSE_AFTER[currentStep] || 2500;
+    pauseTimer = setTimeout(() => {
+      pauseTimer = null;
+      if (myRun !== runId || !playing) return;
+      if (currentStep < LAST_STEP) {
+        startStep(currentStep + 1);
+      } else {
+        playing = false;
+        updateButtons();
+      }
+    }, wait);
+  }
+
+  function completeMovement() {
+    if (targetStep === null) return;
+    runId += 1;
+    const reached = targetStep;
+    targetStep = null;
+    clearFlight();
+    currentStep = reached;
+    render(currentStep);
+    if (playing && currentStep < LAST_STEP) {
+      scheduleNext();
+    } else {
+      playing = false;
+    }
+    updateButtons();
+  }
+
+  function startStep(next) {
+    if (next > LAST_STEP) return;
+    clearPause();
+    clearFlight();
+    const myRun = ++runId;
+
+    if (reducedMotion.matches) {
+      targetStep = null;
+      currentStep = next;
+      render(currentStep);
+      if (playing && currentStep < LAST_STEP) {
+        scheduleNext();
+      } else {
+        playing = false;
+      }
+      updateButtons();
+      return;
+    }
+
+    targetStep = next;
+    const stageRect = stage.getBoundingClientRect();
+
+    if (next === 1) {
+      setSlot(slotA, '');
+      flyCard('A', slotA, slotDesk, 1400, stageRect);
+    } else if (next === 2) {
+      setSlot(slotB, '');
+      flyCard('B', slotB, slotQ, 1200, stageRect);
+    } else if (next === 3) {
+      flyCard('hi', slotB, slotBytes, 1200, stageRect);
+    } else if (next === 4) {
+      const anim = barFill.animate(
+        [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+        { duration: 1600, easing: 'linear', fill: 'forwards' }
+      );
+      activeAnims.push(anim);
+    } else if (next === 5) {
+      // Fade A in the first 30% (480 ms) so B's travel spans 1120 ms (>= 1.1 s).
+      const deskRect = slotDesk.getBoundingClientRect();
+      const bytesRect = slotBytes.getBoundingClientRect();
+
+      setSlot(slotDesk, '');
+      const cloneA = makeCard('A');
+      cloneA.classList.add('flyer');
+      placeAt(cloneA, deskRect, stageRect);
+      flightLayer.appendChild(cloneA);
+      activeAnims.push(cloneA.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 480, easing: 'ease-in-out', fill: 'both' }
+      ));
+
+      setSlot(slotBytes, '');
+      const hiWrap = document.createElement('div');
+      hiWrap.className = 'flyer';
+      placeAt(hiWrap, bytesRect, stageRect);
+      const hiInner = makeCard('hi');
+      hiInner.classList.add('flyer-inner');
+      hiWrap.appendChild(hiInner);
+      flightLayer.appendChild(hiWrap);
+
+      const dyHi = deskRect.top - bytesRect.top;
+      const mergeShift = bytesRect.left - deskRect.left;
+      activeAnims.push(hiWrap.animate(
+        [
+          { transform: 'translate(0px, 0px)' },
+          { transform: 'translate(0px, ' + dyHi + 'px)' }
+        ],
+        { duration: 1120, delay: 480, easing: 'ease-in-out', fill: 'both' }
+      ));
+      activeAnims.push(hiInner.animate(
+        [
+          { transform: 'translateX(0px) scale(1)', opacity: 1 },
+          { transform: 'translateX(' + (-mergeShift) + 'px) scale(0.8)', opacity: 0 }
+        ],
+        { duration: 320, delay: 1280, easing: 'ease-in', fill: 'both' }
+      ));
+
+      setSlot(slotQ, '');
+      flyCard('B', slotQ, slotDesk, 1120, stageRect, { delay: 480 });
+    } else if (next === 6) {
+      flyCard('hi', slotDesk, slotB, 1300, stageRect);
+    }
+
+    updateButtons();
+
+    Promise.all(activeAnims.map((a) => a.finished)).then(
+      () => {
+        if (myRun !== runId) return;
+        completeMovement();
+      },
+      () => {}
+    );
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (currentStep >= LAST_STEP && targetStep === null) return;
+    if (playing) return;
+    playing = true;
+    if (targetStep !== null) {
+      updateButtons();
+      return;
+    }
+    startStep(currentStep + 1);
+  });
+
+  btnPause.addEventListener('click', () => {
+    if (!playing) return;
+    playing = false;
+    clearPause();
+    if (targetStep !== null) {
+      completeMovement();
+      return;
+    }
+    updateButtons();
+  });
+
+  btnStep.addEventListener('click', () => {
+    playing = false;
+    clearPause();
+    if (targetStep !== null) {
+      completeMovement();
+    }
+    if (currentStep < LAST_STEP) {
+      startStep(currentStep + 1);
+    } else {
+      updateButtons();
+    }
+  });
+
+  btnReset.addEventListener('click', () => {
+    runId += 1;
+    playing = false;
+    clearPause();
+    targetStep = null;
+    clearFlight();
+    currentStep = 0;
+    render(0);
+    updateButtons();
+  });
+
+  window.addEventListener('resize', () => {
+    // Ignore height-only changes caused by phones hiding or showing their address bar.
+    const width = window.innerWidth;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    if (targetStep !== null) {
+      completeMovement();
+    }
+  });
+
+  render(0);
+  updateButtons();
+})();
+</script>
+</body>
+</html>
