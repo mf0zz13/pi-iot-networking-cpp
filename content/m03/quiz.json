@@ -93,7 +93,7 @@
  {
   "id": 8,
   "kind": "applied",
-  "q": "A `nk::FakeOutput led` was made with `verbose` set to true. At the moment it is off, and `led.history()` has 3 entries. What does this call add?\n\nled.set(false);",
+  "q": "A `nk::FakeOutput led` was made with `verbose` set to true. The LED is off at the moment, and `led.history()` has 3 entries. What does this call add?\n\nled.set(false);",
   "options": [
    "A printed line and a history entry",
    "A history entry, but no printed line",
@@ -119,7 +119,7 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "The top of `toggle.cpp` says:\n\n//   toggle         check it with fakes\n//   toggle real    then try it on the breadboard\n\nYou make a mistake in the logic, one that the check with fakes finds. You build the program, start only `./toggle real`, and press the button on the breadboard. What happens?",
+  "q": "The comment at the top of `toggle.cpp` names two ways to start it: `toggle`, \"check it with fakes\", and `toggle real`, \"then try it on the breadboard\". You make a mistake in the logic, one that the check with fakes finds. You build the program, start only `./toggle real`, and press the button on the breadboard. What happens?",
   "options": [
    "The mistake is reported, and the LED is left alone",
    "The mistake is reported, and the LED obeys the wrong logic",
