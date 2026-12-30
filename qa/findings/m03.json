@@ -449,6 +449,16 @@
    "status": "closed",
    "closed_by": "course-checker",
    "closure_evidence": "box.py pack 03 (pack ac10e85d3b3d, new hidden task, at e68db02), one round in the three rooms, box.py grade 03 run once (exit 0). The three records carry this pack id and the current pack fingerprint. Current does not mean passing: Luna's record is 6/12 with no lab, see 03-35."
+  },
+  {
+   "id": "03-37",
+   "severity": "major",
+   "from": "course-checker",
+   "where": "qa/students/m03-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "Quiz questions 7, 8 and 10 and one passage of lesson 9 changed at 8be8b6f and 9ecf1e9; the three records were made from the text of round 3. evidence.py 03 says stale for all three.",
+   "suggestion": "box.py pack 03 with a new hidden task, one round in the three rooms, box.py grade 03 once.",
+   "status": "open"
   }
  ]
 }
