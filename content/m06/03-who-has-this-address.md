@@ -29,7 +29,18 @@ Your program wants to reach `192.168.1.23`. The frame needs a MAC address, and t
 
 The Pi writes the answer down, so that it doesn't have to ask again for every frame. This list is the **neighbour table**.
 
-<!-- visual: the room with Pi, laptop, phone, router around a switch. Step 1: the Pi has a packet for 192.168.1.23, its neighbour table is empty. Step 2: the question goes to ff:ff:ff:ff:ff:ff, everybody gets a copy. Step 3: only the laptop answers, to the Pi alone, the switch sends it out of one connector. Step 4: the entry stands in the table, the ping travels. Choice: ask for .23 (answers) or .99 (nobody answers, "No route to host" after 3 seconds). -->
+```visual
+file: ask-the-room.html
+caption: Count how many devices get each frame. Then ping .99, and watch the card that waits.
+text: The Pi, 192.168.1.50, is joined by a switch to a laptop (192.168.1.23), a phone (another address) and a router (192.168.1.1). In the Pi's box you see its neighbour table, which is empty, and a ping that has to wait. You choose the address to ping.
+  Ping .23, step 1: the question "Who has .23?" goes to ff:ff:ff:ff:ff:ff. The switch gives a copy to all three devices, and only the laptop has this address.
+  Step 2: the laptop answers, in a frame for dc:a6:32:4b:07:1e, the Pi. Phone and router get nothing. The Pi writes into its table: 192.168.1.23 is a4:c3:f0:5d:88:21.
+  Step 3: now the ping leaves the Pi, in a frame for a4:c3:f0:5d:88:21, and the switch sends it to the laptop only.
+  Step 4: the echo comes back to the Pi. Of the four frames, only the first one went to everybody.
+  Ping .99, step 1: the question goes to all three devices again, and none of them has this address.
+  Step 2: nobody answers. The table says so for 192.168.1.99, and the Pi itself reports "Destination Host Unreachable". The ping has waited in the Pi the whole time and never left it.
+  The picture is a simulation. The four frames with .23 are the ones of the recording below.
+```
 
 ## Watch it
 

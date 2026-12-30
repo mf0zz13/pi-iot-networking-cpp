@@ -79,7 +79,20 @@ IP 192.168.1.50.33703 > 192.168.1.50.9000: UDP, length 11
 
 One frame, and the listener prints `temp=21.50`. Now stop the listener with Ctrl-C, and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP.
 
-<!-- visual: the same reading sent twice, left by TCP, right by UDP, between Pi and laptop. TCP: eight cards one after the other, only the fourth carries temp=21.50. UDP: one card. A switch "the frame with the reading gets lost": TCP notices the missing "got it" and sends it again, UDP ends and the sender's field still says "sent". Counters for frames and bytes (555 and 53). -->
+And if a frame gets lost on the way? In the practice network the Pi sent to the laptop, and we let the frame with the reading disappear once. UDP: one frame, exit code 0, and the laptop had nothing. TCP: no "got it" came back, so the Pi sent the reading a second time after 0.2 seconds, by itself. The laptop got it, and nobody had to do anything. Nine frames in place of eight. (We kept the input of `nc` open for two more seconds, so that the goodbye came after the repair.)
+
+The picture shows both cases, and also counts the bytes of the frames. For the case without a loss, the program below adds them up, too.
+
+```visual
+file: call-and-postcard.html
+caption: Watch what the Pi can know. Then let the reading get lost.
+text: Two lanes stand side by side, TCP and UDP. In both the Pi sends temp=21.50 to the laptop. Fields show what the Pi knows, what the laptop has, and how many frames and bytes have travelled. You choose whether the frame with the reading gets lost.
+  Nothing gets lost, UDP: the reading arrives with the first frame, 53 bytes. The Pi knows only "sent".
+  Nothing gets lost, TCP, eight steps: "Can we talk?", "Yes, can we?", "Yes", then the reading, "got it" from the laptop, "that was all from me", "got it, and from me too", and a last "got it". Eight frames, 555 bytes, and only the fourth carries the reading. After the fifth the Pi knows that it has arrived.
+  The reading gets lost, UDP: the only frame disappears on the way. The laptop has nothing, and the Pi still knows only "sent". For the Pi this looks exactly as before.
+  The reading gets lost, TCP: the fourth frame disappears, and no "got it" comes. After 0.2 seconds the Pi sends the reading again. This time the laptop confirms it, and the goodbye follows. Nine frames, 632 bytes, and the reading has arrived.
+  The picture is a simulation, with the frames and sizes of our recordings.
+```
 
 > **Common mistake:** Leaving `nc -u -l` running, and sending twice. The second reading doesn't show up. The listening `nc` ties itself to its first sender, address *and* port, and every new `nc` sends from a new port. The recording shows both datagrams, so the network is fine. Start the listener again before each test. In module 10 you write one that hears everybody.
 

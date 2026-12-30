@@ -132,9 +132,17 @@ Knock where nobody listens. The three answers below come from the practice netwo
 | `No route to host` | 3 seconds | nobody in the room answered the ARP question | is the machine on? the right address? |
 | `timed out` | as long as you wait | the packets vanish without a word | a firewall, or a machine far away that is off |
 
-For the third one we let the router throw the packets away, and gave `nc` a limit of five seconds, with `-w 5`. Without a limit you may wait for more than two minutes.
+We knocked at the laptop, where no program listened, then at `192.168.1.99`, and then at the server. For the third one we let the router throw the packets away, and gave `nc` a limit of five seconds, with `-w 5`. Without a limit you may wait for more than two minutes.
 
-<!-- visual: three knocks side by side, chosen by the student: refused, no route, silence. Places: Pi, router, target machine with its ports. Shows how far the packet gets and who answers: refused = the target itself, at once; no route = nobody answers the ARP question, the Pi itself reports it after 3 seconds; silence = a firewall drops it, nothing comes back. -->
+```visual
+file: three-knocks.html
+caption: Choose an ending. How far does the knock get, and who answers?
+text: The Pi knocks. In its room stand the laptop (192.168.1.23), an address that no machine has (192.168.1.99), and the router (192.168.1.1). The server (203.0.113.10) is far away, behind the router. Three fields show what nc says, after what time, and who answered. You choose one of three cases, with two steps each.
+  Refused: the knock reaches the laptop, but no program waits behind port 9000. The laptop itself answers, and nc says "Connection refused" at once. Link, address and route are fine.
+  No route: the Pi needs a MAC address first, so it asks the room who has .99. Nobody answers. After 3 seconds nc says "No route to host". The knock has never left the Pi.
+  Silence: the knock is for the server, and gets as far as the router. The router throws it away and tells nobody. nc waits until its own limit of 5 seconds is over, and says "timed out". Nobody has answered.
+  Something comes back only in the first case. The picture is a simulation of the three knocks in the table.
+```
 
 > **Common mistake:** Being annoyed by "Connection refused" and checking the cable. It is the best of the three. A machine at the other end has answered, so link, address and route are all fine, in both directions. Only the program is missing.
 

@@ -49,7 +49,21 @@ The server sees two visitors with one address. The Pi came first and kept its po
 | 192.168.1.50:40000 | 198.51.100.7:40000 |
 | 192.168.1.23:40000 | 198.51.100.7:23181 |
 
-<!-- visual: Pi and laptop on the left, the router with its book in the middle, the server and a stranger on the right. The border "your house" is visible. Step 1: the Pi's packet goes out, sender rewritten, entry appears. Step 2: the laptop's packet from the same port 40000, leaves as 23181, second entry. Step 3: the server answers to 23181, the router looks it up, the laptop gets it. Step 4: a stranger knocks at port 22 of the public address, no entry, thrown away. Numbers from the recording in this lesson. -->
+Now the server answers to 198.51.100.7:23181. The router finds that port in its book, and the laptop behind it. And a packet for a port that isn't in the book, such as 22, is thrown away: nobody in the house has asked for it.
+
+```visual
+file: routers-book.html
+caption: Two packets out, one answer in, one stranger. Before step 6, look into the book yourself.
+text: In your house stand the Pi and the laptop, on the internet a server and a stranger. Between them is the router with its book, which has two columns, inside and outside. Each packet is a card with its sender and its destination. There are seven steps.
+  Step 1: the Pi's packet, from 192.168.1.50:40000 to 203.0.113.10:9001, reaches the router.
+  Step 2: the router writes 198.51.100.7:40000 on it as the sender, notes in its book that this is 192.168.1.50:40000, and sends it to the server.
+  Step 3: the laptop's packet reaches the router, from 192.168.1.23:40000, so from the same port.
+  Step 4: outside, 40000 is taken. The router writes 198.51.100.7:23181 on it, notes that too, and sends it on.
+  Step 5: the server answers, to 198.51.100.7:23181. It knows no other address.
+  Step 6: the router finds 23181 in its book, writes 192.168.1.23:40000 on the packet as the destination, and the laptop gets its answer.
+  Step 7: a stranger sends a packet to 198.51.100.7:22. The book has no entry for port 22, and the router throws it away.
+  An entry appears when a packet goes out, and never when one comes in. The picture is a simulation. The addresses and ports of steps 1 to 4 are from the recording.
+```
 
 ## See it in C++
 

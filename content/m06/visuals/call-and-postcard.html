@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The call and the postcard</title>
+  <style>
+    :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+    :where(html) {
+      color-scheme: light dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .title {
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .title-meta {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .sim-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--soft);
+    }
+
+    .step-badge {
+      min-width: 6.3em;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    button {
+      margin: 0;
+      min-height: 44px;
+      padding: 4px 5px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.15;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      button:not(:disabled):not([aria-pressed="true"]):hover {
+        background: color-mix(in srgb, var(--ink) 6%, var(--bg));
+      }
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+    }
+
+    .choice-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .choice-check {
+      flex: 0 0 12px;
+      width: 12px;
+      text-align: center;
+      visibility: hidden;
+    }
+
+    .choice-btn[aria-pressed="true"] .choice-check {
+      visibility: visible;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .flight-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .lane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lane-heading {
+      margin: 0 0 2px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .zone {
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .zone-pi {
+      padding: 4px 5px;
+      border: 2px solid var(--ink);
+      background: var(--bg);
+    }
+
+    .zone-laptop {
+      padding: 5px 6px;
+      border: 1px solid var(--line);
+      background: var(--field);
+    }
+
+    .zone-heading {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .slot {
+      width: 100%;
+      height: 38px;
+      border: 1px dashed var(--soft);
+      border-radius: 4px;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+
+    .slot.has-card {
+      border: none;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      padding: 2px 3px;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow-wrap: break-word;
+    }
+
+    .card.is-data {
+      border-color: var(--blue);
+      background: color-mix(in srgb, var(--blue) 12%, var(--bg));
+    }
+
+    .card.is-lost {
+      border-color: var(--red);
+      border-style: dashed;
+      background-color: var(--bg);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--red) 15%, var(--bg)) 0 5px,
+        var(--bg) 5px 10px
+      );
+      color: var(--ink);
+    }
+
+    .card.is-flying {
+      position: absolute;
+      margin: 0;
+    }
+
+    .way {
+      position: relative;
+      height: 62px;
+      margin: 2px 0;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: var(--field);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .way::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-50%);
+      background: var(--soft);
+      opacity: 0.5;
+    }
+
+    .way > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .lost-slot {
+      width: 100%;
+      height: 38px;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+
+    .lost-label {
+      align-self: center;
+      padding: 0 4px;
+      background: var(--field);
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.08;
+      visibility: hidden;
+    }
+
+    .lost-label.is-visible {
+      visibility: visible;
+    }
+
+    .field {
+      min-width: 0;
+      padding: 2px 4px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--soft);
+    }
+
+    .field-value {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .counters {
+      margin-top: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .status-box {
+      min-height: 60px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      font-size: 13px;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    @media (min-width: 520px) {
+      .app {
+        padding: 14px 16px;
+        gap: 12px;
+      }
+
+      .header {
+        gap: 12px;
+      }
+
+      .title {
+        font-size: 17px;
+      }
+
+      .title-meta {
+        gap: 10px;
+      }
+
+      .choices {
+        gap: 10px;
+      }
+
+      button {
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+
+      .choice-btn {
+        gap: 5px;
+      }
+
+      .choice-check {
+        flex: 0 0 14px;
+        width: 14px;
+      }
+
+      .stage {
+        gap: 14px;
+      }
+
+      .lane-heading {
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+
+      .zone {
+        gap: 8px;
+      }
+
+      .zone-pi {
+        padding: 9px 10px;
+      }
+
+      .zone-laptop {
+        padding: 10px 11px;
+      }
+
+      .zone-heading {
+        font-size: 14px;
+      }
+
+      .slot,
+      .lost-slot {
+        height: 48px;
+      }
+
+      .card {
+        padding: 4px 8px;
+        font-size: 14px;
+        line-height: 1.2;
+      }
+
+      .way {
+        height: 76px;
+        margin: 4px 0;
+        padding: 0 12px;
+        gap: 4px;
+      }
+
+      .lost-label {
+        font-size: 14px;
+      }
+
+      .field {
+        padding: 6px 8px;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .field-label,
+      .field-value {
+        font-size: 14px;
+      }
+
+      .counters {
+        margin-top: 8px;
+        gap: 8px;
+      }
+
+      .status-box {
+        min-height: calc(2 * 1.35em + 22px);
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.35;
+      }
+
+      .controls {
+        gap: 8px;
+      }
+    }
+
+    @media (min-width: 620px) {
+      .stage {
+        gap: 20px;
+      }
+
+      .zone-pi {
+        padding: 11px 14px;
+      }
+
+      .zone-laptop {
+        padding: 12px 15px;
+      }
+
+      .slot,
+      .lost-slot {
+        height: 48px;
+      }
+
+      .way {
+        height: 78px;
+        padding: 0 16px;
+      }
+
+      .field {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+
+      .counters {
+        gap: 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1 class="title">The call and the postcard</h1>
+      <div class="title-meta">
+        <span class="sim-label">Simulation</span>
+        <span class="step-badge" id="step-badge">Ready</span>
+      </div>
+    </header>
+
+    <div class="choices" role="group">
+      <button type="button" class="choice-btn" data-choice="ok" aria-pressed="true">
+        <span class="choice-check" aria-hidden="true">&#x2713;&#xFE0E;</span>
+        <span>nothing gets lost</span>
+      </button>
+      <button type="button" class="choice-btn" data-choice="loss" aria-pressed="false">
+        <span class="choice-check" aria-hidden="true">&#x2713;&#xFE0E;</span>
+        <span>the reading gets lost</span>
+      </button>
+    </div>
+
+    <div class="stage" id="stage">
+      <section class="lane" aria-label="TCP">
+        <h2 class="lane-heading">TCP</h2>
+        <div class="zone zone-pi">
+          <h3 class="zone-heading">the Pi</h3>
+          <div class="slot" id="tcp-pi"></div>
+          <div class="field">
+            <span class="field-label">it knows</span>
+            <span class="field-value" id="tcp-knows">-</span>
+          </div>
+        </div>
+        <div class="way">
+          <div class="lost-slot" id="tcp-way"></div>
+          <span class="lost-label" id="tcp-lost-label">lost</span>
+        </div>
+        <div class="zone zone-laptop">
+          <h3 class="zone-heading">laptop</h3>
+          <div class="slot" id="tcp-laptop"></div>
+          <div class="field">
+            <span class="field-label">it has</span>
+            <span class="field-value" id="tcp-has">-</span>
+          </div>
+        </div>
+        <div class="counters">
+          <div class="field">
+            <span class="field-label">frames</span>
+            <span class="field-value" id="tcp-frames">0</span>
+          </div>
+          <div class="field">
+            <span class="field-label">bytes</span>
+            <span class="field-value" id="tcp-bytes">0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="lane" aria-label="UDP">
+        <h2 class="lane-heading">UDP</h2>
+        <div class="zone zone-pi">
+          <h3 class="zone-heading">the Pi</h3>
+          <div class="slot" id="udp-pi"></div>
+          <div class="field">
+            <span class="field-label">it knows</span>
+            <span class="field-value" id="udp-knows">-</span>
+          </div>
+        </div>
+        <div class="way">
+          <div class="lost-slot" id="udp-way"></div>
+          <span class="lost-label" id="udp-lost-label">lost</span>
+        </div>
+        <div class="zone zone-laptop">
+          <h3 class="zone-heading">laptop</h3>
+          <div class="slot" id="udp-laptop"></div>
+          <div class="field">
+            <span class="field-label">it has</span>
+            <span class="field-value" id="udp-has">-</span>
+          </div>
+        </div>
+        <div class="counters">
+          <div class="field">
+            <span class="field-label">frames</span>
+            <span class="field-value" id="udp-frames">0</span>
+          </div>
+          <div class="field">
+            <span class="field-label">bytes</span>
+            <span class="field-value" id="udp-bytes">0</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+    </div>
+
+    <div class="status-box" id="status" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="controls">
+      <button type="button" data-control="play">Play</button>
+      <button type="button" data-control="pause" disabled>Pause</button>
+      <button type="button" data-control="step">Step</button>
+      <button type="button" data-control="reset">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const MOVE_DURATION_MS = 1200;
+      const INITIAL_STATUS = "The Pi wants to send temp=21.50 to the laptop, once by TCP and once by UDP.";
+
+      function emptyLane() {
+        return {
+          card: null,
+          place: null,
+          kind: "normal",
+          knows: "-",
+          has: "-",
+          frames: 0,
+          bytes: 0
+        };
+      }
+
+      const CHOICES = {
+        ok: {
+          steps: [
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "Can we talk?", kind: "normal" },
+                { lane: "udp", from: "pi", to: "laptop", label: "temp=21.50", kind: "data" }
+              ],
+              tcp: { card: "Can we talk?", place: "laptop", kind: "normal", knows: "-", has: "-", frames: 1, bytes: 74 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "TCP only asks whether the laptop is there. The postcard has already arrived."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "Yes, can we?", kind: "normal" }
+              ],
+              tcp: { card: "Yes, can we?", place: "pi", kind: "normal", knows: "laptop is there", has: "-", frames: 2, bytes: 148 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The laptop answers. Now the Pi knows that somebody is there."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "Yes", kind: "normal" }
+              ],
+              tcp: { card: "Yes", place: "laptop", kind: "normal", knows: "laptop is there", has: "-", frames: 3, bytes: 214 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The agreement is complete. No data has travelled yet."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "temp=21.50", kind: "data" }
+              ],
+              tcp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "laptop is there", has: "temp=21.50", frames: 4, bytes: 291 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The fourth frame carries the reading."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "got it", kind: "normal" }
+              ],
+              tcp: { card: "got it", place: "pi", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 5, bytes: 357 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The laptop confirms it. With UDP nobody does that."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "that was all from me", kind: "normal" }
+              ],
+              tcp: { card: "that was all from me", place: "laptop", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 6, bytes: 423 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The Pi says goodbye."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "got it, and from me too", kind: "normal" }
+              ],
+              tcp: { card: "got it, and from me too", place: "pi", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 7, bytes: 489 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "So does the laptop."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "got it", kind: "normal" }
+              ],
+              tcp: { card: "got it", place: "laptop", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 8, bytes: 555 },
+              udp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "sent", has: "temp=21.50", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "Eight frames against one. For that, the Pi knows that its reading has arrived."
+            }
+          ]
+        },
+        loss: {
+          steps: [
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "Can we talk?", kind: "normal" },
+                { lane: "udp", from: "pi", to: "way", label: "temp=21.50", kind: "data" }
+              ],
+              tcp: { card: "Can we talk?", place: "laptop", kind: "normal", knows: "-", has: "-", frames: 1, bytes: 74 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "The postcard gets lost on the way. The Pi has sent it, and knows nothing else."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "Yes, can we?", kind: "normal" }
+              ],
+              tcp: { card: "Yes, can we?", place: "pi", kind: "normal", knows: "laptop is there", has: "-", frames: 2, bytes: 148 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The laptop answers. Now the Pi knows that somebody is there."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "Yes", kind: "normal" }
+              ],
+              tcp: { card: "Yes", place: "laptop", kind: "normal", knows: "laptop is there", has: "-", frames: 3, bytes: 214 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The agreement is complete. No data has travelled yet."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "way", label: "temp=21.50", kind: "data" }
+              ],
+              tcp: { card: "temp=21.50", place: "way", kind: "lost", knows: "laptop is there", has: "-", frames: 4, bytes: 291 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "Now TCP loses its reading, too. No \"got it\" comes back."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "temp=21.50", kind: "data" }
+              ],
+              tcp: { card: "temp=21.50", place: "laptop", kind: "data", knows: "laptop is there", has: "temp=21.50", frames: 5, bytes: 368 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "The Pi misses the \"got it\". After 0.2 seconds it sends the reading again, by itself."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "got it", kind: "normal" }
+              ],
+              tcp: { card: "got it", place: "pi", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 6, bytes: 434 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The laptop confirms it."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "that was all from me", kind: "normal" }
+              ],
+              tcp: { card: "that was all from me", place: "laptop", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 7, bytes: 500 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "The Pi says goodbye."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "laptop", to: "pi", label: "got it, and from me too", kind: "normal" }
+              ],
+              tcp: { card: "got it, and from me too", place: "pi", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 8, bytes: 566 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 2500,
+              status: "So does the laptop."
+            },
+            {
+              moves: [
+                { lane: "tcp", from: "pi", to: "laptop", label: "got it", kind: "normal" }
+              ],
+              tcp: { card: "got it", place: "laptop", kind: "normal", knows: "it has arrived", has: "temp=21.50", frames: 9, bytes: 632 },
+              udp: { card: "temp=21.50", place: "way", kind: "lost", knows: "sent", has: "-", frames: 1, bytes: 53 },
+              pause: 3500,
+              status: "TCP has repaired the loss with one more frame. UDP still says \"sent\", and the laptop has nothing."
+            }
+          ]
+        }
+      };
+
+      const stageEl = document.getElementById("stage");
+      const flightLayer = document.getElementById("flight-layer");
+      const stepBadgeEl = document.getElementById("step-badge");
+      const statusEl = document.getElementById("status");
+      const choiceButtons = Array.from(document.querySelectorAll("[data-choice]"));
+      const playBtn = document.querySelector("[data-control='play']");
+      const pauseBtn = document.querySelector("[data-control='pause']");
+      const stepBtn = document.querySelector("[data-control='step']");
+      const resetBtn = document.querySelector("[data-control='reset']");
+
+      const slots = {
+        tcp: {
+          pi: document.getElementById("tcp-pi"),
+          way: document.getElementById("tcp-way"),
+          laptop: document.getElementById("tcp-laptop")
+        },
+        udp: {
+          pi: document.getElementById("udp-pi"),
+          way: document.getElementById("udp-way"),
+          laptop: document.getElementById("udp-laptop")
+        }
+      };
+
+      const lostLabels = {
+        tcp: document.getElementById("tcp-lost-label"),
+        udp: document.getElementById("udp-lost-label")
+      };
+
+      const fields = {
+        tcp: {
+          knows: document.getElementById("tcp-knows"),
+          has: document.getElementById("tcp-has"),
+          frames: document.getElementById("tcp-frames"),
+          bytes: document.getElementById("tcp-bytes")
+        },
+        udp: {
+          knows: document.getElementById("udp-knows"),
+          has: document.getElementById("udp-has"),
+          frames: document.getElementById("udp-frames"),
+          bytes: document.getElementById("udp-bytes")
+        }
+      };
+
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      let currentChoice = "ok";
+      let step = 0;
+      let playing = false;
+      let animating = false;
+      let pendingStep = null;
+      let activeAnimations = [];
+      let pauseTimer = null;
+      // Invalidates stale animation callbacks after cancel, step, reset, or resize.
+      let runToken = 0;
+      let lastStageWidth = stageEl.getBoundingClientRect().width;
+
+      function createCard(label, kind) {
+        const el = document.createElement("div");
+        el.className = "card";
+        if (kind === "data") el.classList.add("is-data");
+        if (kind === "lost") el.classList.add("is-lost");
+        el.textContent = label;
+        return el;
+      }
+
+      function clearLaneSlots(lane) {
+        slots[lane].pi.replaceChildren();
+        slots[lane].pi.classList.remove("has-card");
+        slots[lane].way.replaceChildren();
+        slots[lane].laptop.replaceChildren();
+        slots[lane].laptop.classList.remove("has-card");
+        lostLabels[lane].classList.remove("is-visible");
+      }
+
+      function renderLane(lane, state) {
+        clearLaneSlots(lane);
+        if (state.card !== null && state.place !== null) {
+          const target = slots[lane][state.place];
+          target.appendChild(createCard(state.card, state.kind));
+          if (state.place === "pi" || state.place === "laptop") {
+            target.classList.add("has-card");
+          }
+          if (state.place === "way" && state.kind === "lost") {
+            lostLabels[lane].classList.add("is-visible");
+          }
+        }
+        fields[lane].knows.textContent = state.knows;
+        fields[lane].has.textContent = state.has;
+        fields[lane].frames.textContent = String(state.frames);
+        fields[lane].bytes.textContent = String(state.bytes);
+      }
+
+      function renderState(choice, stepNumber) {
+        const steps = CHOICES[choice].steps;
+        if (stepNumber === 0) {
+          renderLane("tcp", emptyLane());
+          renderLane("udp", emptyLane());
+          stepBadgeEl.textContent = "Ready";
+          statusEl.textContent = INITIAL_STATUS;
+          return;
+        }
+        const state = steps[stepNumber - 1];
+        renderLane("tcp", state.tcp);
+        renderLane("udp", state.udp);
+        stepBadgeEl.textContent = "Step " + stepNumber + " of " + steps.length;
+        statusEl.textContent = state.status;
+      }
+
+      function updateButtons() {
+        const total = CHOICES[currentChoice].steps.length;
+        const done = step >= total;
+        playBtn.disabled = done || playing;
+        pauseBtn.disabled = done || !playing;
+        stepBtn.disabled = done;
+      }
+
+      function updateChoiceButtons() {
+        for (const btn of choiceButtons) {
+          btn.setAttribute("aria-pressed", btn.dataset.choice === currentChoice ? "true" : "false");
+        }
+      }
+
+      function clearPauseTimer() {
+        if (pauseTimer !== null) {
+          clearTimeout(pauseTimer);
+          pauseTimer = null;
+        }
+      }
+
+      function cancelAll() {
+        runToken += 1;
+        clearPauseTimer();
+        const anims = activeAnimations;
+        activeAnimations = [];
+        for (const anim of anims) {
+          anim.cancel();
+        }
+        flightLayer.replaceChildren();
+        animating = false;
+        pendingStep = null;
+        playing = false;
+      }
+
+      function scheduleNextStep(delayMs) {
+        clearPauseTimer();
+        const token = runToken;
+        pauseTimer = setTimeout(() => {
+          pauseTimer = null;
+          if (token !== runToken || !playing) return;
+          const total = CHOICES[currentChoice].steps.length;
+          if (step < total) {
+            startMove(step + 1);
+          } else {
+            playing = false;
+            updateButtons();
+          }
+        }, delayMs);
+      }
+
+      function finishCurrentMove() {
+        if (!animating || pendingStep === null) return;
+        runToken += 1;
+        const completedStep = pendingStep;
+        const anims = activeAnimations;
+        activeAnimations = [];
+        animating = false;
+        pendingStep = null;
+        for (const anim of anims) {
+          anim.cancel();
+        }
+        flightLayer.replaceChildren();
+        step = completedStep;
+        renderState(currentChoice, step);
+
+        const steps = CHOICES[currentChoice].steps;
+        if (playing) {
+          if (step < steps.length) {
+            scheduleNextStep(steps[step - 1].pause);
+          } else {
+            playing = false;
+          }
+        }
+        updateButtons();
+      }
+
+      function startMove(targetStep) {
+        const steps = CHOICES[currentChoice].steps;
+        const event = steps[targetStep - 1];
+        if (!event) return;
+
+        clearPauseTimer();
+        runToken += 1;
+        const token = runToken;
+
+        // With reduced motion, skip the flight animation but keep reading pauses under Play.
+        if (reducedMotionQuery.matches) {
+          step = targetStep;
+          renderState(currentChoice, step);
+          if (playing) {
+            if (step < steps.length) {
+              scheduleNextStep(event.pause);
+            } else {
+              playing = false;
+            }
+          }
+          updateButtons();
+          return;
+        }
+
+        // Clear all slots in each moving lane so no card stays behind or doubles up mid-flight.
+        const movingLanes = new Set(event.moves.map(move => move.lane));
+        for (const lane of movingLanes) {
+          clearLaneSlots(lane);
+        }
+
+        animating = true;
+        pendingStep = targetStep;
+        const stageRect = stageEl.getBoundingClientRect();
+        const anims = [];
+
+        for (const move of event.moves) {
+          const fromRect = slots[move.lane][move.from].getBoundingClientRect();
+          const toRect = slots[move.lane][move.to].getBoundingClientRect();
+          const clone = createCard(move.label, move.kind);
+          clone.classList.add("is-flying");
+          clone.style.left = (fromRect.left - stageRect.left) + "px";
+          clone.style.top = (fromRect.top - stageRect.top) + "px";
+          clone.style.width = fromRect.width + "px";
+          clone.style.height = fromRect.height + "px";
+          flightLayer.appendChild(clone);
+
+          const anim = clone.animate(
+            [
+              { transform: "translate(0, 0)" },
+              { transform: "translate(" + (toRect.left - fromRect.left) + "px, " + (toRect.top - fromRect.top) + "px)" }
+            ],
+            {
+              duration: MOVE_DURATION_MS,
+              easing: "ease-in-out",
+              fill: "forwards"
+            }
+          );
+          anims.push(anim);
+        }
+
+        activeAnimations = anims;
+        updateButtons();
+
+        Promise.all(anims.map(anim => anim.finished))
+          .then(() => {
+            if (token !== runToken) return;
+            finishCurrentMove();
+          })
+          .catch(() => {});
+      }
+
+      function handlePlay() {
+        const total = CHOICES[currentChoice].steps.length;
+        if (step >= total) return;
+        if (animating) {
+          playing = true;
+          updateButtons();
+          return;
+        }
+        playing = true;
+        updateButtons();
+        startMove(step + 1);
+      }
+
+      function handlePause() {
+        clearPauseTimer();
+        playing = false;
+        if (animating) {
+          finishCurrentMove();
+          return;
+        }
+        updateButtons();
+      }
+
+      function handleStep() {
+        const total = CHOICES[currentChoice].steps.length;
+        if (step >= total) return;
+        clearPauseTimer();
+        playing = false;
+        if (animating) {
+          finishCurrentMove();
+        }
+        if (step < total) {
+          startMove(step + 1);
+        } else {
+          updateButtons();
+        }
+      }
+
+      function handleReset() {
+        cancelAll();
+        step = 0;
+        renderState(currentChoice, step);
+        updateButtons();
+      }
+
+      function handleChoice(choice) {
+        if (!CHOICES[choice]) return;
+        cancelAll();
+        currentChoice = choice;
+        step = 0;
+        updateChoiceButtons();
+        renderState(currentChoice, step);
+        updateButtons();
+      }
+
+      function handleResize() {
+        if (animating) {
+          finishCurrentMove();
+        }
+      }
+
+      playBtn.addEventListener("click", handlePlay);
+      pauseBtn.addEventListener("click", handlePause);
+      stepBtn.addEventListener("click", handleStep);
+      resetBtn.addEventListener("click", handleReset);
+
+      for (const btn of choiceButtons) {
+        btn.addEventListener("click", () => handleChoice(btn.dataset.choice));
+      }
+
+      window.addEventListener("resize", handleResize);
+      if (typeof ResizeObserver === "function") {
+        const resizeObserver = new ResizeObserver(() => {
+          const width = stageEl.getBoundingClientRect().width;
+          if (Math.abs(width - lastStageWidth) > 0.5) {
+            lastStageWidth = width;
+            handleResize();
+          }
+        });
+        resizeObserver.observe(stageEl);
+      }
+
+      updateChoiceButtons();
+      renderState(currentChoice, step);
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>

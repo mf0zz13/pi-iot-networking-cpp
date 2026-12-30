@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who notices the pulled cable?</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:1.25}
+.widget{width:100%;max-width:760px;margin:0 auto;padding:4px}
+.header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.title{margin:0;font-size:15px;font-weight:700;line-height:17px;min-width:0}
+.title-meta{display:flex;align-items:baseline;gap:6px;flex-shrink:0;white-space:nowrap;font-size:13px;color:var(--soft)}
+.sim-word{font-weight:400}
+.step-badge{display:inline-block;min-width:78px;text-align:right;font-variant-numeric:tabular-nums;font-weight:400}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{min-height:44px;margin:0;padding:4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font:600 14px/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.choice-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;text-align:center}
+.choice-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.check-icon{width:12px;flex-shrink:0;visibility:hidden}
+.choice-btn[aria-pressed="true"] .check-icon{visibility:visible}
+button:disabled{opacity:0.45;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* Flight clones live inside this overlay so a card that sinks out clips cleanly on narrow screens. */
+.stage{position:relative;display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.flight-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.zone{border-radius:6px;margin:0}
+.zone-cable{background:var(--field);border:1px solid var(--line);padding:5px 8px 6px}
+.zone-pi{background:var(--bg);border:2px solid var(--ink);padding:5px 3px}
+.zone-heading{margin:0 0 3px;font-size:13px;font-weight:700;line-height:15px}
+.zone-pi .zone-heading{margin:0 2px 3px}
+.cable-places{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cable-place{display:flex;flex-direction:column;align-items:center;gap:2px}
+.place-label{font-size:13px;color:var(--soft);font-weight:600;line-height:15px}
+.slot{display:grid;width:100%;height:26px}
+.slot-empty{grid-area:1/1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border:1px dashed var(--soft);border-radius:4px;background:transparent;visibility:hidden}
+.empty-label{font-size:13px;color:var(--soft);font-weight:600;line-height:1}
+.card{grid-area:1/1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 4px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.card.is-good{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--bg));color:var(--green)}
+.card.is-bad{border-style:dashed;border-color:var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 4px,var(--bg) 4px 8px);color:var(--ink)}
+.slot.is-empty .card,.slot.is-flying .card{visibility:hidden}
+.slot.is-empty .slot-empty,.slot.is-flying .slot-empty{visibility:visible}
+.slot.is-flying .empty-label{visibility:hidden}
+.timeline{padding:0 4px}
+.tl-label{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--soft);line-height:15px}
+.tl-track{position:relative}
+.tl-pointer-row{position:relative;height:10px;margin-bottom:1px}
+.tl-pointer{position:absolute;top:0;left:6.25%;width:12px;height:10px;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%);color:var(--blue)}
+.tl-pointer.is-flying{visibility:hidden}
+.tl-pointer.is-clone{transform:none}
+.tl-pointer svg{display:block;width:12px;height:10px}
+.tl-axis{position:relative;height:7px}
+.tl-line{position:absolute;left:0;right:0;top:0;height:2px;background:var(--ink);border-radius:1px}
+.tl-tick{position:absolute;top:0;width:2px;height:7px;background:var(--ink);transform:translateX(-50%)}
+.tl-anchor{position:absolute;top:0;width:0;height:0}
+.tl-nums{position:relative;height:15px;margin-top:1px}
+.tl-num{position:absolute;top:0;transform:translateX(-50%);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--ink)}
+.tl-bar-row{position:relative;height:23px;margin-top:2px}
+.tl-wait-bar{position:absolute;left:12.5%;width:30%;top:0;height:7px;border:1.5px dashed var(--yellow);border-radius:3px;background:color-mix(in srgb,var(--yellow) 10%,var(--bg))}
+.tl-wait-text{position:absolute;left:-1.5px;top:8px;white-space:nowrap;font-size:13px;font-weight:600;line-height:1.15;color:var(--yellow)}
+.pi-rows{display:flex;flex-direction:column}
+.pi-row{display:grid;grid-template-columns:minmax(0,1fr) auto 126px;align-items:center;column-gap:4px;padding:3px 0}
+.pi-row+.pi-row{border-top:1px solid var(--line)}
+.row-who-wrap{display:flex;flex-direction:column;line-height:15px;min-width:0}
+.row-who{font-size:13px;font-weight:700;white-space:nowrap}
+.row-what{font-size:13px;color:var(--soft);white-space:nowrap}
+.zone-pi .slot{grid-column:3;grid-row:1;height:28px}
+.mark-cell{grid-column:2;grid-row:1;display:flex;align-items:center}
+.mark{display:inline-flex;align-items:center;justify-content:center;padding:2px 3px;border:1.5px dashed var(--yellow);border-radius:4px;background:color-mix(in srgb,var(--yellow) 10%,var(--bg));color:var(--yellow);font-size:13px;font-weight:600;line-height:15px;white-space:nowrap;visibility:hidden}
+.mark.is-shown{visibility:visible}
+.is-clone{position:absolute;margin:0;pointer-events:none}
+.status-box{display:grid;margin:0 0 6px;padding:5px 8px;background:var(--field);border:1px solid var(--line);border-radius:6px}
+.status-text,.status-ghost{grid-area:1/1;margin:0;font-size:13px;line-height:16px}
+/* Invisible copy of the longest status sentence keeps the page height fixed across steps and fonts. */
+.status-ghost{visibility:hidden;pointer-events:none;user-select:none}
+@media (min-width:520px){
+body{font-size:14px}
+.widget{padding:14px 12px}
+.header{gap:12px;margin-bottom:10px}
+.title{font-size:17px}
+.title-meta{gap:10px}
+.step-badge{min-width:82px}
+.choices{gap:10px;margin-bottom:10px}
+.controls{gap:10px}
+.choice-btn{font-size:14px;gap:6px;padding:6px 12px}
+.stage{gap:12px;margin-bottom:12px}
+.zone-cable{padding:8px 16px 10px}
+.zone-pi{padding:8px 16px}
+.zone-heading{font-size:14px;margin-bottom:8px}
+.zone-pi .zone-heading{margin:0 0 8px}
+.cable-places{gap:24px}
+.cable-place{gap:6px}
+.place-label{font-size:14px}
+.zone-cable .slot{max-width:220px;height:40px}
+.card{font-size:14px;padding:0 12px}
+.empty-label{font-size:14px}
+.timeline{padding:0 8px}
+.tl-label{font-size:14px;margin-bottom:6px}
+.tl-pointer-row{height:12px;margin-bottom:2px}
+.tl-axis{height:8px}
+.tl-tick{height:8px}
+.tl-nums{height:18px;margin-top:3px}
+.tl-num{font-size:14px}
+.tl-bar-row{height:29px;margin-top:4px}
+.tl-wait-bar{height:9px}
+.tl-wait-text{top:11px;font-size:14px}
+.pi-row{grid-template-columns:minmax(0,1fr) auto 168px;column-gap:14px;padding:6px 0}
+.row-who-wrap{flex-direction:row;align-items:baseline;gap:10px;line-height:18px}
+.row-who,.row-what{font-size:14px}
+.zone-pi .slot{height:36px}
+.mark{font-size:14px;padding:4px 10px}
+.status-box{margin-bottom:12px;padding:10px 14px}
+.status-text,.status-ghost{font-size:14px;line-height:20px}
+}
+@media (min-width:700px){
+.widget{padding:12px 16px}
+.zone-pi .slot{height:34px}
+.zone-cable .slot{max-width:240px;height:34px}
+.tl-bar-row{height:28px;margin-top:5px}
+.tl-wait-bar{display:flex;align-items:center;justify-content:center;height:28px}
+.tl-wait-text{position:static;line-height:1}
+.tl-wait-range{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="header">
+    <h1 class="title">Who notices the pulled cable?</h1>
+    <div class="title-meta">
+      <span class="sim-word">Simulation</span>
+      <span class="step-badge" id="stepBadge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Outage duration">
+    <button type="button" class="choice-btn" data-choice="15" aria-pressed="true"><span class="check-icon" aria-hidden="true">✓</span><span>gone for 15 seconds</span></button>
+    <button type="button" class="choice-btn" data-choice="3" aria-pressed="false"><span class="check-icon" aria-hidden="true">✓</span><span>gone for 3 seconds</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-cable" aria-labelledby="cableHeading">
+      <h2 class="zone-heading" id="cableHeading">The cable</h2>
+      <div class="cable-places">
+        <div class="cable-place">
+          <span class="place-label">in eth0</span>
+          <div class="slot" id="cableInSlot">
+            <div class="slot-empty" aria-hidden="true"></div>
+            <div class="card">cable</div>
+          </div>
+        </div>
+        <div class="cable-place">
+          <span class="place-label">pulled out</span>
+          <div class="slot is-empty" id="cableOutSlot">
+            <div class="slot-empty" aria-hidden="true"></div>
+            <div class="card" aria-hidden="true">cable</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="timeline" aria-label="seconds since the pull">
+      <p class="tl-label">seconds since the pull</p>
+      <div class="tl-track" id="tlTrack">
+        <div class="tl-pointer-row">
+          <div class="tl-pointer" id="tlPointer"><svg viewBox="0 0 12 10" aria-hidden="true"><polygon points="0,0 12,0 6,10" fill="currentColor"/></svg></div>
+        </div>
+        <div class="tl-axis">
+          <div class="tl-line"></div>
+          <span class="tl-anchor" data-anchor="start" style="left:6.25%"></span>
+          <span class="tl-anchor" data-anchor="0" style="left:12.5%"></span>
+          <span class="tl-anchor" data-anchor="3" style="left:27.5%"></span>
+          <span class="tl-anchor" data-anchor="6" style="left:42.5%"></span>
+          <span class="tl-anchor" data-anchor="15" style="left:87.5%"></span>
+          <span class="tl-anchor" data-anchor="end" style="left:93.75%"></span>
+          <span class="tl-tick" style="left:12.5%"></span>
+          <span class="tl-tick" style="left:27.5%"></span>
+          <span class="tl-tick" style="left:42.5%"></span>
+          <span class="tl-tick" style="left:87.5%"></span>
+        </div>
+        <div class="tl-nums">
+          <span class="tl-num" style="left:12.5%">0</span>
+          <span class="tl-num" style="left:27.5%">3</span>
+          <span class="tl-num" style="left:42.5%">6</span>
+          <span class="tl-num" style="left:87.5%">15</span>
+        </div>
+        <div class="tl-bar-row">
+          <div class="tl-wait-bar"><span class="tl-wait-text"><span class="tl-wait-range">0 to 6: </span>NetworkManager waits</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-pi" aria-labelledby="piHeading">
+      <h2 class="zone-heading" id="piHeading">What the Pi has</h2>
+      <div class="pi-rows">
+        <div class="pi-row">
+          <div class="row-who-wrap">
+            <span class="row-who">hardware</span>
+            <span class="row-what">carrier</span>
+          </div>
+          <div class="slot">
+            <div class="card is-good" id="carrierCard">1</div>
+          </div>
+          <div class="mark-cell" aria-hidden="true"></div>
+        </div>
+        <div class="pi-row">
+          <div class="row-who-wrap">
+            <span class="row-who">kernel</span>
+            <span class="row-what">default route</span>
+          </div>
+          <div class="slot" id="routeSlot">
+            <div class="slot-empty"><span class="empty-label" aria-hidden="true">gone</span></div>
+            <div class="card">via 192.168.1.1</div>
+          </div>
+          <div class="mark-cell"><span class="mark" id="linkdownMark" aria-hidden="true">linkdown</span></div>
+        </div>
+        <div class="pi-row">
+          <div class="row-who-wrap">
+            <span class="row-who">NetworkManager</span>
+            <span class="row-what">address</span>
+          </div>
+          <div class="slot" id="addressSlot">
+            <div class="slot-empty"><span class="empty-label" aria-hidden="true">gone</span></div>
+            <div class="card">192.168.1.50</div>
+          </div>
+          <div class="mark-cell" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flightLayer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <p class="status-ghost" id="statusGhost" aria-hidden="true"></p>
+    <p class="status-text" id="statusText" aria-live="polite" aria-atomic="true">The cable is in. The Pi has a signal, a route and an address.</p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Simulation controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var STOPS = {
+    start: "6.25%",
+    "0": "12.5%",
+    "3": "27.5%",
+    "6": "42.5%",
+    "15": "87.5%",
+    end: "93.75%"
+  };
+
+  var STATES = {
+    "15": [
+      {
+        pointer: "start",
+        cable: "in",
+        carrier: "1",
+        route: true,
+        linkdown: false,
+        address: true,
+        status: "The cable is in. The Pi has a signal, a route and an address."
+      },
+      {
+        pointer: "0",
+        cable: "out",
+        carrier: "0",
+        route: true,
+        linkdown: true,
+        address: true,
+        status: "The hardware notices at once. The kernel only makes a note, and the route and the address stay."
+      },
+      {
+        pointer: "6",
+        cable: "out",
+        carrier: "0",
+        route: false,
+        linkdown: false,
+        address: false,
+        status: "Six seconds are over. NetworkManager takes the address and the route away."
+      },
+      {
+        pointer: "15",
+        cable: "in",
+        carrier: "1",
+        route: false,
+        linkdown: false,
+        address: false,
+        status: "The signal is back. But the Pi has no address yet, so it can reach nobody."
+      },
+      {
+        pointer: "end",
+        cable: "in",
+        carrier: "1",
+        route: true,
+        linkdown: false,
+        address: true,
+        status: "DHCP has answered. The address and the route are back, some time after the signal."
+      }
+    ],
+    "3": [
+      {
+        pointer: "start",
+        cable: "in",
+        carrier: "1",
+        route: true,
+        linkdown: false,
+        address: true,
+        status: "The cable is in. The Pi has a signal, a route and an address."
+      },
+      {
+        pointer: "0",
+        cable: "out",
+        carrier: "0",
+        route: true,
+        linkdown: true,
+        address: true,
+        status: "The hardware notices at once. The kernel only makes a note, and the route and the address stay."
+      },
+      {
+        pointer: "3",
+        cable: "in",
+        carrier: "1",
+        route: true,
+        linkdown: false,
+        address: true,
+        status: "The signal is back in time. The kernel takes its note back."
+      },
+      {
+        pointer: "6",
+        cable: "in",
+        carrier: "1",
+        route: true,
+        linkdown: false,
+        address: true,
+        status: "Six seconds after the pull there is nothing to do. Only the carrier has flickered, and the Pi has kept its route and its address."
+      }
+    ]
+  };
+
+  var STEPS = {
+    "15": [
+      { duration: 1200, pause: 3500, cards: null },
+      { duration: 1600, pause: 3500, cards: "out" },
+      { duration: 1400, pause: 2500, cards: null },
+      { duration: 1400, pause: 3500, cards: "in" }
+    ],
+    "3": [
+      { duration: 1200, pause: 3500, cards: null },
+      { duration: 1400, pause: 3500, cards: null },
+      { duration: 1100, pause: 3500, cards: null }
+    ]
+  };
+
+  var stepBadge = document.getElementById("stepBadge");
+  var cableInSlot = document.getElementById("cableInSlot");
+  var cableOutSlot = document.getElementById("cableOutSlot");
+  var tlTrack = document.getElementById("tlTrack");
+  var tlPointer = document.getElementById("tlPointer");
+  var carrierCard = document.getElementById("carrierCard");
+  var routeSlot = document.getElementById("routeSlot");
+  var linkdownMark = document.getElementById("linkdownMark");
+  var addressSlot = document.getElementById("addressSlot");
+  var flightLayer = document.getElementById("flightLayer");
+  var statusGhost = document.getElementById("statusGhost");
+  var statusText = document.getElementById("statusText");
+  var choiceButtons = document.querySelectorAll("[data-choice]");
+  var playBtn = document.querySelector('[data-control="play"]');
+  var pauseBtn = document.querySelector('[data-control="pause"]');
+  var stepBtn = document.querySelector('[data-control="step"]');
+  var resetBtn = document.querySelector('[data-control="reset"]');
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var choice = "15";
+  var step = 0;
+  var targetStep = null;
+  var moving = false;
+  var playing = false;
+  var runId = 0;
+  var pauseTimer = null;
+  var animations = [];
+
+  function findLongestStatus() {
+    var longest = "";
+    var keys = Object.keys(STATES);
+    for (var i = 0; i < keys.length; i += 1) {
+      var list = STATES[keys[i]];
+      for (var j = 0; j < list.length; j += 1) {
+        if (list[j].status.length > longest.length) {
+          longest = list[j].status;
+        }
+      }
+    }
+    return longest;
+  }
+
+  function getSteps() {
+    return STEPS[choice];
+  }
+
+  function getState(choiceKey, stepIndex) {
+    return STATES[choiceKey][stepIndex];
+  }
+
+  function setSlotState(slot, present) {
+    slot.classList.toggle("is-empty", !present);
+    var card = slot.querySelector(".card");
+    var emptyLabel = slot.querySelector(".empty-label");
+    card.setAttribute("aria-hidden", present ? "false" : "true");
+    if (emptyLabel) {
+      emptyLabel.setAttribute("aria-hidden", present ? "true" : "false");
+    }
+  }
+
+  function renderState(choiceKey, stepIndex) {
+    var state = getState(choiceKey, stepIndex);
+    var total = STEPS[choiceKey].length;
+
+    for (var i = 0; i < choiceButtons.length; i += 1) {
+      var btn = choiceButtons[i];
+      btn.setAttribute("aria-pressed", btn.dataset.choice === choiceKey ? "true" : "false");
+    }
+
+    stepBadge.textContent = stepIndex === 0 ? "Ready" : "Step " + stepIndex + " of " + total;
+    tlPointer.style.left = STOPS[state.pointer];
+
+    setSlotState(cableInSlot, state.cable === "in");
+    setSlotState(cableOutSlot, state.cable === "out");
+
+    carrierCard.textContent = state.carrier;
+    carrierCard.classList.toggle("is-good", state.carrier === "1");
+    carrierCard.classList.toggle("is-bad", state.carrier === "0");
+
+    setSlotState(routeSlot, state.route);
+    setSlotState(addressSlot, state.address);
+
+    linkdownMark.classList.toggle("is-shown", state.linkdown);
+    linkdownMark.setAttribute("aria-hidden", state.linkdown ? "false" : "true");
+
+    if (statusText.textContent !== state.status) {
+      statusText.textContent = state.status;
+    }
+  }
+
+  function updateButtons() {
+    var atEnd = step >= getSteps().length;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function cancelFlight() {
+    // Bump runId so late promise callbacks from canceled animations do nothing.
+    runId += 1;
+    for (var i = 0; i < animations.length; i += 1) {
+      animations[i].cancel();
+    }
+    animations = [];
+    flightLayer.textContent = "";
+    cableInSlot.classList.remove("is-flying");
+    cableOutSlot.classList.remove("is-flying");
+    routeSlot.classList.remove("is-flying");
+    addressSlot.classList.remove("is-flying");
+    tlPointer.classList.remove("is-flying");
+  }
+
+  function completeMovement() {
+    if (targetStep === null) return;
+    var arrived = targetStep;
+    cancelFlight();
+    step = arrived;
+    targetStep = null;
+    moving = false;
+    if (step >= getSteps().length) {
+      playing = false;
+    }
+    renderState(choice, step);
+    updateButtons();
+  }
+
+  function placeClone(clone, rect, layerRect) {
+    clone.style.left = (rect.left - layerRect.left) + "px";
+    clone.style.top = (rect.top - layerRect.top) + "px";
+    clone.style.width = rect.width + "px";
+    clone.style.height = rect.height + "px";
+    flightLayer.appendChild(clone);
+  }
+
+  function animatePointer(toStop, duration) {
+    var layerRect = flightLayer.getBoundingClientRect();
+    var fromRect = tlPointer.getBoundingClientRect();
+    var anchor = tlTrack.querySelector('[data-anchor="' + toStop + '"]');
+    var toX = anchor.getBoundingClientRect().left;
+    var fromCenterX = fromRect.left + fromRect.width / 2;
+    var dx = toX - fromCenterX;
+
+    var clone = tlPointer.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.classList.add("is-clone");
+    tlPointer.classList.add("is-flying");
+    placeClone(clone, fromRect, layerRect);
+
+    return clone.animate(
+      [
+        { transform: "translateX(0px)" },
+        { transform: "translateX(" + dx + "px)" }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+  }
+
+  function animateCable(fromPos, toPos, duration) {
+    var layerRect = flightLayer.getBoundingClientRect();
+    var fromSlot = fromPos === "in" ? cableInSlot : cableOutSlot;
+    var toSlot = toPos === "in" ? cableInSlot : cableOutSlot;
+    var fromRect = fromSlot.getBoundingClientRect();
+    var toRect = toSlot.getBoundingClientRect();
+    var dx = toRect.left - fromRect.left;
+    var dy = toRect.top - fromRect.top;
+
+    var clone = document.createElement("div");
+    clone.className = "card is-clone";
+    clone.textContent = "cable";
+    cableInSlot.classList.add("is-flying");
+    cableOutSlot.classList.add("is-flying");
+    placeClone(clone, fromRect, layerRect);
+
+    return clone.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+  }
+
+  function getSlideDistance() {
+    return window.matchMedia("(min-width: 520px)").matches ? 14 : 10;
+  }
+
+  function animateCardExit(slot, duration) {
+    var layerRect = flightLayer.getBoundingClientRect();
+    var rect = slot.getBoundingClientRect();
+    var slidePx = getSlideDistance();
+
+    var clone = document.createElement("div");
+    clone.className = "card is-clone";
+    clone.textContent = slot.querySelector(".card").textContent;
+    slot.classList.add("is-flying");
+    placeClone(clone, rect, layerRect);
+
+    // Stay put for the first half while the pointer moves, then sink and fade.
+    return clone.animate(
+      [
+        { transform: "translateY(0px)", opacity: 1, offset: 0, easing: "linear" },
+        { transform: "translateY(0px)", opacity: 1, offset: 0.5, easing: "ease-in-out" },
+        { transform: "translateY(" + slidePx + "px)", opacity: 0, offset: 1 }
+      ],
+      { duration: duration, fill: "forwards" }
+    );
+  }
+
+  function animateCardEnter(slot, text, duration) {
+    var layerRect = flightLayer.getBoundingClientRect();
+    var rect = slot.getBoundingClientRect();
+    var slidePx = getSlideDistance();
+
+    var clone = document.createElement("div");
+    clone.className = "card is-clone";
+    clone.textContent = text;
+    slot.classList.add("is-flying");
+    placeClone(clone, rect, layerRect);
+
+    return clone.animate(
+      [
+        { transform: "translateY(" + slidePx + "px)", opacity: 0 },
+        { transform: "translateY(0px)", opacity: 1 }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+  }
+
+  function scheduleNext() {
+    var steps = getSteps();
+    if (!playing || step >= steps.length) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    var delay = steps[step - 1].pause;
+    var myRun = runId;
+    clearPauseTimer();
+    pauseTimer = setTimeout(function () {
+      if (myRun !== runId || !playing) return;
+      pauseTimer = null;
+      startStep(step + 1);
+    }, delay);
+  }
+
+  function startStep(nextStep) {
+    clearPauseTimer();
+    var steps = getSteps();
+    if (nextStep > steps.length) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+
+    var prevState = getState(choice, step);
+    var nextState = getState(choice, nextStep);
+    var spec = steps[nextStep - 1];
+
+    if (reducedMotion.matches) {
+      step = nextStep;
+      targetStep = null;
+      moving = false;
+      if (step >= steps.length) {
+        playing = false;
+      }
+      renderState(choice, step);
+      updateButtons();
+      if (playing) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    cancelFlight();
+    targetStep = nextStep;
+    moving = true;
+    var myRun = runId;
+
+    animations.push(animatePointer(nextState.pointer, spec.duration));
+    if (prevState.cable !== nextState.cable) {
+      animations.push(animateCable(prevState.cable, nextState.cable, spec.duration));
+    }
+    if (spec.cards === "out") {
+      animations.push(animateCardExit(routeSlot, spec.duration));
+      animations.push(animateCardExit(addressSlot, spec.duration));
+    } else if (spec.cards === "in") {
+      animations.push(animateCardEnter(routeSlot, "via 192.168.1.1", spec.duration));
+      animations.push(animateCardEnter(addressSlot, "192.168.1.50", spec.duration));
+    }
+
+    updateButtons();
+
+    Promise.all(animations.map(function (anim) { return anim.finished; })).then(
+      function () {
+        if (myRun !== runId) return;
+        completeMovement();
+        if (playing) {
+          scheduleNext();
+        }
+      },
+      function () {}
+    );
+  }
+
+  function handlePlay() {
+    if (step >= getSteps().length) return;
+    playing = true;
+    updateButtons();
+    if (!moving) {
+      clearPauseTimer();
+      startStep(step + 1);
+    }
+  }
+
+  function handlePause() {
+    clearPauseTimer();
+    playing = false;
+    if (moving) {
+      completeMovement();
+    }
+    updateButtons();
+  }
+
+  function handleStep() {
+    clearPauseTimer();
+    playing = false;
+    if (moving) {
+      completeMovement();
+    }
+    if (step < getSteps().length) {
+      startStep(step + 1);
+    } else {
+      updateButtons();
+    }
+  }
+
+  function handleReset() {
+    clearPauseTimer();
+    cancelFlight();
+    playing = false;
+    moving = false;
+    targetStep = null;
+    step = 0;
+    renderState(choice, step);
+    updateButtons();
+  }
+
+  function handleChoice(nextChoice) {
+    clearPauseTimer();
+    cancelFlight();
+    choice = nextChoice;
+    playing = false;
+    moving = false;
+    targetStep = null;
+    step = 0;
+    renderState(choice, step);
+    updateButtons();
+  }
+
+  function handleResize() {
+    if (!moving) return;
+    completeMovement();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  for (var i = 0; i < choiceButtons.length; i += 1) {
+    choiceButtons[i].addEventListener("click", function () {
+      handleChoice(this.dataset.choice);
+    });
+  }
+  playBtn.addEventListener("click", handlePlay);
+  pauseBtn.addEventListener("click", handlePause);
+  stepBtn.addEventListener("click", handleStep);
+  resetBtn.addEventListener("click", handleReset);
+  window.addEventListener("resize", handleResize);
+
+  statusGhost.textContent = findLongestStatus();
+  renderState(choice, step);
+  updateButtons();
+})();
+</script>
+</body>
+</html>

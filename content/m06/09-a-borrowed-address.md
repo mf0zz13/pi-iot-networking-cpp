@@ -90,9 +90,21 @@ Eight seconds later the table was the same. `/proc/net/route` doesn't even conta
 | after about 6 seconds | 0 | gone, and the address too |
 | cable back in | 1, after a few seconds | comes back when DHCP has answered |
 
-If the signal is back within these six seconds, the Pi keeps its address, and only the carrier flickers. You have to be quick, though: after the cable is in again, the two sides need a few seconds to agree on a speed, and those count too.
+If the signal is back within these six seconds, the Pi keeps its address and its route, and only the carrier flickers. The kernel takes its note `linkdown` back by itself; we saw that in the practice network, too. You have to be quick, though: after the cable is in again, the two sides need a few seconds to agree on a speed, and those count too.
 
-<!-- visual: a time line of the pulled cable with three fields that change at different times: carrier (hardware), route table (kernel, with the note linkdown), address (NetworkManager). Choice: signal gone for 3 seconds or for 15 seconds. Steps: cable out, 6 seconds over, cable in, DHCP answers. In the short case address and route never change. Must carry the word Simulation: the six seconds are from the manual, not from a measurement. -->
+```visual
+file: pulled-cable.html
+caption: The same cable, gone for 15 seconds or for 3. Which of the three rows change, and when?
+text: Three rows show what the Pi has: the carrier (hardware), the default route via 192.168.1.1 (kernel), and the address 192.168.1.50 (NetworkManager). Above them stand the cable and a time line with the seconds since the pull. The stretch from 0 to 6 seconds is marked "NetworkManager waits". You choose how long the signal is gone.
+  Gone for 15 seconds, step 1: the cable is out, and the carrier goes to 0 at once. The kernel notes linkdown at the route. Route and address stay.
+  Step 2, after 6 seconds: NetworkManager takes the address and the route away.
+  Step 3, after 15 seconds: the signal is back, and the carrier is 1. Address and route are still gone.
+  Step 4, some time later: DHCP has answered, and both are back.
+  Gone for 3 seconds, step 1: the same as above.
+  Step 2, after 3 seconds: the signal is back. The carrier is 1, and the note linkdown disappears. Route and address were there all the time.
+  Step 3, after 6 seconds: nothing happens, because the signal is there.
+  So the three rows change at three different times, and in the short case the Pi keeps its address. The picture is a simulation: the six seconds are from the manual of NetworkManager, and not from a measurement.
+```
 
 This order has a consequence for your programs: **the route is no proof of a link.** Ask for the carrier first, and only then for the router. The tutorial does it in this order.
 

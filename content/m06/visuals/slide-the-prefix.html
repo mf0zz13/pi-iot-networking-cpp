@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Near or far?</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:6px 5px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,sans-serif;
+  line-height:1.3;
+  overflow-x:hidden;
+}
+.wrap{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+}
+h1{
+  margin:0 0 5px;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.2;
+}
+.target-bar{
+  margin:0 0 6px;
+}
+.bar-label{
+  display:block;
+  margin:0 0 2px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--soft);
+  line-height:15px;
+}
+.choice-row{
+  display:flex;
+  gap:4px;
+}
+.choice{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:44px;
+  padding:3px 1px 4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.15;
+  letter-spacing:-0.045em;
+  white-space:nowrap;
+  cursor:pointer;
+}
+@media (hover:hover){.choice:hover{background:var(--field)}}
+.choice[aria-pressed="true"]{
+  background:var(--ink);
+  color:var(--bg);
+}
+.choice .check{
+  display:inline-block;
+  font-size:13px;
+  line-height:13px;
+  height:13px;
+  visibility:hidden;
+}
+.choice[aria-pressed="true"] .check{
+  visibility:visible;
+}
+.choice:focus-visible,
+.step-btn:focus-visible,
+input[type="range"]:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+
+.zone{
+  border-radius:6px;
+}
+.bits-zone{
+  --bit-gap:6px;
+  background:var(--field);
+  border:1px solid var(--line);
+  padding:5px 4px;
+  margin:0 0 6px;
+}
+.bits-table{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  row-gap:0;
+}
+.tag-spacer{
+  display:none;
+}
+.overlay-col{
+  grid-column:1;
+  grid-row:1 / 10;
+  position:relative;
+  pointer-events:none;
+  z-index:4;
+}
+.prefix-tag{
+  position:absolute;
+  top:0;
+  left:0;
+  font-size:13px;
+  font-weight:700;
+  line-height:14px;
+  color:var(--blue);
+  background:var(--field);
+  padding:0 2px;
+  border-radius:2px;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.prefix-line{
+  position:absolute;
+  top:0;
+  left:0;
+  width:2px;
+  height:0;
+  background:var(--blue);
+  transform:translateX(-1px);
+}
+.row-label{
+  grid-column:1;
+  font-size:13px;
+  font-weight:600;
+  line-height:15px;
+  color:var(--soft);
+  position:relative;
+  z-index:5;
+  white-space:nowrap;
+}
+.row-label>span{
+  background:var(--field);
+  padding-right:2px;
+}
+.row-label.pi{grid-row:1}
+.octet-row.pi{grid-column:1;grid-row:2}
+.bit-row.pi{grid-column:1;grid-row:3}
+.row-label.mask{grid-row:4;margin-top:4px}
+.octet-row.mask{grid-column:1;grid-row:5}
+.bit-row.mask{grid-column:1;grid-row:6}
+.row-label.target{grid-row:7;margin-top:4px}
+.octet-row.target{grid-column:1;grid-row:8}
+.bit-row.target{grid-column:1;grid-row:9}
+
+.octet-row,
+.bit-row{
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr)) var(--bit-gap) repeat(8,minmax(0,1fr)) var(--bit-gap) repeat(8,minmax(0,1fr)) var(--bit-gap) repeat(8,minmax(0,1fr));
+  column-gap:0;
+  position:relative;
+}
+.octet-row{
+  margin-bottom:2px;
+  z-index:5;
+}
+.octet-val{
+  grid-column:span 8;
+  text-align:center;
+  font-size:13px;
+  font-weight:700;
+  line-height:14px;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.octet-val>span{
+  display:inline-block;
+  background:var(--field);
+  padding:0 2px;
+  border-radius:2px;
+}
+.byte-gap{
+  grid-column:span 1;
+}
+.bit-row{
+  z-index:1;
+}
+.net-strip{
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:0;
+  width:0;
+  background:color-mix(in srgb,var(--blue) 12%,var(--bg));
+  pointer-events:none;
+  z-index:0;
+}
+.bit{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:20px;
+  padding:0;
+  font-family:ui-monospace,monospace;
+  font-size:13px;
+  line-height:1;
+  font-weight:400;
+  color:var(--soft);
+  user-select:none;
+}
+.bit.net{
+  font-weight:700;
+  color:var(--ink);
+}
+.bit.diff{
+  color:var(--red);
+  font-weight:700;
+}
+.bit.diff::after{
+  content:"";
+  position:absolute;
+  inset:-0.5px -0.75px;
+  border:1.5px solid var(--red);
+  border-radius:2px;
+  pointer-events:none;
+  z-index:2;
+}
+
+.slider-bar{
+  margin:0 0 6px;
+}
+.slider-head{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  margin:0 0 1px;
+}
+.slider-head label{
+  font-size:13px;
+  font-weight:600;
+  color:var(--soft);
+  line-height:18px;
+}
+.prefix-value{
+  display:inline-block;
+  min-width:34px;
+  font-size:17px;
+  font-weight:700;
+  line-height:20px;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.slider-controls{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.step-btn{
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:20px;
+  font-weight:600;
+  line-height:1;
+  cursor:pointer;
+}
+@media (hover:hover){.step-btn:hover:not(:disabled){background:var(--field)}}
+.step-btn:disabled{
+  opacity:0.45;
+  cursor:default;
+}
+input[type="range"]{
+  flex:1 1 auto;
+  min-width:0;
+  height:44px;
+  margin:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:6px;
+  border-radius:3px;
+  background:var(--line);
+  border:none;
+}
+input[type="range"]::-moz-range-track{
+  height:6px;
+  border-radius:3px;
+  background:var(--line);
+  border:none;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:var(--blue);
+  border:2px solid var(--bg);
+  box-shadow:0 0 0 1.5px var(--blue);
+  margin-top:-9px;
+  cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:var(--blue);
+  border:2px solid var(--bg);
+  box-shadow:0 0 0 1.5px var(--blue);
+  cursor:pointer;
+  box-sizing:border-box;
+}
+
+.result-zone{
+  background:var(--bg);
+  border:2px solid var(--ink);
+  padding:5px 7px;
+  margin:0 0 6px;
+}
+.result-zone h2{
+  margin:0 0 3px;
+  font-size:13px;
+  font-weight:700;
+  line-height:15px;
+}
+.fields{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:3px;
+}
+.result-field{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  min-width:0;
+  padding:2px 6px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--bg);
+  font-size:13px;
+  line-height:16px;
+}
+.field-name{
+  color:var(--soft);
+  font-weight:600;
+  white-space:nowrap;
+}
+.field-val{
+  color:var(--ink);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.result-field.outcome{
+  border-width:1.5px;
+}
+.result-field.outcome-near{
+  border-style:solid;
+  border-color:var(--green);
+  background:var(--bg);
+}
+.result-field.outcome-near .field-val{
+  color:var(--green);
+}
+.result-field.outcome-far{
+  border-style:dashed;
+  border-color:var(--red);
+  background:repeating-linear-gradient(-45deg,var(--bg) 0 6px,color-mix(in srgb,var(--red) 15%,var(--bg)) 6px 12px);
+}
+.result-field.outcome-far .field-val{
+  color:var(--red);
+}
+
+.status{
+  margin:0;
+  padding:5px 8px;
+  min-height:calc(3 * 1.32em + 12px);
+  background:var(--field);
+  border:1px solid var(--line);
+  border-radius:6px;
+  font-size:13px;
+  line-height:1.32;
+  color:var(--ink);
+}
+
+@media (min-width:520px){
+  body{
+    padding:12px 10px;
+  }
+  h1{
+    font-size:17px;
+    margin-bottom:10px;
+  }
+  .target-bar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .bar-label{
+    margin:0;
+    font-size:14px;
+    flex:0 0 auto;
+  }
+  .choice-row{
+    flex:1 1 auto;
+    gap:8px;
+  }
+  .choice{
+    flex-direction:row;
+    gap:4px;
+    padding:0 6px;
+    font-size:14px;
+    letter-spacing:normal;
+  }
+  .choice .check{
+    width:14px;
+    text-align:center;
+    font-size:14px;
+    line-height:14px;
+    height:14px;
+  }
+
+  .bits-zone{
+    padding:10px 8px 12px;
+    margin-bottom:10px;
+  }
+  .bits-table{
+    grid-template-columns:54px minmax(0,1fr);
+    column-gap:6px;
+  }
+  .tag-spacer{
+    display:block;
+    grid-column:2;
+    grid-row:1;
+    height:20px;
+  }
+  .overlay-col{
+    grid-column:2;
+    grid-row:1 / 8;
+  }
+  .prefix-tag{
+    font-size:14px;
+    line-height:16px;
+  }
+  .row-label{
+    grid-column:1;
+    font-size:14px;
+    align-self:center;
+    margin-top:0;
+  }
+  .row-label.pi{grid-row:3}
+  .octet-row.pi{grid-column:2;grid-row:2}
+  .bit-row.pi{grid-column:2;grid-row:3}
+  .row-label.mask{grid-row:5;margin-top:0}
+  .octet-row.mask{grid-column:2;grid-row:4;margin-top:10px}
+  .bit-row.mask{grid-column:2;grid-row:5}
+  .row-label.target{grid-row:7;margin-top:0}
+  .octet-row.target{grid-column:2;grid-row:6;margin-top:10px}
+  .bit-row.target{grid-column:2;grid-row:7}
+  .octet-row{
+    margin-bottom:3px;
+  }
+  .octet-val{
+    font-size:14px;
+    line-height:17px;
+  }
+  .bit{
+    height:28px;
+    font-size:15px;
+  }
+
+  .slider-bar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .slider-head{
+    margin:0;
+    flex:0 0 auto;
+  }
+  .slider-head label{
+    font-size:14px;
+    white-space:nowrap;
+  }
+  .slider-controls{
+    flex:1 1 auto;
+  }
+
+  .result-zone{
+    padding:8px 10px 10px;
+    margin-bottom:10px;
+  }
+  .result-zone h2{
+    font-size:14px;
+    margin-bottom:6px;
+  }
+  .fields{
+    grid-template-columns:1fr 1.15fr 0.85fr;
+    gap:6px;
+  }
+  .result-field{
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:2px;
+    padding:5px 6px;
+    font-size:14px;
+    line-height:19px;
+  }
+
+  .status{
+    padding:7px 10px;
+    min-height:calc(3 * 1.4em + 16px);
+    font-size:14px;
+    line-height:1.4;
+  }
+}
+
+@media (min-width:600px){
+  .status{
+    min-height:calc(2 * 1.4em + 16px);
+  }
+}
+
+@media (min-width:640px){
+  .bits-zone{
+    --bit-gap:8px;
+    padding:10px 10px 12px;
+  }
+  .bits-table{
+    column-gap:8px;
+  }
+  .result-field{
+    padding:6px 8px;
+  }
+  .fields{
+    gap:8px;
+  }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Near or far?</h1>
+
+  <div class="target-bar">
+    <span class="bar-label" id="target-label">target</span>
+    <div class="choice-row" role="group" aria-labelledby="target-label">
+      <button type="button" class="choice" data-choice="192.168.1.23" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span class="ip">192.168.1.23</span></button>
+      <button type="button" class="choice" data-choice="192.168.10.50" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span class="ip">192.168.10.50</span></button>
+      <button type="button" class="choice" data-choice="203.0.113.10" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span class="ip">203.0.113.10</span></button>
+    </div>
+  </div>
+
+  <section class="zone bits-zone" aria-label="Addresses and mask in binary">
+    <div class="bits-table" id="bits-table">
+      <div class="tag-spacer" aria-hidden="true"></div>
+      <div class="overlay-col" id="overlay-col" aria-hidden="true">
+        <div class="prefix-tag" id="prefix-tag">/24</div>
+        <div class="prefix-line" id="prefix-line"></div>
+      </div>
+
+      <div class="row-label pi"><span>the Pi</span></div>
+      <div class="octet-row pi" id="pi-dec"></div>
+      <div class="bit-row pi" id="pi-bits"></div>
+
+      <div class="row-label mask"><span>mask</span></div>
+      <div class="octet-row mask" id="mask-dec"></div>
+      <div class="bit-row mask" id="mask-bits"></div>
+
+      <div class="row-label target"><span>target</span></div>
+      <div class="octet-row target" id="target-dec"></div>
+      <div class="bit-row target" id="target-bits"></div>
+    </div>
+  </section>
+
+  <div class="slider-bar">
+    <div class="slider-head">
+      <label for="prefix-slider">prefix length</label>
+      <output class="prefix-value" id="prefix-value" for="prefix-slider">/24</output>
+    </div>
+    <div class="slider-controls">
+      <button type="button" class="step-btn" id="btn-minus" aria-label="one bit less">−</button>
+      <input type="range" id="prefix-slider" min="8" max="30" step="1" value="24" aria-valuetext="/24">
+      <button type="button" class="step-btn" id="btn-plus" aria-label="one bit more">+</button>
+    </div>
+  </div>
+
+  <section class="zone result-zone" aria-label="What the Pi works out">
+    <h2>What the Pi works out</h2>
+    <div class="fields">
+      <div class="result-field">
+        <span class="field-name">its own network</span>
+        <span class="field-val" id="own-net">192.168.1.0/24</span>
+      </div>
+      <div class="result-field">
+        <span class="field-name">the target's network</span>
+        <span class="field-val" id="target-net">192.168.1.0/24</span>
+      </div>
+      <div class="result-field outcome outcome-near" id="outcome-field">
+        <span class="field-name">so the target is</span>
+        <span class="field-val" id="outcome-val">near</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite">The first 24 bits are the network, and they are the same in both addresses. Near: the Pi asks the room with ARP.</p>
+</main>
+
+<script>
+(function () {
+  const MIN_PREFIX = 8;
+  const MAX_PREFIX = 30;
+
+  function makeAddress(a, b, c, d) {
+    return (((a << 24) | (b << 16) | (c << 8) | d) >>> 0);
+  }
+
+  function makeMask(prefix) {
+    return prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - prefix)) >>> 0);
+  }
+
+  function octet(addr, index) {
+    return (addr >>> ((3 - index) * 8)) & 255;
+  }
+
+  function formatCidr(addr, prefix) {
+    return octet(addr, 0) + '.' + octet(addr, 1) + '.' + octet(addr, 2) + '.' + octet(addr, 3) + '/' + prefix;
+  }
+
+  function getBit(addr, bitIndex) {
+    return (addr >>> (31 - bitIndex)) & 1;
+  }
+
+  const PI_ADDR = makeAddress(192, 168, 1, 50);
+  const TARGETS = {
+    '192.168.1.23': makeAddress(192, 168, 1, 23),
+    '192.168.10.50': makeAddress(192, 168, 10, 50),
+    '203.0.113.10': makeAddress(203, 0, 113, 10)
+  };
+
+  let selectedTarget = '192.168.1.23';
+  let prefix = 24;
+
+  const choiceButtons = Array.from(document.querySelectorAll('.choice[data-choice]'));
+  const bitsTable = document.getElementById('bits-table');
+  const overlayCol = document.getElementById('overlay-col');
+  const prefixTag = document.getElementById('prefix-tag');
+  const prefixLine = document.getElementById('prefix-line');
+  const slider = document.getElementById('prefix-slider');
+  const prefixValue = document.getElementById('prefix-value');
+  const btnMinus = document.getElementById('btn-minus');
+  const btnPlus = document.getElementById('btn-plus');
+  const ownNetEl = document.getElementById('own-net');
+  const targetNetEl = document.getElementById('target-net');
+  const outcomeField = document.getElementById('outcome-field');
+  const outcomeVal = document.getElementById('outcome-val');
+  const statusEl = document.getElementById('status');
+
+  function buildOctetRow(container) {
+    const spans = [];
+    for (let g = 0; g < 4; g++) {
+      if (g > 0) {
+        const gap = document.createElement('span');
+        gap.className = 'byte-gap';
+        gap.setAttribute('aria-hidden', 'true');
+        container.appendChild(gap);
+      }
+      const cell = document.createElement('span');
+      cell.className = 'octet-val';
+      const inner = document.createElement('span');
+      cell.appendChild(inner);
+      container.appendChild(cell);
+      spans.push(inner);
+    }
+    return spans;
+  }
+
+  function buildBitRow(container) {
+    const strip = document.createElement('div');
+    strip.className = 'net-strip';
+    strip.setAttribute('aria-hidden', 'true');
+    container.appendChild(strip);
+
+    const bits = [];
+    for (let i = 0; i < 32; i++) {
+      if (i > 0 && i % 8 === 0) {
+        const gap = document.createElement('span');
+        gap.className = 'byte-gap';
+        gap.setAttribute('aria-hidden', 'true');
+        container.appendChild(gap);
+      }
+      const bit = document.createElement('span');
+      bit.className = 'bit';
+      container.appendChild(bit);
+      bits.push(bit);
+    }
+    return { strip: strip, bits: bits };
+  }
+
+  const piDecRow = document.getElementById('pi-dec');
+  const targetBitsRow = document.getElementById('target-bits');
+  const piOctets = buildOctetRow(piDecRow);
+  const maskOctets = buildOctetRow(document.getElementById('mask-dec'));
+  const targetOctets = buildOctetRow(document.getElementById('target-dec'));
+  const piBits = buildBitRow(document.getElementById('pi-bits'));
+  const maskBits = buildBitRow(document.getElementById('mask-bits'));
+  const targetBits = buildBitRow(targetBitsRow);
+  const netStrips = [piBits.strip, maskBits.strip, targetBits.strip];
+
+  function updateOctets(spans, addr) {
+    for (let g = 0; g < 4; g++) {
+      spans[g].textContent = String(octet(addr, g));
+    }
+  }
+
+  function positionOverlay() {
+    const overlayRect = overlayCol.getBoundingClientRect();
+    if (overlayRect.width === 0) return;
+
+    const prevRect = piBits.bits[prefix - 1].getBoundingClientRect();
+    const nextRect = piBits.bits[prefix].getBoundingClientRect();
+    // Midpoint lands in the centre of the byte gap at /8, /16 and /24,
+    // and directly on the shared edge between adjacent bits otherwise.
+    const x = (prevRect.right + nextRect.left) / 2 - overlayRect.left;
+
+    prefixLine.style.left = x + 'px';
+
+    const topRect = piDecRow.getBoundingClientRect();
+    const bottomRect = targetBitsRow.getBoundingClientRect();
+    const lineTop = topRect.top - overlayRect.top;
+    const lineBottom = bottomRect.bottom - overlayRect.top;
+    prefixLine.style.top = lineTop + 'px';
+    prefixLine.style.height = Math.max(0, lineBottom - lineTop) + 'px';
+
+    // Clamp "/N" inside the grid area so it is never cut off at /8 or /30.
+    const tagWidth = prefixTag.offsetWidth;
+    const maxLeft = Math.max(0, overlayRect.width - tagWidth);
+    const tagLeft = Math.min(maxLeft, Math.max(0, x - tagWidth / 2));
+    prefixTag.style.left = tagLeft + 'px';
+    prefixTag.style.top = Math.max(0, lineTop - prefixTag.offsetHeight - 1) + 'px';
+
+    const stripWidth = Math.max(0, x);
+    for (let i = 0; i < netStrips.length; i++) {
+      netStrips[i].style.width = stripWidth + 'px';
+    }
+  }
+
+  function render() {
+    const targetAddr = TARGETS[selectedTarget];
+    const mask = makeMask(prefix);
+    const piNet = (PI_ADDR & mask) >>> 0;
+    const targetNet = (targetAddr & mask) >>> 0;
+    const diff = ((PI_ADDR ^ targetAddr) & mask) >>> 0;
+    const isNear = piNet === targetNet;
+
+    for (let i = 0; i < choiceButtons.length; i++) {
+      const btn = choiceButtons[i];
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-choice') === selectedTarget ? 'true' : 'false');
+    }
+
+    updateOctets(piOctets, PI_ADDR);
+    updateOctets(maskOctets, mask);
+    updateOctets(targetOctets, targetAddr);
+
+    let firstDiff = 0;
+    let diffCount = 0;
+    for (let i = 0; i < 32; i++) {
+      const inNetwork = i < prefix;
+      const piBitVal = getBit(PI_ADDR, i);
+      const maskBitVal = getBit(mask, i);
+      const targetBitVal = getBit(targetAddr, i);
+      const isDiff = inNetwork && ((diff >>> (31 - i)) & 1) === 1;
+
+      if (isDiff) {
+        if (firstDiff === 0) firstDiff = i + 1;
+        diffCount++;
+      }
+
+      const piCell = piBits.bits[i];
+      piCell.textContent = String(piBitVal);
+      piCell.className = 'bit' + (inNetwork ? ' net' : '') + (isDiff ? ' diff' : '');
+
+      const maskCell = maskBits.bits[i];
+      maskCell.textContent = String(maskBitVal);
+      maskCell.className = 'bit' + (inNetwork ? ' net' : '');
+
+      const targetCell = targetBits.bits[i];
+      targetCell.textContent = String(targetBitVal);
+      targetCell.className = 'bit' + (inNetwork ? ' net' : '') + (isDiff ? ' diff' : '');
+    }
+
+    const slashText = '/' + prefix;
+    prefixValue.textContent = slashText;
+    prefixTag.textContent = slashText;
+    slider.value = String(prefix);
+    slider.setAttribute('aria-valuetext', slashText);
+    btnMinus.disabled = prefix <= MIN_PREFIX;
+    btnPlus.disabled = prefix >= MAX_PREFIX;
+
+    ownNetEl.textContent = formatCidr(piNet, prefix);
+    targetNetEl.textContent = formatCidr(targetNet, prefix);
+    outcomeVal.textContent = isNear ? 'near' : 'far';
+    outcomeField.className = 'result-field outcome ' + (isNear ? 'outcome-near' : 'outcome-far');
+
+    if (isNear) {
+      statusEl.textContent =
+        'The first ' + prefix + ' bits are the network, and they are the same in both addresses. Near: the Pi asks the room with ARP.';
+    } else if (diffCount === 1) {
+      statusEl.textContent =
+        'The first ' + prefix + ' bits are the network. Bit ' + firstDiff + ' is different. Far: the packet goes to the router.';
+    } else {
+      statusEl.textContent =
+        'The first ' + prefix + ' bits are the network. Bit ' + firstDiff + ' is the first one that differs. Far: the packet goes to the router.';
+    }
+
+    positionOverlay();
+  }
+
+  for (let i = 0; i < choiceButtons.length; i++) {
+    choiceButtons[i].addEventListener('click', function () {
+      const next = this.getAttribute('data-choice');
+      if (next !== selectedTarget) {
+        selectedTarget = next;
+        render();
+      }
+    });
+  }
+
+  slider.addEventListener('input', function () {
+    const next = Number(slider.value);
+    if (next !== prefix) {
+      prefix = next;
+      render();
+    }
+  });
+
+  btnMinus.addEventListener('click', function () {
+    if (prefix > MIN_PREFIX) {
+      prefix--;
+      render();
+    }
+  });
+
+  btnPlus.addEventListener('click', function () {
+    if (prefix < MAX_PREFIX) {
+      prefix++;
+      render();
+    }
+  });
+
+  window.addEventListener('resize', positionOverlay);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(positionOverlay).observe(bitsTable);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

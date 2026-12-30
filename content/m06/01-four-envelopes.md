@@ -53,7 +53,21 @@ On the Pi the reading goes down the layers, and gains a header at each. On the s
 
 So the packet lives for the whole journey, and a frame lives for one hop.
 
-<!-- visual: the packet from the Pi over two routers to the server. Places: Pi, router 1, router 2, server. At each router the outer envelope (frame, with from and to MAC names) comes off and a new one goes on; the packet inside (from 192.168.1.50, to 203.0.113.10) stays the same. Fields show the frame's from/to and the packet's from/to. Leave out NAT, or say so: lesson 12 changes the sender's address. -->
+Say a packet goes from 192.168.1.50 to 203.0.113.10, over two routers. That makes three hops, and so three frames. Each frame names only the two ends of its own hop. The two addresses on the packet name the two ends of the whole journey, and no router on this road changes them. (The router in your hallway does change one of them. Leave that aside until lesson 12.)
+
+```visual
+file: new-envelope.html
+caption: One packet, three hops. Before each step, say which names will change.
+text: The packet travels from the Pi over router 1 and router 2 to the server. It is a card with two addresses, from 192.168.1.50 to 203.0.113.10. The frame is a larger envelope around it, with two names of its own. There are seven steps.
+  Step 1: the Pi puts the packet into a frame, from the Pi to router 1.
+  Step 2: the envelope crosses the first cable. That is hop 1.
+  Step 3: router 1 takes the frame off, reads the address on the packet, and puts a new frame on, from router 1 to router 2.
+  Step 4: hop 2, in the second frame.
+  Step 5: router 2 does the same. The third frame goes from router 2 to the server.
+  Step 6: hop 3, in the third frame.
+  Step 7: the server takes off the last frame. The packet lies there with the same two addresses as at the start.
+  Three hops used three frames, and all of them carried one packet. The picture is a simulation.
+```
 
 ## Why split the work?
 

@@ -1,0 +1,51 @@
+{
+ "module": "06",
+ "passed": true,
+ "when": "2026-12-30T06:46:42-05:00",
+ "checked": {
+  "ask-the-room.html": {
+   "sha256": "46973e8990e1a84b20b3ab26d437460c3d64cf2906ff07d68e4265dbbc208326",
+   "problems": [],
+   "notes": []
+  },
+  "call-and-postcard.html": {
+   "sha256": "caf2589f71a7dbd68fe1b27a965952c7d1c6c9c95e61c32edfb0425963ffe674",
+   "problems": [],
+   "notes": []
+  },
+  "new-envelope.html": {
+   "sha256": "4f73553cf26d7daf525a8e97f2ddec835a8c22cb8108b6645d54420f469dd22f",
+   "problems": [],
+   "notes": []
+  },
+  "pulled-cable.html": {
+   "sha256": "9264d9cf107b646afaa0bc74ff254a69f8e269e8d1a216a5351d202495edbd59",
+   "problems": [],
+   "notes": []
+  },
+  "routers-book.html": {
+   "sha256": "eeda984378f356a65585efec878a9555a813cf7cac34d246f2bf8dfbb31e1608",
+   "problems": [],
+   "notes": []
+  },
+  "slide-the-prefix.html": {
+   "sha256": "265cc823d8442507472fd57d493ea680dae150720c0d5fbd4c5583c5c7a7e9d6",
+   "problems": [],
+   "notes": []
+  },
+  "three-knocks.html": {
+   "sha256": "05eab9b585351062a413cdbf85b3f0296e25f8fa78b90502e8a848b3cac40268",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "new-envelope.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: the hover colour that stayed after a tap, Pause as in the model",
+  "ask-the-room.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: room for the question on its card on the phone",
+  "slide-the-prefix.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: room for the longest address on its button on the phone, hover colour",
+  "pulled-cable.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: the three cards stand below each other, cards no longer leave over the right edge, label of the six seconds on the phone, less high on a computer, Pause as in the model",
+  "three-knocks.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: room for the question on its card on the phone, an unused pause removed, Pause as in the model",
+  "call-and-postcard.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: height of the status line on the phone, less high on a computer",
+  "routers-book.html": "gemini-helium-xhigh drafted from the brief of claude-opus-5-6, which corrected: the old entry stayed green while the stranger's packet was on its way, margins, room for the addresses on the phone"
+ }
+}

@@ -35,8 +35,6 @@ Do that with your own address. Do it with the target. Compare.
 
 Every machine does this for every packet that it sends.
 
-<!-- visual: two rows of 32 bits, the Pi's address and a target, with a mask between them. The student moves the prefix length (/8 to /30) with a slider or buttons and picks the target: 192.168.1.23, 192.168.10.50, 203.0.113.10. Bits under the mask's ones stay, the others fade to 0. A field says "same: near, ask with ARP" or "different: far, to the router". Worth noticing: 192.168.10.50 is far with /24 and near with /16. -->
-
 ## See it in C++
 
 `demos/same_network.cpp` asks the question for two targets, and prints the bits:
@@ -121,7 +119,17 @@ The `@if3` belongs to the software cable of the practice network. Your Pi prints
 
 Is `10.20.31.9` in the same network? 31 is `0001 1111`. Its upper four bits are `0001`, the same. So it is near, although the third number is a different one. `10.20.32.9` is far: 32 is `0010 0000`.
 
-**On paper.** Your Pi is `192.168.1.50/24`. Is `192.168.10.50` near or far? And with /16? The answer is in question 1.
+**On paper.** Your Pi is `192.168.1.50/24`. Is `192.168.10.50` near or far? And with /16? Decide first, then check yourself with the picture. The answer is in question 1, too.
+
+```visual
+file: slide-the-prefix.html
+caption: Choose a target, then move the prefix length. Where does near become far?
+text: Three rows of 32 bits stand below each other: the Pi's address 192.168.1.50, the mask, and a target. You choose the target and move the prefix length from /8 to /30. A vertical line shows how many bits belong to the network. Only the bits left of it are compared, and those that differ are marked. The picture also shows both networks after the AND, and the result.
+  Target 192.168.1.23: with /24 both networks are 192.168.1.0, so it is near. That stays so up to /26. From /27 on it is far, because bit 27 is different.
+  Target 192.168.10.50: with /24 it is far, because the networks are 192.168.1.0 and 192.168.10.0. With /16 both are 192.168.0.0, and it is near. The change comes between /20 and /21, in the middle of the third number, because bit 21 is the first one that differs.
+  Target 203.0.113.10: far with every prefix in the picture, because the difference begins at bit 5, in the first number.
+  Neither address changes in all this. A longer prefix compares more bits, so fewer addresses are near.
+```
 
 > **Common mistake:** Deciding by eye, "the first three numbers are equal". That is right for /24 only. If the prefix in your own network is another one, the rule of thumb is wrong, and the calculation isn't.
 
