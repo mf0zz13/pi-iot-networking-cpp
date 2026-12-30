@@ -1,0 +1,195 @@
+# Two ways to send
+
+**Where we are.** In lesson 10 a reading travelled from one `nc` to another. You saw that it arrived, because you sat at both ends. A device sits at one end only. Whether it learns that its reading got lost depends on a choice that you make for it. This lesson shows the two ways to send, and what each one costs.
+
+## A phone call and a postcard
+
+On the phone you first make sure that somebody is there. You talk, the other one says "mhm", and if a word gets lost, you repeat it. In the end you both say goodbye.
+
+A postcard you write, throw into the box, and forget. It arrives, or it doesn't. Nobody tells you.
+
+> **Key term — TCP:** the phone call. Both sides agree to talk before any data travels. The receiver confirms what has arrived, lost pieces are sent again, and everything comes out in the order in which it went in.
+
+> **Key term — UDP:** the postcard. One packet, called a **datagram**, goes out. Nobody agreed to it, and nobody confirms it.
+
+| | TCP | UDP |
+|---|---|---|
+| Before the first byte | an agreement | nothing |
+| Lost data | is sent again, by itself | is gone |
+| Order | stays | may change |
+| Nobody is listening | the sender gets an error | the sender may never notice |
+| Header | 20 bytes or more | 8 bytes |
+| Good for | commands, files, web pages | finding each other, DNS, live sound |
+
+Both use ports, and each has its own set. TCP port 9000 and UDP port 9000 are two different doors.
+
+## Count the frames of a phone call
+
+Open three SSH windows to the Pi. In the first, `nc -l 9000`. In the second, a recording. If a machine talks to itself, the frames go through `lo`, also when you use its own address:
+
+```text
+$ sudo tcpdump -n -q -t -i lo port 9000
+```
+
+`-q` keeps the lines short. In the third window, send:
+
+```text
+$ echo temp=21.50 | nc -N 192.168.1.50 9000
+```
+
+This is the whole recording:
+
+```text
+IP 192.168.1.50.38746 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.9000 > 192.168.1.50.38746: tcp 0
+IP 192.168.1.50.38746 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.38746 > 192.168.1.50.9000: tcp 11
+IP 192.168.1.50.9000 > 192.168.1.50.38746: tcp 0
+IP 192.168.1.50.38746 > 192.168.1.50.9000: tcp 0
+IP 192.168.1.50.9000 > 192.168.1.50.38746: tcp 0
+IP 192.168.1.50.38746 > 192.168.1.50.9000: tcp 0
+```
+
+tcpdump writes the port behind the address with a dot. 38746 is the port that the kernel picked for the sender. The number behind `tcp` counts the bytes of your data. What each line is for, tcpdump doesn't say here, so we do:
+
+| Line | Sent by | Means |
+|---|---|---|
+| 1, 2, 3 | sender, listener, sender | "Can we talk?" – "Yes, can we?" – "Yes" |
+| 4 | sender | the reading |
+| 5 | listener | "got it" |
+| 6 | sender | "that was all from me" |
+| 7 | listener | "got it, and from me too" |
+| 8 | sender | "got it" |
+
+Eight frames, and one of them carries data. The first three are the **three-way handshake**.
+
+## And of a postcard
+
+Listen with `nc -u -l 9000`, and record as before. `-u` chooses UDP. There is no "hang up" in UDP, so tell `nc` to end when its input ends, with `-q0`:
+
+```text
+$ echo temp=21.50 | nc -u -q0 192.168.1.23 9000
+```
+
+Our recording, this time from the Pi to the laptop:
+
+```text
+IP 192.168.1.50.58915 > 192.168.1.23.9000: UDP, length 11
+```
+
+One frame. Now stop the listener and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP.
+
+<!-- visual: the same reading sent twice, left by TCP, right by UDP, between Pi and laptop. TCP: eight cards one after the other, only the fourth carries temp=21.50. UDP: one card. A switch "the frame with the reading gets lost": TCP notices the missing "got it" and sends it again, UDP ends and the sender's field still says "sent". Counters for frames and bytes (555 and 53). -->
+
+> **Common mistake:** Leaving `nc -u -l` running, and sending twice. The second reading doesn't show up. The listening `nc` ties itself to its first sender, address *and* port, and every new `nc` sends from a new port. The recording shows both datagrams, so the network is fine. Start the listener again before each test. In module 10 you write one that hears everybody.
+
+## See it in C++
+
+What does the choice cost? In the practice network we recorded the same reading between the Pi and the laptop with the size of each frame. `demos/envelope_cost.cpp` adds them up:
+
+```cpp
+// What does a reading of 11 bytes cost on the wire? The frame sizes come from a recording.
+//   envelope_cost [READINGS PER DAY]     without an argument: one per minute
+#include <charconv>
+#include <iomanip>
+#include <iostream>
+#include <string_view>
+#include <vector>
+
+struct Way {
+  std::string_view name;
+  std::vector<int> frames;   // the size of each frame, in bytes, for one reading
+};
+
+int main(int argc, char** argv) {
+  int per_day = 24 * 60;
+  if (argc > 1) {
+    const std::string_view text = argv[1];
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), per_day);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || per_day < 1) {
+      std::cerr << "usage: envelope_cost [READINGS PER DAY]\n";
+      return 2;
+    }
+  }
+
+  const std::vector<Way> ways{
+      {"TCP, a new conversation each", {74, 74, 66, 77, 66, 66, 66, 66}},
+      {"TCP, one that stays open", {77, 66}},
+      {"UDP", {53}},
+  };
+  std::cout << "one reading: 11 bytes          frames  bytes   KB per day\n";
+  for (const Way& way : ways) {
+    int bytes = 0;
+    for (const int size : way.frames) bytes += size;
+    std::cout << std::left << std::setw(31) << way.name << std::right << std::setw(6) << way.frames.size()
+              << std::setw(7) << bytes << std::setw(13) << std::fixed << std::setprecision(1)
+              << static_cast<double>(bytes) * per_day / 1000 << "\n";
+  }
+}
+```
+
+- `Way` keeps a name and a list of frame sizes. The first list is the phone call from above, on the way to the laptop: 74, 74 and 66 for the handshake, 77 for the reading, and so on.
+- The second way opens the conversation once. After that a reading costs its own frame and the "got it".
+- `static_cast<double>` comes before the multiplication. With a large number of readings, `bytes * per_day` would not fit into an `int`.
+
+## Run it
+
+Without an argument it assumes one reading per minute:
+
+```text
+pi@sentinel:~/course/code $ ./build/m06/envelope_cost
+one reading: 11 bytes          frames  bytes   KB per day
+TCP, a new conversation each        8    555        799.2
+TCP, one that stays open            2    143        205.9
+UDP                                 1     53         76.3
+```
+
+At home nobody cares about 800 KB. A device with a mobile contract does. And the handshake costs more than bytes: the reading has to wait until a question and an answer have crossed the whole distance. So a good device opens **one** conversation and keeps it. Yours will.
+
+UDP is cheapest, and for a lost command it is the wrong place to save.
+
+## What TCP doesn't promise
+
+"Got it" comes from the **kernel** of the other machine. It means that the bytes have arrived there. Whether the program has read them, understood them and switched on the LED, TCP doesn't know. If you need to know, the program has to answer, in your own words. In module 09 you design such an answer.
+
+## See it in a window: Wireshark
+
+tcpdump can write frames to a file, and **Wireshark**, a free program for your computer, shows them with every layer unfolded:
+
+```text
+$ sudo tcpdump -i lo -w /tmp/reading.pcap port 9000
+```
+
+Send a reading, stop with Ctrl-C, and fetch the file from your computer:
+
+```text
+scp pi@sentinel.local:/tmp/reading.pcap .
+```
+
+Open it, and click on the frame with 11 bytes of data. There are the envelopes from lesson 1, and in them `temp=21.50`, readable for everybody. Whoever sits on the way can read it just like you. Module 16 puts an end to that.
+
+> **Pi 4B limit:** A recording writes to the microSD card, and a busy network fills it quickly. Record to `/tmp`, use a filter such as `port 9000`, and stop as soon as you have what you need.
+
+> **On the bench:** Send a real reading to your laptop. On the laptop run `nc -l 9000` (Linux, macOS), on the Pi `cat /sys/class/thermal/thermal_zone0/temp | nc -N LAPTOP-ADDRESS 9000`. If it hangs, the laptop's firewall is the third row of the table in lesson 10. On Windows, wait for module 07: there a program of your own does the sending.
+
+## Check yourself
+
+1. Your device has to receive the command "switch on the red LED". TCP or UDP?
+
+<details><summary>Answer</summary>TCP. If a command gets lost with UDP, nobody notices, unless you build the confirmation yourself.</details>
+
+2. A device sends one reading per second over TCP, and opens a new conversation each time. How many frames per second is that, and how many are needed?
+
+<details><summary>Answer</summary>Eight. With a conversation that stays open, two are enough: the reading, and "got it".</details>
+
+3. The other side has confirmed your data with "got it", and then its program crashes. Is your reading safe?
+
+<details><summary>Answer</summary>You can't know. The kernel over there had it. Whether the program had read and stored it, only the program could have told you.</details>
+
+## Recap
+
+- TCP agrees, confirms and repeats. UDP sends once and forgets.
+- A conversation for a single reading takes eight frames. One that stays open takes two per reading.
+- TCP's "got it" comes from the machine, not from the program.
+
+The server has the reading. Now it wants to send something back, to `192.168.1.50`. There are millions of them.

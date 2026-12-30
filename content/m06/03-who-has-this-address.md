@@ -1,0 +1,170 @@
+# Who has 192.168.1.23?
+
+**Where we are.** The link is up (lesson 2). At home your Pi shares the network with a laptop, some phones and a router. A program knows the laptop only by its IP address. A frame needs another kind of address. This lesson shows how the Pi finds the one that belongs to the other, and you watch it do so.
+
+## A room full of name tags
+
+Imagine a room in which everybody wears a name tag. You can call out to anybody in the room by that name. You can't call somebody in another building. A **local network** is such a room.
+
+> **Key term — MAC address:** the name tag of an interface. Six bytes, written in hex: `dc:a6:32:4b:07:1e`. The maker gives it to the hardware. The Pi has two, one for `eth0` and one for `wlan0`.
+
+The box that joins the cables is a **switch**. It reads for which MAC address a frame is meant, and sends it out through the right connector. The "router" at home is usually three devices in one case: a switch, a Wi-Fi access point, and the actual router. The router's turn comes in lesson 8.
+
+These are the 14 bytes of the link header that you stepped over in lesson 1:
+
+```text
+ bytes  0        5 6       11 12  13 14 ...
+       +----------+----------+------+-----------+
+       | to (MAC) |from (MAC)| type | the packet|
+       +----------+----------+------+-----------+
+```
+
+The type says what is inside; `0x0800` stands for an IPv4 packet. One destination is special. A frame to `ff:ff:ff:ff:ff:ff` goes to everybody in the room. That is a **broadcast**.
+
+## Ask the whole room
+
+Your program wants to reach `192.168.1.23`. The frame needs a MAC address, and the Pi has none for that number. So it does what you would do in a room full of strangers. It asks aloud: "Who has 192.168.1.23?" Everybody hears it. One answers.
+
+> **Key term — ARP:** the Address Resolution Protocol. The question goes to everybody, and the owner of the IP address answers with its MAC address.
+
+The Pi writes the answer down, so that it doesn't have to ask again for every frame. This list is the **neighbour table**.
+
+<!-- visual: the room with Pi, laptop, phone, router around a switch. Step 1: the Pi has a packet for 192.168.1.23, its neighbour table is empty. Step 2: the question goes to ff:ff:ff:ff:ff:ff, everybody gets a copy. Step 3: only the laptop answers, to the Pi alone, the switch sends it out of one connector. Step 4: the entry stands in the table, the ping travels. Choice: ask for .23 (answers) or .99 (nobody answers, "No route to host" after 3 seconds). -->
+
+## Watch it
+
+Two tools show it. **ping** sends a small "are you there?" and measures how long the echo takes. **tcpdump** prints the frames that pass an interface.
+
+> **Safety:** Record and probe only your own machines, in your own network. At work, at school or in a café the traffic belongs to others, and recording it may be against the law.
+
+Open two SSH windows. In the first one, start the recording. It needs `sudo`, because it sees the traffic of all programs:
+
+```text
+$ sudo tcpdump -e -n -t -i eth0 arp or icmp
+```
+
+| Option | Meaning |
+|---|---|
+| `-e` | show the link header too |
+| `-n` | numbers, no names |
+| `-t` | leave out the time |
+| `-i eth0` | this interface; on Wi-Fi write `wlan0` |
+| `arp or icmp` | only ARP, and the echo messages of ping |
+
+In the second window, ping your laptop once, with its own address. In the practice network:
+
+```text
+$ ping -c 1 192.168.1.23
+PING 192.168.1.23 (192.168.1.23) 56(84) bytes of data.
+64 bytes from 192.168.1.23: icmp_seq=1 ttl=64 time=0.184 ms
+```
+
+The recording shows four frames. The lines are long, so we broke them and shortened them with `...`:
+
+```text
+dc:a6:32:4b:07:1e > ff:ff:ff:ff:ff:ff, ethertype ARP ...
+    Request who-has 192.168.1.23 tell 192.168.1.50
+a4:c3:f0:5d:88:21 > dc:a6:32:4b:07:1e, ethertype ARP ...
+    Reply 192.168.1.23 is-at a4:c3:f0:5d:88:21
+dc:a6:32:4b:07:1e > a4:c3:f0:5d:88:21, ethertype IPv4 ...
+    192.168.1.50 > 192.168.1.23: ICMP echo request
+a4:c3:f0:5d:88:21 > dc:a6:32:4b:07:1e, ethertype IPv4 ...
+    192.168.1.23 > 192.168.1.50: ICMP echo reply
+```
+
+The question goes to everybody. The answer comes to the Pi alone. Only then can the ping travel. Stop tcpdump with Ctrl-C.
+
+If you see no ARP lines, the Pi had the answer already. If the laptop doesn't answer the ping, its firewall may ignore pings; then ping your router.
+
+## See it in C++
+
+The kernel shows the neighbour table as text, in `/proc/net/arp`. Files like this one have columns with spaces between them, and you will read three of them in this module. `std::istringstream`, from `<sstream>`, turns one line into a small input stream. Then `>>` takes out one column after the other. `demos/neighbours.cpp`:
+
+```cpp
+// Prints the kernel's list of neighbours: which IP address has which MAC address.
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+int main() {
+  std::ifstream table("/proc/net/arp");
+  std::string line;
+  std::getline(table, line);   // the first line holds the column titles
+
+  int count = 0;
+  while (std::getline(table, line)) {
+    std::istringstream columns(line);
+    std::string ip, type, flags, mac, mask, interface;
+    columns >> ip >> type >> flags >> mac >> mask >> interface;
+
+    std::cout << std::left << std::setw(17) << ip;
+    if (flags == "0x0") {
+      std::cout << "asked on " << interface << ", nobody answered\n";
+    } else {
+      std::cout << mac << "  on " << interface << "\n";
+    }
+    ++count;
+  }
+  if (count == 0) std::cout << "no neighbours known yet: ping one\n";
+}
+```
+
+- The first `getline` reads the titles and throws them away.
+- `columns >> ip >> type >> …` skips any number of spaces between two columns. Reading a whole line first and splitting it afterwards has an advantage: a strange line can't push all following lines out of step.
+- `flags` tells whether there was an answer. `0x0` means: asked, and nobody answered.
+
+## Run it
+
+We pinged the laptop, and then `192.168.1.99`, an address that nobody has:
+
+```text
+$ ping -c 1 192.168.1.99
+PING 192.168.1.99 (192.168.1.99) 56(84) bytes of data.
+From 192.168.1.50 icmp_seq=1 Destination Host Unreachable
+```
+
+```text
+pi@sentinel:~/course/code $ ./build/m06/neighbours
+192.168.1.23     a4:c3:f0:5d:88:21  on eth0
+192.168.1.99     asked on eth0, nobody answered
+```
+
+Look at who reports "Host Unreachable": `From 192.168.1.50`. That is the Pi itself. No other machine said anything. The question about .99 got no answer, so the packet never left the Pi.
+
+The ready-made command for the same table is `ip neigh`:
+
+```text
+$ ip neigh
+192.168.1.23 dev eth0 lladdr a4:c3:f0:5d:88:21 REACHABLE
+192.168.1.99 dev eth0 FAILED
+```
+
+> **Common mistake:** Believing that a machine is switched off because it doesn't answer a ping. Many laptops ignore pings. But every machine has to answer ARP, or nobody in the room could ever reach it. So look into the neighbour table after a failed ping. If a MAC address stands there, the machine is alive.
+
+> **Pi 4B limit:** The Pi's two interfaces have two MAC addresses, and usually two IP addresses. To the others in the room, one Pi with cable and Wi-Fi looks like two devices.
+
+> **On the bench:** Run `./build/m06/neighbours` on your Pi. Your router is in the list, and so is the computer you are logged in from, if it is in the same network. Find out which line is which. Then ping an address in your network that nobody has, and look again.
+
+## Check yourself
+
+1. Why does the ARP question go to everybody, and the answer only to one?
+
+<details><summary>Answer</summary>The Pi doesn't know the MAC address yet; that is its question. The one who answers knows whom to answer: the Pi's MAC address stands in the question.</details>
+
+2. You ping the laptop a second time, right after the first. How many frames do you expect in the recording?
+
+<details><summary>Answer</summary>Usually two, the request and the reply. The MAC address is in the neighbour table already. After some time the Pi checks its entries again, and then you see ARP once more.</details>
+
+3. `ping` says "Destination Host Unreachable", and the line begins with your Pi's own address. Did a router lose the packet?
+
+<details><summary>Answer</summary>No. The Pi asked its own local network, and nobody answered. The packet never left.</details>
+
+## Recap
+
+- A frame needs a MAC address. The Pi finds it with an ARP question to everybody.
+- The answers stand in the neighbour table: `ip neigh`, or `/proc/net/arp`.
+- A machine that ignores pings still answers ARP.
+
+This works for everybody in the room. But how does the Pi know who is in the room at all? For that it calculates, and first you need to see an address the way it does.
