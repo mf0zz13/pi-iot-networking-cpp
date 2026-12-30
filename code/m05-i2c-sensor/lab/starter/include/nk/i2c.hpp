@@ -19,6 +19,16 @@
 
 namespace nk {
 
+namespace detail {
+
+// "I2C device 0x48": the address as it stands in datasheets and in the output of i2cdetect.
+inline std::string device_name(std::uint8_t addr) {
+  const char* const digits = "0123456789abcdef";
+  return std::string("I2C device 0x") + digits[addr >> 4] + digits[addr & 0xF];
+}
+
+}  // namespace detail
+
 // Most I2C chips look like a small table of numbered registers.
 // If no chip answers at `addr`, both functions throw std::system_error with code ENXIO.
 struct I2cBus {
@@ -29,24 +39,25 @@ struct I2cBus {
 
 class LinuxI2cBus : public I2cBus {
  public:
-  explicit LinuxI2cBus(const std::string& path = "/dev/i2c-1")
-      : fd_(::open(path.c_str(), O_RDWR | O_CLOEXEC)) {
-    if (!fd_) throw_errno("open " + path);
+  explicit LinuxI2cBus(const std::string& path = "/dev/i2c-1") {
+    const std::string what = "open " + path;   // before the call: making a text may change errno
+    fd_.reset(::open(path.c_str(), O_RDWR | O_CLOEXEC));
+    if (!fd_) throw_errno(what);
   }
 
   Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
-    // TODO 1: make room for n bytes, then send two messages in ONE transaction:
+    // TODO 7: make room for n bytes, then send two messages in ONE transaction:
     //   first  write one byte, the register number `reg`
     //   then   read n bytes (flag I2C_M_RD) into your buffer
     // message() below fills in one i2c_msg, and transfer() hands all of them to the kernel.
     (void)addr, (void)reg, (void)n;   // only silences "unused parameter"; delete it
-    throw std::logic_error("TODO 1: LinuxI2cBus::read_register");
+    throw std::logic_error("TODO 7: LinuxI2cBus::read_register");
   }
 
   void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) override {
-    // TODO 2: send ONE write message: the register number first, then all bytes of `data`.
+    // TODO 8: send ONE write message: the register number first, then all bytes of `data`.
     (void)addr, (void)reg, (void)data;
-    throw std::logic_error("TODO 2: LinuxI2cBus::write_register");
+    throw std::logic_error("TODO 8: LinuxI2cBus::write_register");
   }
 
  private:
@@ -62,13 +73,13 @@ class LinuxI2cBus : public I2cBus {
   }
 
   void transfer(i2c_msg* messages, unsigned count, std::uint8_t addr) {
-    // TODO 3: give all messages to the kernel with one ioctl(…, I2C_RDWR, …).
-    // If it fails, throw with throw_errno("I2C device " + std::to_string(addr)).
+    // TODO 6: give all messages to the kernel with one ioctl(…, I2C_RDWR, …). If it fails,
+    // throw with throw_errno. Make the text detail::device_name(addr) before the call.
     // "Nobody acknowledged the address" is EREMOTEIO on the Pi and ENXIO on many other
     // machines. Always report ENXIO, so callers have only one case to handle. Every other
     // error code stays as it is.
     (void)messages, (void)count, (void)addr;
-    throw std::logic_error("TODO 3: LinuxI2cBus::transfer");
+    throw std::logic_error("TODO 6: LinuxI2cBus::transfer");
   }
 
   UniqueFd fd_;
@@ -82,13 +93,13 @@ class FakeI2cBus : public I2cBus {
   }
 
   Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
-    // TODO 4: return exactly n bytes of register `reg`. device(addr) gives you the chip's
+    // TODO 2: return exactly n bytes of register `reg`. device(addr) gives you the chip's
     // registers, and throws ENXIO if there is no such chip.
     // Pull-up resistors hold an I2C wire at 1 when nobody drives it, so bytes that the chip
     // does not send arrive as 0xFF: all n bytes if the register was never set, or the missing
     // ones at the end if it holds fewer than n.
     (void)addr, (void)reg, (void)n;
-    throw std::logic_error("TODO 4: FakeI2cBus::read_register");
+    throw std::logic_error("TODO 2: FakeI2cBus::read_register");
   }
 
   void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) override {
@@ -99,8 +110,9 @@ class FakeI2cBus : public I2cBus {
   std::map<std::uint8_t, Bytes>& device(std::uint8_t addr) {
     const auto found = devices_.find(addr);
     if (found == devices_.end()) {
+      const std::string what = detail::device_name(addr);
       errno = ENXIO;
-      throw_errno("I2C device " + std::to_string(addr));
+      throw_errno(what);
     }
     return found->second;
   }

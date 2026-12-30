@@ -71,13 +71,13 @@ class CpuTempSensor : public Sensor {
 
   Reading read() override {
     // Open it again for each reading: the kernel produces the text when the file is read.
+    const std::string what = "CPU temperature in " + path_;   // before the calls: it may change errno
     const UniqueFd fd(::open(path_.c_str(), O_RDONLY | O_CLOEXEC));
-    if (!fd) throw_errno("open " + path_);
+    if (!fd) throw_errno(what);
     char text[32];
-    ssize_t size = 0;
-    while ((size = ::read(fd.get(), text, sizeof text)) < 0) {
-      if (errno != EINTR) throw_errno("read " + path_);
-    }
+    ssize_t size = ::read(fd.get(), text, sizeof text);
+    while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
+    if (size < 0) throw_errno(what);
     int millidegrees = 0;
     if (std::from_chars(text, text + size, millidegrees).ec != std::errc{}) {
       throw ParseError(path_ + " does not contain a number");

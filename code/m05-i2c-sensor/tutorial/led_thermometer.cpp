@@ -1,10 +1,12 @@
 // led_thermometer: the LEDs show how far the temperature has risen above a reference.
 //   led_thermometer [SECONDS]      press the button to make "now" the new reference
+#include <charconv>
 #include <chrono>
-#include <cstdlib>
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <stdexcept>
+#include <string_view>
 #include <thread>
 
 #include "nk/bench.hpp"
@@ -37,7 +39,7 @@ void show(nk::Bench& bench, int level) {
   bench.red->set(level == 2);
 }
 
-// Leaves the breadboard dark, whichever way the program ends.
+// Leaves the breadboard dark when the program ends, also after an exception.
 class DarkAtTheEnd {
  public:
   explicit DarkAtTheEnd(nk::Bench& bench) : bench_(bench) {}
@@ -59,6 +61,16 @@ bool button_was_pressed(nk::InputPin& button) {
   bool pressed = false;
   while (const auto event = button.read_event()) pressed = pressed || event->pressed;
   return pressed;
+}
+
+int parse_seconds(std::string_view text) {
+  int seconds = 0;
+  const char* const end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, seconds);
+  if (result.ec != std::errc{} || result.ptr != end || seconds < 1) {
+    throw std::invalid_argument("give the number of seconds, such as 30");
+  }
+  return seconds;
 }
 
 int run(int seconds) {
@@ -88,9 +100,9 @@ int run(int seconds) {
 
 int main(int argc, char** argv) {
   try {
-    return run(argc > 1 ? std::atoi(argv[1]) : 30);
+    return run(argc > 1 ? parse_seconds(argv[1]) : 30);
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "led_thermometer: " << problem.what() << "\n";
     return 1;
   }
 }

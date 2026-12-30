@@ -14,7 +14,8 @@
 
 int show_registers(nk::I2cBus& bus) {
   for (std::uint8_t reg = 0; reg < 4; ++reg) {
-    std::cout << "register " << int{reg} << ":  " << nk::hexdump(bus.read_register(0x48, reg, 2));
+    const nk::Bytes bytes = bus.read_register(0x48, reg, 2);   // may throw, so print afterwards
+    std::cout << "register " << int{reg} << ":  " << nk::hexdump(bytes);
   }
   return 0;
 }
@@ -39,7 +40,7 @@ int main(int argc, char** argv) {
     if (argc > 1 && std::string_view(argv[1]) == "regs") return show_registers(*bench.bus);
     return show_readings(bench, argc > 1 ? std::atoi(argv[1]) : 8);
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "lab_thermo: " << problem.what() << "\n";
     return 1;
   }
 }

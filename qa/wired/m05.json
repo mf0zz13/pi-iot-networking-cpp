@@ -1,0 +1,336 @@
+{
+ "module": "05",
+ "checks": [
+  {
+   "id": "05-W01",
+   "place": "01-wire-nobody-pushes.md › A bus at rest › 1",
+   "what": "Lesson 1: on the bench Pi, before the sensor is wired, 'pinctrl get 2,3' shows 'hi' for both. With I2C switched on: 'a0' in place of 'ip', and the names SDA1 and SCL1",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W02",
+   "place": "02-nine-ticks.md › Run it › 1",
+   "what": "Lesson 2: the real breakout board has six pins with labels like V+ (or VCC, 3V3), GND, SDA, SCL, ADD0, ALT (or ALERT). Note the order and whether they are in one row or two, and whether its description says that ADD0 is joined to GND",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W03",
+   "place": "03-four-more-wires.md › First look, without any I2C › 1",
+   "what": "Lesson 3: with the sensor wired and the Pi started, 'pinctrl get 2,3' shows 'hi' for both, and led_walk still lights red, yellow, green",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W04",
+   "place": "03-four-more-wires.md › First look, without any I2C › 2",
+   "what": "Lesson 3: a photo of the complete circuit from straight above. It agrees with the tables in lesson 3 and in module 03: nine wires leave the Pi, from pins 1, 3, 5, 9, 11, 13, 14, 15 and 16; pins 2 and 4 are empty",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W05",
+   "place": "04-two-sides-of-the-bus.md › Open the building › 1",
+   "what": "Lesson 4: after 'sudo raspi-config nonint do_i2c 0', config.txt has the line dtparam=i2c_arm=on, and 'ls -l /dev/i2c-1' shows 'crw-rw---- 1 root i2c 89, 1' without a restart",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W06",
+   "place": "04-two-sides-of-the-bus.md › Run it › 1",
+   "what": "Lesson 4: './build/m05/bus_check' prints '/dev/i2c-1: the Pi's side is ready'",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W07",
+   "place": "04-two-sides-of-the-bus.md › Knock at every door › 1",
+   "what": "Lesson 4: 'i2cdetect -y 1' shows 48 and nothing else, in exactly the layout of the lesson (empty places before 08 and after 77)",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W08",
+   "place": "04-two-sides-of-the-bus.md › Without a TMP102 › 1",
+   "what": "Lesson 4: with the wire at header pin 3 (SDA) taken out, i2cdetect shows no 48; with the wire back it does. Power off and unplug before each change",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W09",
+   "place": "05-numbered-drawers.md › Run it › 1",
+   "what": "Lesson 5, against the TMP102 datasheet of Texas Instruments: configuration after power-up 60 a0; rates 00 = every 4 s, 01 = 1, 10 = 4, 11 = 8 per second; 11 in the width bits = 12 bits; supply 1.4 to 3.6 V; four addresses 0x48 to 0x4b",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W10",
+   "place": "06-nobody-in-between.md › Run it › 1",
+   "what": "Lesson 6: './build/m05/raw_registers' prints the temperature (first byte near the room's whole degrees) and the configuration 60 a0, in the layout of the lesson",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W11",
+   "place": "06-nobody-in-between.md › Run it › 2",
+   "what": "Lesson 6: 'i2ctransfer -y 1 w1@0x48 0x00 r2' prints two bytes like 0x17 0x50, the same as raw_registers a moment before",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W12",
+   "place": "06-nobody-in-between.md › When nobody answers › 1",
+   "what": "Lesson 6: after breathing on the breakout for a few seconds, the first byte of raw_registers is one or two higher",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W13",
+   "place": "07-two-bytes-to-degrees.md › Two answers that look like weather › 1",
+   "what": "Lesson 7: the two bytes of raw_registers, decoded on paper and with './build/m05/decode', agree. An ordinary thermometer beside the sensor differs by no more than about two degrees. Note both values",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W14",
+   "place": "08-any-sensor.md › Run it › 1",
+   "what": "Lesson 8: any_sensor before and right after 'timeout 20 sh -c ...' on one core: cpu_temperature is clearly higher the second time, all other lines are the same. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W15",
+   "place": "09-one-bench.md › Run it › 1",
+   "what": "Lesson 9: './build/m05/which_bench' without NK_SIM, with the TMP102: LEDs and button real, metric temperature with the room's value, 0x48 answers. No LED lights up",
+   "needs": [
+    "sensor",
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W16",
+   "place": "09-one-bench.md › Run it › 2",
+   "what": "Lesson 9: which_bench with I2C on and SDA taken out (power off first): exactly the message 'No TMP102 (I2C device 0x48: No such device or address): using the CPU temperature instead', LEDs and button real, cpu_temperature",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W17",
+   "place": "09-one-bench.md › Run it › 3",
+   "what": "Lesson 9: while 'gpioset -c gpiochip0 27=1' holds yellow, which_bench ends with 'Device or resource busy'. After Ctrl-C and '-t 0 27=0' yellow is dark and which_bench works again",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W18",
+   "place": "10-how-good-is-the-number.md › Run it › 1",
+   "what": "Lesson 10: './build/m05/sample' without NK_SIM: the first three lines as printed; the last one, untouched, has low and high one or two steps of 0.0625 apart",
+   "needs": [
+    "sensor",
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W19",
+   "place": "10-how-good-is-the-number.md › Run it › 2",
+   "what": "Lesson 10: sample while breathing on the sensor: low and high clearly farther apart. After ten minutes beside an ordinary thermometer, away from the Pi: note the difference",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W20",
+   "place": "lab.md › On the bench › 1",
+   "what": "Lab, the learner's way: in a scratch copy of code/ whose lab/starter holds the finished headers, 'cmake --build build/m05 -j2' builds lab_thermo with them, and 'lab_thermo regs' and 'lab_thermo 20' work",
+   "needs": [
+    "sensor",
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W21",
+   "place": "lab.md › On the bench › 2",
+   "what": "Lab: right after power-up, './build/m05/lab_thermo regs' shows the room's temperature, 60 a0, 4b 00 (75 °C) and 50 00 (80 °C). This is also the check of the alarm limits' power-up values",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W22",
+   "place": "lab.md › On the bench › 3",
+   "what": "Lab: with SDA taken out (power off first), 'lab_thermo regs' prints the No TMP102 line and then 'lab_thermo: I2C device 0x48: No such device or address'; 'lab_thermo 20' prints cpu_temperature",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W23",
+   "place": "tutorial.md › Step 1: One reading per second › 1",
+   "what": "Tutorial, step 1: the numbers are near the room's temperature, hardly change, and are multiples of 0.0625",
+   "needs": [
+    "sensor",
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W24",
+   "place": "tutorial.md › Step 5: A new reference at the press of a button › 1",
+   "what": "Tutorial, step 5: red lit by a warm finger, one press of the button: within about a second 'new reference', then a rise near +0.00, level 0 and green",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W25",
+   "place": "tutorial.md › Step 6: Take it for a walk › 1",
+   "what": "Tutorial, step 6, with the TMP102: a finger on the chip brings yellow and then red; without it the display goes back to green, more slowly. Note both times. At the end all LEDs are dark",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:52-05:00"
+  },
+  {
+   "id": "05-W26",
+   "what": "Lesson 3, the place: the real breakout fits into g8 to g13 with column f free for the wires, beside the yellow LED's parts; or, with two rows of three pins, across the gap in rows 28 to 30. The order of the steps can be followed as written, and wires in rows 8 to 13 reach pins 1, 3, 5 and 9",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:53-05:00"
+  },
+  {
+   "id": "05-W27",
+   "what": "Lesson 3, supply: measured with a multimeter if there is one, V+ of the breakout against GND is 3.3 V, never 5 V. Otherwise: the wire is seen on header pin 1, and pins 2 and 4 are empty",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:54-05:00"
+  },
+  {
+   "id": "05-W28",
+   "what": "Lesson 4 and quiz 1, 'The wire that is missed too late': with ONLY the wire at pin 1 (V+) taken out (power off first), does i2cdetect still show 48? The text says that it may, on a breakout with pull-ups. Note which breakout it is and what register 0 says",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:54-05:00"
+  },
+  {
+   "id": "05-W29",
+   "what": "Lesson 6, real driver: with SDA taken out, raw_registers ends with 'Remote I/O error' (EREMOTEIO), as the table and quiz 7 say",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:55-05:00"
+  },
+  {
+   "id": "05-W30",
+   "what": "Lesson 6 and quiz 2, real chip: after 'i2ctransfer -y 1 w3@0x48 0x03 0x1e 0x00', a bare 'i2ctransfer -y 1 r2@0x48' returns 0x1e 0x00. Afterwards write 0x50 0x00 back, or restart with the plug pulled",
+   "needs": [
+    "sensor"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:56-05:00"
+  },
+  {
+   "id": "05-W31",
+   "what": "Tutorial, step 6, without a TMP102 (SDA taken out, power off first): red comes on while 'cat /dev/zero' works in a second window and goes off after it",
+   "needs": [
+    "sensor",
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T03:08:56-05:00"
+  }
+ ]
+}

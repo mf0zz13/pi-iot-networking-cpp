@@ -3,40 +3,44 @@
  "slug": "i2c-sensor",
  "title": "Breadboard II: reading a real sensor over I2C",
  "part": "Part 1 — The bench",
- "hours": 4,
- "summary": "Add a TMP102 temperature sensor to the breadboard with four wires, talk to it over I2C from C++, and put the whole bench behind one function, open_bench().",
+ "hours": 4.5,
+ "summary": "Add a TMP102 temperature sensor to the breadboard with four wires, ask it over I2C from C++, turn its two bytes into degrees, and put the whole breadboard behind one function, open_bench().",
  "outcomes": [
-  "you can wire an I2C sensor to a Pi 4B safely, and find it on the bus with i2cdetect",
-  "you can tell a problem on the Pi's side from a problem on the breadboard",
-  "you can take what you need from a datasheet: voltage, address, registers, bit layout and timing",
-  "you can read and write a chip's registers from C++ in one I2C transaction",
+  "you can explain why chips on an I2C bus may only pull a wire low, and what the ninth tick tells you",
+  "you can wire an I2C sensor to a Pi 4B safely, and find a fault on the Pi's side or on the chip's side",
+  "you can get what you need from a datasheet with five questions",
+  "you can read and write a chip's registers from C++, in one transaction that nobody can disturb",
   "you can decode a signed 12-bit temperature, and test it for a cold that your room never has",
-  "you can write programs that work with a real, a fallback or a simulated sensor without a change"
+  "you can write programs that run with a real, a replacement or a pretend sensor without a change",
+  "you can say what a sensor's number is worth, and when an average helps"
  ],
  "assumes": [
-  "reading /sys files, std::from_chars, errno, check.sh (module 01)",
-  "UniqueFd, throw_errno, std::unique_ptr, std::span, std::chrono (module 02)",
-  "the LED and button circuit, pull-ups, ioctl, OutputPin and InputPin, fakes for testing (module 03)",
-  "Bytes, ByteView, ByteReader, ByteWriter, ParseError, sign_extend, hexdump (module 04)"
+  "std::from_chars, enum class, the CPU's temperature in /sys, check.sh and SAN=1 (module 01)",
+  "UniqueFd, throw_errno and its text before the call, references and owners, std::unique_ptr, std::chrono (module 02)",
+  "the circuit with three LEDs and a button, pull-ups, pinctrl, ioctl, edge events, interfaces and fakes, NK_SIM (module 03)",
+  "hex, masks, shifts, two's complement, byte order, ByteReader, ByteWriter, ParseError, sign_extend, hexdump (module 04)"
  ],
  "introduces": [
-  "the I2C bus: SDA, SCL, start, stop, ACK and NACK",
-  "7-bit addresses and the direction bit",
-  "open-drain wires and bus pull-ups",
-  "wiring the TMP102 to pins 1, 3, 5 and 9",
-  "enabling I2C, /dev/i2c-1 and the i2c group",
+  "the I2C bus: SDA, SCL, start, stop",
+  "open-drain outputs and bus pull-ups",
+  "7-bit addresses, the direction bit, ACK and NACK",
+  "wiring the TMP102 to header pins 1, 3, 5 and 9",
+  "enabling I2C, /dev/i2c-1 and the group i2c",
   "i2cdetect and i2ctransfer",
-  "registers",
+  "registers and the pointer register",
   "reading a datasheet with five questions",
-  "combined transactions with I2C_RDWR and i2c_msg",
-  "TMP102 12-bit decoding",
   "std::map",
-  "resolution and accuracy",
+  "transactions and the repeated start",
+  "I2C_RDWR and i2c_msg",
+  "EREMOTEIO, ENXIO, ETIMEDOUT and EIO on a bus",
+  "decoding the TMP102's 12 bits",
   "Reading and Unix time",
   "the Sensor interface: Tmp102, CpuTempSensor, SimulatedSensor",
+  "std::sin, radians and std::numbers::pi",
+  "open_bench() and its replacement for a missing sensor",
+  "resolution and accuracy",
   "averaging and its limits",
-  "hysteresis",
-  "open_bench() and the CPU temperature fallback"
+  "hysteresis"
  ],
  "builds": [
   "nk/i2c.hpp",
@@ -44,45 +48,74 @@
  ],
  "lessons": [
   {
-   "file": "01-two-wires-many-chips.md",
-   "title": "Two wires, many chips: the I2C bus",
-   "minutes": 22,
+   "file": "01-wire-nobody-pushes.md",
+   "title": "A wire that nobody pushes: the I2C bus",
+   "minutes": 15,
+   "demo": "code/m05-i2c-sensor/demos/shared_wire.cpp"
+  },
+  {
+   "file": "02-nine-ticks.md",
+   "title": "Nine ticks: how the Pi calls a chip",
+   "minutes": 12,
    "demo": "code/m05-i2c-sensor/demos/address_byte.cpp"
   },
   {
-   "file": "02-wire-it-and-find-it.md",
-   "title": "Wire the TMP102 and find it on the bus",
-   "minutes": 38,
+   "file": "03-four-more-wires.md",
+   "title": "Four more wires: the sensor on the breadboard",
+   "minutes": 32
+  },
+  {
+   "file": "04-two-sides-of-the-bus.md",
+   "title": "Two sides of the bus: switch it on, find the chip",
+   "minutes": 18,
    "demo": "code/m05-i2c-sensor/demos/bus_check.cpp"
   },
   {
-   "file": "03-registers-and-transactions.md",
-   "title": "Ask the right question: registers, datasheets and transactions",
-   "minutes": 22,
+   "file": "05-numbered-drawers.md",
+   "title": "Numbered drawers: registers and the datasheet",
+   "minutes": 16,
+   "demo": "code/m05-i2c-sensor/demos/drawers.cpp"
+  },
+  {
+   "file": "06-nobody-in-between.md",
+   "title": "Nobody in between: one transaction",
+   "minutes": 16,
    "demo": "code/m05-i2c-sensor/demos/raw_registers.cpp"
   },
   {
-   "file": "04-two-bytes-to-degrees.md",
-   "title": "Two bytes to degrees: decoding the TMP102",
-   "minutes": 20,
-   "demo": "code/m05-i2c-sensor/demos/pretend_chip.cpp"
+   "file": "07-two-bytes-to-degrees.md",
+   "title": "Two bytes to degrees",
+   "minutes": 15,
+   "demo": "code/m05-i2c-sensor/demos/decode.cpp"
   },
   {
-   "file": "05-one-sensor-interface.md",
-   "title": "Any sensor will do: one interface, three sensors, one bench",
-   "minutes": 23,
+   "file": "08-any-sensor.md",
+   "title": "Any sensor will do",
+   "minutes": 14,
+   "demo": "code/m05-i2c-sensor/demos/any_sensor.cpp"
+  },
+  {
+   "file": "09-one-bench.md",
+   "title": "One bench for every program",
+   "minutes": 12,
+   "demo": "code/m05-i2c-sensor/demos/which_bench.cpp"
+  },
+  {
+   "file": "10-how-good-is-the-number.md",
+   "title": "How good is the number?",
+   "minutes": 14,
    "demo": "code/m05-i2c-sensor/demos/sample.cpp"
   }
  ],
  "tutorial": {
-  "title": "An LED thermometer",
+  "title": "A thermometer made of three LEDs",
   "minutes": 40
  },
  "lab": {
-  "title": "nk/i2c.hpp and nk/sensor.hpp: the code behind the bench",
-  "minutes": 55
+  "title": "nk/i2c.hpp and nk/sensor.hpp, the code behind the bench",
+  "minutes": 60
  },
  "review": {
-  "minutes": 20
+  "minutes": 15
  }
 }

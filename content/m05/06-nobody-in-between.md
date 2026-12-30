@@ -1,0 +1,186 @@
+# Nobody in between: one transaction
+
+**Where we are.** To read a register you first name it, and then read (lesson 5). The chip keeps its finger on the register that was named last. On your desk one program does both, and all is well. But a Pi runs many programs, and all members of the group `i2c` may use the bus. This lesson shows what happens when two of them ask at once, and how to prevent it from C++.
+
+## A wrong answer without an error
+
+`drawers` has a second part, with two programs that share one chip. Here it is again:
+
+```cpp
+void two_programs() {
+  PretendChip chip;
+  chip.write({0x00});   // program A names the temperature ...
+  chip.write({0x01});   // ... and program B gets in between
+  show("B wanted 1, and reads", chip.read());
+  show("A wanted 0, and reads", chip.read());
+}
+```
+
+```text
+pi@sentinel:~/course/code $ ./build/m05/drawers two
+B wanted 1, and reads       60 a0
+A wanted 0, and reads       60 a0
+```
+
+A asked for the temperature and got the configuration. If you decode `60 a0` as a temperature, it is 96.625 °C. No call failed. Nothing in the bytes says that they answer another question.
+
+This bug is hard to find, because it needs bad luck. A program with it may run for months on your desk, and fail on the day when somebody starts a second one.
+
+<!-- visual: program A, program B, and the chip with its finger on one of four drawers. Step through "two transactions": A names 0, B names 1, B reads 60 a0, A reads 60 a0 (wrong). Then the same with a switch "one transaction": B has to wait until A's stop, and both get what they asked for. -->
+
+## Keep the bus until you are done
+
+I2C has a remedy. After naming the register, the Pi does not send a stop. It sends a second **start** at once:
+
+```text
+ start  48+write  ack   00  ack
+ start  48+read   ack   17  ack   50  nack   stop
+
+ the Pi:    "48, drawer 0"     "48, give me two bytes"
+ the chip:                      17 50
+```
+
+> **Key term — repeated start:** a new start without a stop before it. It means: I haven't finished, and the bus is still mine.
+
+> **Key term — transaction:** everything from the first start to the stop. During this time nobody else gets the bus.
+
+Look at the ninth ticks. While the Pi sends, the chip acknowledges. While the chip sends, the **Pi** does: the listener always answers. It acknowledges `17`, "go on", and leaves the wire high after `50`, "that was enough".
+
+Writing a register needs only one message: the register's number, and then the data. `01 60 a0` puts `60 a0` into register 1. There is no change of direction, so there is no second start.
+
+## How to say it to Linux
+
+In module 03 you filled in a form and gave it to the kernel with `ioctl`. For I2C the form is called `i2c_msg`, from `linux/i2c.h`. One form describes one message:
+
+| Field | Meaning | First message | Second message |
+|---|---|---|---|
+| `addr` | the 7-bit address | `0x48` | `0x48` |
+| `flags` | `0` = write, `I2C_M_RD` = read | `0` | `I2C_M_RD` |
+| `len` | how many bytes | `1` | `2` |
+| `buf` | where they are, or where they go | the register number | an empty buffer |
+
+An array of these forms goes into an `i2c_rdwr_ioctl_data`, together with their number. **One `ioctl` with the request `I2C_RDWR` is one transaction.** The kernel sends the starts, the address bytes and the stop, and checks every ACK.
+
+> **Common mistake:** `buf` is only a pointer. What it points to must still be alive when `ioctl` runs. And for a read there must already be room for `len` bytes, because the kernel writes them there without asking. A new, empty vector has no room.
+
+## See it in C++
+
+```cpp
+// Reads two registers of the TMP102 and shows the bytes exactly as they arrive.
+//   raw_registers [DEVICE]
+#include <fcntl.h>
+#include <linux/i2c-dev.h>
+#include <linux/i2c.h>
+#include <sys/ioctl.h>
+
+#include <cstdint>
+#include <exception>
+#include <iostream>
+#include <string>
+
+#include "nk/bytes.hpp"
+#include "nk/error.hpp"
+#include "nk/unique_fd.hpp"
+
+void show_register(int bus, std::uint8_t number, const std::string& name) {
+  std::uint8_t question[1] = {number};   // the register we want
+  std::uint8_t answer[2] = {};           // room for what the chip sends back
+
+  i2c_msg messages[2] = {};              // {} sets every field to zero
+  messages[0].addr = 0x48;
+  messages[0].flags = 0;                 // 0 = write: the bytes go from the Pi to the chip
+  messages[0].len = 1;
+  messages[0].buf = question;
+  messages[1].addr = 0x48;
+  messages[1].flags = I2C_M_RD;          // read: the bytes come from the chip
+  messages[1].len = 2;
+  messages[1].buf = answer;
+
+  const std::string what = "read register " + name;   // before the call: it may change errno
+  i2c_rdwr_ioctl_data transaction{messages, 2};       // both messages, one transaction
+  if (::ioctl(bus, I2C_RDWR, &transaction) < 0) nk::throw_errno(what);
+
+  std::cout << name << "\n" << nk::hexdump(answer);
+}
+
+int main(int argc, char** argv) {
+  try {
+    const std::string path = argc > 1 ? argv[1] : "/dev/i2c-1";
+    const std::string what = "open " + path;
+    const nk::UniqueFd bus(::open(path.c_str(), O_RDWR | O_CLOEXEC));
+    if (!bus) nk::throw_errno(what);
+    show_register(bus.get(), 0x00, "temperature");
+    show_register(bus.get(), 0x01, "configuration");
+  } catch (const std::exception& problem) {
+    std::cerr << "raw_registers: " << problem.what() << "\n";
+    return 1;
+  }
+}
+```
+
+- `question` and `answer` live until the function ends. That is longer than the `ioctl` takes.
+- `i2c_msg messages[2] = {};` sets every field to zero. A field that you forget is then 0, and not a random number.
+- `I2C_M_RD` turns the direction round.
+- `what` is made before the call, as always when a text goes into an error: making it may change `errno`.
+- `nk::hexdump(answer)` shows the bytes as they arrived. With every new chip, look at the raw bytes first, and calculate later.
+
+## Run it
+
+Expected on the Pi, in a room of a little over 23 °C:
+
+```text
+pi@sentinel:~/course/code $ ./build/m05/raw_registers
+temperature
+0000  17 50                                             |.P|
+configuration
+0000  60 a0                                             |`.|
+```
+
+Your first line will differ. The second one should not: that is the `60 a0` from lesson 5. (The text column is the hexdump doing its duty. These bytes are no text.)
+
+There is a tool that holds the same conversation without any C++. It is a good second opinion when your own code fails. `w1@0x48 0x00` means "write 1 byte to 48, and it is 00", and `r2` means "then read 2". Expected on the Pi:
+
+```text
+pi@sentinel:~ $ i2ctransfer -y 1 w1@0x48 0x00 r2
+0x17 0x50
+```
+
+## When nobody answers
+
+`ioctl` returns −1, and `errno` has the reason. On the Pi you can meet three:
+
+| `errno` | Text | What happened on the wires |
+|---|---|---|
+| `EREMOTEIO` | Remote I/O error | nobody pulled SDA low in a ninth tick |
+| `ETIMEDOUT` | Connection timed out | the transaction did not come to its end in time |
+| `EIO` | Input/output error | another disturbance, for example SCL was held down too long |
+
+The first one is a habit of the Pi's driver. Many other machines report `ENXIO`, "No such device or address", for the same silence. In the lab you turn the first into the second, so that the rest of a program needs only one name for "nobody home". The other two keep their names: there the bus itself is in trouble, and that needs another repair.
+
+> **Coming from C#:** There, a device library gives you an object with a property `Temperature`. Somewhere below it exactly this conversation takes place. Here you hold it yourself, in one call, without a library. When the property returns nonsense one day, you know where to look.
+
+> **Pi 4B limit:** Your program sleeps inside the `ioctl` until the transaction is over, about half a millisecond at this speed. Linux gives the processor to others meanwhile. But whoever wants the bus has to wait as well, so keep transactions short.
+
+> **On the bench:** Run `raw_registers`. Then breathe on the breakout for a few seconds, and run it again. The first byte should go up by one or two. Each step of the first byte is one whole degree. You will see why in the next lesson.
+
+## Check yourself
+
+1. `ioctl` gets two messages for `0x48`: a write with the byte `03`, and a read with `len` 2. What do you get, right after power-up?
+
+<details><summary>Answer</summary><code>50 00</code>, the upper alarm limit from lesson 5.</details>
+
+2. A colleague calls `ioctl` twice, with one message each. On the desk it works. What do you say?
+
+<details><summary>Answer</summary>There is a stop between the two, so another program can move the finger. Then the bytes come from another register, without any error. Both messages belong into one call.</details>
+
+3. `raw_registers` ends with "Remote I/O error". `bus_check` was happy. Where do you look?
+
+<details><summary>Answer</summary>At the chip's side. The bus works, and nobody answered at <code>0x48</code>. Scan with <code>i2cdetect</code>, and then follow the wires.</details>
+
+## Recap
+
+- Between two transactions, anybody may move the chip's finger. You then get a wrong answer without an error.
+- Name the register and read it in one transaction, with a repeated start.
+- One `ioctl` with `I2C_RDWR` is one transaction, described by an array of `i2c_msg`.
+
+Two bytes are on your screen, `17 50`, and nobody got in between. Time for the pencil.

@@ -1,0 +1,193 @@
+# Two bytes to degrees
+
+**Where we are.** Lesson 6 brought `17 50` from the sensor to your screen, in one transaction. Module 04 promised you a real sensor with a number of 12 bits. Here it is. You decode it with the pencil first, and then in C++, also for temperatures that your room will never have.
+
+## Counting lines on a thermometer
+
+Imagine a glass thermometer with sixteen thin lines from one degree to the next. You count lines, and not degrees. At 373 lines above zero you divide by 16, and have the degrees.
+
+The TMP102 does exactly that. One step is 1/16 of a degree, 0.0625 °C. The chip counts steps, and sends the count.
+
+The count has 12 bits, and bytes come in eights. So the chip sends two bytes, and puts the count into the **upper** 12 bits. The lowest four are empty:
+
+```text
+        first byte               second byte
+ +-------------------------+-------------------------+
+ | 11 10  9  8  7  6  5  4 |  3  2  1  0  -  -  -  - |
+ +-------------------------+-------------------------+
+   ^
+   sign bit                         -  always 0
+```
+
+## Three steps with the pencil
+
+`17 50`, from the desk:
+
+```text
+ 1. join           17 50   ->  1750
+ 2. drop 4 bits    1750    ->  175  = 1*256 + 7*16 + 5 = 373
+ 3. divide by 16   373/16  =   23.3125 degrees
+```
+
+`f6 00`, from a freezer:
+
+```text
+ 1. join           f6 00   ->  f600
+ 2. drop 4 bits    f600    ->  f60  = 15*256 + 6*16 = 3936
+    top bit is 1:  3936 - 4096 = -160
+ 3. divide by 16   -160/16 =   -10 degrees
+```
+
+The extra line is the rule from module 04, lesson 5: if the top bit is 1, subtract 2 to the power of the width. The number is **12** bits wide, so its top bit is bit 11, and you subtract 4096.
+
+Dropping four bits is easy in hex: four bits are one digit. `1750` becomes `175`.
+
+**On paper.** Decode `19 00`, `00 10` and `ff f0`. The program below has the answers. Then your own two bytes from `raw_registers`.
+
+## Why the first byte alone is nearly enough
+
+The four fraction bits stand alone in the second byte. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23. The fraction only ever *adds* something, below zero too: `f6` alone is −10, and `f6 80` is −10 + 0.5 = −9.5.
+
+That is a quick test at the bench. Read the first byte of a dump, and you know the room.
+
+<!-- visual: two bytes as 16 cards of one bit. Step 1 join, step 2 slide right by 4 (the four empty bits fall off), step 3 the sign bit and -4096, step 4 divide by 16. A choice of two samples: 17 50 (23.3125) and f6 00 (-10). A third button "forget the sign" shows 246 for f6 00. -->
+
+## The cast that comes too late
+
+C++ knows signed numbers of 16 bits. Can't `static_cast<std::int16_t>` find the minus sign? Not after step 2:
+
+```text
+ f600   =  1111 0110 0000 0000     bit 15 is 1: negative
+ 0f60   =  0000 1111 0110 0000     bit 15 is 0: positive!
+```
+
+A 16-bit type looks for its sign in bit 15. The shift has moved our sign bit down to bit 11, and a 0 has taken its place. So the cast returns 3936. That is "a width for which C++ has no type", and you wrote the tool for it yourself: `sign_extend(value, 12)`.
+
+> **Common mistake:** Forgetting the sign altogether. The program works all summer, passes every test on your desk, and reports 246 °C on the first cold night. You can't find this bug by looking at the thermometer in your room. You find it with bytes that you make up.
+
+## See it in C++
+
+`demos/decode.cpp` does it step by step, without the library, so that you can compare each column with your sheet:
+
+```cpp
+// Decodes the TMP102's two bytes, step by step, as with a pencil.
+//   decode           a table, also for temperatures that your room never has
+//   decode 17 50     your own two bytes, in hex
+#include <charconv>
+#include <cstdint>
+#include <iomanip>
+#include <iostream>
+#include <optional>
+#include <string_view>
+
+void explain(std::uint8_t first, std::uint8_t second) {
+  const int joined = first << 8 | second;                   // high byte first
+  const int count = joined >> 4;                            // the number sits in the upper 12 bits
+  const int steps = count >= 2048 ? count - 4096 : count;   // bit 11 is the sign bit
+
+  std::cout << std::hex << std::setfill('0') << std::setw(2) << int{first} << " " << std::setw(2)
+            << int{second} << "   " << std::setw(3) << count << std::dec << std::setfill(' ')
+            << std::setw(7) << count << std::setw(8) << steps << std::setw(12) << steps / 16.0
+            << std::setw(15) << count / 16.0 << "\n";
+}
+
+std::optional<std::uint8_t> parse_hex(std::string_view text) {
+  std::uint8_t value = 0;
+  const char* const end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, value, 16);
+  if (result.ec != std::errc{} || result.ptr != end) return std::nullopt;
+  return value;
+}
+
+int main(int argc, char** argv) {
+  std::optional<std::uint8_t> first, second;
+  if (argc == 3) {
+    first = parse_hex(argv[1]);
+    second = parse_hex(argv[2]);
+  }
+  if (argc != 1 && !(first && second)) {
+    std::cerr << "usage: decode [BYTE BYTE]     two bytes in hex, such as 17 50\n";
+    return 2;
+  }
+
+  std::cout << "bytes   >>4  count   steps   degrees C   sign ignored\n";
+  if (first && second) {
+    explain(*first, *second);
+    return 0;
+  }
+  explain(0x17, 0x50);
+  explain(0x19, 0x00);
+  explain(0x00, 0x10);
+  explain(0x00, 0x00);
+  explain(0xFF, 0xF0);
+  explain(0xF6, 0x00);
+}
+```
+
+- `first << 8 | second` is step 1, high byte first, as in module 04.
+- `joined >> 4` is step 2. `count` is what you get when you read the 12 bits as an ordinary number.
+- `count >= 2048` asks whether bit 11 is set, because 2048 is 2 to the power of 11.
+- `steps / 16.0` is step 3. The `.0` matters: `steps / 16` would be a division of whole numbers, and throw the fraction away.
+- The last column leaves out the sign on purpose.
+
+## Run it
+
+```text
+pi@sentinel:~/course/code $ ./build/m05/decode
+bytes   >>4  count   steps   degrees C   sign ignored
+17 50   175    373     373     23.3125        23.3125
+19 00   190    400     400          25             25
+00 10   001      1       1      0.0625         0.0625
+00 00   000      0       0           0              0
+ff f0   fff   4095      -1     -0.0625        255.938
+f6 00   f60   3936    -160         -10            246
+```
+
+Compare the last two columns. They agree on every line of a warm day, and on no line below zero.
+
+Now your own bytes. This is question 1 from below:
+
+```text
+pi@sentinel:~/course/code $ ./build/m05/decode e7 00
+bytes   >>4  count   steps   degrees C   sign ignored
+e7 00   e70   3696    -400         -25            231
+```
+
+## Two answers that look like weather
+
+Some bytes decode well, and are no measurement at all:
+
+| Bytes | Decode to | Where they can come from |
+|---|---|---|
+| `ff ff` | −0.0625 °C | nobody pulled SDA low (lesson 1) |
+| `00 00` | 0 °C | the chip got its power a moment ago, and hasn't measured yet |
+
+−0.0625 °C is a perfectly believable winter temperature. **The number can't tell you that something is wrong.** So a silent chip has to become an error on the bus, in the ninth tick, long before anybody decodes anything. For the first line, the kernel does that for you.
+
+The second one lasts only for a small part of a second after power-up. Linux needs far longer to start, so you won't see it on your board. If you ever switch a sensor on while the Pi is running, wait a moment before you believe it.
+
+> **Pi 4B limit:** The `char` of the Pi has no sign (module 04, lesson 6). If you kept these two bytes in plain `char`s, the program would give other results on a PC than here. `std::uint8_t` is the same everywhere.
+
+> **On the bench:** Run `raw_registers`, decode the two bytes on paper, and then with `./build/m05/decode` and your bytes behind it. All three should agree. Then look at an ordinary room thermometer. A degree or two of difference is no reason to doubt your decoding. Two hundred is.
+
+## Check yourself
+
+1. Decode `e7 00` on paper.
+
+<details><summary>Answer</summary><code>e70</code> is 14 × 256 + 7 × 16 = 3696. The top bit is 1: 3696 − 4096 = −400. Divided by 16 that is −25 °C.</details>
+
+2. A colleague forgets to drop the four bits, and divides the joined number by 16. What do they get for `19 00`?
+
+<details><summary>Answer</summary><code>1900</code> is 6400, and 6400 / 16 = 400 °C. That is 16 times too much, because four bits are worth a factor of 16.</details>
+
+3. The first byte of a dump is `ff`, and the second is unreadable. What do you know about the temperature?
+
+<details><summary>Answer</summary><code>ff</code> is −1, and the fraction can only add to it. So the temperature lies between −1 °C and −0.0625 °C. Or nobody answered, and these are no measurement.</details>
+
+## Recap
+
+- Join the bytes, drop four bits, mind the sign of 12 bits, divide by 16.
+- A cast to 16 bits finds the sign only before the shift.
+- `ff ff` and `00 00` decode to believable temperatures. Errors have to be noticed on the bus.
+
+You can now read *this* sensor. The rest of your program shouldn't have to know which one it is.

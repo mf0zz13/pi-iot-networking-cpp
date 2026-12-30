@@ -19,6 +19,16 @@
 
 namespace nk {
 
+namespace detail {
+
+// "I2C device 0x48": the address as it stands in datasheets and in the output of i2cdetect.
+inline std::string device_name(std::uint8_t addr) {
+  const char* const digits = "0123456789abcdef";
+  return std::string("I2C device 0x") + digits[addr >> 4] + digits[addr & 0xF];
+}
+
+}  // namespace detail
+
 // Most I2C chips look like a small table of numbered registers.
 // If no chip answers at `addr`, both functions throw std::system_error with code ENXIO.
 struct I2cBus {
@@ -29,9 +39,10 @@ struct I2cBus {
 
 class LinuxI2cBus : public I2cBus {
  public:
-  explicit LinuxI2cBus(const std::string& path = "/dev/i2c-1")
-      : fd_(::open(path.c_str(), O_RDWR | O_CLOEXEC)) {
-    if (!fd_) throw_errno("open " + path);
+  explicit LinuxI2cBus(const std::string& path = "/dev/i2c-1") {
+    const std::string what = "open " + path;   // before the call: making a text may change errno
+    fd_.reset(::open(path.c_str(), O_RDWR | O_CLOEXEC));
+    if (!fd_) throw_errno(what);
   }
 
   Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
@@ -63,12 +74,13 @@ class LinuxI2cBus : public I2cBus {
   }
 
   void transfer(i2c_msg* messages, unsigned count, std::uint8_t addr) {
+    const std::string what = detail::device_name(addr);   // before the call, as above
     i2c_rdwr_ioctl_data request{messages, count};
     if (::ioctl(fd_.get(), I2C_RDWR, &request) >= 0) return;
     // "Nobody acknowledged the address" is EREMOTEIO on the Pi and ENXIO on many other
     // machines. Always report ENXIO, so callers have only one case to handle.
     if (errno == EREMOTEIO) errno = ENXIO;
-    throw_errno("I2C device " + std::to_string(addr));
+    throw_errno(what);
   }
 
   UniqueFd fd_;
@@ -101,8 +113,9 @@ class FakeI2cBus : public I2cBus {
   std::map<std::uint8_t, Bytes>& device(std::uint8_t addr) {
     const auto found = devices_.find(addr);
     if (found == devices_.end()) {
+      const std::string what = detail::device_name(addr);
       errno = ENXIO;
-      throw_errno("I2C device " + std::to_string(addr));
+      throw_errno(what);
     }
     return found->second;
   }
