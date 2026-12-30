@@ -134,7 +134,22 @@ cut off after 0 bytes: Connection reset by peer
 
 (`kill -9 %1` ends the first program that this window has paused or put into the background. `-9` means: don't ask it.)
 
-<!-- visual: four endings of a conversation. The student chooses how the laptop ends (hang up, killed in mid-sentence, killed with unread bytes, cable pulled) and sees what travels to the Pi and what recv gives. -->
+The last row is the hardest one. Even if the whole message had arrived before the cable came out, your program would go on waiting. Nobody has told it that this was the end.
+
+```visual
+file: four-endings.html
+caption: Choose an ending. Cover the laptop with your hand: which endings can the program tell apart?
+text: At the top is the laptop with two fields: what nc is doing, and whether its message is complete. Below it is the cable, and below that everything that the program on the Pi can know: how many bytes it has collected, what recv does, and what the program says. You choose one of four endings, with two steps each.
+  Hangs up, step 1: the whole message arrives, two lines with 45 bytes. The program can't know yet whether more will come, so it waits in recv.
+  Step 2: nc ends, and its kernel sends "nothing more will come from me". recv returns 0, and the program says "the other side has finished, 45 bytes".
+  Killed, step 1: only "21.5 degrees in the" arrives, 20 bytes.
+  Step 2: Ctrl-C ends nc in the middle of the sentence. Its kernel sends the same goodbye, recv returns the same 0, and the program says "the other side has finished, 20 bytes". Only the laptop's side shows that half is missing.
+  Killed with unread bytes, step 1: the Pi's question "how warm is it?" lies in the laptop's kernel, and nc has not read it.
+  Step 2: nc is killed. Its kernel cuts the line, recv returns -1 with ECONNRESET, and the program says "cut off after 0 bytes".
+  Cable out, step 1: the whole message arrives, 45 bytes, as with the first ending.
+  Step 2: the cable comes out. Nothing travels any more, no goodbye and no error. nc is still running, the message is complete, and recv waits.
+  So 0 means that nobody will send any more, and it says nothing about whether the message was complete. The picture is a simulation. The numbers of bytes are the ones from our runs above.
+```
 
 > **Common mistake:** `if (received <= 0) break;` and then using the data. An error and a proper end look the same afterwards. Half a configuration file gets stored as if it were a whole one.
 

@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nobody here</title>
+  <style>
+    :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0);color-scheme:light dark}
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    .frame {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2px 3px;
+    }
+
+    .head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 18px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .head-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .sim-word {
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--soft);
+    }
+
+    .step-badge {
+      display: inline-block;
+      min-width: 78px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 18px;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 8px;
+      row-gap: 0;
+    }
+
+    .col-left { grid-column: 1; }
+    .col-right { grid-column: 2; }
+
+    .lane-head {
+      grid-row: 1;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 16px;
+      color: var(--ink);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .zone {
+      border-radius: 6px;
+      min-width: 0;
+    }
+
+    .zone-program {
+      grid-row: 2;
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      padding: 4px 6px;
+      margin-bottom: 6px;
+    }
+
+    .zone-program.is-dead {
+      border: 2px dashed var(--red);
+      background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--red) 15%, var(--bg)) 0 6px,
+        var(--bg) 6px 12px
+      );
+    }
+
+    .zone-kernel {
+      grid-row: 3;
+      background: var(--field);
+      border: 1px solid var(--line);
+      padding: 4px 7px;
+    }
+
+    .way {
+      grid-row: 4;
+      position: relative;
+      height: 28px;
+    }
+
+    .way::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-0.5px);
+      background: var(--soft);
+    }
+
+    .zone-laptop {
+      grid-row: 5;
+      background: var(--field);
+      border: 1px solid var(--line);
+      padding: 4px 7px;
+    }
+
+    .zone-title {
+      margin: 0 0 3px 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 15px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .card-slot {
+      width: 100%;
+      height: 41px;
+      border: 1px dashed var(--soft);
+      border-radius: 4px;
+      margin-bottom: 3px;
+    }
+
+    .zone-kernel .card-slot {
+      margin-bottom: 0;
+    }
+
+    .card-slot.has-card {
+      border: none;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 3px 5px;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 15px;
+      font-variant-numeric: tabular-nums;
+      text-wrap: balance;
+      letter-spacing: -0.01em;
+    }
+
+    .card.card-bad {
+      border: 1.5px dashed var(--red);
+      background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--red) 15%, var(--bg)) 0 6px,
+        var(--bg) 6px 12px
+      );
+      color: var(--ink);
+    }
+
+    .card.card-warn {
+      border: 1.5px dashed var(--yellow);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .flight-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .card.flight-card {
+      position: absolute;
+      margin: 0;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 4px;
+    }
+
+    .field {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .field-prog {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      height: 35px;
+      padding: 2px 5px;
+    }
+
+    .field-prog .field-label {
+      line-height: 14px;
+    }
+
+    .field-prog .field-value {
+      line-height: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .field-nc {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      height: 22px;
+      padding: 2px 5px;
+      line-height: 16px;
+    }
+
+    .field-label {
+      font-weight: 600;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+
+    .field-value {
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .field.mark-good {
+      border: 1.5px solid var(--green);
+      background: var(--bg);
+    }
+
+    .field.mark-good .field-value {
+      color: var(--green);
+    }
+
+    .field.mark-warn {
+      border: 1.5px dashed var(--yellow);
+      background: var(--bg);
+    }
+
+    .field.mark-warn .field-value {
+      color: var(--yellow);
+    }
+
+    .field.mark-bad {
+      border: 1.5px dashed var(--red);
+      background: repeating-linear-gradient(
+        -45deg,
+        color-mix(in srgb, var(--red) 15%, var(--bg)) 0 6px,
+        var(--bg) 6px 12px
+      );
+    }
+
+    .field.mark-bad .field-label,
+    .field.mark-bad .field-value {
+      color: var(--ink);
+    }
+
+    .field-prog.mark-good,
+    .field-prog.mark-warn,
+    .field-prog.mark-bad {
+      padding: 1.5px 4.5px;
+    }
+
+    .leds {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .led {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 16px;
+      color: var(--ink);
+    }
+
+    .led-dot {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--soft);
+      background: var(--bg);
+    }
+
+    .led.is-on .led-text {
+      font-weight: 700;
+    }
+
+    .led-green.is-on .led-dot {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .led-red.is-on .led-dot {
+      background: var(--red);
+      border-color: var(--red);
+    }
+
+    .status {
+      margin: 6px 0;
+      padding: 4px 6px;
+      min-height: 74px;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: -0.015em;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .controls button {
+      min-height: 44px;
+      height: 44px;
+      padding: 0 6px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .controls button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .controls button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      .controls button:not(:disabled):hover {
+        background: var(--field);
+      }
+    }
+
+    @media (min-width: 520px) {
+      .frame {
+        padding: 10px 14px;
+      }
+
+      .head {
+        margin-bottom: 12px;
+      }
+
+      .title {
+        font-size: 17px;
+        line-height: 22px;
+      }
+
+      .step-badge {
+        min-width: 82px;
+      }
+
+      .stage {
+        column-gap: 16px;
+      }
+
+      .lane-head {
+        font-size: 14px;
+        line-height: 20px;
+        margin-bottom: 6px;
+      }
+
+      .zone-program {
+        padding: 10px 10px;
+        margin-bottom: 12px;
+      }
+
+      .zone-kernel,
+      .zone-laptop {
+        padding: 10px 11px;
+      }
+
+      .zone-title {
+        font-size: 14px;
+        line-height: 20px;
+        margin-bottom: 8px;
+      }
+
+      .card-slot {
+        height: 44px;
+        margin-bottom: 8px;
+      }
+
+      .card {
+        font-size: 14px;
+        line-height: 18px;
+        padding: 4px 10px;
+        letter-spacing: normal;
+      }
+
+      .fields {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .field {
+        font-size: 14px;
+      }
+
+      .field-prog {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 4px 8px;
+        line-height: 20px;
+      }
+
+      .field-prog .field-label,
+      .field-prog .field-value {
+        line-height: 20px;
+        letter-spacing: normal;
+      }
+
+      .field-prog.mark-good,
+      .field-prog.mark-warn,
+      .field-prog.mark-bad {
+        padding: 3.5px 7.5px;
+      }
+
+      .field-nc {
+        height: 32px;
+        padding: 4px 8px;
+        line-height: 20px;
+      }
+
+      .leds {
+        flex-direction: row;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .led {
+        font-size: 14px;
+        line-height: 20px;
+      }
+
+      .status {
+        margin: 12px 0 10px;
+        padding: 10px 12px;
+        min-height: 82px;
+        font-size: 14px;
+        line-height: 20px;
+        letter-spacing: normal;
+      }
+
+      .controls {
+        gap: 10px;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .stage {
+        column-gap: 20px;
+      }
+
+      .zone-program {
+        padding: 12px 14px;
+      }
+
+      .zone-kernel,
+      .zone-laptop {
+        padding: 12px 15px;
+      }
+    }
+
+    @media (min-width: 680px) {
+      .status {
+        min-height: 62px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <header class="head">
+      <h1 class="title">Nobody here</h1>
+      <div class="head-meta">
+        <span class="sim-word">Simulation</span>
+        <span class="step-badge" id="step-badge">Ready</span>
+      </div>
+    </header>
+
+    <div class="stage" id="stage">
+      <div class="lane-head col-left" id="lane-left-head">flags 0</div>
+      <div class="lane-head col-right" id="lane-right-head">MSG_NOSIGNAL</div>
+
+      <section class="zone zone-program col-left" id="left-zone-prog" aria-labelledby="lane-left-head left-prog-title">
+        <h2 class="zone-title" id="left-prog-title">Your program</h2>
+        <div class="card-slot" id="left-slot-prog"></div>
+        <div class="fields">
+          <div class="field field-prog" id="left-field-send">
+            <span class="field-label">send</span>
+            <span class="field-value" id="left-val-send">-</span>
+          </div>
+          <div class="field field-prog" id="left-field-prog">
+            <span class="field-label">program</span>
+            <span class="field-value" id="left-val-prog">running</span>
+          </div>
+        </div>
+        <div class="leds">
+          <div class="led led-green is-on" id="left-led-green">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-text" id="left-led-green-text">green on</span>
+          </div>
+          <div class="led led-red" id="left-led-red">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-text" id="left-led-red-text">red off</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="zone zone-program col-right" id="right-zone-prog" aria-labelledby="lane-right-head right-prog-title">
+        <h2 class="zone-title" id="right-prog-title">Your program</h2>
+        <div class="card-slot" id="right-slot-prog"></div>
+        <div class="fields">
+          <div class="field field-prog" id="right-field-send">
+            <span class="field-label">send</span>
+            <span class="field-value" id="right-val-send">-</span>
+          </div>
+          <div class="field field-prog" id="right-field-prog">
+            <span class="field-label">program</span>
+            <span class="field-value" id="right-val-prog">running</span>
+          </div>
+        </div>
+        <div class="leds">
+          <div class="led led-green is-on" id="right-led-green">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-text" id="right-led-green-text">green on</span>
+          </div>
+          <div class="led led-red" id="right-led-red">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-text" id="right-led-red-text">red off</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="zone zone-kernel col-left" aria-labelledby="lane-left-head left-kern-title">
+        <h2 class="zone-title" id="left-kern-title">The Pi's kernel</h2>
+        <div class="card-slot" id="left-slot-kern"></div>
+      </section>
+
+      <section class="zone zone-kernel col-right" aria-labelledby="lane-right-head right-kern-title">
+        <h2 class="zone-title" id="right-kern-title">The Pi's kernel</h2>
+        <div class="card-slot" id="right-slot-kern"></div>
+      </section>
+
+      <div class="way col-left" aria-hidden="true"></div>
+      <div class="way col-right" aria-hidden="true"></div>
+
+      <section class="zone zone-laptop col-left" aria-labelledby="lane-left-head left-lap-title">
+        <h2 class="zone-title" id="left-lap-title">The laptop</h2>
+        <div class="card-slot" id="left-slot-lap"></div>
+        <div class="field field-nc" id="left-field-nc">
+          <span class="field-label">nc</span>
+          <span class="field-value" id="left-val-nc">running</span>
+        </div>
+      </section>
+
+      <section class="zone zone-laptop col-right" aria-labelledby="lane-right-head right-lap-title">
+        <h2 class="zone-title" id="right-lap-title">The laptop</h2>
+        <div class="card-slot" id="right-slot-lap"></div>
+        <div class="field field-nc" id="right-field-nc">
+          <span class="field-label">nc</span>
+          <span class="field-value" id="right-val-nc">running</span>
+        </div>
+      </section>
+
+      <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite">Both programs send a line every second, and line 3 has arrived. They differ in one flag.</p>
+
+    <div class="controls" role="group" aria-label="Playback controls">
+      <button type="button" data-control="play">Play</button>
+      <button type="button" data-control="pause" disabled>Pause</button>
+      <button type="button" data-control="step">Step</button>
+      <button type="button" data-control="reset">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var CARDS = {
+        goodbye: { text: "that was all from me", cls: "" },
+        line4:   { text: "line 4", cls: "" },
+        line5:   { text: "line 5", cls: "" },
+        nobody:  { text: "nobody here", cls: "card-bad" },
+        sigpipe: { text: "SIGPIPE", cls: "card-bad" },
+        epipe:   { text: "-1, EPIPE", cls: "card-warn" }
+      };
+
+      var STATES = [
+        {
+          badge: "Ready",
+          deadLeft: false,
+          left: {
+            cards: { prog: null, kern: null, lap: null },
+            send: { text: "-", mark: "" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "running"
+          },
+          right: {
+            cards: { prog: null, kern: null, lap: null },
+            send: { text: "-", mark: "" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "running"
+          },
+          status: "Both programs send a line every second, and line 3 has arrived. They differ in one flag.",
+          pauseMs: 0
+        },
+        {
+          badge: "Step 1 of 4",
+          deadLeft: false,
+          left: {
+            cards: { prog: null, kern: "goodbye", lap: null },
+            send: { text: "-", mark: "" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          right: {
+            cards: { prog: null, kern: "goodbye", lap: null },
+            send: { text: "-", mark: "" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          status: "The laptop hangs up. The goodbye reaches the kernel, but a program that only sends doesn't look.",
+          pauseMs: 2500
+        },
+        {
+          badge: "Step 2 of 4",
+          deadLeft: false,
+          left: {
+            cards: { prog: null, kern: "line4", lap: null },
+            send: { text: "accepted", mark: "mark-good" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          right: {
+            cards: { prog: null, kern: "line4", lap: null },
+            send: { text: "accepted", mark: "mark-good" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          status: "Now both send line 4. The kernel takes it, as always, and send reports a success.",
+          pauseMs: 3500
+        },
+        {
+          badge: "Step 3 of 4",
+          deadLeft: false,
+          left: {
+            cards: { prog: null, kern: "nobody", lap: null },
+            send: { text: "accepted", mark: "mark-good" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          right: {
+            cards: { prog: null, kern: "nobody", lap: null },
+            send: { text: "accepted", mark: "mark-good" },
+            prog: { text: "running", mark: "" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          status: "The other machine answers: there is nobody here. The kernel knows it now. The programs don't.",
+          pauseMs: 3500
+        },
+        {
+          badge: "Step 4 of 4",
+          deadLeft: true,
+          left: {
+            cards: { prog: "sigpipe", kern: null, lap: null },
+            send: { text: "never returns", mark: "mark-bad" },
+            prog: { text: "ended, code 141", mark: "mark-bad" },
+            green: true,
+            red: false,
+            nc: "has ended"
+          },
+          right: {
+            cards: { prog: "epipe", kern: null, lap: null },
+            send: { text: "-1, EPIPE", mark: "mark-warn" },
+            prog: { text: "still alive", mark: "mark-good" },
+            green: false,
+            red: true,
+            nc: "has ended"
+          },
+          status: "The next send fails. On the left the program is gone, and its green LED still says that all is well. On the right it is alive, and can show red.",
+          pauseMs: 3500
+        }
+      ];
+
+      var TOTAL_STEPS = STATES.length - 1;
+      var reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      var stageEl = document.getElementById("stage");
+      var flightLayer = document.getElementById("flight-layer");
+      var badgeEl = document.getElementById("step-badge");
+      var statusEl = document.getElementById("status");
+      var leftProgZone = document.getElementById("left-zone-prog");
+
+      var playBtn = document.querySelector('[data-control="play"]');
+      var pauseBtn = document.querySelector('[data-control="pause"]');
+      var stepBtn = document.querySelector('[data-control="step"]');
+      var resetBtn = document.querySelector('[data-control="reset"]');
+
+      function getLaneRefs(side) {
+        return {
+          slotProg: document.getElementById(side + "-slot-prog"),
+          slotKern: document.getElementById(side + "-slot-kern"),
+          slotLap: document.getElementById(side + "-slot-lap"),
+          fieldSend: document.getElementById(side + "-field-send"),
+          valSend: document.getElementById(side + "-val-send"),
+          fieldProg: document.getElementById(side + "-field-prog"),
+          valProg: document.getElementById(side + "-val-prog"),
+          ledGreen: document.getElementById(side + "-led-green"),
+          ledGreenText: document.getElementById(side + "-led-green-text"),
+          ledRed: document.getElementById(side + "-led-red"),
+          ledRedText: document.getElementById(side + "-led-red-text"),
+          valNc: document.getElementById(side + "-val-nc")
+        };
+      }
+
+      var lanes = {
+        left: getLaneRefs("left"),
+        right: getLaneRefs("right")
+      };
+
+      var currentStep = 0;
+      var playing = false;
+      var playTimer = null;
+      var pendingAnim = null;
+      var activeRunId = 0;
+      var lastWidth = window.innerWidth;
+
+
+      function prefersReducedMotion() {
+        return reducedMotionQuery.matches;
+      }
+
+      function createCardEl(cardKey) {
+        var info = CARDS[cardKey];
+        var el = document.createElement("div");
+        el.className = "card" + (info.cls ? " " + info.cls : "");
+        el.textContent = info.text;
+        return el;
+      }
+
+      function setSlot(slotEl, cardKey) {
+        slotEl.innerHTML = "";
+        if (cardKey) {
+          slotEl.appendChild(createCardEl(cardKey));
+          slotEl.classList.add("has-card");
+        } else {
+          slotEl.classList.remove("has-card");
+        }
+      }
+
+      function setField(fieldEl, valEl, data) {
+        fieldEl.classList.remove("mark-good", "mark-warn", "mark-bad");
+        if (data.mark) {
+          fieldEl.classList.add(data.mark);
+        }
+        valEl.textContent = data.text;
+      }
+
+      function setLed(ledEl, textEl, name, isOn) {
+        ledEl.classList.toggle("is-on", isOn);
+        textEl.textContent = name + (isOn ? " on" : " off");
+      }
+
+      function renderLane(refs, data) {
+        setSlot(refs.slotProg, data.cards.prog);
+        setSlot(refs.slotKern, data.cards.kern);
+        setSlot(refs.slotLap, data.cards.lap);
+        setField(refs.fieldSend, refs.valSend, data.send);
+        setField(refs.fieldProg, refs.valProg, data.prog);
+        setLed(refs.ledGreen, refs.ledGreenText, "green", data.green);
+        setLed(refs.ledRed, refs.ledRedText, "red", data.red);
+        refs.valNc.textContent = data.nc;
+      }
+
+      function renderState(step) {
+        var s = STATES[step];
+        badgeEl.textContent = s.badge;
+        leftProgZone.classList.toggle("is-dead", s.deadLeft);
+        renderLane(lanes.left, s.left);
+        renderLane(lanes.right, s.right);
+        statusEl.textContent = s.status;
+      }
+
+      function updateControls() {
+        var atEnd = currentStep >= TOTAL_STEPS;
+        playBtn.disabled = playing || (atEnd && !pendingAnim);
+        pauseBtn.disabled = !playing;
+        stepBtn.disabled = atEnd;
+        resetBtn.disabled = false;
+      }
+
+      function stopPlayTimer() {
+        if (playTimer !== null) {
+          clearTimeout(playTimer);
+          playTimer = null;
+        }
+      }
+
+      function clearFlightLayer() {
+        flightLayer.innerHTML = "";
+      }
+
+      function placeClone(cardKey, slotEl, zIndex) {
+        var stageRect = stageEl.getBoundingClientRect();
+        var rect = slotEl.getBoundingClientRect();
+        var clone = createCardEl(cardKey);
+        clone.classList.add("flight-card");
+        clone.style.left = (rect.left - stageRect.left) + "px";
+        clone.style.top = (rect.top - stageRect.top) + "px";
+        clone.style.width = rect.width + "px";
+        clone.style.height = rect.height + "px";
+        clone.style.zIndex = String(zIndex);
+        flightLayer.appendChild(clone);
+        return { clone: clone, rect: rect };
+      }
+
+      function playFlight(cardKey, fromEl, toEl, durationMs, zIndex) {
+        var placed = placeClone(cardKey, fromEl, zIndex);
+        var toRect = toEl.getBoundingClientRect();
+        var dx = toRect.left - placed.rect.left;
+        var dy = toRect.top - placed.rect.top;
+        var anim = placed.clone.animate(
+          [
+            { transform: "translate(0px, 0px)" },
+            { transform: "translate(" + dx + "px, " + dy + "px)" }
+          ],
+          { duration: durationMs, easing: "ease-in-out", fill: "forwards" }
+        );
+        return { clone: placed.clone, anim: anim };
+      }
+
+      function playFadeOut(cardKey, slotEl, durationMs) {
+        var placed = placeClone(cardKey, slotEl, 1);
+        var anim = placed.clone.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: durationMs, easing: "ease-out", fill: "forwards" }
+        );
+        anim.finished.then(function () {
+          placed.clone.remove();
+        }, function () {});
+        return { clone: placed.clone, anim: anim };
+      }
+
+      function waitFlights(flights, runId, onDone) {
+        Promise.all(flights.map(function (f) { return f.anim.finished; }))
+          .then(function () {
+            if (runId !== activeRunId) return;
+            for (var i = 0; i < flights.length; i++) {
+              flights[i].clone.remove();
+            }
+            onDone();
+          }, function () {});
+      }
+
+      function scheduleNextPlayStep(delayMs) {
+        stopPlayTimer();
+        var runId = activeRunId;
+        playTimer = setTimeout(function () {
+          playTimer = null;
+          if (runId !== activeRunId || !playing) return;
+          if (currentStep < TOTAL_STEPS) {
+            startStep(currentStep + 1);
+          } else {
+            playing = false;
+            updateControls();
+          }
+        }, delayMs);
+      }
+
+      function finishStep(runId, toStep) {
+        if (runId !== activeRunId) return;
+        clearFlightLayer();
+        pendingAnim = null;
+        currentStep = toStep;
+        renderState(currentStep);
+        if (currentStep >= TOTAL_STEPS) {
+          playing = false;
+        }
+        updateControls();
+        if (playing && currentStep < TOTAL_STEPS) {
+          scheduleNextPlayStep(STATES[currentStep].pauseMs);
+        }
+      }
+
+      function completeActiveAnimation() {
+        if (!pendingAnim) return;
+        var toStep = pendingAnim.toStep;
+        var anims = pendingAnim.animations;
+        activeRunId += 1;
+        pendingAnim = null;
+        for (var i = 0; i < anims.length; i++) {
+          try { anims[i].cancel(); } catch (e) {}
+        }
+        clearFlightLayer();
+        currentStep = toStep;
+        renderState(currentStep);
+        if (currentStep >= TOTAL_STEPS) {
+          playing = false;
+        }
+        updateControls();
+      }
+
+      function startStep(toStep) {
+        if (toStep < 1 || toStep > TOTAL_STEPS) return;
+        stopPlayTimer();
+
+        if (prefersReducedMotion()) {
+          currentStep = toStep;
+          pendingAnim = null;
+          renderState(currentStep);
+          if (currentStep >= TOTAL_STEPS) {
+            playing = false;
+          }
+          updateControls();
+          if (playing && currentStep < TOTAL_STEPS) {
+            scheduleNextPlayStep(STATES[currentStep].pauseMs);
+          }
+          return;
+        }
+
+        activeRunId += 1;
+        var runId = activeRunId;
+        pendingAnim = { toStep: toStep, animations: [] };
+        updateControls();
+
+        if (toStep === 1) {
+          var s1L = playFlight("goodbye", lanes.left.slotLap, lanes.left.slotKern, 1300, 2);
+          var s1R = playFlight("goodbye", lanes.right.slotLap, lanes.right.slotKern, 1300, 2);
+          pendingAnim.animations.push(s1L.anim, s1R.anim);
+          waitFlights([s1L, s1R], runId, function () {
+            finishStep(runId, 1);
+          });
+        } else if (toStep === 2) {
+          var fadeL = playFadeOut("goodbye", lanes.left.slotKern, 160);
+          var fadeR = playFadeOut("goodbye", lanes.right.slotKern, 160);
+          setSlot(lanes.left.slotKern, null);
+          setSlot(lanes.right.slotKern, null);
+          var s2L = playFlight("line4", lanes.left.slotProg, lanes.left.slotKern, 1200, 2);
+          var s2R = playFlight("line4", lanes.right.slotProg, lanes.right.slotKern, 1200, 2);
+          pendingAnim.animations.push(fadeL.anim, fadeR.anim, s2L.anim, s2R.anim);
+          waitFlights([s2L, s2R], runId, function () {
+            finishStep(runId, 2);
+          });
+        } else if (toStep === 3) {
+          setSlot(lanes.left.slotKern, null);
+          setSlot(lanes.right.slotKern, null);
+          var s3aL = playFlight("line4", lanes.left.slotKern, lanes.left.slotLap, 800, 2);
+          var s3aR = playFlight("line4", lanes.right.slotKern, lanes.right.slotLap, 800, 2);
+          pendingAnim.animations.push(s3aL.anim, s3aR.anim);
+          waitFlights([s3aL, s3aR], runId, function () {
+            var fade3L = playFadeOut("line4", lanes.left.slotLap, 150);
+            var fade3R = playFadeOut("line4", lanes.right.slotLap, 150);
+            var s3bL = playFlight("nobody", lanes.left.slotLap, lanes.left.slotKern, 800, 2);
+            var s3bR = playFlight("nobody", lanes.right.slotLap, lanes.right.slotKern, 800, 2);
+            pendingAnim.animations.push(fade3L.anim, fade3R.anim, s3bL.anim, s3bR.anim);
+            waitFlights([s3bL, s3bR], runId, function () {
+              finishStep(runId, 3);
+            });
+          });
+        } else if (toStep === 4) {
+          // Keep "nobody here" in both kernel slots until "line 5" arrives.
+          var s4aL = playFlight("line5", lanes.left.slotProg, lanes.left.slotKern, 800, 2);
+          var s4aR = playFlight("line5", lanes.right.slotProg, lanes.right.slotKern, 800, 2);
+          pendingAnim.animations.push(s4aL.anim, s4aR.anim);
+          waitFlights([s4aL, s4aR], runId, function () {
+            var fade4L = playFadeOut("nobody", lanes.left.slotKern, 140);
+            var fade4R = playFadeOut("nobody", lanes.right.slotKern, 140);
+            setSlot(lanes.left.slotKern, null);
+            setSlot(lanes.right.slotKern, null);
+            var s4bL = playFlight("sigpipe", lanes.left.slotKern, lanes.left.slotProg, 800, 2);
+            var s4bR = playFlight("epipe", lanes.right.slotKern, lanes.right.slotProg, 800, 2);
+            pendingAnim.animations.push(fade4L.anim, fade4R.anim, s4bL.anim, s4bR.anim);
+            waitFlights([s4bL, s4bR], runId, function () {
+              finishStep(runId, 4);
+            });
+          });
+        }
+      }
+
+      playBtn.addEventListener("click", function () {
+        if (playing) return;
+        if (pendingAnim) {
+          // Take over an in-flight Step movement and continue automatically after it lands.
+          playing = true;
+          updateControls();
+          return;
+        }
+        if (currentStep >= TOTAL_STEPS) return;
+        playing = true;
+        updateControls();
+        startStep(currentStep + 1);
+      });
+
+      pauseBtn.addEventListener("click", function () {
+        stopPlayTimer();
+        playing = false;
+        if (pendingAnim) {
+          completeActiveAnimation();
+        } else {
+          updateControls();
+        }
+      });
+
+      stepBtn.addEventListener("click", function () {
+        stopPlayTimer();
+        playing = false;
+        if (pendingAnim) {
+          completeActiveAnimation();
+        }
+        if (currentStep < TOTAL_STEPS) {
+          startStep(currentStep + 1);
+        } else {
+          updateControls();
+        }
+      });
+
+      resetBtn.addEventListener("click", function () {
+        stopPlayTimer();
+        activeRunId += 1;
+        if (pendingAnim) {
+          var anims = pendingAnim.animations;
+          pendingAnim = null;
+          for (var i = 0; i < anims.length; i++) {
+            try { anims[i].cancel(); } catch (e) {}
+          }
+        }
+        clearFlightLayer();
+        playing = false;
+        currentStep = 0;
+        renderState(0);
+        updateControls();
+      });
+
+      window.addEventListener("resize", function () {
+        var w = window.innerWidth;
+        // Only a new width moves the places. A phone that hides its address bar changes the height alone.
+        if (w === lastWidth) return;
+        lastWidth = w;
+        if (pendingAnim) {
+          completeActiveAnimation();
+          if (playing && currentStep < TOTAL_STEPS) {
+            scheduleNextPlayStep(STATES[currentStep].pauseMs);
+          } else if (currentStep >= TOTAL_STEPS) {
+            playing = false;
+            updateControls();
+          }
+        }
+      });
+
+      renderState(0);
+      updateControls();
+    }());
+  </script>
+</body>
+</html>

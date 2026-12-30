@@ -127,7 +127,20 @@ the kernel has accepted all 8388608 bytes
 
 If the other side reads, one `send` is enough, even for 8 MiB. That is why a missing loop survives so many tests.
 
-<!-- visual: the two buffers. The student offers parcels and switches the reader on and off; the send buffer and the receive buffer fill, send takes a part, and the receipt shows the number. Simulation, with round numbers. -->
+```visual
+file: ten-parcels.html
+caption: Ten parcels, and room for three in each kernel. How many does send report, and how many has somebody read by then?
+text: Four rows stand below each other: your program with ten parcels, the send buffer in the Pi's kernel, the recv buffer in the other kernel, and the other program. Each buffer has three places. Fields show the number of the send, how many parcels it offered, and how many were accepted. You choose whether the other program is paused or reads.
+  Paused, step 1: send #1 offers all ten. Parcels 1 to 3 go into the send buffer, and send waits.
+  Step 2: they travel on into the recv buffer, and 4 to 6 take their places. Nobody reads, so both buffers are full.
+  Step 3: the time limit is over, and send returns 6. Four parcels are still in your program, and the other program has read none.
+  Step 4: send #2 offers the four. Not one finds room, so it returns -1 with EAGAIN.
+  Step 5: the other program wakes up and reads 1 to 3. That makes room: 4 to 6 move into the recv buffer, and send #3 brings 7 to 9 into the send buffer.
+  Step 6: 10 follows, and send #3 returns 4. Your program has nothing left, but only six parcels have been read.
+  Step 7: the last four arrive. Without the loop, 7 to 10 would never have been sent.
+  Reads, steps 1 to 3: the same beginning, but there is always new room. Step 4: one send returns 10, and at this moment six parcels have been read. Step 5: the last four arrive.
+  So "accepted" comes first, and "delivered" comes later. Your program sees only the first. The picture is a simulation with round numbers. Real buffers are measured in bytes.
+```
 
 ## Giving up in the middle
 

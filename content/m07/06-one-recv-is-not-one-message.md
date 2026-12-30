@@ -160,7 +160,19 @@ Forget the letters. TCP is a **paper tape** that comes out of a slot in the wall
              each recv() tears off a piece
 ```
 
-<!-- visual: the paper tape. Two sends go onto one tape; the student chooses when the receiver looks and how big the buffer is, and sees where each recv tears. Numbers from experiments 1 to 3. -->
+Put experiments 2 and 3 together, a late start *and* a small buffer, and `recv` brings 5, 5 and 5 bytes. The second piece is `n`, the newline, and `led`: the end of one command and the beginning of the next.
+
+```visual
+file: paper-tape.html
+caption: You are the timing. Press recv before each send, then after both. Then offer room for only 5.
+text: Above are two buttons for the laptop, send("led=on\n") with 7 bytes and send("led=off\n") with 8 bytes. In the middle lies the tape in the Pi's kernel, with one cell for each of the 15 bytes. Below are the pieces that your program gets, each with the number of its recv and its number of bytes. You decide when to send, when to call recv, and whether there is room for 4096 bytes or for 5.
+  Every recv takes from the front of the tape what is there, but no more than there is room for. If the tape is empty, the recv waits, and the next send ends the wait at once.
+  Call recv before each send, with room for 4096: 7 and 8 bytes, one line for each recv, as in experiment 1.
+  Send both lines first, then call recv: 15 bytes in one piece, as in experiment 2.
+  Room for 5, recv before the send, and again until the tape is empty: 5, 2, 5 and 3 bytes, as in experiment 3. The first and the third piece both say led=o.
+  Both lines first, and room for 5: 5, 5 and 5 bytes. The second piece holds bytes of both sends.
+  The tape never shows where a send ended. Only the total is the same each time, 15 bytes. The picture is a simulation of these experiments.
+```
 
 > **Key term — byte stream:** TCP delivers all bytes, in order, each of them once. It does not deliver where one `send` ended and the next one began. It doesn't even know.
 

@@ -26,8 +26,6 @@ Who invented that? It was made for commands with `|` between them. In `cat huge.
            +-- MSG_NOSIGNAL ....... -1, EPIPE
 ```
 
-<!-- visual: the same hang-up with flags 0 and with MSG_NOSIGNAL side by side, step by step: hang-up, send that succeeds, the answer "nobody here", the next send. Last step: one program is gone with the green LED still on, the other shows red. -->
-
 ## See it in C++
 
 `demos/gone.cpp` sends a line each second, and you choose which kind of end you want:
@@ -104,7 +102,18 @@ still alive: we can clean up, and call again later
 
 > **Common mistake:** "I catch all exceptions in `main`, so nothing can happen to me." A signal is no exception. No `catch` sees it. This one has its own switch, and you have to know about it. (`write` on a socket has no flags, and so no switch. Use `send`.)
 
-> **Pi 4B limit:** A pin keeps its last state when the program behind it dies (module 03). So a program that `SIGPIPE` has ended can't switch on the red LED, and it leaves the green one **on**. The device looks healthy and is dead. In the tutorial you see it on your breadboard.
+> **Pi 4B limit:** A pin keeps its last state when the program behind it dies (module 03). So a program that `SIGPIPE` has ended can't switch on the red LED, and it leaves the green one **on**. The device looks healthy and is dead. A program that got `EPIPE` is still there, and can switch green off and red on. In the tutorial you see both on your breadboard.
+
+```visual
+file: nobody-here.html
+caption: The same hang-up twice, with one flag of difference. At which step do the two sides part?
+text: Two runs stand side by side: on the left send gets the flags 0, on the right MSG_NOSIGNAL. Each side shows your program with the last result of send and a green and a red LED, below it the Pi's kernel, and at the bottom the laptop with nc. At the start both programs are running and green is on.
+  Step 1: the laptop hangs up. Its goodbye, "that was all from me", reaches the Pi's kernel. The program doesn't look, because it only sends.
+  Step 2: the program sends line 4. The kernel accepts it, and send reports a success, although nobody is there any more.
+  Step 3: line 4 reaches the laptop, and the answer comes back: "nobody here". Now the kernel knows it. The program doesn't, and green is still on.
+  Step 4: the program sends line 5. On the left the kernel answers with SIGPIPE. send never returns, the program has ended with code 141, and the green LED stays on. On the right send returns -1 with EPIPE. The program is still alive, switches green off and red on.
+  Up to step 3 both sides are equal. The picture is a simulation. The LEDs show what we expect on the Pi.
+```
 
 ## All errors on one page
 

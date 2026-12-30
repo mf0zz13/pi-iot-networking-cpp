@@ -154,7 +154,20 @@ There is no right number. There is only a trade:
 
 At home an answer takes a few milliseconds, and across an ocean perhaps 200. For a question that should be answered at once, a few seconds are a good start. If a *person* has to type the answer, take more.
 
-<!-- visual: silence has two reasons. The laptop either has nothing to say or its cable is out; the Pi's side looks identical in both, until the time limit is over. The student chooses the reason and whether there is a limit. -->
+A limit doesn't tell you *why* it is silent. It only gives your program its turn again.
+
+```visual
+file: two-silences.html
+caption: Compare the two lower boxes. When do they differ for the first time?
+text: Two conversations stand side by side. In both of them the Pi waits in recv, and nobody types on the laptop. Fields show what the Pi knows: the result of recv, what ss says about the connection, and the silences in a row. A bar shows the waiting time. You choose between no limit and a limit of 1500 ms.
+  Step 1, the same with both choices: on the right somebody pulls the cable. On the Pi's side nothing changes: recv waits, and ss says ESTAB, exactly as on the left.
+  No limit, step 2: 60 seconds later both sides still show the same.
+  Step 3: on the left somebody types hello, and recv returns 6 bytes. On the right nothing will ever come, and recv waits for ever.
+  Limit of 1500 ms, step 2: the time is over. Both sides get -1 and EAGAIN, one silence each, and ss still says ESTAB.
+  Step 3: both have asked again. On the left hello comes before the limit, 6 bytes, and the count of silences goes back to 0. On the right it is EAGAIN again, the second silence.
+  Step 4: on the left there is one silence after hello. On the right it is the third in a row, and the program gives up.
+  Until step 2 the two sides are equal in every field, although one has a cable and the other has none. The limit doesn't tell them apart, but it ends the wait. The picture is a simulation.
+```
 
 ## What this limit doesn't cover
 

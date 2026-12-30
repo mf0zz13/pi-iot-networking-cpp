@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four endings</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  html {
+    color-scheme: light dark;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2px 2px;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .title {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .head-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .sim-label {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+  .step-badge {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    min-width: 78px;
+    text-align: right;
+  }
+  .btn {
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 600 14px/18px system-ui, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .choice-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 6px;
+  }
+  .choice-check {
+    display: inline-block;
+    width: 13px;
+    text-align: center;
+    flex-shrink: 0;
+    visibility: hidden;
+  }
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .choice-btn[aria-pressed="true"] .choice-check {
+    visibility: visible;
+  }
+  .stage {
+    position: relative;
+  }
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+  }
+  .zone {
+    border-radius: 6px;
+  }
+  .zone--truth {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 5px 8px 6px;
+  }
+  .zone--pi {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 4px 7px 5px;
+  }
+  .zone-title {
+    margin: 0 0 4px;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+  }
+  .slot {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    height: 44px;
+    margin: 0 auto 5px;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+  }
+  .slot.has-card {
+    border-color: transparent;
+  }
+  .card {
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 8px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .card--flying {
+    inset: auto;
+    will-change: transform;
+  }
+  .card-line {
+    display: block;
+    white-space: nowrap;
+  }
+  .card--question.has-unread {
+    flex-direction: row;
+    gap: 10px;
+  }
+  .unread-tag {
+    border: 1px dashed var(--yellow);
+    border-radius: 3px;
+    background: var(--bg);
+    color: var(--yellow);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    padding: 2px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .card--goodbye {
+    border: 1.5px solid var(--green);
+    background: color-mix(in srgb, var(--green) 10%, var(--bg));
+    color: var(--ink);
+  }
+  .card--cut {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 6px,
+      var(--bg) 6px 12px
+    );
+    color: var(--ink);
+  }
+  .fields {
+    margin: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .fields--laptop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 6px;
+  }
+  .fields--pi {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .field {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 3px 5px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .field-value {
+    margin: 0;
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    letter-spacing: -0.01em;
+  }
+  .field-value.is-waits {
+    color: var(--yellow);
+  }
+  .field-value.is-error {
+    color: var(--red);
+  }
+  .field--its-says {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 3px 7px;
+  }
+  .field--its-says .field-value {
+    text-align: left;
+    letter-spacing: -0.015em;
+  }
+  .way {
+    position: relative;
+    height: 34px;
+    overflow: hidden;
+    --cable-shift: 8px;
+  }
+  .cable-half {
+    position: absolute;
+    left: 50%;
+    width: 12px;
+    height: 50%;
+    transform: translate(-50%, 0);
+  }
+  .cable-half--top {
+    top: 0;
+  }
+  .cable-half--bottom {
+    top: 50%;
+  }
+  .cable-line-ink,
+  .cable-line-red {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    transform: translateX(-50%);
+  }
+  .cable-line-ink {
+    background: var(--ink);
+  }
+  .cable-line-red {
+    background: var(--red);
+    opacity: 0;
+  }
+  .cable-cap {
+    position: absolute;
+    left: 50%;
+    width: 10px;
+    height: 2px;
+    transform: translateX(-50%);
+    background: var(--red);
+    opacity: 0;
+  }
+  .cable-half--top .cable-cap {
+    bottom: 0;
+  }
+  .cable-half--bottom .cable-cap {
+    top: 0;
+  }
+  .cable-label {
+    position: absolute;
+    left: calc(50% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--red);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .way.is-out .cable-half--top {
+    transform: translate(-50%, calc(-1 * var(--cable-shift)));
+  }
+  .way.is-out .cable-half--bottom {
+    transform: translate(-50%, var(--cable-shift));
+  }
+  .way.is-out .cable-line-red,
+  .way.is-out .cable-cap,
+  .way.is-out .cable-label {
+    opacity: 1;
+  }
+  .status {
+    margin: 5px 0;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 16px;
+    min-height: 60px;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .control-btn {
+    padding: 0 4px;
+  }
+  @media (hover: hover) {
+    .btn:not(:disabled):hover {
+      background: var(--field);
+    }
+    .choice-btn[aria-pressed="true"]:hover {
+      background: var(--ink);
+    }
+  }
+  @media (min-width: 520px) {
+    .app {
+      padding: 10px 14px;
+    }
+    .head {
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 17px;
+      line-height: 24px;
+    }
+    .sim-label,
+    .step-badge {
+      font-size: 14px;
+      line-height: 24px;
+    }
+    .step-badge {
+      min-width: 86px;
+    }
+    .choices {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .choice-btn {
+      flex: 1 0 auto;
+    }
+    .zone--truth {
+      padding: 13px;
+    }
+    .zone--pi {
+      padding: 12px;
+    }
+    .zone-title {
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .slot {
+      height: 58px;
+      margin-bottom: 12px;
+    }
+    .card {
+      padding: 6px 12px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .unread-tag {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    .fields--laptop {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+    .fields--pi {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px 10px;
+    }
+    .field {
+      padding: 7px 12px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .field-value {
+      letter-spacing: normal;
+    }
+    .field--its-says {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 12px;
+    }
+    .field--its-says .field-value {
+      text-align: right;
+      letter-spacing: normal;
+    }
+    .way {
+      height: 48px;
+      --cable-shift: 9px;
+    }
+    .cable-label {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    .status {
+      margin: 12px 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 20px;
+      min-height: 62px;
+    }
+    .controls {
+      gap: 8px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <h1 class="title">Four endings</h1>
+    <div class="head-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Choose how the conversation ends">
+    <button type="button" class="btn choice-btn" data-choice="hangs-up" aria-pressed="true"><span class="choice-check" aria-hidden="true">✓</span>hangs up</button>
+    <button type="button" class="btn choice-btn" data-choice="killed" aria-pressed="false"><span class="choice-check" aria-hidden="true">✓</span>killed</button>
+    <button type="button" class="btn choice-btn" data-choice="killed-unread" aria-pressed="false"><span class="choice-check" aria-hidden="true">✓</span>killed, unread</button>
+    <button type="button" class="btn choice-btn" data-choice="cable-out" aria-pressed="false"><span class="choice-check" aria-hidden="true">✓</span>cable out</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone--truth" aria-labelledby="heading-laptop">
+      <h2 class="zone-title" id="heading-laptop">The laptop</h2>
+      <div class="slot has-card" id="slot-laptop">
+        <div class="card card--message">
+          <span class="card-line">21.5 degrees in the hall</span>
+          <span class="card-line">22.0 in the kitchen</span>
+        </div>
+      </div>
+      <dl class="fields fields--laptop">
+        <div class="field">
+          <dt class="field-label">nc</dt>
+          <dd class="field-value" id="val-nc">running</dd>
+        </div>
+        <div class="field">
+          <dt class="field-label">its message</dt>
+          <dd class="field-value" id="val-its-message">complete</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="way" id="way">
+      <div class="cable-half cable-half--top" aria-hidden="true">
+        <span class="cable-line-ink"></span>
+        <span class="cable-line-red"></span>
+        <span class="cable-cap"></span>
+      </div>
+      <div class="cable-half cable-half--bottom" aria-hidden="true">
+        <span class="cable-line-ink"></span>
+        <span class="cable-line-red"></span>
+        <span class="cable-cap"></span>
+      </div>
+      <span class="cable-label" id="cable-label" aria-hidden="true">cable out</span>
+    </div>
+
+    <section class="zone zone--pi" aria-labelledby="heading-pi">
+      <h2 class="zone-title" id="heading-pi">What the program on the Pi can know</h2>
+      <div class="slot" id="slot-pi"></div>
+      <dl class="fields fields--pi">
+        <div class="field">
+          <dt class="field-label">collected</dt>
+          <dd class="field-value" id="val-collected">0 bytes</dd>
+        </div>
+        <div class="field">
+          <dt class="field-label">recv</dt>
+          <dd class="field-value is-waits" id="val-recv">waits</dd>
+        </div>
+        <div class="field field--its-says">
+          <dt class="field-label">it says</dt>
+          <dd class="field-value" id="val-it-says">-</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite">The laptop will send its whole message and then hang up.</p>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" class="btn control-btn" data-control="play">Play</button>
+    <button type="button" class="btn control-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="btn control-btn" data-control="step">Step</button>
+    <button type="button" class="btn control-btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const LAST_STEP = 2;
+  const MOVE_MS = 1400;
+  const CABLE_MS = 1200;
+  const PAUSE_MS = 2500;
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const STATES = {
+    'hangs-up': [
+      {
+        laptopCard: 'message-full',
+        piCard: null,
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'complete',
+        collected: '0 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'The laptop will send its whole message and then hang up.'
+      },
+      {
+        laptopCard: null,
+        piCard: 'message-full',
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'complete',
+        collected: '45 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: "The message is there. The program can't know yet whether more will come, so it asks again and waits."
+      },
+      {
+        laptopCard: null,
+        piCard: 'goodbye',
+        cableOut: false,
+        nc: 'has ended',
+        itsMessage: 'complete',
+        collected: '45 bytes',
+        recv: '0',
+        recvTone: '',
+        itSays: 'the other side has finished, 45 bytes',
+        status: 'nc hangs up, and its kernel says goodbye. recv returns 0.'
+      }
+    ],
+    'killed': [
+      {
+        laptopCard: 'message-half',
+        piCard: null,
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'only half',
+        collected: '0 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'Somebody is typing on the laptop, and is in the middle of a sentence.'
+      },
+      {
+        laptopCard: null,
+        piCard: 'message-half',
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'only half',
+        collected: '20 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'Half a sentence is there. The rest has not been typed yet.'
+      },
+      {
+        laptopCard: null,
+        piCard: 'goodbye',
+        cableOut: false,
+        nc: 'killed',
+        itsMessage: 'only half',
+        collected: '20 bytes',
+        recv: '0',
+        recvTone: '',
+        itSays: 'the other side has finished, 20 bytes',
+        status: "Ctrl-C ends nc, and its kernel says the same goodbye. The program gets the same 0, and can't see that half is missing."
+      }
+    ],
+    'killed-unread': [
+      {
+        laptopCard: null,
+        piCard: 'question',
+        cableOut: false,
+        nc: 'paused',
+        itsMessage: 'none',
+        collected: '0 bytes',
+        recv: '-',
+        recvTone: '',
+        itSays: '-',
+        status: 'This time the Pi asks first, and nc on the laptop is paused, so it reads nothing.'
+      },
+      {
+        laptopCard: 'question-unread',
+        piCard: null,
+        cableOut: false,
+        nc: 'paused',
+        itsMessage: 'none',
+        collected: '0 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: "The question lies in the laptop's kernel. nc has not read it."
+      },
+      {
+        laptopCard: null,
+        piCard: 'cut',
+        cableOut: false,
+        nc: 'killed',
+        itsMessage: 'none',
+        collected: '0 bytes',
+        recv: '-1, ECONNRESET',
+        recvTone: 'error',
+        itSays: 'cut off after 0 bytes',
+        status: "nc is killed with unread bytes. Now its kernel doesn't say goodbye. It cuts the line, and recv reports an error."
+      }
+    ],
+    'cable-out': [
+      {
+        laptopCard: 'message-full',
+        piCard: null,
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'complete',
+        collected: '0 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'The same whole message once more. But this time nobody hangs up.'
+      },
+      {
+        laptopCard: null,
+        piCard: 'message-full',
+        cableOut: false,
+        nc: 'running',
+        itsMessage: 'complete',
+        collected: '45 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'The message is there, as with the first ending.'
+      },
+      {
+        laptopCard: null,
+        piCard: 'message-full',
+        cableOut: true,
+        nc: 'running',
+        itsMessage: 'complete',
+        collected: '45 bytes',
+        recv: 'waits',
+        recvTone: 'waits',
+        itSays: '-',
+        status: 'The cable is out, and nobody can say goodbye. No 0, no error: recv waits, although the message is complete.'
+      }
+    ]
+  };
+
+  const MOVES = {
+    'hangs-up': {
+      1: { kind: 'card', card: 'message-full', from: 'laptop', to: 'pi', clear: 'laptop', duration: MOVE_MS },
+      2: { kind: 'card', card: 'goodbye', from: 'laptop', to: 'pi', clear: 'pi', duration: MOVE_MS }
+    },
+    'killed': {
+      1: { kind: 'card', card: 'message-half', from: 'laptop', to: 'pi', clear: 'laptop', duration: MOVE_MS },
+      2: { kind: 'card', card: 'goodbye', from: 'laptop', to: 'pi', clear: 'pi', duration: MOVE_MS }
+    },
+    'killed-unread': {
+      1: { kind: 'card', card: 'question', from: 'pi', to: 'laptop', clear: 'pi', duration: MOVE_MS },
+      2: { kind: 'card', card: 'cut', from: 'laptop', to: 'pi', clear: 'laptop', duration: MOVE_MS }
+    },
+    'cable-out': {
+      1: { kind: 'card', card: 'message-full', from: 'laptop', to: 'pi', clear: 'laptop', duration: MOVE_MS },
+      2: { kind: 'cable', duration: CABLE_MS }
+    }
+  };
+
+  const stageEl = document.getElementById('stage');
+  const flightLayerEl = document.getElementById('flight-layer');
+  const badgeEl = document.getElementById('step-badge');
+  const statusEl = document.getElementById('status');
+  const wayEl = document.getElementById('way');
+  const cableLabelEl = document.getElementById('cable-label');
+  const cableTopEl = wayEl.querySelector('.cable-half--top');
+  const cableBottomEl = wayEl.querySelector('.cable-half--bottom');
+  const cableRedEls = wayEl.querySelectorAll('.cable-line-red, .cable-cap');
+
+  const slots = {
+    laptop: document.getElementById('slot-laptop'),
+    pi: document.getElementById('slot-pi')
+  };
+  const fields = {
+    nc: document.getElementById('val-nc'),
+    itsMessage: document.getElementById('val-its-message'),
+    collected: document.getElementById('val-collected'),
+    recv: document.getElementById('val-recv'),
+    itSays: document.getElementById('val-it-says')
+  };
+  const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  let choice = 'hangs-up';
+  let step = 0;
+  let targetStep = 0;
+  let playing = false;
+  let moving = false;
+  let waitTimer = null;
+  let activeAnimations = [];
+  let runToken = 0;
+  let moveStartWidth = 0;
+
+  function makeCard(kind, flying) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (flying) card.classList.add('card--flying');
+
+    if (kind === 'message-full') {
+      card.classList.add('card--message');
+      addLine(card, '21.5 degrees in the hall');
+      addLine(card, '22.0 in the kitchen');
+    } else if (kind === 'message-half') {
+      card.classList.add('card--message');
+      addLine(card, '21.5 degrees in the');
+    } else if (kind === 'question' || kind === 'question-unread') {
+      card.classList.add('card--question');
+      addLine(card, 'how warm is it?');
+      if (kind === 'question-unread') {
+        card.classList.add('has-unread');
+        const tag = document.createElement('span');
+        tag.className = 'unread-tag';
+        tag.textContent = 'unread';
+        card.appendChild(tag);
+      }
+    } else if (kind === 'goodbye') {
+      card.classList.add('card--goodbye');
+      addLine(card, 'nothing more will come from me');
+    } else if (kind === 'cut') {
+      card.classList.add('card--cut');
+      addLine(card, 'nobody has read what you sent');
+    }
+    return card;
+  }
+
+  function addLine(parent, text) {
+    const line = document.createElement('span');
+    line.className = 'card-line';
+    line.textContent = text;
+    parent.appendChild(line);
+  }
+
+  function setSlotCard(slotEl, kind) {
+    slotEl.replaceChildren();
+    if (kind) {
+      slotEl.classList.add('has-card');
+      slotEl.appendChild(makeCard(kind, false));
+    } else {
+      slotEl.classList.remove('has-card');
+    }
+  }
+
+  function render(currentChoice, currentStep) {
+    const state = STATES[currentChoice][currentStep];
+
+    for (const btn of choiceButtons) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.choice === currentChoice));
+    }
+
+    badgeEl.textContent = currentStep === 0 ? 'Ready' : 'Step ' + currentStep + ' of ' + LAST_STEP;
+
+    setSlotCard(slots.laptop, state.laptopCard);
+    setSlotCard(slots.pi, state.piCard);
+
+    wayEl.classList.toggle('is-out', state.cableOut);
+    cableLabelEl.setAttribute('aria-hidden', String(!state.cableOut));
+
+    fields.nc.textContent = state.nc;
+    fields.itsMessage.textContent = state.itsMessage;
+    fields.collected.textContent = state.collected;
+    fields.recv.textContent = state.recv;
+    fields.recv.classList.toggle('is-waits', state.recvTone === 'waits');
+    fields.recv.classList.toggle('is-error', state.recvTone === 'error');
+    fields.itSays.textContent = state.itSays;
+
+    if (statusEl.textContent !== state.status) {
+      statusEl.textContent = state.status;
+    }
+  }
+
+  function updateButtons() {
+    const atEnd = !moving && step >= LAST_STEP;
+    playBtn.disabled = atEnd || playing;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearWaitTimer() {
+    if (waitTimer !== null) {
+      clearTimeout(waitTimer);
+      waitTimer = null;
+    }
+  }
+
+  function cancelAnimations() {
+    for (const anim of activeAnimations) {
+      anim.cancel();
+    }
+    activeAnimations = [];
+    flightLayerEl.replaceChildren();
+  }
+
+  function stopAll() {
+    runToken += 1;
+    clearWaitTimer();
+    cancelAnimations();
+    moving = false;
+    playing = false;
+    targetStep = 0;
+  }
+
+  function scheduleNext() {
+    clearWaitTimer();
+    const token = runToken;
+    waitTimer = setTimeout(() => {
+      waitTimer = null;
+      if (token !== runToken || !playing || step >= LAST_STEP) return;
+      startMove(step + 1);
+    }, PAUSE_MS);
+  }
+
+  function finishMove(keepPlaying) {
+    runToken += 1;
+    clearWaitTimer();
+    cancelAnimations();
+    moving = false;
+    step = targetStep;
+    render(choice, step);
+    if (!keepPlaying || step >= LAST_STEP) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing && step < LAST_STEP) {
+      scheduleNext();
+    }
+  }
+
+  function startMove(nextStep) {
+    clearWaitTimer();
+    cancelAnimations();
+    targetStep = nextStep;
+
+    if (reducedMotionQuery.matches) {
+      finishMove(playing);
+      return;
+    }
+
+    const move = MOVES[choice][nextStep];
+    const anims = [];
+    moveStartWidth = stageEl.clientWidth;
+
+    if (move.kind === 'card') {
+      const stageRect = stageEl.getBoundingClientRect();
+      const fromRect = slots[move.from].getBoundingClientRect();
+      const toRect = slots[move.to].getBoundingClientRect();
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+
+      // Clear the departing card before flying so it is not shown in two places.
+      if (move.clear) setSlotCard(slots[move.clear], null);
+
+      const clone = makeCard(move.card, true);
+      clone.style.left = (fromRect.left - stageRect.left) + 'px';
+      clone.style.top = (fromRect.top - stageRect.top) + 'px';
+      clone.style.width = fromRect.width + 'px';
+      clone.style.height = fromRect.height + 'px';
+      flightLayerEl.appendChild(clone);
+
+      anims.push(clone.animate(
+        [
+          { transform: 'translate(0px, 0px)' },
+          { transform: 'translate(' + dx + 'px, ' + dy + 'px)' }
+        ],
+        { duration: move.duration, easing: 'ease-in-out', fill: 'forwards' }
+      ));
+    } else if (move.kind === 'cable') {
+      const shift = parseFloat(getComputedStyle(wayEl).getPropertyValue('--cable-shift')) || 8;
+      const timing = { duration: move.duration, easing: 'ease-in-out', fill: 'forwards' };
+
+      anims.push(cableTopEl.animate(
+        [
+          { transform: 'translate(-50%, 0px)' },
+          { transform: 'translate(-50%, ' + (-shift) + 'px)' }
+        ],
+        timing
+      ));
+      anims.push(cableBottomEl.animate(
+        [
+          { transform: 'translate(-50%, 0px)' },
+          { transform: 'translate(-50%, ' + shift + 'px)' }
+        ],
+        timing
+      ));
+      for (const el of cableRedEls) {
+        anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], timing));
+      }
+      anims.push(cableLabelEl.animate(
+        [
+          { opacity: 0, offset: 0 },
+          { opacity: 0, offset: 0.25 },
+          { opacity: 1, offset: 1 }
+        ],
+        timing
+      ));
+    }
+
+    moving = true;
+    const token = ++runToken;
+    activeAnimations = anims;
+    let remaining = anims.length;
+
+    function onOneDone() {
+      if (token !== runToken) return;
+      remaining -= 1;
+      if (remaining === 0) {
+        finishMove(playing);
+      }
+    }
+
+    for (const anim of anims) {
+      anim.onfinish = onOneDone;
+    }
+
+    updateButtons();
+  }
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener('click', () => {
+      stopAll();
+      choice = btn.dataset.choice;
+      step = 0;
+      render(choice, step);
+      updateButtons();
+    });
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (moving) {
+      playing = true;
+      updateButtons();
+      return;
+    }
+    if (step >= LAST_STEP) return;
+    playing = true;
+    startMove(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (moving) {
+      finishMove(false);
+      return;
+    }
+    clearWaitTimer();
+    playing = false;
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', () => {
+    if (moving) {
+      const keepGoing = targetStep < LAST_STEP;
+      finishMove(false);
+      if (keepGoing) startMove(step + 1);
+      return;
+    }
+    if (step >= LAST_STEP) return;
+    clearWaitTimer();
+    playing = false;
+    startMove(step + 1);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    stopAll();
+    step = 0;
+    render(choice, step);
+    updateButtons();
+  });
+
+  function handleResize() {
+    if (!moving) return;
+    // Ignore mobile browser toolbar height changes where width stays unchanged.
+    if (stageEl.clientWidth === moveStartWidth) return;
+    finishMove(playing);
+  }
+
+  window.addEventListener('resize', handleResize);
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(stageEl);
+  }
+
+  render(choice, step);
+  updateButtons();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ten parcels</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+:root{color-scheme:light dark;--cw:26px;--ch:26px;--cg:4px;--zx:8px}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  padding:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,sans-serif;
+}
+
+.app{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  padding:2px 2px;
+}
+
+.title-row{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:6px;
+}
+
+.title{
+  margin:0;
+  font-size:15px;
+  font-weight:700;
+  line-height:20px;
+  white-space:nowrap;
+}
+
+.title-meta{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  white-space:nowrap;
+}
+
+.sim-tag{
+  font-size:13px;
+  font-weight:400;
+  line-height:18px;
+  color:var(--soft);
+}
+
+.badge{
+  font-size:13px;
+  font-weight:400;
+  line-height:18px;
+  color:var(--soft);
+  font-variant-numeric:tabular-nums;
+  min-width:78px;
+  text-align:right;
+}
+
+button{
+  font-family:inherit;
+  color:var(--ink);
+  background:var(--bg);
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+
+button:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+
+button:disabled{
+  opacity:0.45;
+  cursor:default;
+}
+
+.choices{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  margin-bottom:6px;
+}
+
+.choice-btn{
+  min-height:44px;
+  padding:4px 6px;
+  font-size:13px;
+  font-weight:600;
+  line-height:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  text-align:center;
+}
+
+.choice-btn[aria-pressed="true"]{
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.choice-check{
+  display:inline-block;
+  width:13px;
+  flex:0 0 13px;
+  text-align:center;
+  line-height:16px;
+  visibility:hidden;
+}
+
+.choice-btn[aria-pressed="true"] .choice-check{
+  visibility:visible;
+}
+
+.stage{
+  position:relative;
+  margin-bottom:6px;
+}
+
+.zone{
+  --bw:1px;
+  border:var(--bw) solid var(--line);
+  border-radius:6px;
+  background:var(--field);
+  padding:5px calc(var(--zx) - var(--bw)) 6px;
+}
+
+.zone-know{
+  --bw:2px;
+  border-color:var(--ink);
+  background:var(--bg);
+  margin-bottom:6px;
+}
+
+.zone-recv{
+  margin-bottom:6px;
+}
+
+.zone-title{
+  margin:0 0 4px;
+  font-size:13px;
+  font-weight:700;
+  line-height:16px;
+}
+
+.zone-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:4px;
+}
+
+.zone-head .zone-title{
+  margin:0;
+}
+
+.reader-pill{
+  font-size:13px;
+  font-weight:700;
+  line-height:16px;
+  padding:1px 6px;
+  border-radius:4px;
+  background:var(--bg);
+  min-width:60px;
+  text-align:center;
+  white-space:nowrap;
+}
+
+.reader-pill.is-paused{
+  border:1.5px dashed var(--yellow);
+  color:var(--yellow);
+}
+
+.reader-pill.is-reads{
+  border:1.5px solid var(--green);
+  color:var(--green);
+}
+
+.slots{
+  display:grid;
+  gap:var(--cg);
+  justify-content:center;
+}
+
+.slots-10{
+  grid-template-columns:repeat(10,var(--cw));
+}
+
+.slots-3{
+  grid-template-columns:repeat(3,var(--cw));
+}
+
+.slot{
+  position:relative;
+  width:var(--cw);
+  height:var(--ch);
+  border:1px dashed var(--soft);
+  border-radius:4px;
+}
+
+.card,
+.flying-card{
+  border:1.5px solid var(--ink);
+  border-radius:4px;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:13px;
+  font-weight:700;
+  line-height:16px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-0.02em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  user-select:none;
+}
+
+/* Cover the 1px dashed slot border seamlessly when occupied. */
+.card{
+  position:absolute;
+  inset:-1px;
+}
+
+.is-hidden{
+  visibility:hidden;
+}
+
+.fields{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);
+  gap:5px;
+  margin-top:5px;
+}
+
+.field{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  min-width:0;
+  padding:3px 5px;
+  border:1.5px solid var(--line);
+  border-radius:4px;
+  background:var(--bg);
+}
+
+.field.is-good{
+  border-style:solid;
+  border-color:var(--green);
+}
+
+.field.is-warn{
+  border-style:dashed;
+  border-color:var(--yellow);
+}
+
+.field-label{
+  font-size:13px;
+  font-weight:600;
+  line-height:15px;
+  color:var(--soft);
+  white-space:nowrap;
+}
+
+.field-value{
+  font-size:13px;
+  font-weight:700;
+  line-height:15px;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  white-space:nowrap;
+}
+
+.field.is-good .field-value{
+  color:var(--green);
+}
+
+.field.is-warn .field-value{
+  color:var(--yellow);
+}
+
+.network-line{
+  position:relative;
+  height:18px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+}
+
+.network-line::before{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  border-top:1.5px dashed var(--soft);
+}
+
+.network-label{
+  position:relative;
+  padding-left:6px;
+  background:var(--bg);
+  color:var(--soft);
+  font-size:13px;
+  font-weight:400;
+  line-height:16px;
+}
+
+.flight-layer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:10;
+}
+
+.flying-card{
+  position:absolute;
+  z-index:1;
+}
+
+.receipt{
+  position:absolute;
+  z-index:2;
+  padding:2px 8px;
+  border-radius:4px;
+  background:var(--bg);
+  font-size:13px;
+  font-weight:700;
+  line-height:18px;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  user-select:none;
+}
+
+.receipt.is-good{
+  border:1.5px solid var(--green);
+  color:var(--green);
+}
+
+.receipt.is-warn{
+  border:1.5px dashed var(--yellow);
+  color:var(--yellow);
+}
+
+.status-box{
+  display:grid;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--field);
+  padding:5px 8px;
+  margin-bottom:6px;
+}
+
+.status-sizer,
+.status-text{
+  grid-area:1/1;
+  margin:0;
+  font-size:13px;
+  font-weight:400;
+  line-height:17px;
+  color:var(--ink);
+}
+
+.status-sizer{
+  visibility:hidden;
+  pointer-events:none;
+}
+
+.controls{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+}
+
+.ctrl-btn{
+  min-height:44px;
+  padding:4px 4px;
+  font-size:14px;
+  font-weight:600;
+  line-height:18px;
+}
+
+@media (hover:hover){
+  .ctrl-btn:not(:disabled):hover,
+  .choice-btn[aria-pressed="false"]:hover{
+    background:var(--field);
+  }
+  .choice-btn[aria-pressed="true"]:hover{
+    opacity:0.9;
+  }
+}
+
+@media (min-width:520px){
+  :root{--cw:44px;--ch:32px;--cg:5px;--zx:12px}
+
+  .app{padding:10px 14px}
+
+  .title-row{margin-bottom:10px}
+  .title{font-size:17px;line-height:22px}
+  .sim-tag,.badge{font-size:14px;line-height:20px}
+  .badge{min-width:86px}
+
+  .choices{gap:8px;margin-bottom:10px}
+  .choice-btn{font-size:14px;line-height:18px;padding:6px 10px;gap:4px}
+  .choice-check{width:14px;flex:0 0 14px;line-height:18px}
+
+  .stage{margin-bottom:10px}
+
+  .zone{padding:9px calc(var(--zx) - var(--bw)) 10px}
+  .zone-know{margin-bottom:8px}
+  .zone-recv{margin-bottom:8px}
+
+  .zone-title{font-size:14px;line-height:18px;margin-bottom:8px}
+  .zone-head{margin-bottom:8px}
+
+  .reader-pill{font-size:14px;line-height:18px;padding:2px 8px;min-width:68px}
+
+  /* Keep the three buffer places centred across the whole zone width. */
+  .buf-zone{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:center;
+    column-gap:12px;
+  }
+  .buf-zone .zone-title{margin-bottom:0}
+  .buf-zone .slots-3{grid-column:2}
+
+  .card,.flying-card{font-size:14px;line-height:18px;letter-spacing:0}
+
+  .fields{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr);
+    gap:8px;
+    margin-top:8px;
+  }
+  .field{
+    flex-direction:row;
+    justify-content:space-between;
+    align-items:center;
+    gap:6px;
+    padding:6px 10px;
+  }
+  .field-label,.field-value{font-size:14px;line-height:18px}
+
+  .network-line{height:22px}
+  .network-label{font-size:14px;line-height:18px;padding-left:8px}
+
+  .receipt{font-size:14px;line-height:20px;padding:2px 10px}
+
+  .status-box{padding:8px 12px;margin-bottom:10px}
+  .status-sizer,.status-text{font-size:14px;line-height:20px}
+
+  .controls{gap:8px}
+}
+
+@media (min-width:600px){
+  :root{--cg:10px;--zx:14px}
+}
+
+@media (min-width:680px){
+  :root{--cg:15px}
+}
+
+@media (min-width:740px){
+  :root{--cg:18px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition-duration:0s !important;
+    animation-duration:0s !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="title-row">
+    <h1 class="title">Ten parcels</h1>
+    <div class="title-meta">
+      <span class="sim-tag">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Other program state">
+    <button type="button" class="choice-btn" data-choice="paused" aria-pressed="true">
+      <span class="choice-check" aria-hidden="true">&#x2713;</span>
+      <span>the other one is paused</span>
+    </button>
+    <button type="button" class="choice-btn" data-choice="reads" aria-pressed="false">
+      <span class="choice-check" aria-hidden="true">&#x2713;</span>
+      <span>the other one reads</span>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-know" aria-labelledby="h-prog">
+      <h2 class="zone-title" id="h-prog">Your program</h2>
+      <div class="slots slots-10" id="slots-prog"></div>
+      <div class="fields">
+        <div class="field" id="field-send">
+          <span class="field-label">send</span>
+          <span class="field-value" id="val-send">-</span>
+        </div>
+        <div class="field" id="field-offered">
+          <span class="field-label">offered</span>
+          <span class="field-value" id="val-offered">-</span>
+        </div>
+        <div class="field" id="field-accepted">
+          <span class="field-label">accepted</span>
+          <span class="field-value" id="val-accepted">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone buf-zone" aria-labelledby="h-send">
+      <h2 class="zone-title" id="h-send">The Pi's kernel: send buffer</h2>
+      <div class="slots slots-3" id="slots-send"></div>
+    </section>
+
+    <div class="network-line">
+      <span class="network-label">network</span>
+    </div>
+
+    <section class="zone buf-zone zone-recv" aria-labelledby="h-recv">
+      <h2 class="zone-title" id="h-recv">The other kernel: recv buffer</h2>
+      <div class="slots slots-3" id="slots-recv"></div>
+    </section>
+
+    <section class="zone" aria-labelledby="h-other">
+      <div class="zone-head">
+        <h2 class="zone-title" id="h-other">The other program</h2>
+        <span class="reader-pill is-paused" id="reader-pill">paused</span>
+      </div>
+      <div class="slots slots-10" id="slots-other"></div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <p class="status-sizer" aria-hidden="true">The time limit is over, and send returns 6. That is a success, and yet four parcels are still here, and nobody has read a single one.</p>
+    <p class="status-text" id="status" aria-live="polite"></p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="ctrl-btn" data-control="play">Play</button>
+    <button type="button" class="ctrl-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl-btn" data-control="step">Step</button>
+    <button type="button" class="ctrl-btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const ALL_TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  const SCENARIOS = {
+    paused: [
+      {
+        prog: ALL_TEN,
+        sendBuf: [],
+        recvBuf: [],
+        other: [],
+        send: "-",
+        offered: "-",
+        accepted: "-",
+        acceptedTone: "neutral",
+        reader: "paused",
+        status: "Your program has ten parcels to send. The other program is paused, so it reads nothing.",
+        pauseMs: 0,
+        move: null
+      },
+      {
+        prog: [4, 5, 6, 7, 8, 9, 10],
+        sendBuf: [1, 2, 3],
+        recvBuf: [],
+        other: [],
+        send: "#1",
+        offered: "10",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "paused",
+        status: "send offers all ten. The kernel takes the first three, and send waits for more room.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "prog", toZone: "sendBuf", cards: [1, 2, 3], delay: 0, duration: 1200 }
+          ]
+        }
+      },
+      {
+        prog: [7, 8, 9, 10],
+        sendBuf: [4, 5, 6],
+        recvBuf: [1, 2, 3],
+        other: [],
+        send: "#1",
+        offered: "10",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "paused",
+        status: "Three travel on, and three more find room. But nobody reads, so now both buffers are full.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [1, 2, 3], delay: 0, duration: 800 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [4, 5, 6], delay: 800, duration: 800 }
+          ]
+        }
+      },
+      {
+        prog: [7, 8, 9, 10],
+        sendBuf: [4, 5, 6],
+        recvBuf: [1, 2, 3],
+        other: [],
+        send: "#1",
+        offered: "10",
+        accepted: "6",
+        acceptedTone: "good",
+        reader: "paused",
+        status: "The time limit is over, and send returns 6. That is a success, and yet four parcels are still here, and nobody has read a single one.",
+        pauseMs: 3500,
+        move: {
+          receipt: { text: "6", tone: "good", duration: 1200 }
+        }
+      },
+      {
+        prog: [7, 8, 9, 10],
+        sendBuf: [4, 5, 6],
+        recvBuf: [1, 2, 3],
+        other: [],
+        send: "#2",
+        offered: "4",
+        accepted: "-1, EAGAIN",
+        acceptedTone: "warn",
+        reader: "paused",
+        status: "The loop offers the other four. Not one finds room, and only now send returns -1.",
+        pauseMs: 3500,
+        move: {
+          receipt: { text: "no room", tone: "warn", duration: 1200 }
+        }
+      },
+      {
+        prog: [10],
+        sendBuf: [7, 8, 9],
+        recvBuf: [4, 5, 6],
+        other: [1, 2, 3],
+        send: "#3",
+        offered: "4",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "reads",
+        status: "The other program wakes up and reads. Room appears, and everything moves on.",
+        pauseMs: 2500,
+        move: {
+          readerOnStart: "reads",
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [1, 2, 3], delay: 0, duration: 1600 },
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [4, 5, 6], delay: 0, duration: 1600 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [7, 8, 9], delay: 0, duration: 1600 }
+          ]
+        }
+      },
+      {
+        prog: [],
+        sendBuf: [10],
+        recvBuf: [7, 8, 9],
+        other: [1, 2, 3, 4, 5, 6],
+        send: "#3",
+        offered: "4",
+        accepted: "4",
+        acceptedTone: "good",
+        reader: "reads",
+        status: "send #3 returns 4. Your program has nothing left, but four parcels are still on their way.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [4, 5, 6], delay: 0, duration: 1600 },
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [7, 8, 9], delay: 0, duration: 1600 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [10], delay: 0, duration: 1600 }
+          ]
+        }
+      },
+      {
+        prog: [],
+        sendBuf: [],
+        recvBuf: [],
+        other: ALL_TEN,
+        send: "#3",
+        offered: "4",
+        accepted: "4",
+        acceptedTone: "good",
+        reader: "reads",
+        status: "All ten have arrived, because the loop went on after the 6. Without it, 7 to 10 would never have been sent.",
+        pauseMs: 3500,
+        move: {
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [7, 8, 9], delay: 0, duration: 1500 },
+            { fromZone: "sendBuf", toZone: "other", cards: [10], delay: 0, duration: 1500, arcOverRecv: true }
+          ]
+        }
+      }
+    ],
+    reads: [
+      {
+        prog: ALL_TEN,
+        sendBuf: [],
+        recvBuf: [],
+        other: [],
+        send: "-",
+        offered: "-",
+        accepted: "-",
+        acceptedTone: "neutral",
+        reader: "reads",
+        status: "The same ten parcels. This time the other program reads whatever arrives.",
+        pauseMs: 0,
+        move: null
+      },
+      {
+        prog: [4, 5, 6, 7, 8, 9, 10],
+        sendBuf: [1, 2, 3],
+        recvBuf: [],
+        other: [],
+        send: "#1",
+        offered: "10",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "reads",
+        status: "send offers all ten. The kernel takes the first three, and send waits for more room.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "prog", toZone: "sendBuf", cards: [1, 2, 3], delay: 0, duration: 1200 }
+          ]
+        }
+      },
+      {
+        prog: [7, 8, 9, 10],
+        sendBuf: [4, 5, 6],
+        recvBuf: [1, 2, 3],
+        other: [],
+        send: "#1",
+        offered: "10",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "reads",
+        status: "Three travel on, and three more find room.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [1, 2, 3], delay: 0, duration: 800 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [4, 5, 6], delay: 800, duration: 800 }
+          ]
+        }
+      },
+      {
+        prog: [10],
+        sendBuf: [7, 8, 9],
+        recvBuf: [4, 5, 6],
+        other: [1, 2, 3],
+        send: "#1",
+        offered: "10",
+        accepted: "waits",
+        acceptedTone: "neutral",
+        reader: "reads",
+        status: "The other program reads, and so there is always new room.",
+        pauseMs: 2500,
+        move: {
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [1, 2, 3], delay: 0, duration: 1600 },
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [4, 5, 6], delay: 0, duration: 1600 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [7, 8, 9], delay: 0, duration: 1600 }
+          ]
+        }
+      },
+      {
+        prog: [],
+        sendBuf: [10],
+        recvBuf: [7, 8, 9],
+        other: [1, 2, 3, 4, 5, 6],
+        send: "#1",
+        offered: "10",
+        accepted: "10",
+        acceptedTone: "good",
+        reader: "reads",
+        status: "One send is enough, and it returns 10. Even now the other program has read only six of them.",
+        pauseMs: 3500,
+        move: {
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [4, 5, 6], delay: 0, duration: 1600 },
+            { fromZone: "sendBuf", toZone: "recvBuf", cards: [7, 8, 9], delay: 0, duration: 1600 },
+            { fromZone: "prog", toZone: "sendBuf", cards: [10], delay: 0, duration: 1600 }
+          ]
+        }
+      },
+      {
+        prog: [],
+        sendBuf: [],
+        recvBuf: [],
+        other: ALL_TEN,
+        send: "#1",
+        offered: "10",
+        accepted: "10",
+        acceptedTone: "good",
+        reader: "reads",
+        status: "Accepted came first, and delivered came later. Your program has seen only the first.",
+        pauseMs: 3500,
+        move: {
+          groups: [
+            { fromZone: "recvBuf", toZone: "other", cards: [7, 8, 9], delay: 0, duration: 1500 },
+            { fromZone: "sendBuf", toZone: "other", cards: [10], delay: 0, duration: 1500, arcOverRecv: true }
+          ]
+        }
+      }
+    ]
+  };
+
+  const badgeEl = document.getElementById("badge");
+  const statusEl = document.getElementById("status");
+  const readerPillEl = document.getElementById("reader-pill");
+  const fieldAcceptedEl = document.getElementById("field-accepted");
+  const valSendEl = document.getElementById("val-send");
+  const valOfferedEl = document.getElementById("val-offered");
+  const valAcceptedEl = document.getElementById("val-accepted");
+  const sendRowEl = document.getElementById("slots-send");
+  const flightLayerEl = document.getElementById("flight-layer");
+
+  const choiceBtns = Array.prototype.slice.call(document.querySelectorAll("[data-choice]"));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const slots = {
+    prog: buildSlots(document.getElementById("slots-prog"), 10),
+    sendBuf: buildSlots(sendRowEl, 3),
+    recvBuf: buildSlots(document.getElementById("slots-recv"), 3),
+    other: buildSlots(document.getElementById("slots-other"), 10)
+  };
+
+  const reducedQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+  let choice = "paused";
+  let step = 0;
+  let playing = false;
+  let animating = false;
+  let pendingTargetStep = null;
+  let pauseTimer = null;
+  let activeAnims = [];
+  let runToken = 0;
+
+  function buildSlots(container, count) {
+    const list = [];
+    for (let i = 0; i < count; i += 1) {
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      container.appendChild(slot);
+      list.push(slot);
+    }
+    return list;
+  }
+
+  function totalSteps() {
+    return SCENARIOS[choice].length - 1;
+  }
+
+  function currentState() {
+    return SCENARIOS[choice][step];
+  }
+
+  function prefersReduced() {
+    return Boolean(reducedQuery && reducedQuery.matches);
+  }
+
+  function setReaderBadge(mode) {
+    readerPillEl.classList.remove("is-paused", "is-reads");
+    if (mode === "reads") {
+      readerPillEl.classList.add("is-reads");
+      readerPillEl.textContent = "reads";
+    } else {
+      readerPillEl.classList.add("is-paused");
+      readerPillEl.textContent = "paused";
+    }
+  }
+
+  function drawCards(slotList, numbers, fixedPlace) {
+    for (let i = 0; i < slotList.length; i += 1) {
+      slotList[i].textContent = "";
+    }
+    for (let i = 0; i < numbers.length; i += 1) {
+      const num = numbers[i];
+      const index = fixedPlace ? num - 1 : i;
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = String(num);
+      slotList[index].appendChild(card);
+    }
+  }
+
+  function updateControls() {
+    const atEnd = step >= totalSteps();
+    playBtn.disabled = atEnd || playing;
+    pauseBtn.disabled = atEnd || !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+
+    for (let i = 0; i < choiceBtns.length; i += 1) {
+      const btn = choiceBtns[i];
+      btn.setAttribute("aria-pressed", String(btn.dataset.choice === choice));
+    }
+  }
+
+  function renderState() {
+    const state = currentState();
+    const total = totalSteps();
+
+    drawCards(slots.prog, state.prog, true);
+    drawCards(slots.sendBuf, state.sendBuf, false);
+    drawCards(slots.recvBuf, state.recvBuf, false);
+    drawCards(slots.other, state.other, false);
+
+    setReaderBadge(state.reader);
+
+    valSendEl.textContent = state.send;
+    valOfferedEl.textContent = state.offered;
+    valAcceptedEl.textContent = state.accepted;
+
+    fieldAcceptedEl.classList.remove("is-good", "is-warn");
+    if (state.acceptedTone === "good") {
+      fieldAcceptedEl.classList.add("is-good");
+    } else if (state.acceptedTone === "warn") {
+      fieldAcceptedEl.classList.add("is-warn");
+    }
+
+    badgeEl.textContent = step === 0 ? "Ready" : "Step " + step + " of " + total;
+    statusEl.textContent = state.status;
+
+    updateControls();
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function cancelActiveAnims() {
+    const list = activeAnims;
+    activeAnims = [];
+    for (let i = 0; i < list.length; i += 1) {
+      list[i].cancel();
+    }
+  }
+
+  function clearFlight() {
+    flightLayerEl.textContent = "";
+  }
+
+  function slotIndexOf(state, zoneName, num) {
+    return zoneName === "prog" ? num - 1 : state[zoneName].indexOf(num);
+  }
+
+  function measureBox(el, layerRect) {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left - layerRect.left,
+      top: r.top - layerRect.top,
+      cx: r.left - layerRect.left + r.width / 2,
+      cy: r.top - layerRect.top + r.height / 2,
+      width: r.width,
+      height: r.height
+    };
+  }
+
+  function commitTarget() {
+    runToken += 1;
+    activeAnims = [];
+    clearFlight();
+    if (pendingTargetStep !== null) {
+      step = pendingTargetStep;
+      pendingTargetStep = null;
+    }
+    animating = false;
+    renderState();
+  }
+
+  function finishAnimationNow() {
+    if (!animating || pendingTargetStep === null) return;
+    runToken += 1;
+    cancelActiveAnims();
+    clearFlight();
+    step = pendingTargetStep;
+    pendingTargetStep = null;
+    animating = false;
+    renderState();
+  }
+
+  function scheduleNextIfPlaying() {
+    if (step >= totalSteps()) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    if (!playing) return;
+    const token = runToken;
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (token !== runToken || !playing) return;
+      startNextStep();
+    }, currentState().pauseMs);
+  }
+
+  function launchReceipt(receipt, layerRect) {
+    const start = measureBox(sendRowEl, layerRect);
+    const end = measureBox(valAcceptedEl, layerRect);
+
+    const el = document.createElement("div");
+    el.className = receipt.tone === "good" ? "receipt is-good" : "receipt is-warn";
+    el.textContent = receipt.text;
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.visibility = "hidden";
+    flightLayerEl.appendChild(el);
+
+    const size = el.getBoundingClientRect();
+    el.style.left = (start.cx - size.width / 2) + "px";
+    el.style.top = (start.cy - size.height / 2) + "px";
+    el.style.visibility = "visible";
+
+    // The value stands at the right edge of its field: a wide receipt must not leave the stage there.
+    const dx = Math.min(end.cx, layerRect.width - size.width / 2 - 14) - start.cx;
+    const dy = end.cy - start.cy;
+    return el.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      { duration: receipt.duration, easing: "ease-in-out", fill: "forwards" }
+    );
+  }
+
+  function launchCardGroup(group, prevState, nextState, layerRect, recvTop) {
+    const anims = [];
+    for (let i = 0; i < group.cards.length; i += 1) {
+      const num = group.cards[i];
+      const fromSlot = slots[group.fromZone][slotIndexOf(prevState, group.fromZone, num)];
+      const toSlot = slots[group.toZone][slotIndexOf(nextState, group.toZone, num)];
+      const originCard = fromSlot.firstElementChild;
+      if (originCard) {
+        originCard.classList.add("is-hidden");
+      }
+
+      const start = measureBox(fromSlot, layerRect);
+      const end = measureBox(toSlot, layerRect);
+
+      const clone = document.createElement("div");
+      clone.className = "flying-card";
+      clone.textContent = String(num);
+      clone.style.left = start.left + "px";
+      clone.style.top = start.top + "px";
+      clone.style.width = start.width + "px";
+      clone.style.height = start.height + "px";
+      flightLayerEl.appendChild(clone);
+
+      const dx = end.left - start.left;
+      const dy = end.top - start.top;
+      let keyframes;
+      if (group.arcOverRecv) {
+        // Sweep card 10 across the empty recv buffer so it stays clear of 7, 8 and 9.
+        const midY = recvTop - start.top;
+        keyframes = [
+          { transform: "translate(0px, 0px)", offset: 0 },
+          { transform: "translate(" + (dx * 0.65) + "px, " + (midY * 0.65) + "px)", offset: 0.35 },
+          { transform: "translate(" + (dx * 0.95) + "px, " + (midY + (dy - midY) * 0.2) + "px)", offset: 0.6 },
+          { transform: "translate(" + dx + "px, " + dy + "px)", offset: 1 }
+        ];
+      } else {
+        keyframes = [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + dx + "px, " + dy + "px)" }
+        ];
+      }
+
+      anims.push(
+        clone.animate(keyframes, {
+          duration: group.duration,
+          delay: group.delay,
+          easing: "ease-in-out",
+          fill: "both"
+        })
+      );
+    }
+    return anims;
+  }
+
+  function startNextStep() {
+    clearPauseTimer();
+    if (step >= totalSteps()) {
+      playing = false;
+      updateControls();
+      return;
+    }
+
+    const prevState = currentState();
+    const targetStep = step + 1;
+    const nextState = SCENARIOS[choice][targetStep];
+    const move = nextState.move;
+
+    if (prefersReduced() || !move) {
+      step = targetStep;
+      renderState();
+      scheduleNextIfPlaying();
+      return;
+    }
+
+    runToken += 1;
+    const token = runToken;
+    animating = true;
+    pendingTargetStep = targetStep;
+    clearFlight();
+
+    if (move.readerOnStart) {
+      setReaderBadge(move.readerOnStart);
+    }
+
+    const layerRect = flightLayerEl.getBoundingClientRect();
+    const recvTop = measureBox(slots.recvBuf[0], layerRect).top;
+    const anims = [];
+
+    if (move.receipt) {
+      anims.push(launchReceipt(move.receipt, layerRect));
+    }
+    if (move.groups) {
+      for (let i = 0; i < move.groups.length; i += 1) {
+        const groupAnims = launchCardGroup(move.groups[i], prevState, nextState, layerRect, recvTop);
+        for (let j = 0; j < groupAnims.length; j += 1) {
+          anims.push(groupAnims[j]);
+        }
+      }
+    }
+
+    activeAnims = anims;
+    updateControls();
+
+    Promise.all(anims.map(function (anim) { return anim.finished; }))
+      .then(function () {
+        if (token !== runToken) return;
+        commitTarget();
+        scheduleNextIfPlaying();
+      })
+      .catch(function () {});
+  }
+
+  function resetToStart(nextChoice) {
+    runToken += 1;
+    clearPauseTimer();
+    cancelActiveAnims();
+    clearFlight();
+    playing = false;
+    animating = false;
+    pendingTargetStep = null;
+    if (nextChoice) {
+      choice = nextChoice;
+    }
+    step = 0;
+    renderState();
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (step >= totalSteps()) return;
+    playing = true;
+    updateControls();
+    if (!animating && pauseTimer === null) {
+      startNextStep();
+    }
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    playing = false;
+    clearPauseTimer();
+    if (animating) {
+      finishAnimationNow();
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    clearPauseTimer();
+    playing = false;
+    if (animating) {
+      finishAnimationNow();
+      if (step < totalSteps()) {
+        startNextStep();
+      }
+    } else if (step < totalSteps()) {
+      startNextStep();
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    resetToStart(null);
+  });
+
+  for (let i = 0; i < choiceBtns.length; i += 1) {
+    choiceBtns[i].addEventListener("click", function () {
+      resetToStart(this.dataset.choice);
+    });
+  }
+
+  let lastWidth = flightLayerEl.clientWidth;
+  window.addEventListener("resize", function () {
+    // Only a new width moves the places. A phone that hides its address bar changes the height alone.
+    const width = flightLayerEl.clientWidth;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    if (!animating) return;
+    finishAnimationNow();
+    scheduleNextIfPlaying();
+  });
+
+  renderState();
+})();
+</script>
+</body>
+</html>
