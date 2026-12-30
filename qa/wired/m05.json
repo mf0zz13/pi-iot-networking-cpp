@@ -87,7 +87,7 @@
   {
    "id": "05-W09",
    "place": "05-numbered-drawers.md › Run it › 1",
-   "what": "Lesson 5, against the TMP102 datasheet of Texas Instruments: configuration after power-up 60 a0; rates 00 = every 4 s, 01 = 1, 10 = 4, 11 = 8 per second; 11 in the width bits = 12 bits; supply 1.4 to 3.6 V; four addresses 0x48 to 0x4b",
+   "what": "Lesson 5, against the TMP102 datasheet of Texas Instruments: configuration after power-up 60 a0; rates 00 = every 4 s, 01 = 1, 10 = 4, 11 = 8 per second; 11 in the width bits = 12 bits; supply 1.4 to 3.6 V; four addresses 0x48 to 0x4b; accuracy typically 0.5 and at most 2 degrees from -25 to 85 °C (lesson 10); alarm limits after power-up 75 and 80 °C",
    "needs": [
     "hands"
    ],
