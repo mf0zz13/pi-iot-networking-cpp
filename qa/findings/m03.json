@@ -358,8 +358,10 @@
    "claim": "The lesson reports a measurement on 'our Pi' that no bench record holds.",
    "evidence": "'A pipe has room for a limited amount ... On our Pi it was 64 KiB (65,536 bytes)'. grep for 64 KiB / 65536 / pipe in qa/bench finds nothing; qa/bench/m03-tests.json holds only the lab tests with pretend hardware; qa/wired/m03.json has no entry for it. Before this round the sentence said '64 KiB (65,536 bytes) on Linux'. Same kind of claim as 03-06.",
    "suggestion": "Don't attribute it to the Pi: for example 'On Linux it is usually 64 KiB (65,536 bytes), and that is not a promise ...'. Check the rest of the module for 'our Pi' while there.",
-   "status": "fixed",
-   "response": "Agreed, no record holds it. The sentence now says 'On Linux it is usually 64 KiB (65,536 bytes), and that is no promise: the size can be changed, and Linux may give less.' A small program on studio (pages of 4096 bytes) filled a new pipe with 65536 bytes, then got EAGAIN; F_GETPIPE_SZ says 65536. That is not a record of the bench Pi, so the text names no machine. grep -i 'our pi' over content/m03 and code/m03-gpio now finds only 'your Pi', three times, and none of these reports a measurement."
+   "status": "closed",
+   "response": "Agreed, no record holds it. The sentence now says 'On Linux it is usually 64 KiB (65,536 bytes), and that is no promise: the size can be changed, and Linux may give less.' A small program on studio (pages of 4096 bytes) filled a new pipe with 65536 bytes, then got EAGAIN; F_GETPIPE_SZ says 65536. That is not a record of the bench Pi, so the text names no machine. grep -i 'our pi' over content/m03 and code/m03-gpio now finds only 'your Pi', three times, and none of these reports a measurement.",
+   "closed_by": "course-checker",
+   "closure_evidence": "At edd20d5: lesson 9 says 'On Linux it is usually 64 KiB (65,536 bytes), and that is no promise' and names no machine. grep -i 'our pi|on our|in our|we measured' over content/m03 and code/m03-gpio: no measurement attributed to a Pi (lesson 1 'On our board' states a design choice, lesson 7 'on our board' says it was NOT measured). Own program on studio: page size 4096, F_GETPIPE_SZ 65536, filled 65536 bytes then EAGAIN; man 7 pipe says the same. The older sentence in the paragraph about Valgrind and padding reproduces too ('Syscall param write(buf) points to uninitialised byte(s)'). Not measured on the bench Pi."
   },
   {
    "id": "03-30",
@@ -369,8 +371,10 @@
    "claim": "The number of tests that fail without the braces is not what a run gives.",
    "evidence": "Text: 'In our run, five of the sixteen tests failed that way'. Removed '{}' from 'gpio_v2_line_request request{};' in a scratch copy: ./check.sh 03 solution gives 12/16 (four fail: TODO 4 request_line, TODO 6 each LED, TODO 7, TODO 8 interrupted), 3 more runs of the binary the same, the learner's own file built up from the starter 12/16 three times; with -O2 9/16. With SAN=1 Valgrind stops at the first use of the uninitialised bytes and no count appears.",
    "suggestion": "Don't promise a number that depends on what lies in memory: 'some of the sixteen tests fail that way (four in one of our runs), ...'.",
-   "status": "fixed",
-   "response": "Reproduced: 12/16, four tests fail, the same in four runs. The number is gone: 'How many tests fail that way depends on what happens to lie in memory. Where it is zero already, the request is accepted and the test passes.' The old reason was too broad as well: some of the tests that pass never call request_line. No other file of the module repeats the number."
+   "status": "closed",
+   "response": "Reproduced: 12/16, four tests fail, the same in four runs. The number is gone: 'How many tests fail that way depends on what happens to lie in memory. Where it is zero already, the request is accepted and the test passes.' The old reason was too broad as well: some of the tests that pass never call request_line. No other file of the module repeats the number.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Scratch copy, {} removed from 'gpio_v2_line_request request{};' in the solution header: ./check.sh 03 solution and three reruns give 12/16; unmutated control 16/16. The text now promises no number."
   },
   {
    "id": "03-31",
@@ -380,8 +384,20 @@
    "claim": "Two register entries can't be carried out from their text, and one lacks its clean-up.",
    "evidence": "W19's whole text is '## On the bench'; the reviewer named it in 03-07. W15 breaks off at 'and mostly when'. W45 (no ACTIVE_LOW) says only that the LED lights at the release; with a mutated copy of the header against the pretend chip bench_check then stays lit after the last release and never ends (killed at 14 s), as W47 does say for EDGE_FALLING. (W02 is cut off too, but still understandable.) Students don't see the register, so this does not change their text.",
    "suggestion": "Write W15 and W19 out with result and clean-up (or point W19 at W20), and add to W45: stop with Ctrl-C, then switch the LED off with gpioset -t 0.",
-   "status": "fixed",
-   "response": "W15, W19 and W45 are written out with result and clean-up, and W02, which was clipped too. W19 is now the learner's way (a finished header in lab/starter, built in build/m03) and points to W20 for what is seen. W45 says that the LED stays lit, the program never ends, Ctrl-C, then gpioset -t 0. Only 'what' of these four waiting entries changed, by script. The cause is wired.py scan, which cuts each text at 240 characters; that script is not this card's to change."
+   "status": "closed",
+   "response": "W15, W19 and W45 are written out with result and clean-up, and W02, which was clipped too. W19 is now the learner's way (a finished header in lab/starter, built in build/m03) and points to W20 for what is seen. W45 says that the LED stays lit, the program never ends, Ctrl-C, then gpioset -t 0. Only 'what' of these four waiting entries changed, by script. The cause is wired.py scan, which cuts each text at 240 characters; that script is not this card's to change.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Read W02, W15, W19, W45 against lesson 2, lesson 7, lab.md, TODO 7, button_events.cpp and bench_check.cpp: each states steps, result and, where an LED can stay lit, the clean-up; none of the 50 entries ends at the 240-character cut. W19's steps in a scratch copy build lab_bench_check and it ends with 'all off' (run with NK_SIM=1 only); a fresh copy first needs 'cmake -S m03-gpio -B build/m03', which the lab.md section at its place says. W45's behaviour was run against a pretend chip in round 1; code unchanged since (diff 6c70082..edd20d5), not repeated. Nothing done on a wired board."
+  },
+  {
+   "id": "03-32",
+   "severity": "major",
+   "from": "course-checker",
+   "where": "qa/students/m03-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "evidence.py 03 at edd20d5: blind, luna and haiku are stale, made from e90a9533bd.",
+   "suggestion": "box.py pack 03, a new student round in the three rooms, box.py grade 03.",
+   "status": "open"
   }
  ]
 }
