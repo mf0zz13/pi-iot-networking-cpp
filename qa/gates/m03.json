@@ -3,9 +3,9 @@
  "gate": "ready",
  "passed": false,
  "hardware_verified": false,
- "revision": "fd3a5b0bc08fe337e681512f3e0ff7d49a1a6413",
+ "revision": "ae4ed3925450bd7c031b89dab2baaf4deb769a4a",
  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
- "when": "2026-12-30T04:00:58-05:00",
+ "when": "2026-12-30T11:20:50-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -70,15 +70,15 @@
   },
   {
    "check": "student luna: lab passed",
-   "ok": false,
-   "state": "no verdict",
-   "detail": "nothing was handed in: a stopped model or an unfinished card, not a wrong answer. pipeline.py status shows which"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "student luna: quiz 10 of 12 or better",
    "ok": false,
    "state": "failed",
-   "detail": "scored 6"
+   "detail": "scored 9"
   },
   {
    "check": "student haiku: lab passed",
