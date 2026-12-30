@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A view outlives its text</title>
+<style>
+  html {
+    color-scheme: light dark;
+  }
+
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    line-height: 1.3;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 6px 3px 4px;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .title-wrap {
+    min-width: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .sim-label {
+    display: block;
+    margin-top: 1px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.15;
+    color: var(--soft);
+  }
+
+  .badge {
+    flex: 0 0 auto;
+    min-width: 80px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7px max-content;
+    align-items: stretch;
+    margin-bottom: 5px;
+  }
+
+  .stage-divider {
+    display: flex;
+    justify-content: center;
+  }
+
+  .stage-divider::before {
+    content: "";
+    width: 0;
+    height: 100%;
+    border-left: 2px dashed var(--soft);
+  }
+
+  .zone {
+    min-width: 0;
+    border-radius: 6px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .zone-program {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone-heap {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 4px 3px;
+  }
+
+  .zone-heading {
+    margin: 0 0 4px;
+    min-height: calc(2 * 1.2em);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .zone-program .zone-heading {
+    padding: 0 2px;
+  }
+
+  .frame {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 2px;
+    background: var(--bg);
+  }
+
+  .frame + .frame {
+    margin-top: 6px;
+  }
+
+  .frame-title {
+    margin: 0 0 2px;
+    padding: 0 1px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .obj-card {
+    border-radius: 4px;
+    padding: 2px 3px;
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    min-height: 87px;
+  }
+
+  .obj-card.is-empty {
+    border: 1.5px dashed var(--soft);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 19px;
+    margin-bottom: 3px;
+  }
+
+  .card-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .obj-card.is-empty .card-name {
+    color: var(--soft);
+  }
+
+  .card-tag {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.15;
+    padding: 0 4px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .card-tag.tag-owner {
+    color: var(--green);
+    border-color: var(--green);
+    border-style: solid;
+    background: var(--bg);
+  }
+
+  .card-tag.tag-dangles {
+    color: var(--yellow);
+    border-color: var(--yellow);
+    border-style: dashed;
+    background: var(--bg);
+  }
+
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 6px;
+    row-gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 2px;
+    background: var(--bg);
+  }
+
+  .field + .field {
+    margin-top: 3px;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+  }
+
+  .field-value {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .obj-card.is-empty .field-value {
+    color: var(--soft);
+  }
+
+  .prints-wrap {
+    margin-top: 5px;
+  }
+
+  .prints-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    margin: 0 0 2px;
+    padding: 0 1px;
+  }
+
+  .prints-box {
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    padding: 2px;
+  }
+
+  .prints-box.is-empty {
+    border: 1.5px dashed var(--soft);
+  }
+
+  .heap-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 4px 0;
+  }
+
+  .heap-group {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .block-label {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .heap-block {
+    border-radius: 4px;
+    padding: 3px;
+    background: var(--bg);
+    border: 1.5px solid var(--green);
+  }
+
+  .heap-block.is-empty {
+    border: 1.5px dashed var(--soft);
+  }
+
+  .heap-block.is-owned {
+    border: 1.5px solid var(--green);
+  }
+
+  .heap-block.is-freed {
+    border: 1.5px dashed var(--yellow);
+  }
+
+  .block-rows,
+  .prints-rows,
+  .flight-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mem-row {
+    display: flex;
+    align-items: center;
+    width: calc(16ch + 6px);
+    min-height: 20px;
+    padding: 0 1px;
+    border: 1px dashed transparent;
+    border-radius: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .mem-row.is-wrong {
+    border-color: var(--red);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 4px,
+      var(--bg) 4px,
+      var(--bg) 8px
+    );
+    color: var(--ink);
+  }
+
+  .block-status {
+    margin: 5px 0 0;
+    min-height: 1.2em;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--soft);
+  }
+
+  .heap-block.is-owned .block-status {
+    color: var(--green);
+  }
+
+  .heap-block.is-freed .block-status {
+    color: var(--yellow);
+  }
+
+  .status-box {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    padding: 5px 8px;
+    min-height: calc(4 * 1.28em + 12px);
+    display: flex;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 13px;
+    line-height: 1.28;
+    color: var(--ink);
+  }
+
+  .status-text {
+    margin: 0;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      background: var(--field);
+    }
+  }
+
+  .btn:active:not(:disabled) {
+    background: var(--line);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .flight-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 4px 9px;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 18%, transparent);
+    will-change: transform;
+  }
+
+  .flight-card.is-text-card {
+    padding: 3px;
+  }
+
+  @media (min-width: 520px) {
+    .visual {
+      padding: 14px 16px 12px;
+    }
+
+    .header {
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      display: inline;
+      font-size: 17px;
+    }
+
+    .sim-label {
+      font-size: 14px;
+      display: inline;
+      margin-left: 8px;
+      margin-top: 0;
+    }
+
+    .badge {
+      font-size: 14px;
+      min-width: 96px;
+    }
+
+    .stage {
+      grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+      margin-bottom: 10px;
+    }
+
+    .zone {
+      padding: 12px 12px;
+    }
+
+    .zone-program .zone-heading {
+      padding: 0;
+    }
+
+    .zone-heading {
+      font-size: 14px;
+      min-height: 0;
+      margin-bottom: 10px;
+    }
+
+    .frame {
+      padding: 9px 10px;
+      border-radius: 6px;
+    }
+
+    .frame + .frame {
+      margin-top: 12px;
+    }
+
+    .frame-title {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .obj-card {
+      padding: 8px 10px;
+      min-height: 0;
+    }
+
+    .card-head {
+      min-height: 24px;
+      margin-bottom: 6px;
+    }
+
+    .card-name,
+    .card-tag,
+    .field-label,
+    .field-value,
+    .prints-label,
+    .block-label,
+    .block-status,
+    .status-box,
+    .flight-card {
+      font-size: 14px;
+    }
+
+    .card-tag {
+      padding: 1px 6px;
+    }
+
+    .field {
+      flex-wrap: nowrap;
+      padding: 5px 8px;
+      column-gap: 10px;
+    }
+
+    .field + .field {
+      margin-top: 5px;
+    }
+
+    .prints-wrap {
+      margin-top: 10px;
+    }
+
+    .prints-label {
+      margin-bottom: 4px;
+    }
+
+    .prints-box {
+      padding: 5px 6px;
+    }
+
+    .block-label {
+      margin-bottom: 6px;
+    }
+
+    .heap-block {
+      padding: 10px 12px;
+    }
+
+    .mem-row {
+      font-size: 15px;
+      width: calc(16ch + 14px);
+      min-height: 26px;
+      padding: 1px 5px;
+    }
+
+    .block-status {
+      margin-top: 8px;
+    }
+
+    .status-box {
+      padding: 10px 14px;
+      line-height: 1.4;
+      min-height: calc(3 * 1.4em + 22px);
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      gap: 10px;
+    }
+
+    .flight-card {
+      padding: 6px 12px;
+    }
+
+    .flight-card.is-text-card {
+      padding: 5px 6px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .zone {
+      padding: 14px 16px;
+    }
+
+    .zone-heading {
+      font-size: 15px;
+    }
+
+    .frame {
+      padding: 11px 12px;
+    }
+
+    .obj-card {
+      padding: 10px 12px;
+    }
+
+    .heap-block {
+      padding: 12px 16px;
+    }
+
+    .status-box {
+      min-height: calc(2 * 1.4em + 22px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    .flight-layer {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="visual" aria-label="A view outlives its text">
+  <header class="header">
+    <div class="title-wrap">
+      <h1 class="title">A view outlives its text</h1>
+      <span class="sim-label">Simulation</span>
+    </div>
+    <span class="badge" id="step-badge">Ready</span>
+  </header>
+
+  <section class="stage" id="stage" aria-label="Memory diagram">
+    <div class="zone zone-program">
+      <h2 class="zone-heading">What the program holds</h2>
+
+      <div class="frame">
+        <div class="frame-title">log_name(7)</div>
+        <div class="obj-card is-empty" id="name-card">
+          <div class="card-head">
+            <span class="card-name">name</span>
+            <span class="card-tag" id="name-tag"></span>
+          </div>
+          <div class="field">
+            <span class="field-label">address</span>
+            <span class="field-value" id="name-address">-</span>
+          </div>
+          <div class="field">
+            <span class="field-label">length</span>
+            <span class="field-value" id="name-length">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="frame-title">main</div>
+        <div class="obj-card is-empty" id="view-card">
+          <div class="card-head">
+            <span class="card-name">view</span>
+            <span class="card-tag" id="view-tag"></span>
+          </div>
+          <div class="field">
+            <span class="field-label">address</span>
+            <span class="field-value" id="view-address">-</span>
+          </div>
+          <div class="field">
+            <span class="field-label">length</span>
+            <span class="field-value" id="view-length">-</span>
+          </div>
+        </div>
+
+        <div class="prints-wrap">
+          <div class="prints-label">prints</div>
+          <div class="prints-box is-empty" id="prints-box">
+            <div class="prints-rows">
+              <div class="mem-row" id="print-row-1"></div>
+              <div class="mem-row" id="print-row-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-divider" aria-hidden="true"></div>
+
+    <div class="zone zone-heap">
+      <h2 class="zone-heading">What is in the heap</h2>
+      <div class="heap-body">
+        <div class="heap-group">
+          <div class="block-label">block at 0x4de3080</div>
+          <div class="heap-block is-empty" id="heap-block">
+            <div class="block-rows" id="block-rows">
+              <div class="mem-row" id="block-row-1"></div>
+              <div class="mem-row" id="block-row-2"></div>
+            </div>
+            <div class="block-status" id="block-status">not in use</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <div class="status-box" role="status" aria-live="polite">
+    <p class="status-text" id="status-text"></p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn" data-control="play">
+      <span>Play</span>
+    </button>
+    <button type="button" class="btn" data-control="pause" disabled>
+      <span>Pause</span>
+    </button>
+    <button type="button" class="btn" data-control="step">
+      <span>Step</span>
+    </button>
+    <button type="button" class="btn" data-control="reset">
+      <span>Reset</span>
+    </button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const TOTAL_STEPS = 4;
+  const ADDRESS = '0x4de3080';
+  const LENGTH = '30';
+  const ROW_1_GOOD = '/var/tmp/tempera';
+  const ROW_2_TEXT = 'ture-log-7.csv';
+  const ROW_1_RUBBISH = '?'.repeat(16);
+
+  const STATUS_TEXT = [
+    'main is about to call log_name(7). Press Step or Play.',
+    'The string name owns a block on the heap. The characters are there. name itself holds the address and the length.',
+    'return name makes a view of the string: the same address, the same length. No character is copied.',
+    'The closing brace: name ends and gives its block back. The heap writes over a part of it. The view has not changed.',
+    'main reads at the old address and prints rubbish. Nothing in the view could have warned it.'
+  ];
+
+  const READING_PAUSE_MS = {
+    1: 2500,
+    2: 3500,
+    3: 3500
+  };
+
+  const stage = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const stepBadge = document.getElementById('step-badge');
+  const statusText = document.getElementById('status-text');
+
+  const nameCard = document.getElementById('name-card');
+  const nameTag = document.getElementById('name-tag');
+  const nameAddress = document.getElementById('name-address');
+  const nameLength = document.getElementById('name-length');
+
+  const viewCard = document.getElementById('view-card');
+  const viewTag = document.getElementById('view-tag');
+  const viewAddress = document.getElementById('view-address');
+  const viewLength = document.getElementById('view-length');
+
+  const printsBox = document.getElementById('prints-box');
+  const printRow1 = document.getElementById('print-row-1');
+  const printRow2 = document.getElementById('print-row-2');
+
+  const heapBlock = document.getElementById('heap-block');
+  const blockRows = document.getElementById('block-rows');
+  const blockRow1 = document.getElementById('block-row-1');
+  const blockRow2 = document.getElementById('block-row-2');
+  const blockStatus = document.getElementById('block-status');
+
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let step = 0;
+  let playing = false;
+  let moving = false;
+  let pendingStep = null;
+  let pauseTimer = null;
+  let activeAnimations = [];
+  let runToken = 0;
+  let lastStageWidth = Math.round(stage.getBoundingClientRect().width);
+
+  function setMemRow(el, text, isWrong) {
+    el.textContent = text;
+    el.classList.toggle('is-wrong', isWrong);
+    if (isWrong) {
+      el.setAttribute('aria-label', '16 question marks, overwritten');
+    } else {
+      el.removeAttribute('aria-label');
+    }
+  }
+
+  function setBlockOwned() {
+    heapBlock.className = 'heap-block is-owned';
+    setMemRow(blockRow1, ROW_1_GOOD, false);
+    setMemRow(blockRow2, ROW_2_TEXT, false);
+    blockStatus.textContent = 'belongs to name';
+  }
+
+  function updateButtons() {
+    const atEnd = step >= TOTAL_STEPS && !moving;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function drawState(targetStep) {
+    step = targetStep;
+    stepBadge.textContent = step === 0 ? 'Ready' : `Step ${step} of ${TOTAL_STEPS}`;
+
+    const nameActive = step === 1 || step === 2;
+    nameCard.classList.toggle('is-empty', !nameActive);
+    nameTag.textContent = nameActive ? 'owner' : '';
+    nameTag.className = nameActive ? 'card-tag tag-owner' : 'card-tag';
+    nameAddress.textContent = nameActive ? ADDRESS : '-';
+    nameLength.textContent = nameActive ? LENGTH : '-';
+
+    const viewActive = step >= 2;
+    const viewDangles = step >= 3;
+    viewCard.classList.toggle('is-empty', !viewActive);
+    viewTag.textContent = viewDangles ? 'dangles' : '';
+    viewTag.className = viewDangles ? 'card-tag tag-dangles' : 'card-tag';
+    viewAddress.textContent = viewActive ? ADDRESS : '-';
+    viewLength.textContent = viewActive ? LENGTH : '-';
+
+    const hasPrints = step >= 4;
+    printsBox.classList.toggle('is-empty', !hasPrints);
+    setMemRow(printRow1, hasPrints ? ROW_1_RUBBISH : '', hasPrints);
+    setMemRow(printRow2, hasPrints ? ROW_2_TEXT : '', false);
+
+    if (step === 0) {
+      heapBlock.className = 'heap-block is-empty';
+      setMemRow(blockRow1, '', false);
+      setMemRow(blockRow2, '', false);
+      blockStatus.textContent = 'not in use';
+    } else if (step === 1 || step === 2) {
+      setBlockOwned();
+    } else {
+      heapBlock.className = 'heap-block is-freed';
+      setMemRow(blockRow1, ROW_1_RUBBISH, true);
+      setMemRow(blockRow2, ROW_2_TEXT, false);
+      blockStatus.textContent = 'given back';
+    }
+
+    const nextStatus = STATUS_TEXT[step];
+    if (statusText.textContent !== nextStatus) {
+      statusText.textContent = nextStatus;
+    }
+
+    updateButtons();
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearFlight() {
+    runToken += 1;
+    const animationsToCancel = activeAnimations.slice();
+    activeAnimations = [];
+    for (const anim of animationsToCancel) {
+      anim.cancel();
+    }
+    flightLayer.innerHTML = '';
+    moving = false;
+    pendingStep = null;
+  }
+
+  function completeCurrentMove() {
+    if (!moving || pendingStep === null) return;
+    const finishedStep = pendingStep;
+    clearFlight();
+    drawState(finishedStep);
+  }
+
+  function scheduleNextStep() {
+    clearPauseTimer();
+    if (!playing || step >= TOTAL_STEPS) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    const waitMs = READING_PAUSE_MS[step] || 2500;
+    pauseTimer = window.setTimeout(() => {
+      pauseTimer = null;
+      if (!playing || moving || step >= TOTAL_STEPS) return;
+      startStep(step + 1);
+    }, waitMs);
+  }
+
+  function finishStepAndContinue(finishedStep) {
+    moving = false;
+    pendingStep = null;
+    flightLayer.innerHTML = '';
+    drawState(finishedStep);
+    if (finishedStep >= TOTAL_STEPS) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    if (playing) {
+      scheduleNextStep();
+    }
+  }
+
+  function makeLabelCard(text) {
+    const card = document.createElement('div');
+    card.className = 'flight-card';
+    card.textContent = text;
+    return card;
+  }
+
+  function makeTextCard(firstRow, secondRow, firstIsWrong) {
+    const card = document.createElement('div');
+    card.className = 'flight-card is-text-card';
+    const rows = document.createElement('div');
+    rows.className = 'flight-rows';
+
+    const row1 = document.createElement('div');
+    row1.className = firstIsWrong ? 'mem-row is-wrong' : 'mem-row';
+    row1.textContent = firstRow;
+
+    const row2 = document.createElement('div');
+    row2.className = 'mem-row';
+    row2.textContent = secondRow;
+
+    rows.appendChild(row1);
+    rows.appendChild(row2);
+    card.appendChild(rows);
+    return card;
+  }
+
+  function flyCard(fromEl, toEl, clone, duration, token) {
+    return new Promise((resolve) => {
+      if (token !== runToken) {
+        resolve(false);
+        return;
+      }
+
+      const stageRect = stage.getBoundingClientRect();
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+
+      clone.setAttribute('aria-hidden', 'true');
+      clone.style.visibility = 'hidden';
+      clone.style.transform = 'translate(0px, 0px)';
+      flightLayer.appendChild(clone);
+
+      const cloneRect = clone.getBoundingClientRect();
+      const startX = (fromRect.left + fromRect.width / 2) - stageRect.left - cloneRect.width / 2;
+      const startY = (fromRect.top + fromRect.height / 2) - stageRect.top - cloneRect.height / 2;
+      const endX = (toRect.left + toRect.width / 2) - stageRect.left - cloneRect.width / 2;
+      const endY = (toRect.top + toRect.height / 2) - stageRect.top - cloneRect.height / 2;
+
+      clone.style.transform = `translate(${startX}px, ${startY}px)`;
+      clone.style.visibility = 'visible';
+
+      const anim = clone.animate(
+        [
+          { transform: `translate(${startX}px, ${startY}px)` },
+          { transform: `translate(${endX}px, ${endY}px)` }
+        ],
+        {
+          duration: duration,
+          easing: 'ease-in-out',
+          fill: 'forwards'
+        }
+      );
+
+      activeAnimations.push(anim);
+
+      let settled = false;
+      function settle(completed) {
+        if (settled) return;
+        settled = true;
+        const idx = activeAnimations.indexOf(anim);
+        if (idx !== -1) activeAnimations.splice(idx, 1);
+        clone.remove();
+        resolve(completed && token === runToken);
+      }
+
+      anim.addEventListener('finish', () => settle(true), { once: true });
+      anim.addEventListener('cancel', () => settle(false), { once: true });
+    });
+  }
+
+  async function runTransition(targetStep, token) {
+    if (targetStep === 1) {
+      const okOut = await flyCard(
+        nameCard,
+        blockRows,
+        makeTextCard(ROW_1_GOOD, ROW_2_TEXT, false),
+        800,
+        token
+      );
+      if (!okOut) return;
+      setBlockOwned();
+      const okBack = await flyCard(
+        blockRows,
+        nameCard,
+        makeLabelCard(ADDRESS),
+        800,
+        token
+      );
+      if (!okBack) return;
+    } else if (targetStep === 2) {
+      const ok = await flyCard(
+        nameCard,
+        viewCard,
+        makeLabelCard(`${ADDRESS}, ${LENGTH}`),
+        1250,
+        token
+      );
+      if (!ok) return;
+    } else if (targetStep === 3) {
+      const ok = await flyCard(
+        nameCard,
+        heapBlock,
+        makeLabelCard('give back'),
+        1250,
+        token
+      );
+      if (!ok) return;
+    } else if (targetStep === 4) {
+      const okOut = await flyCard(
+        viewCard,
+        blockRows,
+        makeLabelCard('read'),
+        750,
+        token
+      );
+      if (!okOut) return;
+      const okBack = await flyCard(
+        blockRows,
+        printsBox,
+        makeTextCard(ROW_1_RUBBISH, ROW_2_TEXT, true),
+        850,
+        token
+      );
+      if (!okBack) return;
+    }
+
+    if (token !== runToken) return;
+    finishStepAndContinue(targetStep);
+  }
+
+  function startStep(targetStep) {
+    if (targetStep > TOTAL_STEPS) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+
+    clearPauseTimer();
+
+    if (reducedMotionQuery.matches) {
+      finishStepAndContinue(targetStep);
+      return;
+    }
+
+    moving = true;
+    pendingStep = targetStep;
+    const token = ++runToken;
+    updateButtons();
+    runTransition(targetStep, token);
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (step >= TOTAL_STEPS && !moving) return;
+    playing = true;
+    updateButtons();
+    if (moving) return;
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    playing = false;
+    clearPauseTimer();
+    if (moving) {
+      completeCurrentMove();
+    } else {
+      updateButtons();
+    }
+  });
+
+  stepBtn.addEventListener('click', () => {
+    playing = false;
+    clearPauseTimer();
+    if (moving) {
+      completeCurrentMove();
+      if (step < TOTAL_STEPS) {
+        startStep(step + 1);
+      }
+      return;
+    }
+    if (step < TOTAL_STEPS) {
+      startStep(step + 1);
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    playing = false;
+    clearPauseTimer();
+    clearFlight();
+    drawState(0);
+  });
+
+  function handleResize(forceCheck) {
+    const nextWidth = Math.round(stage.getBoundingClientRect().width);
+    const widthChanged = nextWidth !== lastStageWidth;
+    lastStageWidth = nextWidth;
+    if (!moving) return;
+    if (!forceCheck && !widthChanged) return;
+    completeCurrentMove();
+    if (playing) {
+      if (step < TOTAL_STEPS) {
+        scheduleNextStep();
+      } else {
+        playing = false;
+        updateButtons();
+      }
+    }
+  }
+
+  window.addEventListener('resize', () => handleResize(true));
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => handleResize(false));
+    observer.observe(stage);
+  }
+
+  drawState(0);
+})();
+</script>
+</body>
+</html>

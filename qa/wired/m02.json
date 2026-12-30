@@ -1,0 +1,160 @@
+{
+ "module": "02",
+ "checks": [
+  {
+   "id": "02-W01",
+   "place": "01-copies-and-names.md › Run it › 1",
+   "what": "> **On the bench:** Run `ls -l /proc/self/fd`. It lists the open descriptors of the `ls` program itself, with the file behind each number. `/proc/self` is a folder in which the kernel describes whichever process is asking. No wiring yet; th",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W02",
+   "place": "02-closing-brace.md › Run it › 1",
+   "what": "> **On the bench:** Watch the guard from outside, as in module 01: `strace -e trace=openat,close ./build/m02/guard`. In the first half, each `openat` of `\"/tmp\"` is followed by the next `openat`. In the second half, it is followed directly ",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W03",
+   "place": "03-errors-that-travel.md › Three limits › 1",
+   "what": "> **On the bench:** Make your Pi's own sensor fail: `./build/m02/borrow < /sys/class/thermal`. That is a folder, so you get `borrow: read: Is a directory` and exit code 1. The program is lesson 6's, and its `main` has the one `catch` you no",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W04",
+   "place": "04-handing-over.md › Run it › 1",
+   "what": "> **On the bench:** Does the safety cost memory? Copy the demo with `cp m02-systems-cpp/demos/moved_from.cpp ~/bench` (after `mkdir -p ~/bench`, if the folder is gone), add the line `std::cout << sizeof first << \"\\n\";` before the `return`, ",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W05",
+   "place": "05-a-class-that-moves.md › The other order, for numbers › 1",
+   "what": "> **On the bench:** The program has told you what `unlink` answered. Now ask the disk: run `ls /tmp/m02-scratch*` after the program. `ls` complains that there is no such file, and that is the result you want.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W06",
+   "place": "06-borrowing.md › When the owner moves its data › 1",
+   "what": "> **On the bench:** The second run above used the sensor inside your Pi's processor. Run it a few times. The number changes, and the size stays at 6 bytes: five digits and a newline.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W07",
+   "place": "07-types-that-say.md › Run it › 1",
+   "what": "> **On the bench:** Give it the real sensor: `./build/m02/maybe_number \"$(cat /sys/class/thermal/thermal_zone0/temp)\"`. The shell runs the command in `$(…)` and puts its output there. It also cuts off the newline at the end, so you get a nu",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W08",
+   "place": "08-library-in-one-header.md › Where the compiler looks › 1",
+   "what": "> **On the bench:** Measure the price: `time g++ -std=c++20 m02-systems-cpp/demos/total.cpp -o ~/bench/total_timed`. `real` is what you waited. Almost all of it goes into `<iostream>` and the other standard headers, not into your two functi",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W09",
+   "place": "09-handing-in-a-job.md › Until, not for › 1",
+   "what": "> **On the bench:** Measure from outside: `time ./build/m02/repeat_demo`. `real` was 0.612 s in our run, and `user`, the time in which the processor worked for the program, 0.005 s. While your program sleeps, the core is free, and a small b",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W10",
+   "place": "lab.md › On the bench › 1",
+   "what": "## On the bench",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W11",
+   "place": "tutorial.md › Step 7: On the bench › 1",
+   "what": "## Step 7: On the bench",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:21-05:00"
+  },
+  {
+   "id": "02-W12",
+   "what": "Lessons 1-5, 7 and 9: the programs copies, stale_number, closing_brace, guard, unwind, moved_from, scratch_file, maybe_number and repeat_demo print on the bench Pi what the lessons show (bench.py run can show these; times may differ by some ms)",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:28-05:00"
+  },
+  {
+   "id": "02-W13",
+   "what": "Tutorial steps 1-6 with templog on the real sensor: the outputs as printed; /dev/full as log and as screen; the close that strace makes fail with when=7 is the log's; the run that is damaged while it runs; the trace with the sensor gone",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:28-05:00"
+  },
+  {
+   "id": "02-W14",
+   "what": "Lesson 6 with Valgrind: dangling_view gives 'Invalid read of size 8', a block of size 31, lines 12 and 9; the short view under 16 characters gives no report; the vector that grows gives 'Invalid read of size 1'",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:29-05:00"
+  },
+  {
+   "id": "02-W15",
+   "what": "Lessons 2, 3 and 6, limits of the Pi: after SSH login ulimit -s says 8192 and ulimit -n says 1024; a local array of 10 million bytes crashes; an uncaught exception skips the destructor; string_view is 16 bytes and vector 24",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:29-05:00"
+  },
+  {
+   "id": "02-W16",
+   "what": "Lessons 5 and 8 and the lab: the 'use of deleted function' and the two linker messages as printed; ./check.sh 02 on the untouched starter and SAN=1 ./check.sh 02 on a finished lab behave as lab.md says, the latter in about a minute",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T23:01:30-05:00"
+  }
+ ]
+}

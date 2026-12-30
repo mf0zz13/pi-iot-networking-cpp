@@ -2,157 +2,157 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "A constructor stores the result of `open()` in its member `int fd_`, finds the content unusable and throws. The class's destructor calls `close(fd_)`. What happens to the open file?",
+  "q": "`trim` returns a view into the text that it is given. You run this under Valgrind on your Pi. What does Valgrind say about the second line?\n\nstd::string_view t = trim(std::string(\"  hot  \"));\nstd::cout << t;",
   "options": [
-   "The destructor closes it while the exception travels",
-   "It is closed when the member fd_ is destroyed",
-   "It stays open, because this destructor never runs",
-   "It is closed at the start of the catch block"
+   "Invalid read, inside a block that was freed",
+   "Use of an uninitialised value",
+   "Nothing, although the view dangles",
+   "Nothing, because the view is still good"
   ],
   "answer": 2,
-  "explain": "The object was never completely built, so its destructor does not run. The member fd_ is destroyed, but destroying an int does nothing. A member that is a guard would have closed the file."
+  "explain": "The string without a name ended with the first line, so t dangles. But a text of up to 15 characters lives inside the string object and never reaches the heap, so Valgrind has nothing to report. Silence is no proof (lesson 6, \"When the owner goes first\")."
  },
  {
   "id": 2,
   "kind": "concept",
-  "q": "A function owns an RAII object and throws. No function in the whole program has a catch that fits. What does C++ promise about the object's destructor?",
+  "q": "The demo `maybe_number` ends with these two steps. What do you see on your Pi?\n\nconst char c = static_cast<char>(200);\nstd::cout << static_cast<int>(c);",
   "options": [
-   "Nothing: the program is stopped, and the destructor may be skipped",
-   "It runs as the exception leaves the function, before the program is stopped",
-   "It runs after main has ended, together with the global objects",
-   "It runs only if the class has marked its destructor noexcept"
+   "200",
+   "-56",
+   "127",
+   "72"
   ],
   "answer": 0,
-  "explain": "Stack unwinding is only guaranteed when some catch takes the exception. Without one the program is ended, and the cleaning up may be skipped. That is why main holds one catch."
+  "explain": "Whether a char has a sign depends on the machine. On the Pi it has none, so 200 stays 200. A PC with an Intel or AMD processor would normally print -56. For bytes that are numbers, use std::uint8_t (lesson 7, \"A number that says how large it can be\")."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "`auto log = std::make_unique<Log>();` You then write `std::function<void()> f = [log = std::move(log)] { log->write(); };`. What happens?",
+  "q": "`FdGuard` from lesson 2 has deleted copies and no move operations. Which of these two functions compiles?\n\nFdGuard first(int fd) { return FdGuard(fd); }\nFdGuard second(int fd) { FdGuard g(fd); return g; }",
   "options": [
-   "f becomes the owner, and log is empty afterwards",
-   "f shares the object with log until both have ended",
-   "It compiles, but the first call of f finds an empty pointer",
-   "The compiler refuses, because the lambda cannot be copied"
+   "Both of them",
+   "Only `second`",
+   "Neither of them",
+   "Only `first`"
   ],
   "answer": 3,
-  "explain": "The lambda itself is fine and owns the Log. But what goes into a std::function must be copyable, and a lambda that holds a unique_ptr is not."
+  "explain": "In first, the guard has no name and is built directly in the caller's variable: nothing is copied or moved. In second, a guard with a name has to be handed over, and for that the class needs a move operation (lesson 4, \"The ticket changes hands\")."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "What does `std::chrono::seconds s = 1700ms;` do?",
+  "q": "An object in `main` has a destructor that prints a line. Then a function throws, and there is no `try` anywhere in the program. What did our Pi show in this case?",
   "options": [
-   "s holds 1 second",
-   "The compiler refuses the line",
-   "s holds 2 seconds",
-   "s holds 1.7 seconds"
+   "The destructor's line, then the abort message",
+   "The abort message, without the destructor's line",
+   "The abort message, then the destructor's line",
+   "The destructor's line, without an abort message"
   ],
   "answer": 1,
-  "explain": "Going from milliseconds to seconds can lose something, so it does not happen by itself. You must ask with duration_cast, which gives 1 s. The other direction, seconds to milliseconds, needs no cast."
+  "explain": "If no catch fits, the program is ended, and the cleaning up may be skipped. On our Pi the destructor never ran. That is why main holds one try around the work (lesson 3, \"Three limits\")."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "No other files are being opened. What does the last line return, and what is in `buffer`?\n\nint a = open(\"/dev/null\", O_RDONLY);      // 3\nint b = a;\nclose(a);\nint c = open(\"/etc/hostname\", O_RDONLY);\nclose(b);\nint d = open(\"/dev/zero\", O_RDONLY);\nread(c, buffer, 10);",
+  "q": "A program takes a reading every second with `pace::repeat(60, 1s, job)`. One reading hangs for 3.5 seconds, all the others are quick. What happens to the readings after it?",
   "options": [
-   "-1, and buffer is unchanged (\"Bad file descriptor\")",
-   "The first characters of /etc/hostname",
-   "0, and buffer is unchanged (end of input)",
-   "10, and buffer holds ten zero bytes"
+   "The ones that were missed are left out",
+   "They follow at once until the schedule is reached",
+   "They all come 2.5 seconds late, until the program ends",
+   "The next one waits a full second first"
   ],
-  "answer": 3,
-  "explain": "c gets number 3, because it is free again. close(b) closes that file. d then gets 3 as well, so c now names /dev/zero. The read succeeds, on the wrong file, and nobody reports an error."
+  "answer": 1,
+  "explain": "repeat sleeps until a moment, not for a length of time. The moments that have passed need no sleep, so the late calls follow without a pause, and then the schedule holds again. Nothing is left out (lesson 9, \"Until, not for\")."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "In `nk::UniqueFd`, somebody deletes the `if (this != &other)` in move assignment and leaves `reset(other.release()); return *this;`. The object `a` owns descriptor 5. What is true after `a` has been moved into itself?",
+  "q": "The destructor of your `UniqueFd` is empty by mistake, and a process may have 1024 descriptors. You run `./build/m02/lab_fdsoak 200`. What gives the mistake away?",
   "options": [
-   "a is empty, and 5 has been closed",
-   "a owns 5, and 5 is still open",
-   "a still holds 5, but 5 has been closed",
-   "a is empty, and 5 is open without an owner"
+   "The message \"Too many open files\"",
+   "The readings, which are wrong",
+   "The descriptor number, which has climbed",
+   "Nothing yet: 200 readings stay below the limit"
   ],
-  "answer": 1,
-  "explain": "release() empties a first and returns 5. reset(5) then finds nothing to close and stores 5 again. The check is kept because it says openly what a reader would otherwise have to work out."
+  "answer": 2,
+  "explain": "fdsoak opens the sensor anew for each reading and shows the descriptor of the first and the last one. In a healthy program both are 3. Here the last is 202, although the readings are fine and no call has failed (lab, \"On the bench\")."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "`read_text` returns a `std::string` by value. `trim` takes a `std::string_view` and returns a smaller view into the same characters. Which of the two outputs is safe?\n\nstd::string_view t = trim(read_text(path));\nstd::cout << t;                      // output 1\nstd::cout << trim(read_text(path));  // output 2",
+  "q": "The demo `total` adds up its arguments in an `std::int64_t`. Which sum does this call print?\n\n./build/m02/total 7 4000000000",
   "options": [
-   "Only output 2",
-   "Only output 1",
-   "Both",
-   "Neither"
+   "7",
+   "4000000007",
+   "-294967289",
+   "2147483654"
   ],
   "answer": 0,
-  "explain": "The string returned by read_text has no name and lives until the end of the whole statement. In output 2 the printing is part of that statement. In output 1 the string died one line earlier, so t dangles."
+  "explain": "The sum has 64 bits, but each argument first goes through numbers::parse, which returns an std::optional<std::int32_t>. 4000000000 does not fit into 32 bits with a sign, so the box is empty and total skips the argument, with a message (lessons 7 and 8, \"Run it\")."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "`pace::repeat(10, 1s, job)` runs a job that takes 300 ms each time. How long after the start of call 1 does call 4 start?",
+  "q": "`./templog 20 log.csv fake_temp` from the tutorial is running. In a second terminal you delete the sensor file with `rm fake_temp`. What does templog do?",
   "options": [
-   "About 3.9 s",
-   "About 4.2 s",
-   "About 3.0 s",
-   "About 3.3 s"
+   "It goes on, because the file is still open",
+   "It skips readings until the file is back",
+   "It goes on with the last good value",
+   "It ends with a message at the next reading"
   ],
-  "answer": 2,
-  "explain": "repeat adds the interval to the previous due time and uses sleep_until. The pause is therefore 700 ms, and calls start one second apart. With sleep_for(1s) it would be 3.9 s."
+  "answer": 3,
+  "explain": "read_text opens the sensor anew for every reading, so the next open fails. A sensor that can't be opened is a failure and not an ordinary \"nothing\": the exception goes up to main, the log is closed on the way, and templog returns 1 (tutorial, steps 6 and 7)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "How does `main` in the finished `templog` give the open log file to the `Recorder`?",
+  "q": "Your finished `nk::UniqueFd` owns descriptor 5. You call `fd.reset(fd.get());`. What is true afterwards?",
   "options": [
-   "It moves the OpenFile object itself into the recorder",
-   "It keeps the OpenFile and passes a reference to it",
-   "It moves a unique_ptr that points to the OpenFile",
-   "It passes the path, and the recorder opens the file"
+   "5 is closed, and `fd` is empty",
+   "5 is closed, and `fd` still holds 5",
+   "5 is open, and `fd` owns it",
+   "5 is open, and `fd` is empty"
   ],
   "answer": 2,
-  "explain": "OpenFile has no move functions, so the object cannot travel. main creates it on the heap and moves the std::unique_ptr<OpenFile> into the recorder. An empty pointer means that no log was asked for."
+  "explain": "Requirement 6 of the lab: reset(fd.get()) changes nothing. reset compares the old number with the new one and closes only if they differ. Otherwise the owner would hold a stale number."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "`templog 60 log.csv` is running on the real sensor. You list its open descriptors from a second terminal. What do you almost always see besides 0, 1 and 2?",
+  "q": "`./templog 3 log.csv` shows this line on the screen:\n\n1000 ms: 35.05 C\n\nWhich line does `log.csv` get for the same reading?",
   "options": [
-   "3 for the sensor, 4 for the log",
-   "3 for the log, nothing else",
-   "3 for the log, 4 for the sensor",
-   "3 for the sensor, nothing else"
+   "1000,35.05",
+   "1000,35050",
+   "2,35.05",
+   "The date and the time, then 35.05"
   ],
   "answer": 1,
-  "explain": "The recorder keeps the log open the whole time. read_text opens the sensor anew for each reading and closes it at once, so it is almost never in the list."
+  "explain": "The log keeps the milliseconds since the start and the sensor's own whole number, in thousandths of a degree. The date is left out, because the Pi's date may be wrong after power-up (tutorial, step 4)."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "What does one line in the log file of the finished `templog` hold?",
+  "q": "You begin the lab and run `./check.sh 02` before you have changed anything. What does `test_unique_fd` report?",
   "options": [
-   "Date and time, then degrees Celsius",
-   "The number of the reading, then degrees Celsius",
-   "Seconds since 1970, then thousandths of a degree",
-   "Milliseconds since the start, then thousandths of a degree"
+   "A few of its 15 checks pass already",
+   "None of its 15 checks passes",
+   "It ends at the first unfinished function",
+   "It can't be built yet"
   ],
-  "answer": 3,
-  "explain": "A line looks like 1000,48200. The time comes from steady_clock, because the Pi's date may be wrong after power-up. The temperature is the sensor's own whole number."
+  "answer": 0,
+  "explain": "The unfinished functions are noexcept, so they don't throw: they give a harmless wrong answer. An object that does nothing does nothing wrong either, and so 4 of the 15 checks pass from the beginning (lab, \"Requirements\" and \"Suggested path\")."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "How often does `work()` run?\n\npace::repeat(6, 1s, [](int i) {\n  work();\n  return i < 3;\n});",
+  "q": "`templog 20 log.csv fake_temp` is running. For three seconds the sensor file holds `oops`, then a good number again. What does `log.csv` have for these three seconds?",
   "options": [
-   "3 times",
-   "2 times",
-   "4 times",
-   "6 times"
+   "Three lines with the time and a 0",
+   "Three lines with the last good value",
+   "Nothing, because templog has ended by then",
+   "Nothing, but the later readings are there"
   ],
-  "answer": 0,
-  "explain": "Our repeat numbers the calls from 1. Calls 1 and 2 return true. Call 3 runs work() too and then returns false, which stops the repetition."
+  "answer": 3,
+  "explain": "A text that is no number is an ordinary answer here: parse returns an empty optional, and the reading is skipped on the screen and left out of the log. templog goes on. Only a real failure, such as a missing sensor file, ends it (tutorial, step 6)."
  }
 ]
