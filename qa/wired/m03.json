@@ -388,6 +388,26 @@
    ],
    "status": "waiting",
    "since": "2026-12-29T20:12:35-05:00"
+  },
+  {
+   "id": "03-W38",
+   "what": "Lesson 3, picture finished-board.svg: laid beside the wired board (Pi on the left, USB sockets down), every wire, jumper, resistor, LED and the button sits where the picture shows it, and wires and jumpers fit without strain",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T21:16:59-05:00"
+  },
+  {
+   "id": "03-W39",
+   "what": "Lesson 3, picture diagonal-legs.svg: the real button stands in 24e, 24f, 26e and 26f across the gap, and with the wires at 24a and 26j it reads inactive when open and active when pressed",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T21:16:59-05:00"
   }
  ]
 }

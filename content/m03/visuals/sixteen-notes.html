@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixteen places for notes</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  html{color-scheme:light dark}
+  *,*::before,*::after{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,sans-serif;
+    line-height:1.25;
+  }
+  .app{
+    width:100%;
+    max-width:760px;
+    margin:0 auto;
+    padding:6px;
+  }
+  .header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .title-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:1px;
+    min-width:0;
+  }
+  .title{
+    margin:0;
+    font-size:15px;
+    font-weight:700;
+    line-height:1.2;
+  }
+  .sim-tag{
+    font-size:13px;
+    color:var(--soft);
+    line-height:1.2;
+  }
+  .badge{
+    flex:0 0 auto;
+    min-width:86px;
+    text-align:right;
+    font-size:13px;
+    font-weight:600;
+    color:var(--soft);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    line-height:1.25;
+  }
+  .stage{
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,150fr) 8px minmax(0,154fr);
+    align-items:stretch;
+    margin-bottom:8px;
+  }
+  .divider{
+    display:flex;
+    justify-content:center;
+    pointer-events:none;
+  }
+  .divider::before{
+    content:"";
+    border-left:2px dashed var(--soft);
+    height:100%;
+  }
+  .zone{
+    display:flex;
+    flex-direction:column;
+    border-radius:6px;
+    padding:6px 4px;
+    min-width:0;
+  }
+  .zone-program{
+    background:var(--bg);
+    border:2px solid var(--ink);
+  }
+  .zone-kernel{
+    background:var(--field);
+    border:1px solid var(--line);
+  }
+  .zone-title{
+    margin:0 0 6px;
+    font-size:13px;
+    font-weight:700;
+    line-height:1.2;
+    min-height:2.4em;
+  }
+  .prog-card{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    padding:8px 4px;
+    border:1.5px solid var(--ink);
+    border-radius:4px;
+    background:var(--bg);
+    margin-bottom:10px;
+  }
+  .prog-name{
+    font-size:13px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .prog-state{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:68px;
+    padding:2px 6px;
+    border-radius:4px;
+    background:var(--bg);
+    font-size:13px;
+    font-weight:700;
+    line-height:1.2;
+    color:var(--yellow);
+    border:1.5px dashed var(--yellow);
+  }
+  .prog-state.running{
+    color:var(--green);
+    border:1.5px solid var(--green);
+  }
+  .button-box{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:1px;
+    padding:4px 6px;
+    border:1px solid var(--soft);
+    border-radius:4px;
+    background:var(--bg);
+    margin-bottom:6px;
+  }
+  .button-name{
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.2;
+  }
+  .button-count{
+    font-size:13px;
+    font-weight:600;
+    color:var(--soft);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    line-height:1.2;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:3px;
+    margin-bottom:6px;
+  }
+  .slot,
+  .flight-card{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:4px;
+    font-size:13px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    line-height:1;
+    user-select:none;
+  }
+  .slot{
+    height:30px;
+    border:1px dashed var(--soft);
+    background:transparent;
+    color:var(--ink);
+  }
+  .slot.filled,
+  .flight-card{
+    border:1.5px solid var(--ink);
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .slot.oldest{
+    border:2.5px solid var(--blue);
+  }
+  .fields{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    margin-top:auto;
+  }
+  .field{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:6px;
+    padding:3px 4px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--bg);
+    min-width:0;
+  }
+  .field-label{
+    font-size:13px;
+    font-weight:600;
+    color:var(--soft);
+    white-space:nowrap;
+    line-height:1.2;
+  }
+  .field-value{
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+    line-height:1.2;
+  }
+  .flight-layer{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:10;
+  }
+  .flight-card{
+    position:absolute;
+    margin:0;
+    will-change:transform;
+  }
+  .status{
+    min-height:98px;
+    padding:6px 8px;
+    margin-bottom:8px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--field);
+    color:var(--ink);
+    font-size:13px;
+    line-height:1.3;
+  }
+  .controls{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+  }
+  button{
+    min-height:44px;
+    padding:0 4px;
+    border:1.5px solid var(--ink);
+    border-radius:6px;
+    background:var(--bg);
+    color:var(--ink);
+    font:inherit;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  button:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+  }
+  button:focus-visible{
+    outline:2px solid var(--blue);
+    outline-offset:2px;
+  }
+  @media (hover:hover){
+    button:not(:disabled):hover{
+      background:var(--field);
+    }
+  }
+  button:not(:disabled):active{
+    background:var(--field);
+  }
+  @media (min-width:520px){
+    .app{
+      padding:14px;
+    }
+    .header{
+      align-items:baseline;
+      margin-bottom:12px;
+    }
+    .title-wrap{
+      flex-direction:row;
+      align-items:baseline;
+      gap:10px;
+    }
+    .title{
+      font-size:17px;
+    }
+    .sim-tag{
+      font-size:14px;
+    }
+    .badge{
+      min-width:96px;
+      font-size:14px;
+    }
+    .stage{
+      grid-template-columns:minmax(0,1fr) 20px minmax(0,1.3fr);
+      margin-bottom:12px;
+    }
+    .zone{
+      padding:10px;
+    }
+    .zone-title{
+      font-size:14px;
+      margin-bottom:10px;
+      min-height:2.4em;
+    }
+    .prog-card{
+      padding:12px 10px;
+      gap:8px;
+      margin-bottom:12px;
+    }
+    .prog-name{
+      font-size:15px;
+    }
+    .prog-state{
+      min-width:78px;
+      padding:3px 10px;
+      font-size:14px;
+    }
+    .button-box{
+      flex-direction:row;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      padding:6px 10px;
+      margin-bottom:10px;
+    }
+    .button-name,
+    .button-count{
+      font-size:14px;
+    }
+    .grid{
+      gap:6px;
+      margin-bottom:10px;
+    }
+    .slot,
+    .flight-card{
+      font-size:15px;
+    }
+    .slot{
+      height:42px;
+    }
+    .fields{
+      gap:6px;
+    }
+    .field{
+      padding:5px 8px;
+      gap:8px;
+    }
+    .field-label,
+    .field-value{
+      font-size:14px;
+    }
+    .status{
+      min-height:84px;
+      padding:10px 12px;
+      margin-bottom:12px;
+      font-size:14px;
+      line-height:1.4;
+    }
+    .controls{
+      gap:8px;
+    }
+  }
+  @media (min-width:640px){
+    .app{
+      padding:16px;
+    }
+    .zone{
+      padding:14px;
+    }
+    .zone-title{
+      min-height:0;
+    }
+    .prog-card{
+      padding:16px 14px;
+    }
+    .prog-name{
+      font-size:16px;
+    }
+    .grid{
+      gap:8px;
+      margin-bottom:12px;
+    }
+    .slot,
+    .flight-card{
+      font-size:16px;
+    }
+    .slot{
+      height:48px;
+    }
+    .field{
+      padding:6px 10px;
+    }
+    .status{
+      padding:12px 14px;
+    }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation:none !important;
+      transition:none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app" aria-label="Sixteen places for notes">
+  <header class="header">
+    <div class="title-wrap">
+      <h1 class="title">Sixteen places for notes</h1>
+      <span class="sim-tag">Simulation</span>
+    </div>
+    <span class="badge" data-badge>Ready</span>
+  </header>
+
+  <div class="stage" data-stage>
+    <section class="zone zone-program" aria-labelledby="heading-program">
+      <h2 class="zone-title" id="heading-program">What the program has</h2>
+      <div class="prog-card">
+        <span class="prog-name">button_events</span>
+        <span class="prog-state" data-prog-state>frozen</span>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">lines printed</span>
+          <span class="field-value" data-field="lines">0</span>
+        </div>
+        <div class="field" data-target="first">
+          <span class="field-label">first line</span>
+          <span class="field-value" data-field="first">-</span>
+        </div>
+        <div class="field" data-target="last">
+          <span class="field-label">last line</span>
+          <span class="field-value" data-field="last">-</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <section class="zone zone-kernel" aria-labelledby="heading-kernel">
+      <h2 class="zone-title" id="heading-kernel">The button and the kernel’s 16 places</h2>
+      <div class="button-box" data-button-box>
+        <span class="button-name">button</span>
+        <span class="button-count" data-field="button">not pressed</span>
+      </div>
+      <div class="grid" role="group" aria-label="Sixteen note places" data-grid></div>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">waiting</span>
+          <span class="field-value" data-field="waiting">0 of 16</span>
+        </div>
+        <div class="field">
+          <span class="field-label">oldest</span>
+          <span class="field-value" data-field="oldest">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">thrown away</span>
+          <span class="field-value" data-field="dropped">0</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" aria-hidden="true" data-flight-layer></div>
+  </div>
+
+  <div class="status" role="status" aria-live="polite" aria-atomic="true" data-status></div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  const PLACE_COUNT = 16;
+  const LAST_STEP = 6;
+  const STATES = [
+    {
+      badge: "Ready",
+      running: false,
+      arrived: 0,
+      read: 0,
+      button: "not pressed",
+      lines: "0",
+      first: "-",
+      last: "-",
+      pauseAfter: 0,
+      status: "Ctrl-Z has frozen the program. Now press the button ten times. Press Step or Play."
+    },
+    {
+      badge: "Step 1 of 6",
+      running: false,
+      arrived: 2,
+      read: 0,
+      button: "press 1 of 10",
+      lines: "0",
+      first: "-",
+      last: "-",
+      pauseAfter: 2500,
+      status: "The first press makes two notes: 1 for pressing, 2 for letting go. The program does not see them yet."
+    },
+    {
+      badge: "Step 2 of 6",
+      running: false,
+      arrived: 16,
+      read: 0,
+      button: "press 8 of 10",
+      lines: "0",
+      first: "-",
+      last: "-",
+      pauseAfter: 2500,
+      status: "Presses 2 to 8 bring notes 3 to 16. Now all 16 places are taken."
+    },
+    {
+      badge: "Step 3 of 6",
+      running: false,
+      arrived: 18,
+      read: 0,
+      button: "press 9 of 10",
+      lines: "0",
+      first: "-",
+      last: "-",
+      pauseAfter: 3500,
+      status: "Press 9 finds no free place. Its notes 17 and 18 take the places of the two oldest, 1 and 2."
+    },
+    {
+      badge: "Step 4 of 6",
+      running: false,
+      arrived: 20,
+      read: 0,
+      button: "press 10 of 10",
+      lines: "0",
+      first: "-",
+      last: "-",
+      pauseAfter: 3500,
+      status: "Press 10 pushes out notes 3 and 4. Presses 1 and 2 are gone for good."
+    },
+    {
+      badge: "Step 5 of 6",
+      running: true,
+      arrived: 20,
+      read: 1,
+      button: "press 10 of 10",
+      lines: "1",
+      first: "note 5",
+      last: "note 5",
+      pauseAfter: 3500,
+      status: "fg: the program runs again. It reads the oldest note that is left, and that is number 5."
+    },
+    {
+      badge: "Step 6 of 6",
+      running: true,
+      arrived: 20,
+      read: 16,
+      button: "press 10 of 10",
+      lines: "16",
+      first: "note 5",
+      last: "note 20",
+      pauseAfter: 0,
+      status: "20 notes were written and 16 lines are printed. A program that comes late gets the latest 16, not the first ones and not all of them."
+    }
+  ];
+
+  const stage = document.querySelector("[data-stage]");
+  const flightLayer = document.querySelector("[data-flight-layer]");
+  const badgeEl = document.querySelector("[data-badge]");
+  const progStateEl = document.querySelector("[data-prog-state]");
+  const buttonBox = document.querySelector("[data-button-box]");
+  const buttonCountEl = document.querySelector("[data-field='button']");
+  const gridEl = document.querySelector("[data-grid]");
+  const linesEl = document.querySelector("[data-field='lines']");
+  const firstEl = document.querySelector("[data-field='first']");
+  const lastEl = document.querySelector("[data-field='last']");
+  const firstField = document.querySelector("[data-target='first']");
+  const lastField = document.querySelector("[data-target='last']");
+  const waitingEl = document.querySelector("[data-field='waiting']");
+  const oldestEl = document.querySelector("[data-field='oldest']");
+  const droppedEl = document.querySelector("[data-field='dropped']");
+  const statusEl = document.querySelector("[data-status]");
+  const playBtn = document.querySelector("[data-control='play']");
+  const pauseBtn = document.querySelector("[data-control='pause']");
+  const stepBtn = document.querySelector("[data-control='step']");
+  const resetBtn = document.querySelector("[data-control='reset']");
+
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const slotEls = [];
+  for (let i = 0; i < PLACE_COUNT; i++) {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.dataset.slot = String(i);
+    gridEl.appendChild(slot);
+    slotEls.push(slot);
+  }
+
+  let step = 0;
+  let targetStep = 0;
+  let playing = false;
+  let busy = false;
+  let remaining = 0;
+  let runToken = 0;
+  let pauseTimer = null;
+  let workTimers = [];
+  let activeAnims = [];
+
+  function stateFor(stepNumber) {
+    const base = STATES[stepNumber];
+    const dropped = Math.max(0, base.arrived - PLACE_COUNT);
+    const firstWaiting = dropped + 1 + base.read;
+    const slots = new Array(PLACE_COUNT).fill(null);
+    for (let n = firstWaiting; n <= base.arrived; n++) {
+      slots[(n - 1) % PLACE_COUNT] = n;
+    }
+    const waiting = firstWaiting <= base.arrived ? base.arrived - firstWaiting + 1 : 0;
+    const oldest = firstWaiting <= base.arrived ? firstWaiting : null;
+    return {
+      badge: base.badge,
+      running: base.running,
+      button: base.button,
+      lines: base.lines,
+      first: base.first,
+      last: base.last,
+      waiting: waiting + " of " + PLACE_COUNT,
+      oldest: oldest === null ? "-" : "note " + oldest,
+      oldestNote: oldest,
+      dropped: String(dropped),
+      status: base.status,
+      slots: slots
+    };
+  }
+
+  function setProgramMark(isRunning) {
+    progStateEl.textContent = isRunning ? "running" : "frozen";
+    progStateEl.classList.toggle("running", isRunning);
+  }
+
+  function setSlot(el, noteNumber, isOldest) {
+    const place = Number(el.dataset.slot) + 1;
+    if (noteNumber === null) {
+      el.textContent = "";
+      el.classList.remove("filled", "oldest");
+      el.setAttribute("aria-label", "Place " + place + ", empty");
+    } else {
+      el.textContent = String(noteNumber);
+      el.classList.add("filled");
+      el.classList.toggle("oldest", Boolean(isOldest));
+      el.setAttribute(
+        "aria-label",
+        "Place " + place + ", note " + noteNumber + (isOldest ? ", oldest" : "")
+      );
+    }
+  }
+
+  function render(stepNumber) {
+    const st = stateFor(stepNumber);
+    badgeEl.textContent = st.badge;
+    setProgramMark(st.running);
+    buttonCountEl.textContent = st.button;
+    linesEl.textContent = st.lines;
+    firstEl.textContent = st.first;
+    lastEl.textContent = st.last;
+    waitingEl.textContent = st.waiting;
+    oldestEl.textContent = st.oldest;
+    droppedEl.textContent = st.dropped;
+    statusEl.textContent = st.status;
+    for (let i = 0; i < PLACE_COUNT; i++) {
+      const note = st.slots[i];
+      setSlot(slotEls[i], note, note !== null && note === st.oldestNote);
+    }
+  }
+
+  function updateButtons() {
+    const atEnd = step >= LAST_STEP;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearWork() {
+    for (let i = 0; i < workTimers.length; i++) {
+      clearTimeout(workTimers[i]);
+    }
+    workTimers = [];
+    for (let i = 0; i < activeAnims.length; i++) {
+      activeAnims[i].cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = "";
+    remaining = 0;
+  }
+
+  function schedule(delayMs, fn) {
+    const id = setTimeout(fn, delayMs);
+    workTimers.push(id);
+  }
+
+  function measureInStage(el) {
+    const sr = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left - sr.left,
+      top: r.top - sr.top,
+      width: r.width,
+      height: r.height,
+      cx: r.left - sr.left + r.width / 2,
+      cy: r.top - sr.top + r.height / 2
+    };
+  }
+
+  function launchClone(noteNumber, from, toLeft, toTop, cardW, cardH, duration, token, onLand) {
+    const clone = document.createElement("div");
+    clone.className = "flight-card";
+    clone.textContent = String(noteNumber);
+    const startLeft = from.cx - cardW / 2;
+    const startTop = from.cy - cardH / 2;
+    clone.style.left = startLeft + "px";
+    clone.style.top = startTop + "px";
+    clone.style.width = cardW + "px";
+    clone.style.height = cardH + "px";
+    flightLayer.appendChild(clone);
+
+    const dx = toLeft - startLeft;
+    const dy = toTop - startTop;
+    const anim = clone.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+    activeAnims.push(anim);
+    anim.onfinish = function () {
+      if (token !== runToken) return;
+      clone.remove();
+      if (onLand) onLand();
+      remaining -= 1;
+      if (remaining === 0) {
+        finishTransition();
+      }
+    };
+  }
+
+  function scheduleNextIfPlaying() {
+    clearPauseTimer();
+    if (!playing) return;
+    if (step >= LAST_STEP) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    const waitMs = STATES[step].pauseAfter;
+    const token = runToken;
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (token !== runToken || !playing || step >= LAST_STEP) return;
+      startStep(step + 1);
+    }, waitMs);
+  }
+
+  function finishTransition() {
+    if (!busy) return;
+    runToken += 1;
+    clearWork();
+    busy = false;
+    step = targetStep;
+    render(step);
+    if (step >= LAST_STEP) {
+      playing = false;
+    }
+    updateButtons();
+    scheduleNextIfPlaying();
+  }
+
+  function startStep(next) {
+    if (next > LAST_STEP) return;
+    clearPauseTimer();
+    runToken += 1;
+    clearWork();
+    const token = runToken;
+    targetStep = next;
+
+    if (reducedMotionQuery.matches) {
+      busy = false;
+      step = next;
+      render(step);
+      if (step >= LAST_STEP) {
+        playing = false;
+      }
+      updateButtons();
+      scheduleNextIfPlaying();
+      return;
+    }
+
+    busy = true;
+    updateButtons();
+
+    if (next === 1) {
+      const notes = [1, 2];
+      remaining = notes.length;
+      for (let i = 0; i < notes.length; i++) {
+        const note = notes[i];
+        schedule(i * 220, function () {
+          if (token !== runToken) return;
+          const idx = (note - 1) % PLACE_COUNT;
+          const from = measureInStage(buttonBox);
+          const to = measureInStage(slotEls[idx]);
+          launchClone(note, from, to.left, to.top, to.width, to.height, 1100, token, function () {
+            setSlot(slotEls[idx], note, note === 1);
+          });
+        });
+      }
+      return;
+    }
+
+    if (next === 2) {
+      const count = 14;
+      remaining = count;
+      for (let i = 0; i < count; i++) {
+        const note = 3 + i;
+        schedule(i * 60, function () {
+          if (token !== runToken) return;
+          const idx = (note - 1) % PLACE_COUNT;
+          const from = measureInStage(buttonBox);
+          const to = measureInStage(slotEls[idx]);
+          launchClone(note, from, to.left, to.top, to.width, to.height, 720, token, function () {
+            setSlot(slotEls[idx], note, false);
+          });
+        });
+      }
+      return;
+    }
+
+    if (next === 3 || next === 4) {
+      const firstNote = next === 3 ? 17 : 19;
+      const notes = [firstNote, firstNote + 1];
+      remaining = notes.length;
+      for (let i = 0; i < notes.length; i++) {
+        const note = notes[i];
+        schedule(i * 220, function () {
+          if (token !== runToken) return;
+          const idx = (note - 1) % PLACE_COUNT;
+          const nextIdx = (idx + 1) % PLACE_COUNT;
+          const nextOldestNote = note - PLACE_COUNT + 1;
+          const from = measureInStage(buttonBox);
+          const to = measureInStage(slotEls[idx]);
+          launchClone(note, from, to.left, to.top, to.width, to.height, 1100, token, function () {
+            setSlot(slotEls[idx], note, false);
+            setSlot(slotEls[nextIdx], nextOldestNote, true);
+          });
+        });
+      }
+      return;
+    }
+
+    if (next === 5) {
+      setProgramMark(true);
+      remaining = 1;
+      schedule(260, function () {
+        if (token !== runToken) return;
+        const from = measureInStage(slotEls[4]);
+        const target = measureInStage(firstField);
+        setSlot(slotEls[4], null, false);
+        setSlot(slotEls[5], 6, true);
+        const toLeft = target.left + target.width - from.width - 4;
+        const toTop = target.top + (target.height - from.height) / 2;
+        launchClone(5, from, toLeft, toTop, from.width, from.height, 1150, token, null);
+      });
+      return;
+    }
+
+    if (next === 6) {
+      const count = 15;
+      remaining = count;
+      for (let i = 0; i < count; i++) {
+        const note = 6 + i;
+        schedule(i * 60, function () {
+          if (token !== runToken) return;
+          const idx = (note - 1) % PLACE_COUNT;
+          const from = measureInStage(slotEls[idx]);
+          const target = measureInStage(lastField);
+          setSlot(slotEls[idx], null, false);
+          if (note < 20) {
+            setSlot(slotEls[note % PLACE_COUNT], note + 1, true);
+          }
+          const toLeft = target.left + target.width - from.width - 4;
+          const toTop = target.top + (target.height - from.height) / 2;
+          launchClone(note, from, toLeft, toTop, from.width, from.height, 700, token, null);
+        });
+      }
+    }
+  }
+
+  function onPlay() {
+    if (step >= LAST_STEP) return;
+    playing = true;
+    updateButtons();
+    if (!busy) {
+      startStep(step + 1);
+    }
+  }
+
+  function onPause() {
+    playing = false;
+    clearPauseTimer();
+    if (busy) {
+      finishTransition();
+    } else {
+      updateButtons();
+    }
+  }
+
+  function onStep() {
+    playing = false;
+    clearPauseTimer();
+    if (busy) {
+      finishTransition();
+    }
+    if (step < LAST_STEP) {
+      startStep(step + 1);
+    } else {
+      updateButtons();
+    }
+  }
+
+  function onReset() {
+    runToken += 1;
+    playing = false;
+    busy = false;
+    clearPauseTimer();
+    clearWork();
+    step = 0;
+    targetStep = 0;
+    render(0);
+    updateButtons();
+  }
+
+  playBtn.addEventListener("click", onPlay);
+  pauseBtn.addEventListener("click", onPause);
+  stepBtn.addEventListener("click", onStep);
+  resetBtn.addEventListener("click", onReset);
+  window.addEventListener("resize", function () {
+    if (busy) {
+      finishTransition();
+    }
+  });
+
+  render(0);
+  updateButtons();
+})();
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@ You ask for the notes with two more flags, `EDGE_RISING` and `EDGE_FALLING`. If 
 
 Each note is a `gpio_v2_line_event`. You fetch it with an ordinary `read` on the line's descriptor. It holds the kind of edge and a time stamp in nanoseconds, taken from the kernel's monotonic clock (`steady_clock` in C++). So you know when the edge happened, even if your program looks much later.
 
-The notes queue up while you are busy. For one line, the kernel keeps 16 of them by default. If more arrive unread, it throws away the **oldest**, so the latest 16 remain:
+The notes queue up while you are busy. For one line, the kernel keeps 16 of them by default. If more arrive unread, each new one takes the place of the **oldest**, so the latest 16 remain:
 
 ```text
  20 edges, nobody reads:
@@ -31,8 +31,6 @@ The notes queue up while you are busy. For one line, the kernel keeps 16 of them
    1  2  3  4 | 5  6  7  ...  18  19  20
    thrown away|      what read gives you, 5 first
 ```
-
-<!-- visual: the queue of 16. Edges arrive one by one while the program sleeps; number 17 pushes out number 1; then the program wakes up and reads from the oldest that is left. -->
 
 ## poll: is there something to read?
 
@@ -157,6 +155,18 @@ done
 Now show that the notes really wait. Start the program again, and press **Ctrl-Z**. The shell answers with `Stopped`: your program is frozen, and can't look at anything. Press the button **ten times**. Then type `fg` (foreground), which lets the program go on. Expected on the Pi: the notes appear all at once, and their gaps are the gaps between your presses.
 
 Count the lines. Ten presses are 20 edges, and you get **16 lines**. The first two presses are missing. **Remember:** a program that comes late gets the latest 16 edges, not the first ones and not all of them.
+
+```visual
+file: sixteen-notes.html
+caption: Watch the oldest note while the places are full. Which note will the program print first?
+text: On the left is what the program button_events has: whether it is frozen or running, how many lines it has printed, and which note was the first and which the last. On the right is the button, and below it are the 16 places that the kernel has for notes. Each press makes two notes, one for pressing and one for letting go. There are six steps.
+  Step 1: the program is frozen with Ctrl-Z. The first press brings notes 1 and 2.
+  Step 2: presses 2 to 8 bring notes 3 to 16. All 16 places are taken. The oldest note is 1.
+  Step 3: press 9 finds no free place. Its notes 17 and 18 take the places of notes 1 and 2. The oldest is now 3, and two notes are thrown away.
+  Step 4: press 10 brings notes 19 and 20, which take the places of 3 and 4. The oldest is now 5. Four notes, from presses 1 and 2, are gone.
+  Step 5: fg lets the program run again. It reads the oldest note that is left, number 5, and prints its first line.
+  Step 6: it reads the other 15, from 6 to 20. It has printed 16 lines, and all places are empty.
+```
 
 > **Pi 4B limit:** Linux decides when your program runs, so a program can always come late. The kernel's part, which writes the note and the time, runs when the voltage changes. That is why you measure with the time stamp in the note, and never with a clock that you read afterwards.
 

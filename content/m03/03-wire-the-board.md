@@ -48,9 +48,28 @@ The button sits across the gap:
 
 A push button of this kind has four legs, but only two contacts. The legs are joined in pairs inside, and it is hard to see which. So we use two legs that lie **diagonally** opposite: 24e and 26f. They always belong to different contacts, whichever way round the button sits. Pressing it connects row 24 on the left with row 26 on the right.
 
+```visual
+file: diagonal-legs.svg
+caption: You can't see from outside which legs are joined. The diagonal is right in both cases.
+text: The button is drawn twice, seen from above, with its four legs in 24e, 24f, 26e and 26f. The two drawings show the two ways in which the legs can be joined inside.
+  In the first, 24e is joined to 26e, and 24f to 26f. In the second, 24e is joined to 24f, and 26e to 26f. Legs that are joined stay joined, also when nobody presses. Between the two pairs lies the contact, and a press closes it.
+  We use 24e and 26f, the diagonal. They belong to different pairs in both drawings, so only a press joins them.
+  With 24e and 26e it would be a matter of luck. In the second drawing a press joins them. In the first they are always joined, and the button would seem to be pressed all the time.
+```
+
 The button has no resistor of its own. Lesson 5 shows why it doesn't need one, as long as GPIO23 is only ever an input.
 
-<!-- visual: the finished board as a still picture (SVG): rows 1 to 26, the header pins 11, 13, 14, 15, 16, the five wires and four jumpers exactly as in the table; the red loop highlighted. -->
+Here is the whole board. Lay it to the right of the Pi, with the USB sockets of the Pi pointing down, as in lesson 2. The header then lies beside column a. The + rail stays empty.
+
+```visual
+file: finished-board.svg
+caption: All five wires, all four jumpers, and the way of the current through the red LED. A large dot is the end of a wire or a leg.
+text: On the left is the header of the Pi with its pins 1 to 18, and on the right the breadboard with the rails − and +, the columns a to j and the rows 1 to 26. Everything is where the table says.
+  Five wires leave the Pi. Pin 11 goes to 1a, pin 13 to 8a, pin 15 to 15a and pin 16 to 24a. Pin 14 goes to the − rail. No wire is on pins 2 and 4, which carry 5 V. The + rail is empty.
+  The resistors of 330 Ω go from 1b to 5b, from 8b to 12b and from 15b to 19b. The red LED stands in 5e and 6e, the yellow one in 12e and 13e, the green one in 19e and 20e, each with its long leg in the upper hole. The button stands across the gap, in 24e, 24f, 26e and 26f.
+  Four jumpers lead to the − rail: from 6a, 13a, 20a and 26j. The one from 26j runs round the lower end of the board. Where a wire crosses the rail without a dot, it only passes over it.
+  The loop of the red LED is drawn thick, with arrows: from pin 11 to 1a, through the resistor to row 5, through the LED to row 6, from 6a to the − rail, along the rail, and back to pin 14.
+```
 
 ## Build it, in this order
 

@@ -144,7 +144,14 @@ The last row surprises most people. The press doesn't come late, it doesn't come
 
 Look at the time stamps for 5 ms. The metal touched at 0.0, and the event says 8.2: the last jump at 3.2, plus 5. The release at 91.0 is stamped 96.0. Both are late by the same 5 ms, counted from the last jump. So the time between them, 87.8 ms, is still a good measure for how long the finger was down.
 
-<!-- visual: a time line of the wire with a waiting-time bar that restarts at every change. The student chooses 1, 5 or 100 ms and steps through the eight changes; a list shows what is reported, and at what time. -->
+```visual
+file: quiet-time.html
+caption: Choose a waiting time and watch which bars get full. Only a full bar can report something.
+text: On the left are the eight changes on the wire, one row each: closed at 0.0 ms, open at 0.3, closed at 0.5, open at 1.9, closed at 3.2, open at 90.0, closed at 90.2 and open at 91.0. On the right each change has a bar for the waiting time. It starts empty at every change. If the next change comes before it is full, it stops, and the waiting time starts again in the next row. If it gets full, the level is looked at, and reported if it is new. You choose 1, 5 or 100 ms, and each of the eight steps is one change.
+  With 5 ms, the bars of changes 1 to 4 stop after 0.3, 0.2, 1.4 and 1.3 ms. The bar of change 5 gets full: “pressed” is reported at 8.2 ms. The bars of changes 6 and 7 stop after 0.2 and 0.8 ms. The bar of change 8 gets full: “released” is reported at 96.0 ms. One press, one release.
+  With 1 ms, the bars of changes 3 and 4 get full as well. Reported are pressed at 1.5 ms, released at 2.9, pressed at 4.2 and released at 92.0. One press counts as two.
+  With 100 ms, only the bar of change 8 gets full. But then the button is open, as it was before the press, so there is nothing new. Nothing is reported, and the press is lost.
+```
 
 ## Let the kernel do it
 

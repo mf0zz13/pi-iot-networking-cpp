@@ -39,7 +39,26 @@ So a part does its work only if its two legs stand in **two different** strips:
 
 > **Common mistake:** Putting both legs of a part into the same row. The strip connects the legs to each other, and the LED is no longer a step on the way. It stays dark, and the way to GND in the next row is never reached.
 
-<!-- visual: breadboard strips. The student picks a hole, and all holes on the same strip light up; then the LED in 5d/5e against 5e/6e, with the loop open or closed. -->
+Try it before you hold real parts. The current comes from the pin into row 1, goes through the resistor, and arrives at row 5, where the LED's long leg stands in 5e. A jumper joins row 6 to the − rail, and the rail leads to GND. Where may the short leg go?
+
+```visual
+file: short-leg.html
+caption: Choose a hole for the short leg. Which strip does it stand on, and is the loop closed?
+text: A part of a breadboard, rows 1 to 7, with the strips of metal under the holes made visible. The wire from the pin is in 1a. The resistor of 330 Ω goes from 1b to 5b. The LED's long leg is in 5e. A jumper leads from 6a to the − rail, and the rail to GND. You choose the hole for the LED's short leg.
+  In 5d, both legs stand on the strip of row 5, a to e. The LED is bypassed, nothing leads from row 5 to row 6, and it stays dark.
+  In 6e, the short leg stands on another strip, row 6, a to e. That one leads to GND. The loop is closed, and the LED is lit.
+  In 6g it is row 6 again, but beyond the gap, on the strip f to j. That strip is not joined to 6a to 6e. The LED stays dark.
+  In 7e it is one row too far. The strip of row 7 leads nowhere, and the LED stays dark.
+```
+
+| Short leg in | It stands on the strip | The LED |
+|---|---|---|
+| 5d | row 5, a to e: the same as the long leg | dark, it is bypassed |
+| **6e** | row 6, a to e, which leads to GND | **lit** |
+| 6g | row 6, f to j, beyond the gap | dark, the strip leads nowhere |
+| 7e | row 7, a to e | dark, the strip leads nowhere |
+
+6b, 6c or 6d would do as well as 6e: they are the same piece of metal. (6a holds the jumper already.)
 
 ## Two numbers for every pin
 

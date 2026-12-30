@@ -30,11 +30,9 @@ While you press, a current flows from 3.3 V through the pull-up to GND. Ohm's la
 
 > **Pi 4B limit:** This is only true for an input. If a program made GPIO23 an *output*, set it high, and you pressed the button, the pin would be connected straight to GND with no resistor in between. Drive strength would not save it. So in this course GPIO23 is never requested as an output.
 
-<!-- visual: the pull-up as a spring. The student presses and releases the button; the wire's voltage, the reading HIGH/LOW, and the value with and without ACTIVE_LOW change. A switch for the three rows of the table: pull-up, pull-down, none. -->
-
 ## The wrong spring
 
-The Pi has a second kind of resistor inside, the pull-*down*. It is a weak spring to the other side, to 0 V. After power-on, that is the one that GPIO23 has switched on. For our button it is useless:
+The Pi has a second kind of resistor inside, the pull-*down*. It is about as large, a weak spring to the other side, to 0 V. After power-on, that is the one that GPIO23 has switched on. For our button it is useless:
 
 | Inside the Pi | Button open reads | Button pressed reads |
 |---|---|---|
@@ -62,6 +60,17 @@ You could write `!` in front of every reading, and one day forget one. It is bet
 | button pressed | 0 V | 0 | **1** |
 
 Nothing changes on the wire. Only the kernel's answer does.
+
+```visual
+file: pull-up.html
+caption: Press and let go with each of the three choices. With which one can the program see your finger?
+text: On the left is the inside of the Pi: 3.3 V, the pull-up, the pin GPIO23, the pull-down and GND. On the right is the breadboard: the button between the pin's wire and GND. Below stands what the program gets. You choose which resistor is on, and whether the button is open or pressed. There are six cases.
+  Pull-up, open: the wire is at 3.3 V and the pin reads HIGH. The value is 1 without the flag and 0 with ACTIVE_LOW: not pressed.
+  Pull-up, pressed: the button connects the wire to GND, and that is stronger than the pull-up. The pin reads LOW. The value is 0 without the flag and 1 with ACTIVE_LOW: pressed.
+  Pull-down, open: the wire is at 0 V and the pin reads LOW. The value with ACTIVE_LOW is 1, and the program believes that the button is pressed. Pull-down, pressed: exactly the same.
+  Neither, open: nothing holds the wire. It floats, the pin reads anything, and the value may be 0 or 1. Neither, pressed: the wire is at 0 V, and the value with ACTIVE_LOW is 1.
+  So only with the pull-up are open and pressed two different, certain values.
+```
 
 ## See it in C++
 
