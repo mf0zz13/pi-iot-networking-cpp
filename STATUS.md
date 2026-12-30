@@ -1,6 +1,6 @@
-# Status, 27 December 2026
+# Status, 29 December 2026
 
-**Software ready:** module 10. It passed the ready gate and is published. 12 checks still wait for the wired bench: 10-W01 to 10-W12.
+**Software ready:** modules 01 and 10. Both passed the ready gate and are published. These checks still wait for the wired bench: 01-W01 to 01-W16 and 10-W01 to 10-W12. The first steps of module 01 on a freshly written card (Imager, first start, first login) have not been tried either.
 
 **Written:** modules 01-22: every lab builds, starters fail and solutions pass.
 
