@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine ticks</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  html {
+    color-scheme: light dark;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .header-right {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .sim-tag {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    min-width: 6.2em;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .btn:not(:disabled):not([aria-pressed="true"]):hover {
+      background: var(--field);
+    }
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .choice {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .choice .check {
+    justify-self: end;
+    padding-right: 0.35em;
+    visibility: hidden;
+  }
+  .choice .choice-label {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .choice[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .choice[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    --col-gap: 3px;
+    --zone-inset: 8px;
+    --left-col: 0px;
+    --card-h: 28px;
+    --card-fs: 14px;
+    --bracket-h: 4px;
+    --bracket-gap: 2px;
+    margin-bottom: 5px;
+  }
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    overflow: visible;
+  }
+  .color-probe {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .probe-red {
+    color: var(--red);
+  }
+  .probe-blue {
+    color: var(--blue);
+  }
+
+  .zone {
+    border-radius: 6px;
+  }
+  .zone-pi {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 5px calc(var(--zone-inset) - 2px) 4px;
+  }
+  .zone-chip {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 6px calc(var(--zone-inset) - 1px) 5px;
+  }
+  .zone-heading {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  .nine-grid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    column-gap: var(--col-gap);
+    align-items: center;
+  }
+  .gutter-spacer,
+  .tick-word {
+    display: none;
+  }
+
+  .tick-row {
+    margin-bottom: 2px;
+  }
+  .tick-num {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.05;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slot,
+  .card {
+    height: var(--card-h);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: var(--card-fs);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .is-empty {
+    border: 1px dashed var(--soft);
+    background: transparent;
+    color: transparent;
+  }
+  .card {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .card-fixed {
+    border: 1px solid var(--soft);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .card-good {
+    border: 2px solid var(--green);
+    background: var(--bg);
+    color: var(--green);
+  }
+  .card-wrong {
+    border: 2px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 4px,
+      var(--bg) 4px 8px
+    );
+    color: var(--ink);
+  }
+  .card-flight {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .group-row {
+    margin-top: 2px;
+    align-items: start;
+  }
+  .group-address {
+    grid-column: span 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .bracket {
+    width: 100%;
+    height: var(--bracket-h);
+    border: 1px solid var(--soft);
+    border-top: none;
+    border-radius: 0 0 2px 2px;
+    margin-bottom: var(--bracket-gap);
+  }
+  .group-label {
+    font-size: 13px;
+    line-height: 1.05;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .group-single {
+    justify-self: center;
+    padding-top: calc(var(--bracket-h) + var(--bracket-gap));
+  }
+
+  .sda-lane {
+    display: grid;
+    grid-template-columns: auto 1fr 34px;
+    column-gap: 8px;
+    align-items: center;
+    height: 40px;
+    padding: 0 var(--zone-inset);
+  }
+  .sda-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .sda-track {
+    position: relative;
+    height: 40px;
+  }
+  .sda-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px dashed var(--line);
+  }
+  .sda-guide-high {
+    top: 9.5px;
+  }
+  .sda-guide-low {
+    top: 29.5px;
+  }
+  .sda-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--red);
+    transform: translateY(0px);
+  }
+  .sda-bar.is-low {
+    background: var(--blue);
+    transform: translateY(20px);
+  }
+  .sda-level {
+    position: relative;
+    height: 40px;
+  }
+  .sda-word {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .sda-word[data-for="high"] {
+    top: 10px;
+    color: var(--red);
+  }
+  .sda-word[data-for="low"] {
+    top: 30px;
+    color: var(--blue);
+  }
+  .sda-word.is-active {
+    visibility: visible;
+  }
+
+  .row-label-wrap {
+    margin-bottom: 2px;
+  }
+  .row-label {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    line-height: 1.05;
+    color: var(--soft);
+  }
+  .chip-own-row {
+    margin-bottom: 4px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .field {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    min-width: 0;
+  }
+  .field-wide {
+    grid-column: 1 / -1;
+  }
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .status-box {
+    display: grid;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    margin-bottom: 5px;
+  }
+  .status-sizer,
+  .status-text {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .status-sizer {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 12px;
+    }
+    .header {
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 17px;
+    }
+    .sim-tag,
+    .badge {
+      font-size: 14px;
+    }
+    .choices {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stage {
+      --col-gap: 6px;
+      --zone-inset: 16px;
+      --left-col: 38px;
+      --card-h: 38px;
+      --card-fs: 15px;
+      --bracket-h: 6px;
+      --bracket-gap: 3px;
+      margin-bottom: 10px;
+    }
+    .zone-pi {
+      padding: 10px calc(var(--zone-inset) - 2px) 9px;
+    }
+    .zone-chip {
+      padding: 11px calc(var(--zone-inset) - 1px) 10px;
+    }
+    .zone-heading {
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .nine-grid {
+      grid-template-columns: var(--left-col) repeat(9, minmax(0, 1fr));
+    }
+    .gutter-spacer {
+      display: block;
+    }
+    .tick-word {
+      display: block;
+      text-align: right;
+      font-size: 14px;
+      line-height: 1.1;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .tick-row {
+      margin-bottom: 4px;
+    }
+    .tick-num,
+    .group-label,
+    .row-label {
+      font-size: 14px;
+    }
+    .group-row {
+      margin-top: 4px;
+    }
+    .sda-lane {
+      grid-template-columns: auto 1fr 38px;
+      column-gap: 10px;
+      margin: 4px 0;
+    }
+    .sda-name,
+    .sda-word {
+      font-size: 14px;
+    }
+    .row-label-wrap {
+      margin-bottom: 4px;
+    }
+    .row-label {
+      grid-column: 2 / -1;
+    }
+    .chip-own-row {
+      margin-bottom: 10px;
+    }
+    .fields {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.65fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .field {
+      padding: 6px 10px;
+    }
+    .field-pulls {
+      grid-column: auto;
+    }
+    .field-label,
+    .field-value {
+      font-size: 14px;
+    }
+    .status-box {
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+    .status-sizer,
+    .status-text {
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+    .field-learns {
+      grid-column: auto;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .stage {
+      --col-gap: 8px;
+      --card-h: 42px;
+      --card-fs: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <h1 class="title">Nine ticks</h1>
+    <div class="header-right">
+      <span class="sim-tag">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices">
+    <button type="button" class="btn choice" data-choice="48" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span class="choice-label">call 0x48</span></button>
+    <button type="button" class="btn choice" data-choice="49" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span class="choice-label">call 0x49</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="zone zone-pi">
+      <h2 class="zone-heading">The Pi</h2>
+      <div class="nine-grid tick-row" aria-hidden="true">
+        <span class="tick-word">tick</span>
+        <span class="tick-num">1</span>
+        <span class="tick-num">2</span>
+        <span class="tick-num">3</span>
+        <span class="tick-num">4</span>
+        <span class="tick-num">5</span>
+        <span class="tick-num">6</span>
+        <span class="tick-num">7</span>
+        <span class="tick-num">8</span>
+        <span class="tick-num">9</span>
+      </div>
+      <div class="nine-grid" id="pi-row">
+        <span class="gutter-spacer" aria-hidden="true"></span>
+        <div class="slot card" data-pi="0"></div>
+        <div class="slot card" data-pi="1"></div>
+        <div class="slot card" data-pi="2"></div>
+        <div class="slot card" data-pi="3"></div>
+        <div class="slot card" data-pi="4"></div>
+        <div class="slot card" data-pi="5"></div>
+        <div class="slot card" data-pi="6"></div>
+        <div class="slot card" data-pi="7"></div>
+        <div class="slot is-empty" data-pi="8"></div>
+      </div>
+      <div class="nine-grid group-row" aria-hidden="true">
+        <span class="gutter-spacer"></span>
+        <div class="group-address">
+          <div class="bracket"></div>
+          <span class="group-label">address</span>
+        </div>
+        <span class="group-label group-single">r/w</span>
+        <span class="group-label group-single">ack</span>
+      </div>
+    </div>
+
+    <div class="sda-lane" id="sda-lane" role="img" aria-label="SDA wire: high">
+      <span class="sda-name" aria-hidden="true">SDA</span>
+      <div class="sda-track" aria-hidden="true">
+        <div class="sda-guide sda-guide-high"></div>
+        <div class="sda-guide sda-guide-low"></div>
+        <div class="sda-bar" id="sda-bar"></div>
+      </div>
+      <div class="sda-level" aria-hidden="true">
+        <span class="sda-word is-active" data-for="high">high</span>
+        <span class="sda-word" data-for="low">low</span>
+      </div>
+    </div>
+
+    <div class="zone zone-chip">
+      <h2 class="zone-heading">TMP102, address 0x48</h2>
+      <div class="nine-grid row-label-wrap">
+        <span class="gutter-spacer" aria-hidden="true"></span>
+        <span class="row-label">its own address</span>
+      </div>
+      <div class="nine-grid chip-own-row">
+        <span class="gutter-spacer" aria-hidden="true"></span>
+        <div class="card card-fixed" aria-label="own address bit 1: 1">1</div>
+        <div class="card card-fixed" aria-label="own address bit 2: 0">0</div>
+        <div class="card card-fixed" aria-label="own address bit 3: 0">0</div>
+        <div class="card card-fixed" aria-label="own address bit 4: 1">1</div>
+        <div class="card card-fixed" aria-label="own address bit 5: 0">0</div>
+        <div class="card card-fixed" aria-label="own address bit 6: 0">0</div>
+        <div class="card card-fixed" aria-label="own address bit 7: 0">0</div>
+      </div>
+      <div class="nine-grid row-label-wrap">
+        <span class="gutter-spacer" aria-hidden="true"></span>
+        <span class="row-label">heard</span>
+      </div>
+      <div class="nine-grid" id="heard-row">
+        <span class="gutter-spacer" aria-hidden="true"></span>
+        <div class="slot is-empty" data-heard="0"></div>
+        <div class="slot is-empty" data-heard="1"></div>
+        <div class="slot is-empty" data-heard="2"></div>
+        <div class="slot is-empty" data-heard="3"></div>
+        <div class="slot is-empty" data-heard="4"></div>
+        <div class="slot is-empty" data-heard="5"></div>
+        <div class="slot is-empty" data-heard="6"></div>
+        <div class="slot is-empty" data-heard="7"></div>
+        <div class="slot is-empty" data-heard="8"></div>
+      </div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+    <span class="color-probe probe-red" id="probe-red" aria-hidden="true"></span>
+    <span class="color-probe probe-blue" id="probe-blue" aria-hidden="true"></span>
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <span class="field-label">tick</span>
+      <span class="field-value" id="val-tick">-</span>
+    </div>
+    <div class="field">
+      <span class="field-label">SDA is</span>
+      <span class="field-value" id="val-sda">high</span>
+    </div>
+    <div class="field field-wide field-pulls">
+      <span class="field-label">who pulls</span>
+      <span class="field-value" id="val-pulls">nobody</span>
+    </div>
+    <div class="field field-wide field-learns">
+      <span class="field-label">the Pi learns</span>
+      <span class="field-value" id="val-learns">-</span>
+    </div>
+  </div>
+
+  <div class="status-box" id="status-box">
+    <p class="status-text" id="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause">Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const OWN_BITS = [1, 0, 0, 1, 0, 0, 0];
+  const ADDRESS_BITS = {
+    '48': [1, 0, 0, 1, 0, 0, 0],
+    '49': [1, 0, 0, 1, 0, 0, 1]
+  };
+  const TOTAL_STEPS = 4;
+  const READING_PAUSE_MS = {
+    1: 2500,
+    2: 3500,
+    3: 2500,
+    4: 3500
+  };
+
+  const STATUS_TEXT = {
+    '48': [
+      'The bus rests, and both wires are high. The Pi wants to write to address 0x48.',
+      'Start: the Pi pulls SDA low while SCL is high. Every chip on the bus wakes up.',
+      'Ticks 1 to 7: the address, most significant bit first. All seven bits agree, so the TMP102 is meant.',
+      'Tick 8: the direction. 0 means that the Pi will write.',
+      'Tick 9: the Pi lets go and listens. The TMP102 pulls SDA low. That is the ACK.'
+    ],
+    '49': [
+      'The bus rests, and both wires are high. The Pi wants to write to address 0x49.',
+      'Start: the Pi pulls SDA low while SCL is high. Every chip on the bus wakes up.',
+      'Ticks 1 to 7: the address, most significant bit first. The seventh bit differs, so the TMP102 is not meant and stays quiet.',
+      'Tick 8: the direction. 0 means that the Pi will write.',
+      'Tick 9: the Pi lets go and listens. Nobody pulls, and SDA goes high. The silence is the answer.'
+    ]
+  };
+
+  const badgeEl = document.getElementById('badge');
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const sdaLaneEl = document.getElementById('sda-lane');
+  const sdaBarEl = document.getElementById('sda-bar');
+  const sdaWordHigh = sdaLaneEl.querySelector('[data-for="high"]');
+  const sdaWordLow = sdaLaneEl.querySelector('[data-for="low"]');
+  const probeRed = document.getElementById('probe-red');
+  const probeBlue = document.getElementById('probe-blue');
+  const piSlots = Array.from(document.querySelectorAll('[data-pi]'));
+  const heardSlots = Array.from(document.querySelectorAll('[data-heard]'));
+  const valTickEl = document.getElementById('val-tick');
+  const valSdaEl = document.getElementById('val-sda');
+  const valPullsEl = document.getElementById('val-pulls');
+  const valLearnsEl = document.getElementById('val-learns');
+  const statusBoxEl = document.getElementById('status-box');
+  const statusEl = document.getElementById('status');
+  const choiceBtns = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let choice = '48';
+  let step = 0;
+  let playing = false;
+  let moving = false;
+  let pendingStep = null;
+  let runToken = 0;
+  let timers = [];
+  let animations = [];
+
+  // Invisible sizers reserve the exact height of the tallest status line at every width.
+  function buildStatusSizers() {
+    const seen = new Set();
+    ['48', '49'].forEach(function (addr) {
+      STATUS_TEXT[addr].forEach(function (text) {
+        if (seen.has(text)) return;
+        seen.add(text);
+        const sizer = document.createElement('p');
+        sizer.className = 'status-sizer';
+        sizer.setAttribute('aria-hidden', 'true');
+        sizer.textContent = text;
+        statusBoxEl.insertBefore(sizer, statusEl);
+      });
+    });
+  }
+
+  function prefersReducedMotion() {
+    return reducedMotionQuery.matches;
+  }
+
+  function getColor(name) {
+    return getComputedStyle(name === 'red' ? probeRed : probeBlue).color;
+  }
+
+  function cancelMotion() {
+    runToken += 1;
+    while (timers.length > 0) {
+      clearTimeout(timers.pop());
+    }
+    while (animations.length > 0) {
+      animations.pop().cancel();
+    }
+    flightLayer.textContent = '';
+  }
+
+  function setSdaVisual(level) {
+    const isLow = level === 'low';
+    sdaBarEl.className = isLow ? 'sda-bar is-low' : 'sda-bar';
+    sdaWordHigh.className = isLow ? 'sda-word' : 'sda-word is-active';
+    sdaWordLow.className = isLow ? 'sda-word is-active' : 'sda-word';
+    sdaLaneEl.setAttribute('aria-label', 'SDA wire: ' + level);
+  }
+
+  function setSlotEmpty(el, label) {
+    el.className = 'slot is-empty';
+    el.textContent = '';
+    el.setAttribute('aria-label', label);
+  }
+
+  function setSlotCard(el, value, mark, label) {
+    let cls = 'slot card';
+    if (mark === 'good') cls += ' card-good';
+    if (mark === 'wrong') cls += ' card-wrong';
+    el.className = cls;
+    el.textContent = String(value);
+    el.setAttribute('aria-label', label);
+  }
+
+  function stateValues(s, c) {
+    if (s === 0) {
+      return { tick: '-', sda: 'high', pulls: 'nobody', learns: '-' };
+    }
+    if (s === 1) {
+      return { tick: 'start', sda: 'low', pulls: 'the Pi', learns: '-' };
+    }
+    if (s === 2) {
+      if (c === '48') {
+        return { tick: '1 to 7', sda: 'low', pulls: 'the Pi', learns: '-' };
+      }
+      return { tick: '1 to 7', sda: 'high', pulls: 'nobody', learns: '-' };
+    }
+    if (s === 3) {
+      return { tick: '8', sda: 'low', pulls: 'the Pi', learns: '-' };
+    }
+    if (c === '48') {
+      return { tick: '9', sda: 'low', pulls: 'the TMP102', learns: 'ACK: somebody is there' };
+    }
+    return { tick: '9', sda: 'high', pulls: 'nobody', learns: 'NACK: nobody is there' };
+  }
+
+  function renderState(s, c) {
+    const bits = ADDRESS_BITS[c];
+    const info = stateValues(s, c);
+
+    choiceBtns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-choice') === c ? 'true' : 'false');
+    });
+
+    badgeEl.textContent = s === 0 ? 'Ready' : 'Step ' + s + ' of ' + TOTAL_STEPS;
+
+    for (let i = 0; i < 7; i++) {
+      setSlotCard(piSlots[i], bits[i], 'normal', 'Pi address bit ' + (i + 1) + ': ' + bits[i]);
+    }
+    setSlotCard(piSlots[7], 0, 'normal', 'Pi direction bit, tick 8: 0');
+    if (s === 4) {
+      if (c === '48') {
+        setSlotCard(piSlots[8], 0, 'good', 'Pi tick 9, ack: 0, ACK');
+      } else {
+        setSlotCard(piSlots[8], 1, 'wrong', 'Pi tick 9, ack: 1, NACK');
+      }
+    } else {
+      setSlotEmpty(piSlots[8], 'Pi tick 9, ack: empty');
+    }
+
+    setSdaVisual(info.sda);
+
+    for (let i = 0; i < 7; i++) {
+      if (s >= 2) {
+        const matches = bits[i] === OWN_BITS[i];
+        const mark = matches ? 'good' : 'wrong';
+        const word = matches ? 'matches' : 'differs';
+        setSlotCard(heardSlots[i], bits[i], mark, 'heard bit ' + (i + 1) + ': ' + bits[i] + ', ' + word);
+      } else {
+        setSlotEmpty(heardSlots[i], 'heard bit ' + (i + 1) + ': empty');
+      }
+    }
+    if (s >= 3) {
+      setSlotCard(heardSlots[7], 0, 'normal', 'heard direction bit, tick 8: 0');
+    } else {
+      setSlotEmpty(heardSlots[7], 'heard direction bit, tick 8: empty');
+    }
+    setSlotEmpty(heardSlots[8], 'heard tick 9, ack: empty');
+
+    valTickEl.textContent = info.tick;
+    valSdaEl.textContent = info.sda;
+    valPullsEl.textContent = info.pulls;
+    valLearnsEl.textContent = info.learns;
+    statusEl.textContent = STATUS_TEXT[c][s];
+  }
+
+  function updateControls() {
+    const atEnd = step >= TOTAL_STEPS && !moving;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function scheduleNextPlayStep() {
+    const token = runToken;
+    const delay = READING_PAUSE_MS[step] || 2500;
+    const id = setTimeout(function () {
+      if (token !== runToken || !playing) return;
+      startStep(step + 1);
+    }, delay);
+    timers.push(id);
+  }
+
+  function finishStep(targetStep) {
+    cancelMotion();
+    step = targetStep;
+    moving = false;
+    pendingStep = null;
+    renderState(step, choice);
+    if (step >= TOTAL_STEPS) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    updateControls();
+    if (playing) {
+      scheduleNextPlayStep();
+    }
+  }
+
+  function slideSda(fromLevel, toLevel, duration, token, onEnd) {
+    const fromY = fromLevel === 'high' ? 0 : 20;
+    const toY = toLevel === 'high' ? 0 : 20;
+    const fromColor = fromLevel === 'high' ? getColor('red') : getColor('blue');
+    const toColor = toLevel === 'high' ? getColor('red') : getColor('blue');
+    const anim = sdaBarEl.animate(
+      [
+        { transform: 'translateY(' + fromY + 'px)', backgroundColor: fromColor },
+        { transform: 'translateY(' + toY + 'px)', backgroundColor: toColor }
+      ],
+      { duration: duration, easing: 'ease-in-out', fill: 'forwards' }
+    );
+    animations.push(anim);
+    anim.onfinish = function () {
+      if (token !== runToken) return;
+      onEnd();
+    };
+  }
+
+  function launchCard(src, dst, value, extraClass, duration, delay, token, onStart, onEnd) {
+    const stageRect = stageEl.getBoundingClientRect();
+    const srcRect = src.getBoundingClientRect();
+    const dstRect = dst.getBoundingClientRect();
+
+    const clone = document.createElement('div');
+    clone.className = extraClass ? 'card card-flight ' + extraClass : 'card card-flight';
+    clone.textContent = String(value);
+    clone.style.left = (srcRect.left - stageRect.left) + 'px';
+    clone.style.top = (srcRect.top - stageRect.top) + 'px';
+    clone.style.width = srcRect.width + 'px';
+    clone.style.height = srcRect.height + 'px';
+    if (delay > 0) {
+      clone.style.visibility = 'hidden';
+    }
+    flightLayer.appendChild(clone);
+
+    const dx = dstRect.left - srcRect.left;
+    const dy = dstRect.top - srcRect.top;
+
+    function begin() {
+      if (token !== runToken) return;
+      clone.style.visibility = 'visible';
+      if (onStart) onStart();
+      const anim = clone.animate(
+        [
+          { transform: 'translate(0px, 0px)' },
+          { transform: 'translate(' + dx + 'px, ' + dy + 'px)' }
+        ],
+        { duration: duration, easing: 'ease-in-out', fill: 'forwards' }
+      );
+      animations.push(anim);
+      anim.onfinish = function () {
+        if (token !== runToken) return;
+        clone.remove();
+        onEnd();
+      };
+    }
+
+    if (delay > 0) {
+      timers.push(setTimeout(begin, delay));
+    } else {
+      begin();
+    }
+  }
+
+  function startStep(nextStep) {
+    if (nextStep > TOTAL_STEPS) return;
+    cancelMotion();
+    pendingStep = nextStep;
+    moving = true;
+    updateControls();
+
+    if (prefersReducedMotion()) {
+      finishStep(nextStep);
+      return;
+    }
+
+    const token = runToken;
+
+    if (nextStep === 1) {
+      slideSda('high', 'low', 1100, token, function () {
+        finishStep(1);
+      });
+      return;
+    }
+
+    if (nextStep === 2) {
+      const bits = ADDRESS_BITS[choice];
+      const stagger = 130;
+      const cardDuration = 1600 - 6 * stagger;
+      let landed = 0;
+      for (let i = 0; i < 7; i++) {
+        const bit = bits[i];
+        const dst = heardSlots[i];
+        launchCard(
+          piSlots[i],
+          dst,
+          bit,
+          '',
+          cardDuration,
+          i * stagger,
+          token,
+          function () {
+            setSdaVisual(bit === 1 ? 'high' : 'low');
+          },
+          function () {
+            setSlotCard(dst, bit, 'normal', 'heard bit ' + (i + 1) + ': ' + bit);
+            landed += 1;
+            if (landed === 7) {
+              finishStep(2);
+            }
+          }
+        );
+      }
+      return;
+    }
+
+    if (nextStep === 3) {
+      launchCard(
+        piSlots[7],
+        heardSlots[7],
+        0,
+        '',
+        1100,
+        0,
+        token,
+        function () {
+          setSdaVisual('low');
+        },
+        function () {
+          finishStep(3);
+        }
+      );
+      return;
+    }
+
+    if (nextStep === 4) {
+      if (choice === '48') {
+        launchCard(
+          heardSlots[8],
+          piSlots[8],
+          0,
+          'card-good',
+          1400,
+          0,
+          token,
+          null,
+          function () {
+            finishStep(4);
+          }
+        );
+      } else {
+        slideSda('low', 'high', 1400, token, function () {
+          finishStep(4);
+        });
+      }
+    }
+  }
+
+  function resetToFirstPicture(nextChoice) {
+    cancelMotion();
+    playing = false;
+    moving = false;
+    pendingStep = null;
+    choice = nextChoice;
+    step = 0;
+    renderState(step, choice);
+    updateControls();
+  }
+
+  choiceBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const nextChoice = btn.getAttribute('data-choice');
+      if (nextChoice !== '48' && nextChoice !== '49') return;
+      resetToFirstPicture(nextChoice);
+    });
+  });
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (step >= TOTAL_STEPS && !moving) return;
+    playing = true;
+    if (moving) {
+      // Take over an in-progress Step movement and keep going once it arrives.
+      updateControls();
+      return;
+    }
+    updateControls();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    if (!playing) return;
+    playing = false;
+    if (moving && pendingStep !== null) {
+      finishStep(pendingStep);
+    } else {
+      cancelMotion();
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener('click', function () {
+    if (step >= TOTAL_STEPS && !moving) return;
+    playing = false;
+    if (moving && pendingStep !== null) {
+      const completed = pendingStep;
+      finishStep(completed);
+      if (completed < TOTAL_STEPS) {
+        startStep(completed + 1);
+      }
+      return;
+    }
+    startStep(step + 1);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    resetToFirstPicture(choice);
+  });
+
+  window.addEventListener('resize', function () {
+    if (moving && pendingStep !== null) {
+      // Preserves playing so Play continues after completing the interrupted movement.
+      finishStep(pendingStep);
+    }
+  });
+
+  buildStatusSizers();
+  renderState(step, choice);
+  updateControls();
+})();
+</script>
+</body>
+</html>

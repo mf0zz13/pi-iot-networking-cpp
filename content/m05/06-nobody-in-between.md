@@ -26,7 +26,7 @@ A asked for the temperature and got the configuration. If you decode `60 a0` as 
 
 This bug is hard to find, because it needs bad luck. A program with it may run for months on your desk, and fail on the day when somebody starts a second one.
 
-<!-- visual: program A, program B, and the chip with its finger on one of four drawers. Step through "two transactions": A names 0, B names 1, B reads 60 a0, A reads 60 a0 (wrong). Then the same with a switch "one transaction": B has to wait until A's stop, and both get what they asked for. -->
+The picture in the next section shows it step by step.
 
 ## Keep the bus until you are done
 
@@ -43,6 +43,20 @@ I2C has a remedy. After naming the register, the Pi does not send a stop. It sen
 > **Key term — repeated start:** a new start without a stop before it. It means: I haven't finished, and the bus is still mine.
 
 > **Key term — transaction:** everything from the first start to the stop. During this time nobody else gets the bus.
+
+```visual
+file: finger-in-between.html
+caption: Before each read: on which drawer is the finger? Then choose "one transaction each".
+text: Two programs share one TMP102. A wants register 0, the temperature, and B wants register 1, the configuration. The chip has four drawers: 0 holds 17 50, 1 holds 60 a0, 2 holds 4b 00, 3 holds 50 00. Its one finger is still on drawer 3, from an earlier question. You choose how the programs ask, and there are four steps each time.
+  Two transactions each, step 1: A names register 0 and sends a stop. The finger goes to drawer 0, and the bus is free.
+  Step 2: B gets in between and names register 1. The finger goes to drawer 1.
+  Step 3: B reads two bytes and gets 60 a0, the configuration, as it wanted.
+  Step 4: A reads too. The finger is still on drawer 1, so A gets 60 a0 as well and takes it for a temperature, 96.625 °C. No call has failed.
+  One transaction each, step 1: A names register 0 and sends no stop. The finger goes to drawer 0, the bus is still A's, and B has to wait.
+  Step 2: A sends a second start and reads 17 50, the temperature. Then comes the stop, and the bus is free.
+  Step 3: now B names register 1 and keeps the bus. The finger goes to drawer 1.
+  Step 4: B reads 60 a0, the configuration, and sends the stop. Both have what they asked for, because nobody got in between.
+```
 
 Look at the ninth ticks. While the Pi sends, the chip acknowledges. While the chip sends, the **Pi** does: the listener always answers. It acknowledges `17`, "go on", and leaves the wire high after `50`, "that was enough".
 

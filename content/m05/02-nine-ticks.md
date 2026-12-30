@@ -39,7 +39,16 @@ This one bit makes I2C pleasant to work with. Software can't tell whether an LED
 
 After the address the data follows, one byte and one ACK at a time. At the end the Pi lets SDA rise while SCL is high. That is **stop**, and the bus rests again.
 
-<!-- visual: the nine ticks step by step, with the levels of SCL and SDA. Three zones: the Pi, the wire, the chip at 48. The address 1001000 goes over one bit per step (or in one go), then the direction bit, then the Pi lets go and the chip pulls. A choice of the called address: 48 (answers) or 49 (the ninth tick stays high). -->
+```visual
+file: nine-ticks.html
+caption: Before the last step: who will move SDA in tick 9? Then call 0x49, and compare.
+text: Above is the Pi with nine places for the nine ticks: seven address bits, the direction bit, and an empty place for the ack. Below is the TMP102, with its own address 1001000 (that is 0x48) and nine places for what it hears. Between them runs the wire SDA, which is high or low. You choose whether the Pi calls 0x48 or 0x49, and there are four steps. At the start the bus rests, and SDA is high.
+  Step 1, start: the Pi pulls SDA low while SCL is high. Every chip wakes up.
+  Step 2, ticks 1 to 7: the seven address bits go down to the chip, most significant bit first. With 0x48 they are 1001000, and all of them agree with the chip's own address. With 0x49 they are 1001001: the seventh bit differs, so the TMP102 is not meant and stays quiet.
+  Step 3, tick 8: the direction bit 0 goes down. It means that the Pi will write.
+  Step 4, tick 9: the Pi lets go of SDA and listens. With 0x48 the TMP102 pulls SDA low, and a 0 goes up to the Pi. That is the ACK: somebody is there. With 0x49 nobody pulls. SDA goes high, and the Pi reads a 1. That is the NACK: nobody is there.
+  In the first eight ticks every bit goes from the Pi to the chip. In the ninth the only bit goes the other way, or none comes at all.
+```
 
 ## One chip, two numbers
 

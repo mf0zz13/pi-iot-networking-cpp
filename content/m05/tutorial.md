@@ -310,6 +310,16 @@ rise   simple  with memory
 
 In the first five lines, the column in the middle changes four times. The right one goes up once, and stays until the rise has clearly dropped, to 0.31.
 
+```visual
+file: two-limits.html
+caption: Go to and fro between 0.44 and 0.50, and compare the two numbers of changes.
+text: You move the rise along a scale from 0 to 1.5, in steps of 0.0625, the step of the sensor. Below, two displays judge the same rise, each with a green, a yellow and a red LED, its level, and the number of times it has changed. The left one is `simple_level`, with one limit for each level: 0.50 and 1.00. The right one is `next_level`. It goes up at the same limits, and down only below 0.35 and 0.85.
+  At the start the rise is 0.44, and both show level 0, green.
+  One step up, to 0.50: both change to level 1, yellow. One step down, to 0.44: the left one goes back to level 0. The right one stays at level 1, because 0.44 is not below 0.35. Every further step to and fro changes the left one again, and the right one no more.
+  Only at 0.31 does the right one go back to level 0. It is the same between yellow and red: at 1.00 both change to level 2, at 0.94 the left one drops to level 1 and the right one stays, and at 0.81 the right one goes down as well.
+  Between the two limits the right display keeps what it had.
+```
+
 **Why.** `next_level` gets the old level, and returns the new one. The first `while` climbs as long as the next limit is reached. The second goes down only if the rise is below the limit *minus* 0.15. It is a `while` and not an `if`, so that a jump of two levels works at once. The gap of 0.15 is more than two steps of the sensor, so one flipping step can't cross it.
 
 Now use it. In `led_thermometer.cpp`, replace the function `simple_level` with `next_level`, together with its comment. In `run`, add a variable above the loop, because the level has to survive from one round to the next:

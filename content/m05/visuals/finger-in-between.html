@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One finger, two programs</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  html {
+    color-scheme: light dark;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    margin: 0 auto;
+    padding: 4px;
+    max-width: 760px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+  .widget {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    margin: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .title-meta {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .sim-word {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+  .badge {
+    min-width: 6.1em;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      background: var(--field);
+    }
+    .choice[aria-pressed="true"]:hover {
+      background: var(--ink);
+    }
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 5px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .choice .check {
+    flex: 0 0 auto;
+    visibility: hidden;
+  }
+  .choice[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .choice[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+  }
+  .programs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .program {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px;
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+  }
+  .program.has-bus {
+    border-color: var(--blue);
+  }
+  .zone-heading {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .field {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 5px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+  .bus-field {
+    padding: 6px 9px;
+    border-radius: 6px;
+  }
+  .field-label {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--soft);
+    line-height: 1.2;
+  }
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bus-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bus-state .lock-icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: var(--soft);
+  }
+  .bus-state.is-busy .field-value,
+  .bus-state.is-busy .lock-icon {
+    color: var(--blue);
+  }
+  .gets-cards,
+  .drawer-cards {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .drawer-cards {
+    justify-content: center;
+    gap: 3px;
+  }
+  .card,
+  .card-slot {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 28px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .card-slot {
+    border: 1px dashed var(--soft);
+    background: transparent;
+  }
+  .card-good {
+    border: 1.5px solid var(--green);
+    background: color-mix(in srgb, var(--green) 10%, var(--bg));
+    color: var(--ink);
+  }
+  .card-wrong {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--bg) 0 4px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 4px 8px
+    );
+    color: var(--ink);
+  }
+  .card-pointer {
+    width: 24px;
+    height: 24px;
+  }
+  .flight-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+  .result-line {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    min-height: 2.5em;
+    color: var(--soft);
+  }
+  .result-line.is-good {
+    color: var(--green);
+  }
+  .result-line.is-wrong {
+    color: var(--red);
+  }
+  .lower-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 4px 6px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .drawer {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+  .drawer-head {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .drawer-num {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .drawer-sub {
+    display: none;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--soft);
+    text-align: center;
+  }
+  .finger-lane {
+    position: relative;
+    height: 26px;
+    margin-top: -2px;
+  }
+  .finger {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    color: var(--blue);
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .finger-tri {
+    display: block;
+    width: 14px;
+    height: 10px;
+  }
+  .finger-word {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .status-box {
+    display: grid;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+  .status-sizer,
+  .status-text {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.32;
+  }
+  /* Overlap all possible status lines invisibly so the box height never jumps. */
+  .status-sizer {
+    display: grid;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+  .status-sizer > span {
+    grid-area: 1 / 1;
+  }
+  .status-text {
+    align-self: start;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .controls button {
+    min-width: 0;
+    padding: 6px 4px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 10px 8px;
+    }
+    .widget {
+      gap: 12px;
+    }
+    .title {
+      font-size: 17px;
+    }
+    .choices {
+      gap: 10px;
+    }
+    .choice {
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+    .stage {
+      gap: 10px;
+    }
+    .programs {
+      gap: 12px;
+    }
+    .program {
+      gap: 8px;
+      padding: 12px 14px;
+    }
+    .zone-heading {
+      font-size: 14px;
+    }
+    .field {
+      padding: 6px 10px;
+    }
+    .bus-field {
+      padding: 8px 12px;
+    }
+    .field-label,
+    .field-value,
+    .result-line,
+    .drawer-num,
+    .finger-word,
+    .status-sizer,
+    .status-text {
+      font-size: 14px;
+    }
+    .bus-state .lock-icon {
+      width: 18px;
+      height: 18px;
+    }
+    .gets-cards,
+    .drawer-cards {
+      gap: 6px;
+    }
+    .card,
+    .card-slot {
+      width: 42px;
+      height: 34px;
+      font-size: 14px;
+    }
+    .card-pointer {
+      width: 28px;
+      height: 28px;
+    }
+    .result-line {
+      min-height: 2.5em;
+    }
+    .lower-zone {
+      gap: 10px;
+      padding: 12px 12px 14px;
+    }
+    .drawer-grid {
+      gap: 8px;
+    }
+    .drawer {
+      gap: 6px;
+      padding: 8px 6px 10px;
+    }
+    .drawer-sub {
+      display: block;
+    }
+    .finger-lane {
+      height: 30px;
+      margin-top: -2px;
+    }
+    .finger-tri {
+      width: 16px;
+      height: 11px;
+    }
+    .status-box {
+      padding: 10px 12px;
+    }
+    .status-sizer,
+    .status-text {
+      line-height: 1.4;
+    }
+    .controls {
+      gap: 10px;
+    }
+    .controls button {
+      padding: 8px 12px;
+    }
+  }
+
+  @media (min-width: 680px) {
+    .programs {
+      gap: 16px;
+    }
+    .lower-zone {
+      padding: 14px 16px 16px;
+    }
+    .drawer-grid {
+      gap: 12px;
+    }
+    .gets-cards,
+    .drawer-cards {
+      gap: 8px;
+    }
+    .card,
+    .card-slot {
+      width: 52px;
+      height: 38px;
+      font-size: 15px;
+    }
+    .card-pointer {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="title-row">
+    <h1 class="title">One finger, two programs</h1>
+    <div class="title-meta">
+      <span class="sim-word">Simulation</span>
+      <span class="badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Transactions per read">
+    <button type="button" class="choice" id="choice-two" data-choice="two" aria-pressed="true">
+      <span class="check" aria-hidden="true">&#x2713;</span>
+      <span>two transactions each</span>
+    </button>
+    <button type="button" class="choice" id="choice-one" data-choice="one" aria-pressed="false">
+      <span class="check" aria-hidden="true">&#x2713;</span>
+      <span>one transaction each</span>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+
+    <div class="programs">
+      <section class="program" id="program-a" aria-label="Program A">
+        <h2 class="zone-heading">Program A</h2>
+        <div class="field">
+          <span class="field-label">wants</span>
+          <span class="field-value" id="wants-a">register 0</span>
+        </div>
+        <div class="field">
+          <span class="field-label">gets</span>
+          <span class="gets-cards" id="gets-a" role="group" aria-label="empty">
+            <span class="card-slot" id="gets-a-0"></span>
+            <span class="card-slot" id="gets-a-1"></span>
+          </span>
+        </div>
+        <p class="result-line" id="text-a"></p>
+      </section>
+
+      <section class="program" id="program-b" aria-label="Program B">
+        <h2 class="zone-heading">Program B</h2>
+        <div class="field">
+          <span class="field-label">wants</span>
+          <span class="field-value" id="wants-b">register 1</span>
+        </div>
+        <div class="field">
+          <span class="field-label">gets</span>
+          <span class="gets-cards" id="gets-b" role="group" aria-label="empty">
+            <span class="card-slot" id="gets-b-0"></span>
+            <span class="card-slot" id="gets-b-1"></span>
+          </span>
+        </div>
+        <p class="result-line" id="text-b"></p>
+      </section>
+    </div>
+
+    <div class="field bus-field">
+      <span class="field-label">the bus</span>
+      <span class="bus-state" id="bus-state">
+        <span class="field-value" id="bus-value">free</span>
+        <svg class="lock-icon" id="lock-open" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="7.5" width="10" height="6.5" rx="1.5"></rect>
+          <path d="M5 7.5V5c0-1.66 1.34-3 3-3 1.35 0 2.49.89 2.86 2.12"></path>
+        </svg>
+        <svg class="lock-icon" id="lock-closed" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <rect x="3" y="7.5" width="10" height="6.5" rx="1.5"></rect>
+          <path d="M5 7.5V5c0-1.66 1.34-3 3-3s3 1.34 3 3v2.5"></path>
+        </svg>
+      </span>
+    </div>
+
+    <section class="lower-zone" aria-label="TMP102, address 0x48">
+      <h2 class="zone-heading">TMP102, address 0x48</h2>
+      <div class="drawer-grid">
+        <div class="drawer" id="drawer-0">
+          <div class="drawer-head">
+            <span class="drawer-num" id="drawer-num-0">0</span>
+            <span class="drawer-sub">temperature</span>
+          </div>
+          <div class="drawer-cards">
+            <span class="card" id="drawer-0-0">17</span>
+            <span class="card" id="drawer-0-1">50</span>
+          </div>
+        </div>
+        <div class="drawer" id="drawer-1">
+          <div class="drawer-head">
+            <span class="drawer-num" id="drawer-num-1">1</span>
+            <span class="drawer-sub">configuration</span>
+          </div>
+          <div class="drawer-cards">
+            <span class="card" id="drawer-1-0">60</span>
+            <span class="card" id="drawer-1-1">a0</span>
+          </div>
+        </div>
+        <div class="drawer" id="drawer-2">
+          <div class="drawer-head">
+            <span class="drawer-num" id="drawer-num-2">2</span>
+            <span class="drawer-sub" aria-hidden="true">&nbsp;</span>
+          </div>
+          <div class="drawer-cards">
+            <span class="card" id="drawer-2-0">4b</span>
+            <span class="card" id="drawer-2-1">00</span>
+          </div>
+        </div>
+        <div class="drawer" id="drawer-3">
+          <div class="drawer-head">
+            <span class="drawer-num" id="drawer-num-3">3</span>
+            <span class="drawer-sub" aria-hidden="true">&nbsp;</span>
+          </div>
+          <div class="drawer-cards">
+            <span class="card" id="drawer-3-0">50</span>
+            <span class="card" id="drawer-3-1">00</span>
+          </div>
+        </div>
+      </div>
+      <div class="finger-lane" id="finger-lane">
+        <div class="finger" id="finger">
+          <svg class="finger-tri" viewBox="0 0 14 10" aria-hidden="true">
+            <polygon points="7,0 14,10 0,10" fill="currentColor"></polygon>
+          </svg>
+          <span class="finger-word">finger</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="status-box">
+    <div class="status-sizer" id="status-sizer" aria-hidden="true"></div>
+    <p class="status-text" id="status-text" aria-live="polite" aria-atomic="true">A wants the temperature, B the configuration. The chip's finger is still on drawer 3, from an earlier question.</p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" data-control="play" id="btn-play">Play</button>
+    <button type="button" data-control="pause" id="btn-pause" disabled>Pause</button>
+    <button type="button" data-control="step" id="btn-step">Step</button>
+    <button type="button" data-control="reset" id="btn-reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var FIRST_STATUS = "A wants the temperature, B the configuration. The chip's finger is still on drawer 3, from an earlier question.";
+
+  var STATES = {
+    two: [
+      {
+        finger: 3, bus: "free", owner: null,
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: FIRST_STATUS
+      },
+      {
+        finger: 0, bus: "free", owner: null,
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: "A names register 0 and sends a stop. The finger is on drawer 0, and the bus is free."
+      },
+      {
+        finger: 1, bus: "free", owner: null,
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: "B gets in between and names register 1. Now the finger is on drawer 1."
+      },
+      {
+        finger: 1, bus: "free", owner: null,
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: ["60", "a0"], bMark: "good", bText: "configuration \u2713", bTone: "is-good",
+        status: "B reads two bytes, from the drawer under the finger. It gets the configuration, as it wanted."
+      },
+      {
+        finger: 1, bus: "free", owner: null,
+        aGets: ["60", "a0"], aMark: "wrong", aText: "configuration \u2717", aTone: "is-wrong",
+        bGets: ["60", "a0"], bMark: "good", bText: "configuration \u2713", bTone: "is-good",
+        status: "A reads too, and the finger is still on drawer 1. A takes 60 a0 for a temperature: 96.625 \u00b0C. No call has failed."
+      }
+    ],
+    one: [
+      {
+        finger: 3, bus: "free", owner: null,
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: FIRST_STATUS
+      },
+      {
+        finger: 0, bus: "A's", owner: "A",
+        aGets: null, aMark: null, aText: "", aTone: "",
+        bGets: null, bMark: null, bText: "waits", bTone: "",
+        status: "A names register 0 and sends no stop. The bus is still A's, so B has to wait."
+      },
+      {
+        finger: 0, bus: "free", owner: null,
+        aGets: ["17", "50"], aMark: "good", aText: "temperature \u2713", aTone: "is-good",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: "A sends a second start and reads two bytes. Then comes the stop, and the bus is free."
+      },
+      {
+        finger: 1, bus: "B's", owner: "B",
+        aGets: ["17", "50"], aMark: "good", aText: "temperature \u2713", aTone: "is-good",
+        bGets: null, bMark: null, bText: "", bTone: "",
+        status: "Now it is B's turn. It names register 1 and keeps the bus."
+      },
+      {
+        finger: 1, bus: "free", owner: null,
+        aGets: ["17", "50"], aMark: "good", aText: "temperature \u2713", aTone: "is-good",
+        bGets: ["60", "a0"], bMark: "good", bText: "configuration \u2713", bTone: "is-good",
+        status: "B reads and sends the stop. Both have what they asked for, because nobody got in between."
+      }
+    ]
+  };
+
+  var EVENTS = {
+    two: {
+      1: { kind: "point", program: "A", card: "0", drawer: 0, takeBus: true, beatMs: 0, cardMs: 750, fingerMs: 850 },
+      2: { kind: "point", program: "B", card: "1", drawer: 1, takeBus: true, beatMs: 0, cardMs: 950, fingerMs: 650 },
+      3: { kind: "read", program: "B", drawer: 1, bytes: ["60", "a0"], duration: 1400 },
+      4: { kind: "read", program: "A", drawer: 1, bytes: ["60", "a0"], duration: 1400 }
+    },
+    one: {
+      1: { kind: "point", program: "A", card: "0", drawer: 0, takeBus: true, beatMs: 150, cardMs: 700, fingerMs: 750 },
+      2: { kind: "read", program: "A", drawer: 0, bytes: ["17", "50"], duration: 1400 },
+      3: { kind: "point", program: "B", card: "1", drawer: 1, takeBus: true, beatMs: 150, cardMs: 850, fingerMs: 600 },
+      4: { kind: "read", program: "B", drawer: 1, bytes: ["60", "a0"], duration: 1400 }
+    }
+  };
+
+  var badgeEl = document.getElementById("step-badge");
+  var choiceTwo = document.getElementById("choice-two");
+  var choiceOne = document.getElementById("choice-one");
+  var stageEl = document.getElementById("stage");
+  var flightLayer = document.getElementById("flight-layer");
+  var programA = document.getElementById("program-a");
+  var programB = document.getElementById("program-b");
+  var wantsA = document.getElementById("wants-a");
+  var wantsB = document.getElementById("wants-b");
+  var getsGroups = {
+    A: document.getElementById("gets-a"),
+    B: document.getElementById("gets-b")
+  };
+  var getsSlots = {
+    A: [document.getElementById("gets-a-0"), document.getElementById("gets-a-1")],
+    B: [document.getElementById("gets-b-0"), document.getElementById("gets-b-1")]
+  };
+  var textA = document.getElementById("text-a");
+  var textB = document.getElementById("text-b");
+  var busState = document.getElementById("bus-state");
+  var busValue = document.getElementById("bus-value");
+  var lockOpen = document.getElementById("lock-open");
+  var lockClosed = document.getElementById("lock-closed");
+  var drawers = [
+    document.getElementById("drawer-0"),
+    document.getElementById("drawer-1"),
+    document.getElementById("drawer-2"),
+    document.getElementById("drawer-3")
+  ];
+  var drawerNums = [
+    document.getElementById("drawer-num-0"),
+    document.getElementById("drawer-num-1"),
+    document.getElementById("drawer-num-2"),
+    document.getElementById("drawer-num-3")
+  ];
+  var drawerCards = {
+    0: [document.getElementById("drawer-0-0"), document.getElementById("drawer-0-1")],
+    1: [document.getElementById("drawer-1-0"), document.getElementById("drawer-1-1")]
+  };
+  var fingerLane = document.getElementById("finger-lane");
+  var fingerEl = document.getElementById("finger");
+  var statusSizer = document.getElementById("status-sizer");
+  var statusText = document.getElementById("status-text");
+  var playBtn = document.getElementById("btn-play");
+  var pauseBtn = document.getElementById("btn-pause");
+  var stepBtn = document.getElementById("btn-step");
+  var resetBtn = document.getElementById("btn-reset");
+
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  var mode = "two";
+  var step = 0;
+  var playing = false;
+  var moving = false;
+  var targetStep = null;
+  var activeAnims = [];
+  var beatTimer = null;
+  var pauseTimer = null;
+  var runToken = 0; // Incremented on cancel/reset so stale animation callbacks are ignored.
+  var lastStageWidth = 0;
+
+  function fillStatusSizer() {
+    var modes = ["two", "one"];
+    var seen = {};
+    for (var m = 0; m < modes.length; m++) {
+      var list = STATES[modes[m]];
+      for (var i = 0; i < list.length; i++) {
+        var text = list[i].status;
+        if (seen[text]) continue;
+        seen[text] = true;
+        var span = document.createElement("span");
+        span.textContent = text;
+        statusSizer.appendChild(span);
+      }
+    }
+  }
+
+  function readingPauseMs(currentMode, currentStep) {
+    if ((currentMode === "two" && currentStep === 2) || currentStep === 4) {
+      return 3500;
+    }
+    return 2500;
+  }
+
+  function setBusDisplay(label, owner) {
+    busValue.textContent = label;
+    var locked = owner !== null;
+    lockOpen.toggleAttribute("hidden", locked);   // an SVG element has no property 'hidden'
+    lockClosed.toggleAttribute("hidden", !locked);
+    busState.classList.toggle("is-busy", locked);
+    programA.classList.toggle("has-bus", owner === "A");
+    programB.classList.toggle("has-bus", owner === "B");
+  }
+
+  function renderGets(program, bytes, mark) {
+    var slots = getsSlots[program];
+    var group = getsGroups[program];
+    if (!bytes) {
+      for (var i = 0; i < slots.length; i++) {
+        slots[i].textContent = "";
+        slots[i].className = "card-slot";
+      }
+      group.setAttribute("aria-label", "empty");
+      return;
+    }
+    var cardClass = mark === "good" ? "card card-good" : "card card-wrong";
+    for (var j = 0; j < slots.length; j++) {
+      slots[j].textContent = bytes[j];
+      slots[j].className = cardClass;
+    }
+    group.setAttribute("aria-label", bytes.join(" ") + ", " + mark);
+  }
+
+  function renderTextLine(el, text, tone) {
+    el.textContent = text;
+    el.className = tone ? "result-line " + tone : "result-line";
+  }
+
+  function fingerTransformFor(col) {
+    var laneRect = fingerLane.getBoundingClientRect();
+    var drawerRect = drawers[col].getBoundingClientRect();
+    var centerX = drawerRect.left - laneRect.left + drawerRect.width / 2;
+    return "translate3d(" + centerX.toFixed(2) + "px, 0, 0) translateX(-50%)";
+  }
+
+  function positionFinger(col) {
+    fingerEl.style.transform = fingerTransformFor(col);
+  }
+
+  function render(stepNum) {
+    var s = STATES[mode][stepNum];
+    badgeEl.textContent = stepNum === 0 ? "Ready" : "Step " + stepNum + " of 4";
+    choiceTwo.setAttribute("aria-pressed", mode === "two" ? "true" : "false");
+    choiceOne.setAttribute("aria-pressed", mode === "one" ? "true" : "false");
+    setBusDisplay(s.bus, s.owner);
+    renderGets("A", s.aGets, s.aMark);
+    renderGets("B", s.bGets, s.bMark);
+    renderTextLine(textA, s.aText, s.aTone);
+    renderTextLine(textB, s.bText, s.bTone);
+    statusText.textContent = s.status;
+    positionFinger(s.finger);
+  }
+
+  function updateButtons() {
+    playBtn.disabled = playing || step >= 4;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = step >= 4;
+    resetBtn.disabled = false;
+  }
+
+  function cancelAll() {
+    runToken += 1;
+    if (beatTimer !== null) {
+      window.clearTimeout(beatTimer);
+      beatTimer = null;
+    }
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    for (var i = 0; i < activeAnims.length; i++) {
+      activeAnims[i].cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = "";
+  }
+
+  function clearFlightLayer() {
+    flightLayer.innerHTML = "";
+  }
+
+  function finishStep(settledStep) {
+    activeAnims = [];
+    clearFlightLayer();
+    step = settledStep;
+    targetStep = null;
+    moving = false;
+    render(step);
+    if (step >= 4) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing && step < 4) {
+      schedulePause();
+    }
+  }
+
+  function completeMovement() {
+    if (!moving || targetStep === null) return;
+    var destination = targetStep;
+    cancelAll();
+    step = destination;
+    targetStep = null;
+    moving = false;
+    render(step);
+    if (step >= 4) {
+      playing = false;
+    }
+    updateButtons();
+  }
+
+  function schedulePause() {
+    var token = runToken;
+    var delay = readingPauseMs(mode, step);
+    pauseTimer = window.setTimeout(function () {
+      if (token !== runToken) return;
+      pauseTimer = null;
+      if (playing && step < 4) {
+        startStep(step + 1);
+      }
+    }, delay);
+  }
+
+  function createClone(text, extraClass) {
+    var clone = document.createElement("span");
+    clone.className = extraClass ? "card flight-card " + extraClass : "card flight-card";
+    clone.textContent = text;
+    flightLayer.appendChild(clone);
+    return clone;
+  }
+
+  function transformAtRectCenter(clone, targetRect, layerRect) {
+    var x = targetRect.left - layerRect.left + (targetRect.width - clone.offsetWidth) / 2;
+    var y = targetRect.top - layerRect.top + (targetRect.height - clone.offsetHeight) / 2;
+    return "translate3d(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px, 0)";
+  }
+
+  function animateClone(clone, fromRect, toRect, duration, token, onDone) {
+    var layerRect = flightLayer.getBoundingClientRect();
+    var startTransform = transformAtRectCenter(clone, fromRect, layerRect);
+    var endTransform = transformAtRectCenter(clone, toRect, layerRect);
+    // Keep the destination as inline style so there is no snapback when the animation finishes.
+    clone.style.transform = endTransform;
+    var anim = clone.animate(
+      [{ transform: startTransform }, { transform: endTransform }],
+      { duration: duration, easing: "ease-in-out" }
+    );
+    activeAnims.push(anim);
+    anim.onfinish = function () {
+      if (token !== runToken) return;
+      if (onDone) onDone();
+    };
+  }
+
+  function slideFinger(fromCol, toCol, duration, token, onDone) {
+    var startTransform = fingerTransformFor(fromCol);
+    var endTransform = fingerTransformFor(toCol);
+    fingerEl.style.transform = endTransform;
+    var anim = fingerEl.animate(
+      [{ transform: startTransform }, { transform: endTransform }],
+      { duration: duration, easing: "ease-in-out" }
+    );
+    activeAnims.push(anim);
+    anim.onfinish = function () {
+      if (token !== runToken) return;
+      if (onDone) onDone();
+    };
+  }
+
+  function startPointEvent(ev, fromFinger, nextStep, token) {
+    function launchCard() {
+      var fromEl = ev.program === "A" ? wantsA : wantsB;
+      var toEl = drawerNums[ev.drawer];
+      var clone = createClone(ev.card, "card-pointer");
+      animateClone(clone, fromEl.getBoundingClientRect(), toEl.getBoundingClientRect(), ev.cardMs, token, function () {
+        slideFinger(fromFinger, ev.drawer, ev.fingerMs, token, function () {
+          finishStep(nextStep);
+        });
+      });
+    }
+
+    if (ev.takeBus) {
+      setBusDisplay(ev.program + "'s", ev.program);
+      beatTimer = window.setTimeout(function () {
+        if (token !== runToken) return;
+        beatTimer = null;
+        launchCard();
+      }, ev.beatMs);
+      return;
+    }
+    launchCard();
+  }
+
+  function startReadEvent(ev, nextStep, token) {
+    setBusDisplay(ev.program + "'s", ev.program);   // a read on its own is a transaction too
+    var sourceCards = drawerCards[ev.drawer];
+    var destSlots = getsSlots[ev.program];
+    var remaining = 2;
+    for (var i = 0; i < 2; i++) {
+      var clone = createClone(ev.bytes[i], "");
+      animateClone(clone, sourceCards[i].getBoundingClientRect(), destSlots[i].getBoundingClientRect(), ev.duration, token, function () {
+        remaining -= 1;
+        if (remaining === 0) {
+          finishStep(nextStep);
+        }
+      });
+    }
+  }
+
+  function startStep(nextStep) {
+    if (nextStep > 4) return;
+    if (reducedMotion.matches) {
+      step = nextStep;
+      targetStep = null;
+      moving = false;
+      render(step);
+      if (step >= 4) {
+        playing = false;
+      }
+      updateButtons();
+      if (playing && step < 4) {
+        schedulePause();
+      }
+      return;
+    }
+
+    var ev = EVENTS[mode][nextStep];
+    var fromFinger = STATES[mode][step].finger;
+    var token = runToken;
+    moving = true;
+    targetStep = nextStep;
+    updateButtons();
+
+    if (ev.kind === "point") {
+      startPointEvent(ev, fromFinger, nextStep, token);
+    } else {
+      startReadEvent(ev, nextStep, token);
+    }
+  }
+
+  function resetToStart(nextMode) {
+    cancelAll();
+    mode = nextMode;
+    playing = false;
+    moving = false;
+    targetStep = null;
+    step = 0;
+    render(0);
+    updateButtons();
+  }
+
+  function handleResize() {
+    // Ignore height-only resizes (such as mobile browser chrome hiding on scroll).
+    var width = stageEl.clientWidth;
+    if (!width || width === lastStageWidth) return;
+    lastStageWidth = width;
+    if (moving) {
+      var wasPlaying = playing;
+      completeMovement();
+      if (wasPlaying && step < 4) {
+        playing = true;
+        updateButtons();
+        schedulePause();
+      }
+      return;
+    }
+    positionFinger(STATES[mode][step].finger);
+  }
+
+  choiceTwo.addEventListener("click", function () {
+    resetToStart("two");
+  });
+
+  choiceOne.addEventListener("click", function () {
+    resetToStart("one");
+  });
+
+  playBtn.addEventListener("click", function () {
+    if (playing || step >= 4) return;
+    playing = true;
+    updateButtons();
+    if (!moving) {
+      startStep(step + 1);
+    }
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing && !moving) return;
+    playing = false;
+    if (moving) {
+      completeMovement();
+    } else {
+      cancelAll();
+      updateButtons();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    if (step >= 4) return;
+    playing = false;
+    if (moving) {
+      completeMovement();
+    } else {
+      cancelAll();
+    }
+    if (step < 4) {
+      startStep(step + 1);
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    resetToStart(mode);
+  });
+
+  window.addEventListener("resize", handleResize);
+  if (typeof ResizeObserver === "function") {
+    var observer = new ResizeObserver(handleResize);
+    observer.observe(stageEl);
+  }
+
+  fillStatusSizer();
+  render(0);
+  updateButtons();
+  lastStageWidth = stageEl.clientWidth;
+  window.requestAnimationFrame(function () {
+    if (!moving) {
+      positionFinger(STATES[mode][step].finger);
+    }
+  });
+})();
+</script>
+</body>
+</html>

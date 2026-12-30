@@ -55,7 +55,15 @@ So I2C forbids pushing. Think of a roller blind. A spring pulls it up. Anybody m
 
 One consequence is worth a line on your sheet: **a wire that nobody pulls reads as 1.** Eight ticks on which nobody says anything look like the byte `ff`. You will meet that byte again.
 
-<!-- visual: one wire with its spring (the pull-up) and two hands, the Pi and the TMP102. Two switches: lets go / pulls low. The wire's level, 1 or 0, follows from both. Four cases; in the last one both pull, and the current through the pull-up is still 1.8 mA. -->
+```visual
+file: one-hand-is-enough.html
+caption: Let the Pi pull, then the TMP102, then both. Watch the wire and the current.
+text: The wire SDA joins the Pi and the TMP102. On the Pi's side a pull-up of 1.8 kΩ leads from 3.3 V to the wire. Each of the two chips has a switch from the wire to GND, and you open or close it: open is "lets go", closed is "pulls low". Nothing in the picture can push the wire up except the pull-up.
+  Both let go: no current flows, the wire is high, and it reads as 1.
+  Only the Pi pulls: 1.8 mA flow from 3.3 V through the pull-up and the Pi's switch to GND. The wire is low, and it reads as 0.
+  Only the TMP102 pulls: the same 1.8 mA flow through the pull-up, along the wire and through the chip's switch. The wire is low, and it reads as 0.
+  Both pull: the wire is low, as with one hand. The current is still 1.8 mA, because all of it comes through the one resistor, and then it divides between the two switches. Nobody is harmed.
+```
 
 ## Two wires, two jobs
 
@@ -65,6 +73,14 @@ One consequence is worth a line on your sheet: **a wire that nobody pulls reads 
 | **SDA** | serial data | GPIO2, header pin 3 | whoever is talking at the moment |
 
 A bit is the level of SDA **while SCL is high**. While SCL is low, the talker may change SDA for the next bit. So both sides know when a bit counts, and nobody has to agree on a speed beforehand. The Pi's bus makes 100,000 ticks per second unless you change it. For a computer that is slow. For a thermometer it is plenty.
+
+```visual
+file: when-a-bit-counts.svg
+caption: Four ticks and four bits. SDA counts in the shaded stretches only.
+text: Two lines run from left to right, SCL above and SDA below. SCL goes up and down four times. Each stretch in which it is high is shaded, because there SDA counts.
+  SDA is high in the first shaded stretch, low in the second and the third, and high in the fourth. So the bits are 1, 0, 0, 1.
+  SDA changes twice: from high to low between the first and the second tick, and from low to high between the third and the fourth. Both changes lie in stretches where SCL is low. Between the second and the third tick SDA stays low, because two equal bits follow each other. Only the ticks of SCL show that these are two bits and not one.
+```
 
 > **Pi 4B limit:** GPIO2 and GPIO3 are the only pins of the Pi with pull-ups of 1.8 kΩ on the board, and the only ones that lead to this bus. That is why the sensor goes there, and why you need no resistor. The button's spring has about 50 kΩ. It would be too weak here: the wire has to be up again a few millionths of a second after everybody has let go.
 

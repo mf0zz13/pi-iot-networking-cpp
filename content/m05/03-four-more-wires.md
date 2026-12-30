@@ -66,7 +66,15 @@ Each pin must stand in a **different** row. Two pins in one row would be joined 
 
 Does your breakout have two rows of three pins? Then column g would join them in pairs. Set it across the gap instead, with three pins on each side, in rows that are empty on both sides: below the button, for example in rows 28 to 30. Each wire goes into a free hole of its pin's row, on the same side of the gap.
 
-<!-- visual (still, svg): the finished board from module 03 (finished-board.svg), with the breakout in g8 to g13 and the four new wires to pins 1, 3, 5 and 9. The old wires pale, the new ones strong. The breakout's labels are an example, "GND V+ SDA SCL ADD0 ALT", and the picture says that the order may differ. Pins 2 and 4 marked "5 V, keep away". -->
+```visual
+file: sensor-on-the-board.svg
+caption: The board from module 03, pale, and the four new wires. The labels on your breakout may stand in another order.
+text: On the left is the header of the Pi with its pins 1 to 18, on the right the breadboard with the columns a to j and the rows 1 to 26. The circuit from module 03 is drawn pale: three LEDs with their resistors, the button, five wires to the Pi and four jumpers. Nothing of it moves.
+  The breakout with the TMP102 lies on the right half. Its six pins stand in column g, in rows 8 to 13, and its board covers the columns h to j. In this example the labels are, from top to bottom, GND, SCL, SDA, V+, ADD0 and ALT.
+  Four new wires start in column f, each in the row of its pin. From row 8, GND, a wire goes to header pin 9. From row 9, SCL, to pin 5. From row 10, SDA, to pin 3. From row 11, V+, to pin 1. ADD0 and ALT get no wire.
+  Header pins 2 and 4, directly beside pins 1 and 3, are marked: 5 V, keep away.
+  If your breakout has another order, the wires start in other rows. They still end at the same header pins.
+```
 
 ## Build it, in this order
 

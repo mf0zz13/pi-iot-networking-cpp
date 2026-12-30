@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One limit or two</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+.widget{width:100%;max-width:760px;margin:0 auto;padding:6px}
+.title-bar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.title{margin:0;font-size:15px;font-weight:700;line-height:1.25}
+.sim-tag{font-size:13px;font-weight:400;color:var(--soft);white-space:nowrap}
+.stage{display:flex;flex-direction:column;gap:6px}
+.zone-rise{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 8px}
+.zone-panel{background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:7px 6px}
+.zone-title{margin:0;font-size:13px;font-weight:700;line-height:1.25}
+.zone-rise .zone-title{margin-bottom:2px}
+.fn-name{margin:1px 0 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.25;color:var(--soft)}
+.scale-box{width:100%;--thumb-w:20px}
+.scale-svg{display:block;width:100%;height:109px;font-variant-numeric:tabular-nums}
+.hatch-bg{fill:var(--field)}
+.hatch-line{stroke:color-mix(in srgb,var(--yellow) 20%,var(--field));stroke-width:3}
+.axis-line{stroke:var(--ink);stroke-width:1.5}
+.end-tick{stroke:var(--soft);stroke-width:1.5}
+.tick-up{stroke:var(--ink);stroke-width:2}
+.tick-down{stroke:var(--yellow);stroke-width:2;stroke-dasharray:3.5 2.5}
+.label-end{fill:var(--soft);font-size:13px}
+.label-up{fill:var(--ink);font-size:13px}
+.label-down{fill:var(--yellow);font-size:13px}
+.label-val{font-weight:600}
+.marker-num{fill:var(--blue);font-size:13px;font-weight:700}
+.marker-tri{fill:var(--blue)}
+.marker-dot{fill:var(--blue);stroke:var(--field);stroke-width:1.5}
+.rise-slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+.rise-slider:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.rise-slider::-webkit-slider-runnable-track{width:100%;height:6px;margin:0;padding:0;border:0;border-radius:3px;background:var(--line);box-shadow:inset 0 0 0 1px var(--soft)}
+.rise-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:var(--thumb-w);height:28px;margin-top:-11px;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(var(--bg),var(--bg)) center/2px 12px no-repeat,var(--blue)}
+.rise-slider::-moz-range-track{width:100%;height:6px;margin:0;padding:0;border:0;border-radius:3px;background:var(--line);box-shadow:inset 0 0 0 1px var(--soft)}
+.rise-slider::-moz-range-thumb{box-sizing:border-box;width:var(--thumb-w);height:28px;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(var(--bg),var(--bg)) center/2px 12px no-repeat,var(--blue)}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
+.btn{min-height:44px;padding:6px 3px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}
+.btn:disabled{opacity:0.45;cursor:default}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.leds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
+.led{display:flex;flex-direction:column;align-items:center}
+.led-dot{width:26px;height:26px;border-radius:50%;background:var(--bg);border:1px dashed var(--soft)}
+.led.is-on .led-dot{border:3px solid var(--ink)}
+.led.is-on[data-color="green"] .led-dot{background:var(--green)}
+.led.is-on[data-color="yellow"] .led-dot{background:var(--yellow)}
+.led.is-on[data-color="red"] .led-dot{background:var(--red)}
+.led-name{margin-top:3px;font-size:13px;line-height:1.2;color:var(--soft)}
+.led.is-on .led-name{color:var(--ink);font-weight:600}
+.led-on{margin-top:1px;min-height:1.2em;font-size:13px;font-weight:700;line-height:1.2;color:var(--ink)}
+.fields{display:grid;gap:5px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:4px;padding:3px 7px;background:var(--bg);line-height:1.25;font-size:13px}
+.field-label{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--soft);font-weight:600;white-space:nowrap}
+.field-value{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:13px;line-height:1.35;min-height:calc(3 * 1.35em + 16px)}
+@media (min-width:520px){
+  .widget{padding:12px}
+  .title-bar{margin-bottom:10px}
+  .title{font-size:17px}
+  .sim-tag{font-size:14px}
+  .stage{gap:12px}
+  .zone-rise{padding:12px 16px}
+  .zone-panel{padding:12px 12px}
+  .zone-title{font-size:14px}
+  .fn-name{font-size:14px;margin:2px 0 10px}
+  .scale-box{--thumb-w:24px}
+  .scale-svg{height:122px}
+  .label-end,.label-up,.label-down,.marker-num{font-size:14px}
+  .tick-up{stroke-width:2.2}
+  .tick-down{stroke-width:2.2;stroke-dasharray:4 2}
+  .rise-slider::-webkit-slider-runnable-track{height:8px;border-radius:4px}
+  .rise-slider::-moz-range-track{height:8px;border-radius:4px}
+  .rise-slider::-webkit-slider-thumb{height:30px;margin-top:-11px}
+  .rise-slider::-moz-range-thumb{height:30px}
+  .controls{gap:10px;margin-top:8px}
+  .btn{font-size:14px;padding:10px 12px}
+  .panels{gap:12px}
+  .leds{margin-bottom:12px}
+  .led-dot{width:34px;height:34px}
+  .led-name,.led-on{font-size:14px}
+  .led-name{margin-top:5px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .field{font-size:14px;padding:6px 7px}
+  .status{font-size:14px;padding:9px 12px;min-height:calc(2 * 1.35em + 20px)}
+}
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="title-bar">
+    <h1 class="title">One limit or two</h1>
+    <span class="sim-tag">Simulation</span>
+  </header>
+  <div class="stage">
+    <section class="zone-rise" aria-labelledby="rise-heading">
+      <h2 id="rise-heading" class="zone-title">The rise above the reference</h2>
+      <div id="scale-box" class="scale-box">
+        <svg id="scale" class="scale-svg" viewBox="0 0 294 109" height="109" aria-hidden="true"></svg>
+        <input id="rise" class="rise-slider" type="range" min="0" max="24" step="1" value="7" aria-label="rise" aria-valuetext="0.44">
+      </div>
+      <div class="controls">
+        <button id="cooler" class="btn" type="button">one step cooler</button>
+        <button id="warmer" class="btn" type="button">one step warmer</button>
+        <button id="reset" class="btn" type="button">Start again</button>
+      </div>
+    </section>
+    <div class="panels">
+      <section class="zone-panel" aria-labelledby="left-heading">
+        <h2 id="left-heading" class="zone-title">One limit</h2>
+        <div class="fn-name">simple_level</div>
+        <div id="left-leds" class="leds">
+          <div class="led" data-color="green">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">green</span>
+            <span class="led-on"></span>
+          </div>
+          <div class="led" data-color="yellow">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">yellow</span>
+            <span class="led-on"></span>
+          </div>
+          <div class="led" data-color="red">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">red</span>
+            <span class="led-on"></span>
+          </div>
+        </div>
+        <div class="fields">
+          <div class="field"><span class="field-label">level</span><span id="left-level" class="field-value">0</span></div>
+          <div class="field"><span class="field-label">changes</span><span id="left-changes" class="field-value">0</span></div>
+        </div>
+      </section>
+      <section class="zone-panel" aria-labelledby="right-heading">
+        <h2 id="right-heading" class="zone-title">Two limits</h2>
+        <div class="fn-name">next_level</div>
+        <div id="right-leds" class="leds">
+          <div class="led" data-color="green">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">green</span>
+            <span class="led-on"></span>
+          </div>
+          <div class="led" data-color="yellow">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">yellow</span>
+            <span class="led-on"></span>
+          </div>
+          <div class="led" data-color="red">
+            <span class="led-dot" aria-hidden="true"></span>
+            <span class="led-name">red</span>
+            <span class="led-on"></span>
+          </div>
+        </div>
+        <div class="fields">
+          <div class="field"><span class="field-label">level</span><span id="right-level" class="field-value">0</span></div>
+          <div class="field"><span class="field-label">changes</span><span id="right-changes" class="field-value">0</span></div>
+        </div>
+      </section>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</main>
+<script>
+(() => {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MAX_STEP = 24;
+  const STEP_SIZE = 0.0625;
+  const MAX_RISE = 1.5;
+  const START_STEP = 7;
+  const INITIAL_STATUS = "The rise is 0.44. Go one step up and one step down, a few times, and compare the changes.";
+
+  const scaleBox = document.getElementById("scale-box");
+  const scaleSvg = document.getElementById("scale");
+  const slider = document.getElementById("rise");
+  const coolerBtn = document.getElementById("cooler");
+  const warmerBtn = document.getElementById("warmer");
+  const resetBtn = document.getElementById("reset");
+  const statusEl = document.getElementById("status");
+  const wideQuery = window.matchMedia("(min-width: 520px)");
+
+  const leftPanel = {
+    leds: Array.from(document.querySelectorAll("#left-leds .led")),
+    level: document.getElementById("left-level"),
+    changes: document.getElementById("left-changes")
+  };
+  const rightPanel = {
+    leds: Array.from(document.querySelectorAll("#right-leds .led")),
+    level: document.getElementById("right-level"),
+    changes: document.getElementById("right-changes")
+  };
+
+  let currentStep = START_STEP;
+  let leftLevel = 0;
+  let rightLevel = 0;
+  let leftChanges = 0;
+  let rightChanges = 0;
+
+  let geo = null;
+  let markerNum = null;
+  let markerTri = null;
+  let markerDot = null;
+
+  function simpleLevel(rise) {
+    if (rise >= 1.0) return 2;
+    if (rise >= 0.5) return 1;
+    return 0;
+  }
+
+  function nextLevel(level, rise) {
+    const step = 0.5;
+    const extra = 0.15;
+    while (level < 2 && rise >= (level + 1) * step) ++level;
+    while (level > 0 && rise < level * step - extra) --level;
+    return level;
+  }
+
+  function riseFor(step) {
+    return step * STEP_SIZE;
+  }
+
+  function formatRise(rise) {
+    return rise.toFixed(2);
+  }
+
+  function makeStatus(riseText, s, n, leftChanged, rightChanged) {
+    if (s !== n) {
+      return "Rise " + riseText + ". One limit: level " + s + ". Two limits: still level " + n + ", because the rise is not below the lower limit.";
+    }
+    if (leftChanged && rightChanged) {
+      return "Rise " + riseText + ". Both change to level " + n + ".";
+    }
+    if (rightChanged) {
+      return "Rise " + riseText + " is below the lower limit. Now the right side goes down to level " + n + " as well.";
+    }
+    if (leftChanged) {
+      return "Rise " + riseText + ". The left side is back at level " + s + ". The right side never left it.";
+    }
+    return "Rise " + riseText + ". Both stay at level " + n + ".";
+  }
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        el.setAttribute(key, String(value));
+      }
+    }
+    if (text !== undefined) {
+      el.textContent = text;
+    }
+    return el;
+  }
+
+  function xOf(rise) {
+    return geo.pad + (rise / MAX_RISE) * geo.trackW;
+  }
+
+  function updateMarker() {
+    if (!geo || !markerNum || !markerTri || !markerDot) return;
+    const rise = riseFor(currentStep);
+    const label = formatRise(rise);
+    const x = xOf(rise);
+
+    markerNum.textContent = label;
+    // Clamp only the label horizontally so 0.00 and 1.50 stay inside the SVG while the triangle tracks the thumb center.
+    const measured = markerNum.getComputedTextLength();
+    const halfW = (measured > 0 ? measured : (geo.wide ? 36 : 33)) / 2;
+    const textX = Math.max(halfW + 1, Math.min(geo.w - halfW - 1, x));
+    markerNum.setAttribute("x", textX.toFixed(2));
+
+    const pts =
+      (x - geo.triHalf).toFixed(2) + "," + geo.triTop + " " +
+      (x + geo.triHalf).toFixed(2) + "," + geo.triTop + " " +
+      x.toFixed(2) + "," + geo.triBase;
+    markerTri.setAttribute("points", pts);
+    markerDot.setAttribute("cx", x.toFixed(2));
+  }
+
+  function buildScale() {
+    const width = scaleBox.getBoundingClientRect().width;
+    if (width < 100) return;
+
+    const wide = wideQuery.matches;
+    const cssThumb = parseFloat(getComputedStyle(scaleBox).getPropertyValue("--thumb-w"));
+    const thumbW = Number.isFinite(cssThumb) && cssThumb > 0 ? cssThumb : (wide ? 24 : 20);
+    // Inset the scale by half the thumb width so each tick aligns with the thumb's center.
+    const pad = thumbW / 2;
+    const trackW = width - thumbW;
+
+    if (wide) {
+      geo = {
+        w: width, h: 122, pad, trackW, wide,
+        numY: 16, triTop: 21, triBase: 30, triHalf: 6, dotR: 4,
+        upNumY: 45, upWordY: 60,
+        bandTop: 67, bandH: 20, axisY: 77,
+        upTickY1: 65, upTickY2: 87,
+        downTickY1: 67, downTickY2: 89,
+        endTickY1: 70, endTickY2: 84,
+        downNumY: 103, downWordY: 118
+      };
+    } else {
+      geo = {
+        w: width, h: 109, pad, trackW, wide,
+        numY: 14, triTop: 19, triBase: 27, triHalf: 5, dotR: 3.5,
+        upNumY: 41, upWordY: 54,
+        bandTop: 60, bandH: 18, axisY: 69,
+        upTickY1: 59, upTickY2: 78,
+        downTickY1: 60, downTickY2: 81,
+        endTickY1: 63, endTickY2: 75,
+        downNumY: 93, downWordY: 105
+      };
+    }
+
+    scaleSvg.setAttribute("viewBox", "0 0 " + geo.w.toFixed(2) + " " + geo.h);
+    scaleSvg.setAttribute("height", String(geo.h));
+
+    const nodes = [];
+    const defs = svgEl("defs");
+    const pattern = svgEl("pattern", {
+      id: "hatch",
+      width: 6,
+      height: 6,
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)"
+    });
+    pattern.appendChild(svgEl("rect", { class: "hatch-bg", width: 6, height: 6 }));
+    pattern.appendChild(svgEl("line", { class: "hatch-line", x1: 3, y1: -1, x2: 3, y2: 7 }));
+    defs.appendChild(pattern);
+    nodes.push(defs);
+
+    const bands = [[0.35, 0.50], [0.85, 1.00]];
+    for (const [from, to] of bands) {
+      const bx = xOf(from);
+      nodes.push(svgEl("rect", {
+        x: bx.toFixed(2),
+        y: geo.bandTop,
+        width: (xOf(to) - bx).toFixed(2),
+        height: geo.bandH,
+        fill: "url(#hatch)"
+      }));
+    }
+
+    nodes.push(svgEl("line", {
+      class: "axis-line",
+      x1: xOf(0).toFixed(2),
+      y1: geo.axisY,
+      x2: xOf(MAX_RISE).toFixed(2),
+      y2: geo.axisY
+    }));
+
+    for (const endVal of [0, MAX_RISE]) {
+      const ex = xOf(endVal).toFixed(2);
+      nodes.push(svgEl("line", {
+        class: "end-tick",
+        x1: ex,
+        y1: geo.endTickY1,
+        x2: ex,
+        y2: geo.endTickY2
+      }));
+    }
+
+    for (const upVal of [0.50, 1.00]) {
+      const ux = xOf(upVal).toFixed(2);
+      nodes.push(svgEl("line", {
+        class: "tick-up",
+        x1: ux,
+        y1: geo.upTickY1,
+        x2: ux,
+        y2: geo.upTickY2
+      }));
+      nodes.push(svgEl("text", {
+        class: "label-up label-val",
+        x: ux,
+        y: geo.upNumY,
+        "text-anchor": "middle"
+      }, upVal.toFixed(2)));
+      nodes.push(svgEl("text", {
+        class: "label-up",
+        x: ux,
+        y: geo.upWordY,
+        "text-anchor": "middle"
+      }, "up"));
+    }
+
+    for (const downVal of [0.35, 0.85]) {
+      const dx = xOf(downVal).toFixed(2);
+      nodes.push(svgEl("line", {
+        class: "tick-down",
+        x1: dx,
+        y1: geo.downTickY1,
+        x2: dx,
+        y2: geo.downTickY2
+      }));
+      nodes.push(svgEl("text", {
+        class: "label-down label-val",
+        x: dx,
+        y: geo.downNumY,
+        "text-anchor": "middle"
+      }, downVal.toFixed(2)));
+      nodes.push(svgEl("text", {
+        class: "label-down",
+        x: dx,
+        y: geo.downWordY,
+        "text-anchor": "middle"
+      }, "down"));
+    }
+
+    nodes.push(svgEl("text", {
+      class: "label-end",
+      x: xOf(0).toFixed(2),
+      y: geo.downNumY,
+      "text-anchor": "start"
+    }, "0"));
+    nodes.push(svgEl("text", {
+      class: "label-end",
+      x: xOf(MAX_RISE).toFixed(2),
+      y: geo.downNumY,
+      "text-anchor": "end"
+    }, "1.5"));
+
+    markerDot = svgEl("circle", {
+      class: "marker-dot",
+      cx: xOf(riseFor(currentStep)).toFixed(2),
+      cy: geo.axisY,
+      r: geo.dotR
+    });
+    markerTri = svgEl("polygon", { class: "marker-tri" });
+    markerNum = svgEl("text", {
+      class: "marker-num",
+      y: geo.numY,
+      "text-anchor": "middle"
+    });
+    nodes.push(markerDot, markerTri, markerNum);
+
+    scaleSvg.replaceChildren(...nodes);
+    updateMarker();
+  }
+
+  function renderPanel(panel, level, changes) {
+    panel.level.textContent = String(level);
+    panel.changes.textContent = String(changes);
+    panel.leds.forEach((led, index) => {
+      const lit = index === level;
+      led.classList.toggle("is-on", lit);
+      led.querySelector(".led-on").textContent = lit ? "on" : "";
+    });
+  }
+
+  function syncControls() {
+    const riseText = formatRise(riseFor(currentStep));
+    slider.value = String(currentStep);
+    slider.setAttribute("aria-valuetext", riseText);
+    coolerBtn.disabled = currentStep === 0;
+    warmerBtn.disabled = currentStep === MAX_STEP;
+  }
+
+  function applyStep(rawStep) {
+    const step = Math.max(0, Math.min(MAX_STEP, Math.round(rawStep)));
+    // Treat each event as one new reading (at most one change per side) and ignore duplicate values.
+    if (step === currentStep) return;
+
+    const rise = riseFor(step);
+    const nextLeft = simpleLevel(rise);
+    const nextRight = nextLevel(rightLevel, rise);
+    const leftChanged = nextLeft !== leftLevel;
+    const rightChanged = nextRight !== rightLevel;
+
+    currentStep = step;
+    leftLevel = nextLeft;
+    rightLevel = nextRight;
+    if (leftChanged) leftChanges += 1;
+    if (rightChanged) rightChanges += 1;
+
+    syncControls();
+    updateMarker();
+    renderPanel(leftPanel, leftLevel, leftChanges);
+    renderPanel(rightPanel, rightLevel, rightChanges);
+    statusEl.textContent = makeStatus(formatRise(rise), leftLevel, rightLevel, leftChanged, rightChanged);
+  }
+
+  function reset() {
+    currentStep = START_STEP;
+    leftLevel = 0;
+    rightLevel = 0;
+    leftChanges = 0;
+    rightChanges = 0;
+
+    syncControls();
+    updateMarker();
+    renderPanel(leftPanel, leftLevel, leftChanges);
+    renderPanel(rightPanel, rightLevel, rightChanges);
+    statusEl.textContent = INITIAL_STATUS;
+  }
+
+  slider.addEventListener("input", () => applyStep(Number(slider.value)));
+  coolerBtn.addEventListener("click", () => applyStep(currentStep - 1));
+  warmerBtn.addEventListener("click", () => applyStep(currentStep + 1));
+  resetBtn.addEventListener("click", reset);
+
+  reset();
+  buildScale();
+
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(buildScale).observe(scaleBox);
+  } else {
+    window.addEventListener("resize", buildScale);
+  }
+  if (typeof wideQuery.addEventListener === "function") {
+    wideQuery.addEventListener("change", buildScale);
+  }
+})();
+</script>
+</body>
+</html>

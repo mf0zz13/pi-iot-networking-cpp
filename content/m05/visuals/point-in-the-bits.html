@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two bytes to degrees</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html { color-scheme: light dark; }
+
+* { box-sizing: border-box; }
+
+body {
+  --gap: 2px;
+  --half-gap: 2px;
+  --card-h: 30px;
+  margin: 0 auto;
+  padding: 6px;
+  max-width: 760px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.3;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.badge {
+  flex: 0 0 auto;
+  min-width: 80px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.choice-btn {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.choice-check,
+.choice-spacer {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.choice-check {
+  visibility: hidden;
+}
+
+.choice-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.choice-btn[aria-pressed="true"] .choice-check {
+  visibility: visible;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.zone {
+  border-radius: 6px;
+  padding: 7px 8px;
+}
+
+.zone-bits {
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+
+.zone-calc {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+}
+
+.zone-heading {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.zone-calc .zone-heading {
+  margin-bottom: 5px;
+}
+
+.row-label {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.2;
+}
+
+.bit-cols {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  column-gap: var(--gap);
+  padding-inline: var(--half-gap);
+}
+
+.hex-row {
+  min-height: 17px;
+  margin-bottom: 2px;
+  align-items: end;
+}
+
+.hex-label {
+  grid-row: 1;
+  justify-self: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hex-byte1 {
+  grid-column: 1 / 9;
+  transform: translateX(calc(var(--half-gap) * -1));
+}
+
+.hex-byte2 {
+  grid-column: 9 / 17;
+  transform: translateX(var(--half-gap));
+}
+
+.hex-joined {
+  grid-column: 1 / 17;
+}
+
+.bit-row-wrap {
+  display: grid;
+}
+
+.slots-row,
+.cards-row {
+  grid-area: 1 / 1;
+  height: var(--card-h);
+}
+
+.slot {
+  height: var(--card-h);
+  border-radius: 4px;
+  border: 1px dashed var(--soft);
+  visibility: hidden;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--card-h);
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.card.byte-1 {
+  transform: translateX(calc(var(--half-gap) * -1));
+}
+
+.card.byte-2 {
+  transform: translateX(var(--half-gap));
+}
+
+.card.empty-bit {
+  border: 1.5px dashed var(--yellow);
+  color: var(--yellow);
+}
+
+.card.sign-bit {
+  border: 2px solid var(--blue);
+  color: var(--blue);
+}
+
+.lane {
+  padding-top: 12px;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+}
+
+.bracket-whole,
+.bracket-frac {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  visibility: hidden;
+}
+
+.bracket-whole {
+  grid-column: 5 / 13;
+}
+
+.bracket-frac {
+  grid-column: 13 / 17;
+}
+
+.bracket-line {
+  height: 6px;
+  border-left: 1.5px solid var(--ink);
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  border-bottom-left-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+
+.bracket-whole .bracket-line {
+  margin-right: 5px;
+}
+
+.bracket-frac .bracket-line {
+  margin-left: 5px;
+}
+
+.bracket-label {
+  margin-top: 3px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.point-dot {
+  grid-row: 1;
+  grid-column: 12 / 14;
+  justify-self: center;
+  align-self: start;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  z-index: 2;
+  visibility: hidden;
+}
+
+.tray-row {
+  align-items: center;
+}
+
+.tray-label {
+  grid-column: 1 / 13;
+  justify-self: end;
+  padding-right: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.2;
+}
+
+.tray-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--card-h);
+  border-radius: 4px;
+  border: 1px dashed var(--soft);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-slot.filled {
+  border: 1.5px dashed var(--yellow);
+  background: var(--bg);
+  color: var(--yellow);
+}
+
+.fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.field-degrees {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.field-value {
+  margin: 0;
+  min-width: 1ch;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-value.sign-highlight {
+  color: var(--blue);
+}
+
+.status-box {
+  display: grid;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.32;
+}
+
+.status-text,
+.status-sizer {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.status-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.flying {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 520px) {
+  body {
+    --gap: 4px;
+    --half-gap: 3px;
+    --card-h: 38px;
+    padding: 10px;
+  }
+
+  .header {
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-size: 17px;
+  }
+
+  .badge {
+    min-width: 92px;
+    font-size: 14px;
+  }
+
+  .choices {
+    margin-bottom: 8px;
+  }
+
+  .stage {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .zone {
+    padding: 10px 12px;
+  }
+
+  .zone-heading {
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+
+  .zone-calc .zone-heading {
+    margin-bottom: 8px;
+  }
+
+  .row-label {
+    margin-bottom: 4px;
+    font-size: 14px;
+  }
+
+  .hex-row {
+    min-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .hex-label {
+    font-size: 14px;
+  }
+
+  .card,
+  .tray-slot {
+    font-size: 16px;
+  }
+
+  .lane {
+    padding-top: 16px;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+
+  .point-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .bracket-line {
+    height: 8px;
+  }
+
+  .bracket-label {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .tray-label {
+    padding-right: 9px;
+    font-size: 14px;
+  }
+
+  .fields {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .field {
+    grid-column: span 2;
+    padding: 6px 8px;
+  }
+
+  .field-steps,
+  .field-degrees {
+    grid-column: span 3;
+  }
+
+  .field-label,
+  .field-value {
+    font-size: 14px;
+  }
+
+  .status-box {
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.38;
+  }
+}
+
+@media (min-width: 700px) {
+  body {
+    --gap: 7px;
+    --half-gap: 4px;
+    --card-h: 46px;
+    padding: 12px;
+  }
+
+  .zone {
+    padding: 12px 16px;
+  }
+
+  .hex-label {
+    font-size: 15px;
+  }
+
+  .card,
+  .tray-slot {
+    font-size: 18px;
+  }
+
+  .fields {
+    grid-template-columns: 1fr 1.05fr 1fr 1.05fr 1.35fr;
+    gap: 8px;
+  }
+
+  .field,
+  .field-steps,
+  .field-degrees {
+    grid-column: auto;
+    padding: 6px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <h1 class="title">Two bytes to degrees</h1>
+  <div class="badge" id="step-badge">Ready</div>
+</header>
+
+<div class="choices" role="group" aria-label="Samples">
+  <button type="button" class="btn choice-btn" data-choice="1750" aria-pressed="true">
+    <svg class="choice-check" viewBox="0 0 14 14" aria-hidden="true"><polyline points="2.5 7.5 5.8 10.8 11.5 3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>17 50</span>
+    <span class="choice-spacer" aria-hidden="true"></span>
+  </button>
+  <button type="button" class="btn choice-btn" data-choice="f600" aria-pressed="false">
+    <svg class="choice-check" viewBox="0 0 14 14" aria-hidden="true"><polyline points="2.5 7.5 5.8 10.8 11.5 3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>f6 00</span>
+    <span class="choice-spacer" aria-hidden="true"></span>
+  </button>
+</div>
+
+<main class="stage" id="stage">
+  <section class="zone zone-bits" aria-labelledby="heading-bits">
+    <h2 class="zone-heading" id="heading-bits">The bits</h2>
+    <p class="row-label" id="row-label">the two bytes</p>
+    <div class="bit-cols hex-row" id="hex-row">
+      <span class="hex-label hex-byte1" id="hex-byte1">17</span>
+      <span class="hex-label hex-byte2" id="hex-byte2">50</span>
+      <span class="hex-label hex-joined" id="hex-joined"></span>
+    </div>
+    <div class="bit-row-wrap">
+      <div class="bit-cols slots-row" id="slots-row" aria-hidden="true"></div>
+      <div class="bit-cols cards-row" id="cards-row"></div>
+    </div>
+    <div class="bit-cols lane" id="lane">
+      <div class="bracket-whole" id="bracket-whole">
+        <div class="bracket-line"></div>
+        <span class="bracket-label">whole degrees</span>
+      </div>
+      <div class="point-dot" id="point-dot" aria-hidden="true"></div>
+      <div class="bracket-frac" id="bracket-frac">
+        <div class="bracket-line"></div>
+        <span class="bracket-label">fraction</span>
+      </div>
+    </div>
+    <div class="bit-cols tray-row" id="tray-row">
+      <span class="tray-label">dropped</span>
+    </div>
+  </section>
+
+  <section class="zone zone-calc" aria-labelledby="heading-calc">
+    <h2 class="zone-heading" id="heading-calc">What you calculate</h2>
+    <dl class="fields">
+      <div class="field">
+        <dt class="field-label">hex</dt>
+        <dd class="field-value" id="val-hex">-</dd>
+      </div>
+      <div class="field">
+        <dt class="field-label">count</dt>
+        <dd class="field-value" id="val-count">-</dd>
+      </div>
+      <div class="field">
+        <dt class="field-label">top bit</dt>
+        <dd class="field-value" id="val-top-bit">-</dd>
+      </div>
+      <div class="field field-steps">
+        <dt class="field-label">steps</dt>
+        <dd class="field-value" id="val-steps">-</dd>
+      </div>
+      <div class="field field-degrees">
+        <dt class="field-label">degrees</dt>
+        <dd class="field-value" id="val-degrees">-</dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+</main>
+
+<div class="status-box" id="status-box">
+  <p class="status-text" id="status-line" aria-live="polite"></p>
+</div>
+
+<div class="controls" role="group" aria-label="Controls">
+  <button type="button" class="btn" data-control="play">Play</button>
+  <button type="button" class="btn" data-control="pause">Pause</button>
+  <button type="button" class="btn" data-control="step">Step</button>
+  <button type="button" class="btn" data-control="reset">Reset</button>
+</div>
+
+<script>
+(function () {
+  const TOTAL_STEPS = 4;
+  const STEP_DURATIONS = { 1: 1100, 2: 1500, 3: 1200, 4: 1300 };
+  const PAUSE_DURATIONS = { 1: 2500, 2: 2500, 3: 3500, 4: 3500 };
+
+  const SAMPLES = {
+    '1750': {
+      bytes: ['17', '50'],
+      bits: '0001011101010000',
+      hexJoined: '1750',
+      hex12: '175',
+      count: '373',
+      topBit: '0',
+      isNegative: false,
+      steps: '373',
+      degrees: '23.3125',
+      status: [
+        'Two bytes from the desk. The lowest four bits are empty.',
+        'Join: the first byte stands in front, so the 16 bits are 1750.',
+        'Drop 4 bits: the four empty bits fall off. 12 bits are left, 175 in hex, and that is 373.',
+        'Sign: the top bit of the 12 is 0, so the count stays as it is: 373 steps.',
+        'Divide by 16: the point goes in front of the last four bits. 17 is 23 whole degrees, and 5 sixteenths are 0.3125.'
+      ]
+    },
+    'f600': {
+      bytes: ['f6', '00'],
+      bits: '1111011000000000',
+      hexJoined: 'f600',
+      hex12: 'f60',
+      count: '3936',
+      topBit: '1',
+      isNegative: true,
+      steps: '−160',
+      degrees: '−10',
+      status: [
+        'Two bytes from a freezer. The lowest four bits are empty.',
+        'Join: the first byte stands in front, so the 16 bits are f600.',
+        'Drop 4 bits: the four empty bits fall off. 12 bits are left, f60 in hex, and that is 3936.',
+        'Sign: the top bit of the 12 is 1, so subtract 4096. 3936 − 4096 = −160 steps.',
+        'Divide by 16: −160 / 16 = −10. Without the sign it would be 3936 / 16 = 246 degrees.'
+      ]
+    }
+  };
+
+  const badgeEl = document.getElementById('step-badge');
+  const stageEl = document.getElementById('stage');
+  const rowLabelEl = document.getElementById('row-label');
+  const hexRowEl = document.getElementById('hex-row');
+  const hexByte1El = document.getElementById('hex-byte1');
+  const hexByte2El = document.getElementById('hex-byte2');
+  const hexJoinedEl = document.getElementById('hex-joined');
+  const slotsRowEl = document.getElementById('slots-row');
+  const cardsRowEl = document.getElementById('cards-row');
+  const laneEl = document.getElementById('lane');
+  const pointDotEl = document.getElementById('point-dot');
+  const bracketWholeEl = document.getElementById('bracket-whole');
+  const bracketFracEl = document.getElementById('bracket-frac');
+  const trayRowEl = document.getElementById('tray-row');
+  const flightLayerEl = document.getElementById('flight-layer');
+  const statusBoxEl = document.getElementById('status-box');
+  const statusLineEl = document.getElementById('status-line');
+
+  const valHexEl = document.getElementById('val-hex');
+  const valCountEl = document.getElementById('val-count');
+  const valTopBitEl = document.getElementById('val-top-bit');
+  const valStepsEl = document.getElementById('val-steps');
+  const valDegreesEl = document.getElementById('val-degrees');
+
+  const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const slotEls = [];
+  const cardEls = [];
+  const traySlotEls = [];
+
+  for (let i = 0; i < 16; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.style.gridColumn = String(i + 1);
+    slotsRowEl.appendChild(slot);
+    slotEls.push(slot);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.gridColumn = String(i + 1);
+    cardsRowEl.appendChild(card);
+    cardEls.push(card);
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const traySlot = document.createElement('div');
+    traySlot.className = 'tray-slot';
+    traySlot.style.gridColumn = String(13 + i);
+    trayRowEl.appendChild(traySlot);
+    traySlotEls.push(traySlot);
+  }
+
+  // Hidden copies keep the status box at the height of the longest line across all states.
+  for (const key of Object.keys(SAMPLES)) {
+    for (const line of SAMPLES[key].status) {
+      const sizer = document.createElement('p');
+      sizer.className = 'status-sizer';
+      sizer.setAttribute('aria-hidden', 'true');
+      sizer.textContent = line;
+      statusBoxEl.appendChild(sizer);
+    }
+  }
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let sample = '1750';
+  let step = 0;
+  let playing = false;
+  let activeTransition = null;
+  let pauseTimer = null;
+  let lastStageWidth = Math.round(stageEl.getBoundingClientRect().width);
+
+  function render() {
+    const data = SAMPLES[sample];
+
+    for (const btn of choiceButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === sample ? 'true' : 'false');
+    }
+
+    badgeEl.textContent = step === 0 ? 'Ready' : `Step ${step} of ${TOTAL_STEPS}`;
+
+    if (step === 0) {
+      rowLabelEl.textContent = 'the two bytes';
+      hexByte1El.textContent = data.bytes[0];
+      hexByte2El.textContent = data.bytes[1];
+      hexByte1El.style.visibility = 'visible';
+      hexByte2El.style.visibility = 'visible';
+      hexJoinedEl.textContent = '';
+      hexJoinedEl.style.visibility = 'hidden';
+    } else if (step === 1) {
+      rowLabelEl.textContent = 'joined';
+      hexByte1El.style.visibility = 'hidden';
+      hexByte2El.style.visibility = 'hidden';
+      hexJoinedEl.textContent = data.hexJoined;
+      hexJoinedEl.style.gridColumn = '1 / 17';
+      hexJoinedEl.style.visibility = 'visible';
+    } else {
+      rowLabelEl.textContent = '12 bits';
+      hexByte1El.style.visibility = 'hidden';
+      hexByte2El.style.visibility = 'hidden';
+      hexJoinedEl.textContent = data.hex12;
+      hexJoinedEl.style.gridColumn = '5 / 17';
+      hexJoinedEl.style.visibility = 'visible';
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const card = cardEls[i];
+      card.className = 'card';
+      card.textContent = data.bits[i];
+
+      if (step <= 1) {
+        slotEls[i].style.visibility = 'hidden';
+        card.style.gridColumn = String(i + 1);
+        card.style.visibility = 'visible';
+        if (step === 0) {
+          card.classList.add(i < 8 ? 'byte-1' : 'byte-2');
+        }
+        if (i >= 12) {
+          card.classList.add('empty-bit');
+        }
+      } else {
+        slotEls[i].style.visibility = i < 4 ? 'visible' : 'hidden';
+        if (i < 12) {
+          card.style.gridColumn = String(i + 5);
+          card.style.visibility = 'visible';
+          if (step >= 3 && i === 0 && data.isNegative) {
+            card.classList.add('sign-bit');
+          }
+        } else {
+          card.style.visibility = 'hidden';
+        }
+      }
+    }
+
+    for (let j = 0; j < 4; j++) {
+      const traySlot = traySlotEls[j];
+      if (step >= 2) {
+        traySlot.className = 'tray-slot filled';
+        traySlot.textContent = data.bits[12 + j];
+      } else {
+        traySlot.className = 'tray-slot';
+        traySlot.textContent = '';
+      }
+    }
+
+    const showDivider = step >= 4 ? 'visible' : 'hidden';
+    pointDotEl.style.visibility = showDivider;
+    bracketWholeEl.style.visibility = showDivider;
+    bracketFracEl.style.visibility = showDivider;
+
+    valHexEl.textContent = step >= 2 ? data.hex12 : (step === 1 ? data.hexJoined : '-');
+    valCountEl.textContent = step >= 2 ? data.count : '-';
+    valTopBitEl.textContent = step >= 3 ? data.topBit : '-';
+    valTopBitEl.className = 'field-value' + (step >= 3 && data.isNegative ? ' sign-highlight' : '');
+    valStepsEl.textContent = step >= 3 ? data.steps : '-';
+    valDegreesEl.textContent = step >= 4 ? data.degrees : '-';
+
+    statusLineEl.textContent = data.status[step];
+  }
+
+  function updateButtons() {
+    const done = step >= TOTAL_STEPS;
+    playBtn.disabled = playing || done;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = done;
+    resetBtn.disabled = false;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearFlight() {
+    flightLayerEl.textContent = '';
+  }
+
+  function cancelTransition(transition) {
+    if (!transition) return;
+    transition.cancelled = true;
+    for (const anim of transition.animations) {
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    clearFlight();
+  }
+
+  function cancelAll() {
+    clearPauseTimer();
+    if (activeTransition) {
+      cancelTransition(activeTransition);
+      activeTransition = null;
+    }
+    playing = false;
+  }
+
+  function completeActiveTransition() {
+    const transition = activeTransition;
+    if (!transition) return;
+    activeTransition = null;
+    cancelTransition(transition);
+    step = transition.targetStep;
+    render();
+    if (step >= TOTAL_STEPS) {
+      playing = false;
+      clearPauseTimer();
+    }
+  }
+
+  function scheduleNextPause(currentStep) {
+    clearPauseTimer();
+    pauseTimer = window.setTimeout(function () {
+      pauseTimer = null;
+      if (!playing || step >= TOTAL_STEPS || activeTransition) return;
+      startStep(step + 1);
+    }, PAUSE_DURATIONS[currentStep]);
+  }
+
+  function makeClone(el, rect, stageRect) {
+    const clone = el.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.classList.add('flying');
+    clone.style.visibility = 'visible';
+    clone.style.left = (rect.left - stageRect.left) + 'px';
+    clone.style.top = (rect.top - stageRect.top) + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.transform = 'translate3d(0, 0, 0)';
+    clone.style.gridColumn = 'auto';
+    clone.style.gridRow = 'auto';
+    flightLayerEl.appendChild(clone);
+    return clone;
+  }
+
+  function buildAnimations(targetStep, duration) {
+    const stageRect = stageEl.getBoundingClientRect();
+    const anims = [];
+
+    if (targetStep === 1) {
+      const cardRects = cardEls.map(el => el.getBoundingClientRect());
+      const slotRects = slotEls.map(el => el.getBoundingClientRect());
+      const hexRowRect = hexRowEl.getBoundingClientRect();
+      const b1Rect = hexByte1El.getBoundingClientRect();
+      const b2Rect = hexByte2El.getBoundingClientRect();
+
+      for (let i = 0; i < 16; i++) {
+        cardEls[i].style.visibility = 'hidden';
+        const clone = makeClone(cardEls[i], cardRects[i], stageRect);
+        const dx = slotRects[i].left - cardRects[i].left;
+        anims.push(clone.animate(
+          [
+            { transform: 'translate3d(0, 0, 0)' },
+            { transform: `translate3d(${dx}px, 0, 0)` }
+          ],
+          { duration, easing: 'ease-in-out', fill: 'forwards' }
+        ));
+      }
+
+      // Slide the two byte hex labels together so they meet cleanly at the row center.
+      hexByte1El.style.visibility = 'hidden';
+      hexByte2El.style.visibility = 'hidden';
+      const hexCenter = hexRowRect.left + hexRowRect.width / 2;
+      const b1TargetLeft = hexCenter - (b1Rect.width + b2Rect.width) / 2;
+      const b2TargetLeft = b1TargetLeft + b1Rect.width;
+
+      const b1Clone = makeClone(hexByte1El, b1Rect, stageRect);
+      const b2Clone = makeClone(hexByte2El, b2Rect, stageRect);
+      anims.push(b1Clone.animate(
+        [
+          { transform: 'translate3d(0, 0, 0)' },
+          { transform: `translate3d(${b1TargetLeft - b1Rect.left}px, 0, 0)` }
+        ],
+        { duration, easing: 'ease-in-out', fill: 'forwards' }
+      ));
+      anims.push(b2Clone.animate(
+        [
+          { transform: 'translate3d(0, 0, 0)' },
+          { transform: `translate3d(${b2TargetLeft - b2Rect.left}px, 0, 0)` }
+        ],
+        { duration, easing: 'ease-in-out', fill: 'forwards' }
+      ));
+    } else if (targetStep === 2) {
+      const cardRects = cardEls.map(el => el.getBoundingClientRect());
+      const slotRects = slotEls.map(el => el.getBoundingClientRect());
+      const trayRects = traySlotEls.map(el => el.getBoundingClientRect());
+
+      // Reveal empty slots under the row as the kept bits slide right across them.
+      for (let i = 0; i < 16; i++) {
+        slotEls[i].style.visibility = 'visible';
+        cardEls[i].style.visibility = 'hidden';
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const clone = makeClone(cardEls[i], cardRects[i], stageRect);
+        clone.style.zIndex = '3';
+        const dx = slotRects[i + 4].left - cardRects[i].left;
+        // Brief hold lets the four yellow bits drop clear of row 1 before columns 9..12 move in.
+        anims.push(clone.animate(
+          [
+            { transform: 'translate3d(0, 0, 0)', offset: 0 },
+            { transform: 'translate3d(0, 0, 0)', offset: 0.2, easing: 'ease-in-out' },
+            { transform: `translate3d(${dx}px, 0, 0)`, offset: 1 }
+          ],
+          { duration, easing: 'linear', fill: 'forwards' }
+        ));
+      }
+
+      for (let i = 12; i < 16; i++) {
+        const clone = makeClone(cardEls[i], cardRects[i], stageRect);
+        clone.style.zIndex = '2';
+        const dy = trayRects[i - 12].top - cardRects[i].top;
+        anims.push(clone.animate(
+          [
+            { transform: 'translate3d(0, 0, 0)', offset: 0, easing: 'ease-in-out' },
+            { transform: `translate3d(0, ${dy}px, 0)`, offset: 0.56 },
+            { transform: `translate3d(0, ${dy}px, 0)`, offset: 1 }
+          ],
+          { duration, easing: 'linear', fill: 'forwards' }
+        ));
+      }
+    } else if (targetStep === 3) {
+      const startRect = cardEls[0].getBoundingClientRect();
+      const targetRect = valTopBitEl.getBoundingClientRect();
+      const clone = makeClone(cardEls[0], startRect, stageRect);
+      if (SAMPLES[sample].isNegative) {
+        clone.classList.add('sign-bit');
+      }
+      const dx = (targetRect.left + targetRect.width / 2) - (startRect.left + startRect.width / 2);
+      const dy = (targetRect.top + targetRect.height / 2) - (startRect.top + startRect.height / 2);
+      anims.push(clone.animate(
+        [
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.76)` }
+        ],
+        { duration, easing: 'ease-in-out', fill: 'forwards' }
+      ));
+    } else if (targetStep === 4) {
+      const laneRect = laneEl.getBoundingClientRect();
+      const dotRect = pointDotEl.getBoundingClientRect();
+      const wholeRect = bracketWholeEl.getBoundingClientRect();
+      const fracRect = bracketFracEl.getBoundingClientRect();
+
+      const dotClone = makeClone(pointDotEl, dotRect, stageRect);
+      dotClone.style.zIndex = '3';
+      const dropDist = Math.max(10, dotRect.top - laneRect.top);
+      anims.push(dotClone.animate(
+        [
+          { transform: `translate3d(0, ${-dropDist}px, 0)`, offset: 0, easing: 'ease-in-out' },
+          { transform: 'translate3d(0, 0, 0)', offset: 0.48 },
+          { transform: 'translate3d(0, 0, 0)', offset: 1 }
+        ],
+        { duration, easing: 'linear', fill: 'forwards' }
+      ));
+
+      for (const pair of [[bracketWholeEl, wholeRect], [bracketFracEl, fracRect]]) {
+        const clone = makeClone(pair[0], pair[1], stageRect);
+        clone.style.opacity = '0';
+        anims.push(clone.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, -4px, 0)', offset: 0 },
+            { opacity: 0, transform: 'translate3d(0, -4px, 0)', offset: 0.48, easing: 'ease-in-out' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 0.92 },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 1 }
+          ],
+          { duration, easing: 'linear', fill: 'forwards' }
+        ));
+      }
+    }
+
+    return anims;
+  }
+
+  function startStep(targetStep) {
+    if (targetStep > TOTAL_STEPS) return;
+    if (reducedMotion.matches) {
+      step = targetStep;
+      render();
+      if (step >= TOTAL_STEPS) {
+        playing = false;
+        clearPauseTimer();
+      } else if (playing) {
+        scheduleNextPause(step);
+      }
+      updateButtons();
+      return;
+    }
+
+    const anims = buildAnimations(targetStep, STEP_DURATIONS[targetStep]);
+    const transition = {
+      targetStep,
+      animations: anims,
+      cancelled: false
+    };
+    activeTransition = transition;
+    updateButtons();
+
+    Promise.all(anims.map(a => a.finished)).then(function () {
+      if (transition.cancelled || activeTransition !== transition) return;
+      completeActiveTransition();
+      if (playing && step < TOTAL_STEPS) {
+        scheduleNextPause(step);
+      }
+      updateButtons();
+    }, function () {});
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (step >= TOTAL_STEPS || playing) return;
+    playing = true;
+    if (activeTransition) {
+      updateButtons();
+      return;
+    }
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (activeTransition) {
+      completeActiveTransition();
+    }
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    playing = false;
+    clearPauseTimer();
+    if (activeTransition) {
+      completeActiveTransition();
+    }
+    if (step < TOTAL_STEPS) {
+      startStep(step + 1);
+    } else {
+      updateButtons();
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    cancelAll();
+    step = 0;
+    render();
+    updateButtons();
+  });
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener('click', function () {
+      cancelAll();
+      sample = btn.dataset.choice;
+      step = 0;
+      render();
+      updateButtons();
+    });
+  }
+
+  // Guard against ResizeObserver's initial callback when the width has not actually changed.
+  function handleResize() {
+    const nextWidth = Math.round(stageEl.getBoundingClientRect().width);
+    if (Math.abs(nextWidth - lastStageWidth) < 1) return;
+    lastStageWidth = nextWidth;
+    if (activeTransition) {
+      completeActiveTransition();
+      if (playing && step < TOTAL_STEPS && pauseTimer === null) {
+        scheduleNextPause(step);
+      }
+    }
+    updateButtons();
+  }
+
+  window.addEventListener('resize', handleResize);
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(stageEl);
+  }
+
+  render();
+  updateButtons();
+})();
+</script>
+</body>
+</html>

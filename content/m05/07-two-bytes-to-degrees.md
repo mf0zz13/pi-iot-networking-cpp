@@ -46,11 +46,22 @@ Dropping four bits is easy in hex: four bits are one digit. `1750` becomes `175`
 
 ## Why the first byte alone is nearly enough
 
-The four fraction bits stand alone in the second byte. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23. The fraction only ever *adds* something, below zero too: `f6` alone is −10, and `f6 80` is −10 + 0.5 = −9.5.
+Dividing by 16 moves no bit. It puts a point in front of the last four: `0001 0111 . 0101`. What stands before the point is the first byte, and the four bits of the fraction stand alone in the second. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23. The fraction only ever *adds* something, below zero too: `f6` alone is −10, and `f6 80` is −10 + 0.5 = −9.5.
 
 That is a quick test at the bench. Read the first byte of a dump, and you know the room.
 
-<!-- visual: two bytes as 16 cards of one bit. Step 1 join, step 2 slide right by 4 (the four empty bits fall off), step 3 the sign bit and -4096, step 4 divide by 16. A choice of two samples: 17 50 (23.3125) and f6 00 (-10). A third button "forget the sign" shows 246 for f6 00. -->
+```visual
+file: point-in-the-bits.html
+caption: Go through 17 50, then through f6 00. Watch the top bit in step 3 and the point in step 4.
+text: Two bytes are shown as 16 cards with one bit each, and fields show what you calculate from them. You choose between 17 50, from the desk, and f6 00, from a freezer. The lowest four bits are the empty ones, and they are marked. There are four steps: the three from the paper, with the sign as a step of its own.
+  17 50 is 0001 0111 0101 0000. Step 1, join: the two bytes become one row, 1750.
+  Step 2, drop 4 bits: the row moves four places to the right, and the four empty bits fall off. What is left is 0001 0111 0101, in hex 175, and that is 373.
+  Step 3, the sign: the top bit is 0, so it stays at 373 steps.
+  Step 4, divide by 16: a point goes in front of the last four bits, 0001 0111 . 0101. Before it are the whole degrees, 23, the first byte. Behind it is the fraction, 5 sixteenths, or 0.3125. Together that is 23.3125 degrees.
+  f6 00 is 1111 0110 0000 0000. After steps 1 and 2 the bits are 1111 0110 0000, in hex f60, and that is 3936.
+  Step 3: the top bit is 1, so you subtract 4096 and get −160 steps.
+  Step 4: −160 / 16 is −10 degrees. The fraction is 0. Without the sign it would be 3936 / 16 = 246 degrees.
+```
 
 ## The cast that comes too late
 
