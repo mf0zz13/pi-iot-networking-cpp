@@ -517,6 +517,44 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T00:29:45-05:00"
+  },
+  {
+   "id": "03-W51",
+   "what": "Lesson 5, after the two runs: tap the button as briefly as possible, several times, while 'button_level turned' runs; some taps do not show up in the output (the program looks once every 100 ms)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T02:53:38-05:00"
+  },
+  {
+   "id": "03-W52",
+   "what": "Lesson 3: gpioset and gpioget run as user pi without sudo, 'ls -l /dev/gpiochip0' shows group gpio, and pinout or gpioinfo confirms that gpiochip0 is the chip of the 40-pin header",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T02:53:39-05:00"
+  },
+  {
+   "id": "03-W53",
+   "what": "Lessons 1, 2, 3, 7, 8, 9 and tutorial steps 1, 2, 5, 6: led_budget, which_pin 22/17/4, NK_SIM=1 led_walk, bounce 0/1/5/100, panel, pipe_events, toggle, and NK_SIM=1 crossing and crossing test print on the bench Pi what the lessons show (no wires needed, but bench.py run is closed until the LEDs are wired)",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T02:53:40-05:00"
+  },
+  {
+   "id": "03-W54",
+   "what": "On the bench Pi, by hand: the edits of lesson 8 (override, 'Lamp plain;', no virtual destructor), lesson 9 'Now break it' and tutorial step 6 give the printed messages and FAIL lines; ./check.sh 03 on the untouched starter ends 0/16 and SAN=1 ./check.sh 03 on a finished lab ends 16/16",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T02:53:41-05:00"
   }
  ]
 }
