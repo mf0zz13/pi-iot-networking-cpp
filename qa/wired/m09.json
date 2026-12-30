@@ -1,0 +1,258 @@
+{
+ "module": "09",
+ "checks": [
+  {
+   "id": "09-W01",
+   "place": "01-marks-of-your-own.md › Four ways to mark an end › 1",
+   "what": "Lesson 1: strace on glued_messages: three sendto and one recvfrom with 24 bytes in scene 2 (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W02",
+   "place": "02-a-table-for-the-pieces.md › Run it › 1",
+   "what": "Lesson 2: record_decoder with all records in one piece, and with one letter for each piece: the same four records",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W03",
+   "place": "03-two-ways-to-end-a-line.md › Run it › 1",
+   "what": "Lesson 3: nc without and with -C, bytes shown with od: 0a, then 0d 0a (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W04",
+   "place": "04-the-line-that-never-ends.md › Which number? › 1",
+   "what": "Lesson 4: endless_line in one window, top in another: RES grows by 32 MiB and falls again",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W05",
+   "place": "05-at-ten-degrees-it-breaks.md › Two other ways out › 1",
+   "what": "Lesson 5: ten_degrees with the end mark 15 and 20, 21, 22 degrees: the 21 breaks (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W06",
+   "place": "06-eight-bytes-in-front.md › Run it › 1",
+   "what": "Lesson 6: od on a compiled program shows 7f 45 4c 46, on a PNG 89 50 4e 47",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W07",
+   "place": "07-a-frame-under-the-pencil.md › Run it › 1",
+   "what": "Lesson 7: decode_by_hand with a wrong magic, a wrong version and 0x18 for 0x17: refused, the last one with 'message ends too early'",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W08",
+   "place": "08-an-order-from-a-stranger.md › A rule for both sides › 1",
+   "what": "Lesson 8: free -m on the bench Pi: note its memory, and the column 'available'",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W09",
+   "place": "09-not-yet-or-never.md › \"Not yet\" changes nothing › 1",
+   "what": "Lesson 9: not_yet_or_never with the length 00 01 00 00: complete after 65544 bytes in both orders (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W10",
+   "place": "10-never-skip-ahead.md › Lines are different › 1",
+   "what": "Lesson 10: skip_ahead with a mistake of 2: 6 bytes skipped, and the command is still found (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W11",
+   "place": "11-clear-the-table-once.md › Two mistakes that this trick invites › 1",
+   "what": "Lesson 11: clear_once with 32000 frames: 16 GB moved. Note both times on a Pi that does nothing else",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W12",
+   "place": "12-who-may-speak-now.md › A state with a clock › 1",
+   "what": "Lesson 12: hub_conversation with a command before the Hello: std::logic_error, the mistake is in our own program",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W13",
+   "place": "13-the-page-that-settles-it.md › Why it says what it says › 1",
+   "what": "Lesson 13: the bytes for 'green off' written from the page alone, then sent by hand to the node: green goes off",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W14",
+   "place": "lab.md › On the bench › 1",
+   "what": "Lab, bench step 1: node and hub with the real LEDs and the TMP102: Hello, a reading, red on, an Error for purple, green on, a reading about every 2 seconds",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W15",
+   "place": "tutorial.md › Step 5: Play it on the breadboard › 1",
+   "what": "Tutorial, step 5: blink_node play: red, yellow, green one after the other, all three for half a second, dark",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:35-05:00"
+  },
+  {
+   "id": "09-W16",
+   "what": "Tutorial, step 6: blink_node serve with the real LEDs, the frame 02 01 0a 04 0a sent whole and then cut after 3 bytes: red half a second, green half a second, both times one pattern",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:36-05:00"
+  },
+  {
+   "id": "09-W17",
+   "what": "Tutorial, step 7: from a real laptop through ssh -N -L 7010:127.0.0.1:7010 pi@sentinel.local, printf and nc play a pattern on the board",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:37-05:00"
+  },
+  {
+   "id": "09-W18",
+   "what": "Lab, bench step 1: after Ctrl-C in the hub red and green go dark at once (rule 6), seen on the board",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:37-05:00"
+  },
+  {
+   "id": "09-W19",
+   "what": "Lab, bench step 2: the frames sent with printf and nc, with the TMP102 on the bus: the metric is 'temperature' and the Ack begins at offset 2f. With the sensor pulled off (Pi powered down first) it is 'cpu_temperature' and the Ack begins at 33",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:38-05:00"
+  },
+  {
+   "id": "09-W20",
+   "what": "Lab, bench step 3: four bad guests with the real node: no LED moves, and the node goes on serving",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:39-05:00"
+  },
+  {
+   "id": "09-W21",
+   "what": "Lab, 'Pi 4B limit': Ctrl-C ends the node while red is on: THE LED MAY STAY ON. PREDICTION, from module 03",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:39-05:00"
+  },
+  {
+   "id": "09-W22",
+   "what": "Lab: blink_node still runs and lab_snp_node is started: 'Device or resource busy'",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:40-05:00"
+  },
+  {
+   "id": "09-W23",
+   "what": "Lab, stretch goal: a finger on the TMP102 while the hub runs: the value in the telemetry rises, the rest of the frame keeps its form",
+   "needs": [
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:41-05:00"
+  },
+  {
+   "id": "09-W24",
+   "what": "Lab with a real laptop: tunnel to port 7009, and module 10's use of the node, lab_snp_node 0.0.0.0 with lab_snp_hub ADDRESS 7009 \"green on\" from a second Linux machine",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:41-05:00"
+  },
+  {
+   "id": "09-W25",
+   "what": "Lesson 3: nc -C as shown is the nc of Raspberry Pi OS. Note what ncat on Windows and nc on macOS send at the end of a line",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T11:26:42-05:00"
+  }
+ ]
+}

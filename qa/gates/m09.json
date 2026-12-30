@@ -1,0 +1,54 @@
+{
+ "module": "09",
+ "gate": "build",
+ "passed": true,
+ "hardware_verified": false,
+ "revision": "8a24e3b30b0925821f29bcfe95282ace3d6b39e6",
+ "source": "sha256:30a9d8230e23eed46ba9a5c9e164d6f927eb9c483d4e986a7c6e1e86e10e781e",
+ "when": "2026-12-30T11:33:12-05:00",
+ "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
+ "checks": [
+  {
+   "check": "files, starter fails, solution passes",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "solution under the memory checkers",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no files outside this module",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no compiled programs in git",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no private keys or tokens",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no unfinished text",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "nothing changed while the gate ran",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  }
+ ]
+}

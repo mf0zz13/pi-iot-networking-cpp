@@ -1,15 +1,19 @@
-// The other side: connects to a node, sends commands and prints everything the node says.
-//   lab_snp_hub ADDRESS PORT [COMMAND...]      for example: lab_snp_hub 127.0.0.1 7009 "red on"
+// GIVEN. The other side: connects to a node, sends commands and prints everything the node says.
+//   snp_hub ADDRESS PORT [COMMAND...]      for example: snp_hub 127.0.0.1 7009 "red on"
 // Runs until Ctrl-C, or until the node hangs up.
 #include <array>
+#include <chrono>
 #include <cstdint>
+#include <exception>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "nk/framing.hpp"
 #include "nk/tcp.hpp"
+#include "port.hpp"
 #include "snp_session.hpp"
 
 void print(const nk::Frame& frame) {
@@ -44,13 +48,13 @@ void run(const std::string& address, std::uint16_t port, const std::vector<std::
   std::array<std::uint8_t, 2048> chunk{};
   std::size_t next_command = 0;
   while (true) {
-    const std::size_t n = nk::recv_some(node.get(), chunk);
-    if (n == 0) break;
-    decoder.feed(nk::ByteView(chunk).first(n));
+    const std::size_t count = nk::recv_some(node.get(), chunk);
+    if (count == 0) break;
+    decoder.feed(nk::ByteView(chunk).first(count));
     while (const auto frame = decoder.next()) {
       print(*frame);
       // Hello, Ack and Error all mean: the node is ready for the next command. Telemetry does
-      // not; it can arrive at any time, also between a command and its answer.
+      // not. It can arrive at any time, also between a command and its answer.
       const bool may_continue = frame->type == nk::MsgType::Hello ||
                                 frame->type == nk::MsgType::Ack || frame->type == nk::MsgType::Error;
       if (may_continue && next_command < commands.size()) {
@@ -61,16 +65,17 @@ void run(const std::string& address, std::uint16_t port, const std::vector<std::
       }
     }
   }
-  std::cout << "the node closed the connection" << std::endl;
+  std::cout << "the node has hung up" << std::endl;
 }
 
 int main(int argc, char** argv) {
-  if (argc < 3) {
-    std::cerr << "usage: lab_snp_hub ADDRESS PORT [COMMAND...]\n";
+  const auto port = argc > 2 ? parse_port(argv[2]) : std::nullopt;
+  if (!port) {
+    std::cerr << "usage: snp_hub ADDRESS PORT [COMMAND...]\n";
     return 2;
   }
   try {
-    run(argv[1], static_cast<std::uint16_t>(std::stoi(argv[2])), {argv + 3, argv + argc});
+    run(argv[1], *port, {argv + 3, argv + argc});
   } catch (const std::exception& problem) {
     std::cerr << "snp_hub: " << problem.what() << "\n";
     return 1;

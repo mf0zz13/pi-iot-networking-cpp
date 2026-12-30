@@ -3,72 +3,133 @@
  "slug": "framing",
  "title": "Designing a protocol",
  "part": "Part 2 — Talking: sockets and protocols",
- "hours": 4,
- "summary": "TCP delivers bytes, not messages. You design SNP, a small binary protocol, write a decoder that survives cut, glued and hostile input, and let your Pi stream temperatures and obey LED commands with it.",
+ "hours": 4.5,
+ "summary": "TCP delivers bytes and no messages. You learn to mark where a message ends, and write a decoder that copes with cut, glued and hostile input. With it you build SNP, a small protocol of your own, in which your Pi sends temperatures and takes commands for its LEDs.",
  "outcomes": [
-  "you can explain why one receive may hold half a message or three of them",
-  "you can write a streaming decoder for lines and for length-prefixed frames",
-  "you can decode a real frame by hand from a hexdump",
-  "you can choose limits from the memory and time of the device, and test them with hostile input",
-  "you can write a one-page protocol specification that another programmer can implement"
+  "you can show why sleeping and larger buffers don't repair a receiver that loses messages",
+  "you can write a streaming decoder for lines and for frames with a length in front",
+  "you can take a real frame apart by hand, byte by byte",
+  "you can choose a limit, work out what it costs the device, and refuse what goes beyond it",
+  "you can tell \"not yet\" from \"never\", and say why nobody should skip ahead after an error",
+  "you can write the rules of a protocol on one page, so that a stranger could build the other side"
  ],
  "assumes": [
-  "std::span, std::string_view, std::optional, RAII (module 02)",
-  "OutputPin, FakeOutput and poll on one descriptor (module 03)",
-  "ByteWriter, ByteReader, ParseError, hexdump, big-endian numbers (module 04)",
-  "Sensor, Reading and open_bench (module 05)",
-  "nc (module 06)",
-  "TCP as a byte stream, send_all, recv_some, timeouts (module 07)",
-  "tcp_listen, tcp_accept, iterative servers (module 08)"
+  "system calls, strace, std::from_chars, the memory checkers (module 01)",
+  "std::string_view, std::optional, views and copies, std::chrono (module 02)",
+  "the circuit with three LEDs, poll() with a time limit, FakeOutput, NK_SIM (module 03)",
+  "ByteWriter, ByteReader, ParseError, hexdump, two's complement, checks that can't wrap, od and printf (module 04)",
+  "the raw bytes of the TMP102, Reading, Unix time, open_bench() (module 05)",
+  "nc, ports, NAT (module 06)",
+  "TCP as a byte stream, send_all, recv_some, set_io_timeout (module 07)",
+  "tcp_listen, tcp_accept, one client at a time, whose problem an error is, limits on silence, the SSH tunnel (module 08)"
  ],
  "introduces": [
   "message boundaries",
-  "framing by delimiter and by length prefix",
-  "streaming decoders (feed and next)",
+  "framing: fixed size, hanging up, end mark, length in front",
+  "streaming decoders with feed() and next()",
+  "\\n and \\r\\n, ends_with and remove_suffix",
+  "limits for unfinished messages",
+  "VmRSS in /proc/PID/status",
+  "header and payload",
   "magic number, version and type fields",
   "enum class with a fixed size",
-  "hostile input and limits",
+  "telemetry",
+  "hostile input",
+  "std::length_error",
+  "incomplete and invalid input",
+  "why not to look for the next frame after an error",
+  "clearing a buffer once for each receive",
   "protocol state",
-  "protocol documentation",
-  "SNP, the Simple Node Protocol"
+  "deadlines and limits on silence",
+  "protocol specifications",
+  "SNP, the Simple Node Protocol, on port 7009"
  ],
  "builds": [
-  "nk/framing.hpp"
+  "nk/framing.hpp",
+  "snp_node (a program)"
  ],
  "lessons": [
   {
-   "file": "01-message-boundaries.md",
-   "title": "TCP does not know where your message ends",
-   "minutes": 18,
+   "file": "01-marks-of-your-own.md",
+   "title": "Marks of your own",
+   "minutes": 12,
    "demo": "code/m09-framing/demos/glued_messages.cpp"
   },
   {
-   "file": "02-lines.md",
-   "title": "Lines: a delimiter, a decoder and a limit",
-   "minutes": 22,
+   "file": "02-a-table-for-the-pieces.md",
+   "title": "A table for the pieces",
+   "minutes": 12,
    "demo": "code/m09-framing/demos/record_decoder.cpp"
   },
   {
-   "file": "03-length-prefix.md",
-   "title": "A length in front: the SNP header, read by hand",
-   "minutes": 25,
+   "file": "03-two-ways-to-end-a-line.md",
+   "title": "Two ways to end a line",
+   "minutes": 10,
+   "demo": "code/m09-framing/demos/line_ends.cpp"
+  },
+  {
+   "file": "04-the-line-that-never-ends.md",
+   "title": "The line that never ends",
+   "minutes": 11,
+   "demo": "code/m09-framing/demos/endless_line.cpp"
+  },
+  {
+   "file": "05-at-ten-degrees-it-breaks.md",
+   "title": "At ten degrees it breaks",
+   "minutes": 11,
+   "demo": "code/m09-framing/demos/ten_degrees.cpp"
+  },
+  {
+   "file": "06-eight-bytes-in-front.md",
+   "title": "Eight bytes in front",
+   "minutes": 12,
+   "demo": "code/m09-framing/demos/who_is_calling.cpp"
+  },
+  {
+   "file": "07-a-frame-under-the-pencil.md",
+   "title": "A frame under the pencil",
+   "minutes": 12,
    "demo": "code/m09-framing/demos/decode_by_hand.cpp"
   },
   {
-   "file": "04-hostile-input.md",
-   "title": "Half frames and lying lengths",
-   "minutes": 22,
+   "file": "08-an-order-from-a-stranger.md",
+   "title": "An order from a stranger",
+   "minutes": 11,
    "demo": "code/m09-framing/demos/trusting_receiver.cpp"
   },
   {
-   "file": "05-the-protocol.md",
-   "title": "The protocol on one page: rules, states and documentation",
-   "minutes": 25,
+   "file": "09-not-yet-or-never.md",
+   "title": "Not yet, or never",
+   "minutes": 12,
+   "demo": "code/m09-framing/demos/not_yet_or_never.cpp"
+  },
+  {
+   "file": "10-never-skip-ahead.md",
+   "title": "Never skip ahead",
+   "minutes": 11,
+   "demo": "code/m09-framing/demos/skip_ahead.cpp"
+  },
+  {
+   "file": "11-clear-the-table-once.md",
+   "title": "Clear the table once",
+   "minutes": 11,
+   "demo": "code/m09-framing/demos/clear_once.cpp"
+  },
+  {
+   "file": "12-who-may-speak-now.md",
+   "title": "Who may speak now?",
+   "minutes": 13,
    "demo": "code/m09-framing/demos/hub_conversation.cpp"
+  },
+  {
+   "file": "13-the-page-that-settles-it.md",
+   "title": "The page that settles it",
+   "minutes": 14,
+   "demo": "code/m09-framing/demos/two_readers.cpp"
   }
  ],
  "tutorial": {
-  "title": "blink_node, light patterns over the network",
+  "title": "Light patterns over the network",
   "minutes": 40
  },
  "lab": {
@@ -76,6 +137,6 @@
   "minutes": 70
  },
  "review": {
-  "minutes": 20
+  "minutes": 15
  }
 }

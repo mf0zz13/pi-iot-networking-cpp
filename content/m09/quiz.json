@@ -1,14 +1,158 @@
 [
- {"id": 1, "kind": "concept", "q": "A client sends short commands to a server on the same Pi. Which habit of the client makes sure that one receive never returns bytes of two commands?", "options": ["It sleeps for one second after every command that it sends", "It sends each command with exactly one call of send_all", "It waits for the answer to each command before it sends the next", "It pads every command to the size of the server's receive buffer"], "answer": 2, "explain": "If the next command is not sent before the answer has come, two commands are never on the way together. A single command can still arrive in pieces. A sleep does not help against a server that is busy for longer, and padded commands get out of step as soon as one receive returns only a part."},
- {"id": 2, "kind": "concept", "q": "A frame decoder accepts payloads up to 64 KiB, collects the bytes in a growing vector and returns each payload as a copy. What is the smallest of these numbers that is still a safe upper bound for one client?", "options": ["64 KiB", "128 KiB", "200 KiB", "512 KiB"], "answer": 2, "explain": "One unfinished frame (64), spare room that a growing vector reserves (64) and the copy in the Frame (64) make 192 KiB, plus a little. Multiply that by the number of clients and compare it with the memory of the Pi."},
- {"id": 3, "kind": "concept", "q": "A peer sends a message with a perfect frame, but at a moment when the rules of the conversation do not allow it. How does this module's list of three kinds of \"wrong\" deal with that?", "options": ["Like an unknown command: answer with Error and go on", "Like a broken frame: hang up without an answer", "Milder than both: ignore the message and go on", "In between: answer with Error first and then hang up"], "answer": 1, "explain": "The stream is still readable, but the peer does not follow the rules, so the reaction is to hang up. Only the third kind, a request that follows all rules and cannot be carried out, is answered with Error."},
- {"id": 4, "kind": "concept", "q": "You want to add an eighth message type to SNP, for log lines. What does that mean for nodes that are already in the field?", "options": ["Nothing changes: they skip type 8 by its length field and go on", "They answer type 8 with Error, so a hub can find out who knows it", "Nothing changes, as long as the hub announces the type in its Hello", "It needs version 2, because they treat an unknown type as an error"], "answer": 3, "explain": "Skipping by length is what some protocols do. SNP refuses unknown types in order to notice mistakes early, and pays for it with a new version for every new type."},
- {"id": 5, "kind": "applied", "q": "A decoder has these eight bytes: 4e 4b 01 04 00 00 00 0a. What do they announce?", "options": ["A Telemetry frame, with 2 more bytes to come", "A Command frame, with 10 more bytes to come", "A Telemetry frame, with 10 more bytes to come", "A Command frame, with 2 more bytes to come"], "answer": 1, "explain": "Type 4 is Command (Hello, Ack, Telemetry, Command). The length 0x0a = 10 counts the payload only, not the 8 header bytes. \"yellow off\" would fit exactly."},
- {"id": 6, "kind": "applied", "q": "The value field of an SNP Telemetry payload holds 00 00 14 00. Which temperature is that?", "options": ["5.12 °C", "20.0 °C", "40.0 °C", "51.2 °C"], "answer": 0, "explain": "0x1400 = 1·4096 + 4·256 = 5120, and SNP counts in thousandths: 5.120 °C. If 14 00 were the raw register of the TMP102, it would mean 20.0 °C, but the node converts before it sends."},
- {"id": 7, "kind": "applied", "q": "The lab's FrameDecoder is fed the six bytes \"GET / \", and next() is called. Then it is fed \"HT\", and next() is called two more times. What do the three calls do?", "options": ["ParseError, ParseError, ParseError", "nullopt, ParseError, nullopt", "ParseError, nullopt, nullopt", "nullopt, ParseError, ParseError"], "answer": 3, "explain": "Six bytes are an incomplete header, and those are never judged. With eight bytes the magic is wrong. The bad header stays at the front of the buffer, so the third call throws again."},
- {"id": 8, "kind": "applied", "q": "LineDecoder lines(4) is fed \"abcd\\r\", and next() is called. Then it is fed \"x\", and next() is called again. What do the two calls do?", "options": ["nullopt, then ParseError", "ParseError, then ParseError", "nullopt, then nullopt", "\"abcd\", then nullopt"], "answer": 0, "explain": "The waiting \\r may be half of a line ending, so it does not count and four characters are allowed. After the x the \\r is ordinary text. The unfinished line now has 6 characters, and the limit applies to unfinished lines, too."},
- {"id": 9, "kind": "course", "q": "How does an SNP conversation begin?", "options": ["The node connects to the hub, and the node sends the first Hello", "The node connects to the hub, and the hub sends the first Hello", "The hub connects to the node, and the hub sends the first Hello", "The hub connects to the node, and the node sends the first Hello"], "answer": 2, "explain": "The node is always on and listens on port 7009. The hub calls when it is needed, and the caller speaks first. The node sends nothing before the hub's Hello."},
- {"id": 10, "kind": "course", "q": "A hub has sent \"green on\" and then its connection ends. What do the node's LEDs show while it waits for the next hub?", "options": ["Green, because the last command stays valid until a new one", "None of them, because the node switches all three off", "Red, because a lost hub counts as a fault of the node", "Yellow, because the node is waiting for a new connection"], "answer": 1, "explain": "Rule 6 of the specification: when the connection ends, the node switches all LEDs off. Nobody controls them any more. The node of module 09 does not use the LEDs to show its own state."},
- {"id": 11, "kind": "course", "q": "In the tutorial, blink_node receives the three bytes 0a 01 02, and the connection stays open. What is the decoder doing now?", "options": ["It waits for 7 more bytes", "It waits for 8 more bytes", "It waits for 18 more bytes", "It has refused the frame"], "answer": 2, "explain": "The first byte counts steps, and a step has two bytes. Ten steps are 20 bytes, and 2 of them are here. Ten is within the limit of 16 steps, so nothing is refused."},
- {"id": 12, "kind": "course", "q": "When does the lab's FrameDecoder erase the bytes of a finished frame from buffer_?", "options": ["In next(), just before it returns the frame", "In the next() call that finds nothing more to return", "In next(), once half of the buffer has been used up", "In feed(), just before it appends the new bytes"], "answer": 3, "explain": "next() only moves consumed_ forward. feed() erases everything before consumed_ in one go, so the rest of the buffer moves once per receive and not once per frame."}
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "A hub calls an SNP node, and the first thing it sends is a perfect Command frame, `red on`. It hasn't said Hello. What does the hub get back?",
+  "options": [
+   "An Error frame, and then the node hangs up",
+   "Nothing, and the node hangs up",
+   "An Error frame, and the conversation goes on",
+   "Nothing, and the node goes on waiting for a Hello"
+  ],
+  "answer": 1,
+  "explain": "The frame is good, but it breaks the rules of the conversation. That is the second kind of wrong, and the answer is to hang up without a word. An Error frame is only for a command that keeps to the rules and can't be carried out (lesson 12)."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "Our frame decoder accepts payloads of up to 64 KiB, keeps the bytes in a growing vector, and hands out each payload as a copy. With how much memory for one client do you have to reckon?",
+  "options": [
+   "64 KiB",
+   "128 KiB",
+   "192 KiB",
+   "72 KiB"
+  ],
+  "answer": 2,
+  "explain": "One unfinished frame of 64 KiB, as much again in spare room, because a growing vector often takes twice what it needs, and 64 KiB for the copy. We measured the same number (lesson 8)."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "Somebody adds an eighth message type to SNP, for lines of a log, and leaves the version at 1. A hub sends such a frame to a node that knows only seven types. What does the node do?",
+  "options": [
+   "It hangs up, as after a wrong magic",
+   "It skips the frame with the help of its length",
+   "It answers with an Error frame and goes on",
+   "It takes the frame for the last type it knows"
+  ],
+  "answer": 0,
+  "explain": "An unknown type is a wrong header. Other protocols skip such messages by their length. SNP decided against it, in order to notice mistakes early, and so a new type needs version 2 (lesson 13)."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "A server calls `if (auto frame = decoder.next())` after each receive, where a `while` belongs. Its only client always waits for the answer before it sends the next command. What does this client notice?",
+  "options": [
+   "Every second answer comes too late",
+   "Commands that arrive in two parts are lost",
+   "The first command is answered twice",
+   "Nothing at all"
+  ],
+  "answer": 3,
+  "explain": "One command is on the way at a time, so there is never a second frame on the table. A command in two parts is put together as always. The mistake shows only with a client that sends two commands at once (lessons 1 and 2, walkthrough)."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "`LineDecoder lines(4)` is fed `abcde`, and `next()` is called. Then it is fed `\\nok\\n`, and `next()` is called again. What does the second call do?",
+  "options": [
+   "It throws, like the first one",
+   "It returns `ok`",
+   "It returns `abcde`",
+   "It returns `nullopt`"
+  ],
+  "answer": 0,
+  "explain": "The line that is too long stays at the front of the table, and now it is even finished. Each further call finds it again. After \"never\" the caller has to hang up (lessons 4 and 10)."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "The lab's `FrameDecoder` has been fed exactly these seven bytes: `4e 4b 02 09 ff ff ff`. What does `next()` do?",
+  "options": [
+   "It throws because of the version",
+   "It throws because of the type",
+   "It throws because of the length",
+   "It returns `nullopt`"
+  ],
+  "answer": 3,
+  "explain": "Seven bytes are an incomplete header, and that is never judged, however wrong it looks. With the eighth byte the decoder throws, because of the version (lesson 9)."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "The payload of an SNP Telemetry frame has the bytes `00 00 14 00` in its value field. Which temperature is that?",
+  "options": [
+   "20.0 °C",
+   "5.12 °C",
+   "51.2 °C",
+   "2.0 °C"
+  ],
+  "answer": 1,
+  "explain": "0x1400 is 5120, and SNP counts in thousandths. In the raw register of the TMP102 the bytes 14 00 would be 20 degrees, but the node converts before it sends (lesson 7)."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "One receive has brought three complete Telemetry frames of 31 bytes and the first 10 bytes of a fourth. The caller calls `next()` until it returns `nullopt`. How many bytes does the lab's decoder now hold in `buffer_`?",
+  "options": [
+   "10",
+   "31",
+   "103",
+   "0"
+  ],
+  "answer": 2,
+  "explain": "next() only moves consumed_ forward, to 93. All 103 bytes are still there. The next feed() erases the first 93 at once (lesson 11)."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "`blink_node` from the tutorial is serving, and a client has sent the three bytes `0a 01 02`. The connection stays open. What is the decoder doing?",
+  "options": [
+   "It waits for 7 more bytes",
+   "It waits for 18 more bytes",
+   "It waits for 8 more bytes",
+   "It has refused the frame"
+  ],
+  "answer": 1,
+  "explain": "The first byte counts steps, and a step has two bytes. Ten steps are 20 bytes, and two of them are here. Ten is within the limit of 16 (tutorial, step 7)."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "A hub sends the node a correct Hello of 11 bytes, but only one byte each second. What happens?",
+  "options": [
+   "It is dropped with half of its Hello sent",
+   "It gets the node's Hello after about 11 seconds",
+   "It is dropped 5 seconds after its last byte",
+   "It is dropped because its magic comes in two parts"
+  ],
+  "answer": 0,
+  "explain": "The node has a deadline for the whole Hello, 5 seconds after the hub has connected. It doesn't begin anew with each byte, as a limit on silence would. We tried it (lesson 12)."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "A hub has said Hello. After that it sends nothing for a whole minute, but it reads everything that comes. What does the node do in this minute?",
+  "options": [
+   "It hangs up after 5 seconds",
+   "It sends a Ping and waits for the Pong",
+   "It sends one reading and then waits",
+   "It sends reading after reading"
+  ],
+  "answer": 3,
+  "explain": "The 5 seconds are for the Hello, and for a hub that accepts no data. A quiet hub that reads is welcome: about every 2 seconds it gets Telemetry. In SNP only the hub sends Pings (lesson 13)."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "The lab's hub program has received the node's Hello, and sends `red on` right away. Which frames does it get next, and in which order?",
+  "options": [
+   "Ack, then Telemetry",
+   "Hello, then Ack",
+   "Telemetry, then Ack",
+   "Only Ack, until it asks for more"
+  ],
+  "answer": 2,
+  "explain": "Rule 2: after the Hello the node sends Telemetry at once. It is on its way before the command has arrived. A hub that takes the next frame for its answer is wrong here (lessons 12 and 13, and the recording in the lab)."
+ }
 ]

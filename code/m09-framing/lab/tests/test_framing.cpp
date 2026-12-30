@@ -1,5 +1,7 @@
 // Tests for nk/framing.hpp: feeds the decoders one byte at a time, many frames at once, and
 // headers that lie.
+#include <malloc.h>
+
 #include <algorithm>
 #include <cstdint>
 #include <nktest.hpp>
@@ -194,6 +196,27 @@ TEST_CASE("frames: two feeds before the first next()") {
   expect_frames(drain(decoder, kConversation.size()), kConversation, "feed, feed, next");
 }
 
+// How much memory the program has asked for and not given back, in bytes.
+static std::size_t memory_held() { return ::mallinfo2().uordblks + ::mallinfo2().hblkhd; }
+
+static void expect_little_memory(std::size_t before, std::size_t fed) {
+  const std::size_t now = memory_held();
+  const std::size_t held = now > before ? now - before : 0;
+  expect(held < 1'000'000, "after " + std::to_string(fed / 1000) + " KB of finished messages, the decoder still holds " +
+                               std::to_string(held / 1000) + " KB. feed() must erase what next() has handed out");
+}
+
+TEST_CASE("frames: what was handed out does not stay in memory") {
+  const Bytes one = nk::encode_frame({MsgType::Telemetry, Bytes(1000, 1)});
+  nk::FrameDecoder decoder;
+  const std::size_t before = memory_held();
+  for (int i = 0; i < 5000; ++i) {
+    decoder.feed(one);
+    drain(decoder, 1);
+  }
+  expect_little_memory(before, 5000 * one.size());
+}
+
 TEST_CASE("frames: the largest payload arrives complete") {
   const std::vector<Frame> sent{{MsgType::Telemetry, Bytes(65536, 7)}, {MsgType::Ping, {}}};
   nk::FrameDecoder decoder;
@@ -301,6 +324,17 @@ TEST_CASE("lines: the limit does not count the line ending") {
   expect_lines(drain(decoder, 2), {"abcd", "abcd"}, "lines of exactly max_line");
 }
 
+TEST_CASE("lines: what was handed out does not stay in memory") {
+  const std::string one = std::string(999, 'x') + "\n";
+  nk::LineDecoder decoder;
+  const std::size_t before = memory_held();
+  for (int i = 0; i < 5000; ++i) {
+    decoder.feed(nk::as_bytes(one));
+    drain(decoder, 1);
+  }
+  expect_little_memory(before, 5000 * one.size());
+}
+
 TEST_CASE("lines: too long is refused, finished or not") {
   nk::LineDecoder finished(4);
   finished.feed(nk::as_bytes("ok\nabcde\n"));
@@ -311,6 +345,13 @@ TEST_CASE("lines: too long is refused, finished or not") {
   nk::LineDecoder endless(4);
   endless.feed(nk::as_bytes("abcde"));   // no \n in sight: do not wait for it
   CHECK_THROWS(endless.next(), nk::ParseError);
+  CHECK_THROWS(endless.next(), nk::ParseError);   // and the second call says the same
+
+  nk::LineDecoder half_an_end(4);        // the \r was no line ending after all
+  half_an_end.feed(nk::as_bytes("abcd\r"));
+  expect(!half_an_end.next(), "\"abcd\\r\" with max_line 4 is not too long yet");
+  half_an_end.feed(nk::as_bytes("x"));
+  CHECK_THROWS(half_an_end.next(), nk::ParseError);
 
   nk::LineDecoder normal;                // the default limit is 4096
   normal.feed(nk::as_bytes(std::string(4096, 'x')));
