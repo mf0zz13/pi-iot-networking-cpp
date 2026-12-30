@@ -1,18 +1,18 @@
 // Makes write() come up short on purpose, by pretending the disk is nearly full.
-#include <fcntl.h>
 #include <sys/resource.h>  // setrlimit()
 #include <unistd.h>
 #include <cerrno>
 #include <csignal>
+#include <cstdlib>  // mkstemp()
 #include <cstring>
 #include <iostream>
 #include <string>
 
 // Stage set-up, not today's subject: no file this program writes may pass 1000 bytes.
-void pretend_disk_holds_1000_bytes() {
+bool pretend_disk_holds_1000_bytes() {
   std::signal(SIGXFSZ, SIG_IGN);  // report the limit as an error instead of killing us
   const rlimit limit{1000, 1000};
-  setrlimit(RLIMIT_FSIZE, &limit);
+  return setrlimit(RLIMIT_FSIZE, &limit) == 0;
 }
 
 ssize_t write_and_report(int fd, const char* data, std::size_t size) {
@@ -25,11 +25,16 @@ ssize_t write_and_report(int fd, const char* data, std::size_t size) {
 }
 
 int main() {
-  pretend_disk_holds_1000_bytes();
-  const char* path = "/tmp/short_write.txt";
-  const int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (!pretend_disk_holds_1000_bytes()) {
+    const int error = errno;
+    std::cerr << "setrlimit: " << std::strerror(error) << "\n";
+    return 1;
+  }
+  char path[] = "/tmp/short_write-XXXXXX";  // mkstemp makes a new file and fills in the X's
+  const int fd = mkstemp(path);
   if (fd < 0) {
-    std::cerr << path << ": " << std::strerror(errno) << "\n";
+    const int error = errno;
+    std::cerr << "mkstemp: " << std::strerror(error) << "\n";
     return 1;
   }
 
@@ -42,6 +47,6 @@ int main() {
     write_and_report(fd, text.data() + done, text.size() - done);
   }
   close(fd);
-  unlink(path);  // delete the file again
+  unlink(path);  // delete the file that we made
   return 0;
 }

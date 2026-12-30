@@ -1,6 +1,6 @@
 # Lab walkthrough: picat
 
-Your version does not have to look like this one. If `./check.sh 01` passes with and without `SAN=1`, it is right. Compare the decisions, not the spelling. The full reference solution is in `m01-pi-bench/lab/solution/picat.cpp`.
+Your version does not have to look like this one. If `./check.sh 01` passes with and without `SAN=1`, that is strong evidence that it works. It is no proof: tests only try the cases that somebody thought of. So check your version against the requirements too, and compare the decisions, not the spelling. The full reference solution is in `m01-pi-bench/lab/solution/picat.cpp`.
 
 We follow the TODO numbers, which is also the order of testing.
 
@@ -63,6 +63,8 @@ This is the most important function of the module. Follow it with 2500 bytes and
 | end | 2500 | 0 | |
 
 `size` counts what is left, and `data` points at the first byte that has not been written. The loop ends when nothing is left. If `size` is 0 from the start, `write` is never called, which is right.
+
+The loop rests on one assumption: offered at least one byte, `write` takes at least one or returns -1. That is how files, pipes and terminals behave. If something ever answered 0 again and again, this loop would never end.
 
 On failure the function returns `false` and prints nothing. It does not know what the user calls this output, so the caller has to do the talking. `errno` is still fresh when we return, because nothing else was called in between.
 
@@ -136,7 +138,22 @@ The test sends `first piece, `, waits until it comes out, and only then sends th
 
 **Another one:** `write_all(kStandardOutput, buffer, sizeof buffer)`. It always writes 4096 bytes, and the tests report `got 4096 bytes, expected 18`. What follows the 18 real bytes is whatever was in that memory before.
 
-**And a third:** no check for 0 at all. The program reads "nothing" forever. The tests stop it after three seconds and tell you which return value to look at.
+**One that only `SAN=1` finds:** the habit of ending every text with a zero byte.
+
+```cpp
+    buffer[got] = '\0';
+```
+
+With small files this is harmless, and with large ones it seems to be: `./check.sh 01` says `14/14 passed`. But when `read` fills the buffer, `got` is 4096, and the last valid position is 4095. `SAN=1 ./check.sh 01` stops at that moment:
+
+```text
+…/picat.cpp:44:15: runtime error: index 4096 out of bounds for type
+  'char [4096]'
+```
+
+That is UBSan's voice. Our buffer is a plain array inside a function, where Valgrind sees nothing wrong. The cure is to leave the line out. `write_all` gets the size, so nobody needs a zero byte.
+
+**And a fourth:** no check for 0 at all. The program reads "nothing" forever. The tests stop it after three seconds and tell you which return value to look at.
 
 ## TODO 4: the loop in run
 
@@ -165,7 +182,7 @@ Here you see why `CopyResult` has three values. A missing input is a problem wit
   FAIL  when the output is full, says so once, stops at once, ...
         standard error is wrong. It said:
         picat: stdout: No space left on device
-picat: stdout: No space left on device
+        picat: stdout: No space left on device
 ```
 
 If both return at once, one mistyped name costs the user all the files behind it, and two other tests fail.
@@ -188,14 +205,14 @@ CopyResult copy_one(const std::string& name) {
 }
 ```
 
-The first line was given, and its comment matters. Standard input was open before `main` started. We did not open it, so we do not close it. If you do, the second `-` in `picat - file -` gets `picat: stdin: Bad file descriptor`.
+The first line was given, and its comment matters. Standard input was not opened by us, so we do not close it. What counts is who opened the descriptor, not its number. If you do close it, the second `-` in `picat - file -` gets `picat: stdin: Bad file descriptor`.
 
 For the file that we did open, there is one `close`, and every path after a successful `open` reaches it. That is why the result goes into a variable first.
 
 **A wrong version people write:** `return copy_to_stdout(fd, name);` with the `close(fd);` on the line below. That line never runs. Small tests pass, because the kernel cleans up when the process ends. The test with 100 files and room for 20 does not:
 
 ```text
-        picat: /tmp/picat-test-37CrsY/17: Too many open files
+        picat: /tmp/picat-test-l1Rq8W/16: Too many open files
 ```
 
 Your device will be one process that runs for months. Nobody cleans up after it.
@@ -216,7 +233,7 @@ int run(std::vector<std::string> names) {
 
 The loop looks at all names before anything is copied. The size is checked first, so that a lone `-` stays a valid name.
 
-**A wrong version people write:** the same `if`, but inside the copying loop. `picat a -n` then prints `a` and complains afterwards. The caller gets half a result together with "you called me wrongly". The test puts the bad option last for this reason.
+**A wrong version people write:** the same `if`, but inside the copying loop. `picat a -n` then prints `a` and complains afterwards. The caller gets half a result together with "you called me wrongly". The test puts the bad option last for this reason. It tries `-n`, `--` and `-verbose`, because a check for one certain option is another common mistake.
 
 ## What is left of main
 
@@ -232,9 +249,10 @@ int main(int argc, char** argv) {
 
 ## Look at your own program
 
-Whatever your version looks like, watch it once from the outside:
+Whatever your version looks like, watch it once from the outside. The build line makes sure that you watch your latest version:
 
 ```text
+pi@sentinel:~/course/code $ cmake --build build/m01 -j2
 $ strace -e trace=openat,read,write,close \
     ./build/m01/lab_picat /etc/hostname
 ```

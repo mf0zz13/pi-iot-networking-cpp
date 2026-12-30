@@ -1,22 +1,26 @@
-# Meet the Pi: parts, first boot and your first program
+# Meet the Pi: a card, a first start and a first login
 
-**Where we are.** This is the first module, so nothing is assumed except basic C++ or C#: variables, functions, loops, classes. By the end of the course you will have built a small device that measures temperature, reports it across the internet and obeys commands sent back to it. Today's problem is more modest: the board on your desk has no operating system, no screen and no keyboard, and you need to run C++ on it.
+**Where we are.** This is the first module, so nothing is assumed except basic C++ or C#: variables, functions, loops, classes. By the end of the course you will have built a small device that measures temperature, reports it across the internet and obeys commands sent back to it. Today's problem is more modest. The board on your desk has no operating system, no screen and no keyboard, and you want to run C++ on it.
+
+This lesson ends when the Pi answers you for the first time. The programming starts in lesson 2.
 
 ## A computer you reach through the network
 
-A Raspberry Pi 4B is a full computer on one board. It has a processor, memory and a network connection. What sets it apart from your laptop is the double row of 40 metal pins along one edge. Those pins let a program switch a light on or read a sensor.
+A Raspberry Pi 4B is a full computer on one board, with a processor, memory and a network connection. What sets it apart from your PC is the double row of 40 metal pins along one edge. Through those pins a program can switch a light on or read a sensor.
 
-You will not plug a screen or keyboard into it. The device you are building will not have them either. You type on your laptop, and the commands travel over your home network and run on the Pi. A computer used this way is called **headless**.
+You will not plug a screen or a keyboard into it. The device you are building will not have them either. You type on your PC, and the commands travel over your home network and run on the Pi. A computer used this way is called **headless**.
 
 ```text
- your laptop                      Raspberry Pi 4B
+ your PC                          Raspberry Pi 4B
 +-------------+   home network   +-----------------+
 | a terminal  | ---------------> | Linux runs your |
 | window      | <--------------- | commands here   |
 +-------------+   text both ways +-----------------+
 ```
 
-> **Key term — Linux:** the operating system on the Pi. Its core, the **kernel**, is the one program that controls the hardware. Every other program has to ask the kernel for what it needs. Lesson 3 is about how that asking works.
+The course calls the computer you sit at your "laptop". A desktop PC does the same job.
+
+> **Key term — Linux:** the operating system on the Pi. Its core, the **kernel**, is the one program that controls the hardware. Every other program has to ask the kernel for what it needs. Lesson 4 is about how that asking works.
 
 ## The parts for the whole course
 
@@ -27,6 +31,7 @@ There is one shopping list. Everything goes on one breadboard, in one circuit, a
 | Raspberry Pi 4 Model B, any memory size | 1 | module 01 | the computer |
 | Official 5 V / 3 A USB-C power supply | 1 | module 01 | steady power |
 | microSD card, 16 GB or larger, and a way to write it from your laptop | 1 | module 01 | the Pi's disk |
+| Network cable, if your router is near | 1 | module 01 | the easiest first connection |
 | Breadboard | 1 | module 03 | holds parts without soldering |
 | Jumper wires, male-to-female | 10 or more | module 03 | Pi pins to breadboard |
 | Jumper wires, male-to-male | a few | module 03 | breadboard to breadboard |
@@ -35,138 +40,139 @@ There is one shopping list. Everything goes on one breadboard, in one circuit, a
 | Push button for breadboards | 1 | module 03 | user input |
 | TMP102 temperature breakout board, header pins already soldered | 1 | module 05 | the real sensor |
 
-If the TMP102 is late or missing, keep going. The course falls back to the temperature sensor inside the Pi's own processor, which is also the one you use today.
+If the TMP102 is late or missing, keep going. The course falls back to the temperature sensor inside the Pi's own processor, which is also the one you use in this module.
 
 > **Safety:** **Nothing is wired in this module.** Leave the breadboard and the loose parts in their bag, and keep metal objects away from the 40 pins while the Pi has power. Its pins work at 3.3 volts, and a wire that touches a 5-volt pin and a signal pin together can destroy the processor. Module 03 teaches safe wiring.
 
 ## Put Linux on the card
 
-The Pi has no built-in disk. It starts from the microSD card, so you prepare the card on your laptop. This erases the card.
+The Pi has no built-in disk. It starts from the microSD card, so you prepare the card on your laptop. **This erases the card.**
 
-1. Download **Raspberry Pi Imager** from raspberrypi.com/software and start it.
-2. Device: **Raspberry Pi 4**.
-3. OS: open **Raspberry Pi OS (other)** and choose **Raspberry Pi OS Lite (64-bit)**. "Lite" means no desktop. You will not see a desktop, so don't spend memory on one.
-4. Storage: your microSD card. Read the name and the size twice.
-5. Customisation. These settings replace the screen and keyboard you don't have:
+Download **Raspberry Pi Imager** from `raspberrypi.com/software`, install it and start it. It leads you through the steps that it lists at the left edge. These names are from version 2.0; other versions may word them a little differently.
 
-| Setting | Value | Why |
+1. **Device:** Raspberry Pi 4.
+2. **OS:** open **Raspberry Pi OS (other)**, further down the list. In it, choose **Raspberry Pi OS Lite (64-bit)**. There is also a "Legacy" Lite. That one is older; leave it. "Lite" means no desktop. You would never see it, so don't spend memory on it.
+3. **Storage:** your microSD card. Compare the name and the size with the card in your hand before you go on.
+4. **Customisation:** several short pages, listed in the table below. They replace the screen and keyboard you don't have, so don't skip them.
+5. **Writing:** confirm that the card may be erased, and wait until the check after the writing has finished too. Then take the card out.
+
+| Customisation page | Enter | Why |
 |---|---|---|
 | Hostname | `sentinel` | the Pi's name on your network |
 | Localisation | your country's capital, then check the time zone | correct local time, and the Wi-Fi rules of your country |
 | User | name `pi`, and a password you choose | your account on the Pi |
-| Wi-Fi | your network name and password | skip it if you use a cable |
-| Remote access | SSH enabled, with password | without it you cannot log in |
+| Wi-Fi | your network's name and password | leave it empty if you use a cable |
+| Remote access | SSH on, with password | without it you cannot log in |
 
-   Leave anything else the page offers switched off.
+Leave everything else switched off, including "passwordless sudo" and Raspberry Pi Connect. Write the password down now. Nobody can look it up later, and you need it in five minutes.
 
-6. Write, confirm, and let the verification finish.
+> **Common mistake:** Skipping the customisation. The Pi then starts normally, but with no user, no Wi-Fi and no remote login, and from outside it looks dead. Write the card again; nothing is broken.
 
-Put the card in the Pi and connect power. The first start takes a few minutes, because the system sets itself up.
+## The first start
 
-> **Common mistake:** Skipping the customisation page. The Pi then starts normally, but with no Wi-Fi, no user and no remote login, and it looks dead. Write the card again; nothing is broken.
+1. Put the card into its slot. The slot is on the underside of the Pi, at the short side opposite the USB sockets. The contacts go in first and face the board.
+2. Plug in the network cable, if you use one. Its socket is beside the two USB blocks.
+3. Connect the power supply to the USB-C socket, near the corner beside the card. The two smaller sockets next to it are for screens and stay empty. There is no switch.
+
+```visual
+file: pi-board.svg
+caption: The Pi 4B from above. Blue is what you use today.
+text: The board from above, with the double row of 40 pins along the upper long side. They are marked in red: keep metal away, because nothing is wired in this module.
+  At the left short side the card sits on the underside of the board. In the corner below it are two small lights. The red one says that power is there, the green one that the card is in use.
+  Along the lower long side, from the left, come the USB-C socket for power and two smaller sockets for screens, which stay empty. At the right short side are the network socket, next to the pins, and two USB blocks. The processor is on the board below the pins.
+  A second drawing shows the card slot from the side. The slot is under the board. The card goes in with its contacts first, and the contacts face the board.
+  The drawing is simplified and does not show every part.
+```
+
+Two small lights sit in the corner between the card and the USB-C socket. The red one means "I have power". The green one flickers whenever the card is used, so flickering is a good sign. Give the first start five minutes. The system sets itself up and may restart once on its own.
+
+If the green light never flickers, the Pi probably finds no system on the card. Take the power away and push the card in again. If that does not help, write it again.
 
 ## Log in with SSH
 
-**SSH** gives you a command line on another computer, over an encrypted connection. Open a terminal on your laptop: Terminal on macOS or Linux, PowerShell on Windows. Type:
+**SSH** gives you a command line on another computer, over an encrypted connection. Open a terminal on your laptop: **Terminal** or **PowerShell** on Windows, **Terminal** on macOS or Linux. Type this line and press Enter:
 
-```text
+```sh
 ssh pi@sentinel.local
 ```
 
-Read it as "user `pi`, on the machine called `sentinel`, on my local network". The first time, SSH says it does not know this machine and asks whether to continue. Answer `yes`. Then type your password. Nothing appears while you type it; that is normal.
+Read it as "user `pi`, on the machine called `sentinel`, on my local network". The first time, SSH does not know this machine and asks. Here is such a question, recorded on our Pi. Yours shows other names, another address and another fingerprint:
 
-Expected on the Pi, after some welcome text:
+```text
+The authenticity of host 'localhost (::1)' can't be established.
+ED25519 key fingerprint is SHA256:bTEvqGniQ2kkEuT/PftcLRCEAN…
+This key is not known by any other names.
+Are you sure you want to continue connecting
+(yes/no/[fingerprint])? yes
+```
+
+The fingerprint identifies the machine that answered. This first time your laptop has nothing to compare it with, so you decide. Type the whole word `yes` if both of these are true: you are in your own home network, and you have just started this Pi with a new card. Otherwise type `no`. SSH notes the fingerprint, compares it at every later login, and warns you if it changes.
+
+Then it wants the password you chose in Imager. **Nothing appears while you type it**, not even dots. That is normal. Type it and press Enter.
+
+After a few lines of welcome text you should see this. Expected on the Pi:
 
 ```text
 pi@sentinel:~ $
 ```
 
-This is the **prompt**. It names the user, the machine and the folder you are in. From here on, every command in this course runs on the Pi unless the text says "on your laptop". Where a command is long, the prompt is shortened to `$`. You type only what comes after it.
+This is the **prompt**. It names the user, the machine and the folder you are in, and it means "ready". You are on the Pi.
 
-| Problem | What to try |
+If something else happens, look for its message here:
+
+| You see | What it means, and what to do |
 |---|---|
-| `Could not resolve hostname` | Wait two minutes. Then look up the Pi's address in your router's list of devices, and use `ssh pi@ADDRESS`. |
-| `Connection refused` | The first start may not be finished; wait two minutes. If it stays, remote access was not enabled. Write the card again. |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after you rewrite the card. On your laptop: `ssh-keygen -R sentinel.local`, then log in again. |
+| `Could not resolve hostname` | The name was not found. Wait two minutes and try again. Then look for `sentinel` in your router's list of devices and use its address in place of the name: `ssh pi@` and the address. SSH asks about the fingerprint again, because the address is new to it. |
+| `Connection timed out` or `No route to host` | Nobody answers at that address. Is the Pi on, and in the same network as your laptop? A guest Wi-Fi often keeps devices apart. |
+| `Connection refused` | The Pi is there, but SSH is not. Wait two minutes. If it stays, remote access was off: write the card again. |
+| `Permission denied, please try again.` | Wrong password, or not the user `pi`. You may try again at once. |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Another fingerprint than last time. Read the next paragraph before you do anything. |
 
-## Install the tools
+**When the fingerprint has changed,** ask yourself why. If you have written the card again since the last login, it is a new system with a new fingerprint, and the warning is expected. Remove the old note on your laptop with `ssh-keygen -R sentinel.local`, and log in again. If you log in by address, put the address there in place of the name. If you have **not** written the card again, stop, and don't type your password: another machine may be answering. Often the router has given the Pi's old address to another device. Look in its list, and go on only when you know which machine it is.
 
-```text
-$ sudo apt update
-$ sudo apt full-upgrade -y
-$ sudo apt install -y build-essential cmake gdb strace git
-$ sudo apt install -y man-db manpages-dev
+If the Pi is not found over Wi-Fi at all, connect it to the router with a cable. If that works, the Wi-Fi name or password on the card was probably wrong.
+
+## Your first commands
+
+A command is a line of text and Enter. Try these, one at a time:
+
+```sh
+hostname
 ```
 
-`apt` downloads and installs software. `sudo` runs one command as the administrator, called **root** on Linux. It may ask for your password. You need `sudo` here because these commands change the whole system. Compiling and running your own programs does not need it.
-
-Now the course files. They belong in the folder `~/course`, where `~` means your home folder, `/home/pi`. They live in a private GitHub repository, so you sign in first, using GitHub's own tool. It shows a code to type into the browser on your laptop:
-
-```text
-pi@sentinel:~ $ sudo apt install -y gh
-pi@sentinel:~ $ gh auth login
-pi@sentinel:~ $ gh repo clone mf0zz13/pi-iot-networking-cpp ~/course
+```sh
+uname -m
 ```
 
-If you have the files in a folder called `course` on your laptop instead, copy them from there. On your laptop: `scp -r course pi@sentinel.local:`
-
-## See it in C++
-
-Your first program on the Pi asks Linux what it is running on. It is already in the course files, as `m01-pi-bench/demos/hello_pi.cpp`:
-
-```cpp
-// Asks Linux which machine this program is running on.
-#include <sys/utsname.h>  // uname()
-#include <iostream>
-#include <thread>         // hardware_concurrency()
-
-int main() {
-  utsname info{};  // a struct that Linux fills in for us
-  if (uname(&info) != 0) {
-    std::cerr << "uname failed\n";
-    return 1;
-  }
-  std::cout << "host name:    " << info.nodename << "\n";
-  std::cout << "system:       " << info.sysname << " " << info.release << "\n";
-  std::cout << "processor:    " << info.machine << "\n";
-  std::cout << "cores:        " << std::thread::hardware_concurrency() << "\n";
-  std::cout << "pointer size: " << sizeof(void*) * 8 << " bits\n";
-  return 0;
-}
+```sh
+dpkg --print-architecture
 ```
 
-The lines that matter:
-
-- `#include <sys/utsname.h>` is not standard C++. It comes with Linux and declares `uname()`. Much of this course uses headers like it.
-- `utsname info{};` makes an empty struct. `uname(&info)` passes its address, and Linux fills it in. This is a common pattern: you provide the space, the kernel provides the content.
-- `if (uname(&info) != 0)` checks the result. Linux functions report failure through their return value. They do not throw exceptions, so nobody will tell you if you forget to look.
-- `return 0;` reports success to whoever started the program.
-
-> **Coming from C#:** There is no runtime underneath this program. The compiler produces machine code for this processor, and Linux runs it directly. A program compiled on your laptop will normally not start on the Pi, because the Pi's processor speaks a different language. In this course you compile on the Pi.
-
-## Run it
-
-```text
-$ cd ~/course/code
-$ g++ -std=c++20 m01-pi-bench/demos/hello_pi.cpp -o /tmp/hello_pi
-$ /tmp/hello_pi
+```sh
+uptime -p
 ```
 
-The first command changes folder, the second compiles, the third runs the result. Lesson 2 explains each piece. Expected on the Pi (your release number will differ):
+`hostname` prints the machine's name. It must say `sentinel`, not the name of your laptop. `uname -m` prints the kind of processor. It must say `aarch64`, which is 64-bit ARM. `dpkg --print-architecture` prints the kind of programs that this system is made of, and it must say `arm64`. You need both answers, because a 32-bit system can run on a 64-bit kernel, and then `uname -m` still says `aarch64`. If you see `armv7l` or `armhf`, you installed the 32-bit system: write the card again with the 64-bit one now, before you install anything. `uptime -p` says how long the Pi has been running.
 
-```text
-host name:    sentinel
-system:       Linux 6.18.0+rpt-rpi-v8
-processor:    aarch64
-cores:        4
-pointer size: 64 bits
+**How to read the boxes in this course.** A box labelled "Shell" holds only commands. Type them, or use its Copy button. In a terminal you usually paste with a right click or Ctrl-Shift-V, not with Ctrl-V. A box that shows a prompt is a recorded session: you type what comes after the `$`, and the rest is the Pi's answer. Where a command is long, the prompt is shortened to `$`. From here on, everything runs on the Pi unless the text says "on your laptop".
+
+The sessions in this module were recorded on a Raspberry Pi 4B with the system you have just installed. Process numbers, addresses, times and temperatures will be different on yours.
+
+## Leave, and switch off
+
+`exit` ends the connection. The Pi keeps running, and you can log in again at any time.
+
+To switch it off, log in and run:
+
+```sh
+sudo poweroff
 ```
 
-`aarch64` is the name for 64-bit ARM, the Pi's kind of processor. If you see `armv7l` or 32 bits, you installed the 32-bit system. Write the card again with the 64-bit one.
+It asks for your password, because this command concerns the whole machine. Lesson 2 explains `sudo`. Your connection closes. Wait until the green light has stopped blinking for good, then take the power away. The red light stays on as long as there is power. To start again, connect the power.
 
-> **Pi 4B limit:** The microSD card can be damaged if power disappears while the Pi is writing to it. Do not pull the plug to switch off. Run `sudo poweroff`, wait until the green light on the board stops blinking, then disconnect. The red light stays on as long as the board has power. Later you will write software that survives a pulled plug, because a real device gets no polite goodbye.
+> **Pi 4B limit:** The microSD card can be damaged if power disappears while the Pi is writing to it, so don't pull the plug to switch off. Later you will write software that survives a pulled plug, because a real device gets no polite goodbye.
 
-> **On the bench:** The Pi and its power supply. The breadboard stays in its bag.
+> **On the bench:** Today that is only the Pi, its power supply and perhaps a network cable. The breadboard stays in its bag.
 
 ## Check yourself
 
@@ -174,18 +180,18 @@ pointer size: 64 bits
 
 <details><summary>Answer</summary>The Pi. The laptop only carries your typing there and the text back. The prompt tells you: user <code>pi</code>, machine <code>sentinel</code>.</details>
 
-2. Why does the install command need `sudo`, while running `/tmp/hello_pi` does not?
+2. You type your password and see nothing at all. What is wrong?
 
-<details><summary>Answer</summary>Installing changes files that belong to the whole system, so only the administrator may do it. Running your own program changes nothing outside your account.</details>
+<details><summary>Answer</summary>Nothing. SSH hides even the length of a password. Finish typing and press Enter.</details>
 
-3. What would happen if `uname` failed and the program did not check?
+3. Yesterday `ssh` said `Could not resolve hostname`. Today it says `Connection refused`. Is that progress?
 
-<details><summary>Answer</summary>No exception, no warning. The program would carry on and print the empty struct as if it were a real answer.</details>
+<details><summary>Answer</summary>Yes. The name was found and a machine answered; only its SSH service did not. Before, the machine was not even found.</details>
 
 ## Recap
 
-- The Pi runs Linux without a screen or keyboard. You work on it over SSH.
-- Linux functions report failure through their return value, and it is your job to look.
-- One parts list covers the course, and nothing is wired yet.
+- The Pi starts from the card, and Imager's customisation pages replace screen and keyboard.
+- `ssh pi@sentinel.local` opens a command line on the Pi. The prompt tells you where you are.
+- Shut it down with `sudo poweroff` before you take the power away.
 
-You compiled a program by copying a long command. Next you learn what each piece of that command does, and how to move around in the terminal without copying.
+You have a Linux machine that obeys you. It lacks some of the tools and all of the course files. You fetch both in the next lesson, and then the Pi runs its first program.
