@@ -1,11 +1,11 @@
 {
  "module": "03",
- "gate": "build",
- "passed": true,
+ "gate": "ready",
+ "passed": false,
  "hardware_verified": false,
- "revision": "59cf7e1199c01fa557191e0fa160788dfc89f1f1",
+ "revision": "fd3a5b0bc08fe337e681512f3e0ff7d49a1a6413",
  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
- "when": "2026-12-30T03:33:07-05:00",
+ "when": "2026-12-30T04:00:58-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -46,6 +46,114 @@
   },
   {
    "check": "the visuals passed in a browser, as they are now",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is committed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence can be read",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence is in the commit",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student luna: lab passed",
+   "ok": false,
+   "state": "no verdict",
+   "detail": "nothing was handed in: a stopped model or an unfinished card, not a wrong answer. pipeline.py status shows which"
+  },
+  {
+   "check": "student luna: quiz 10 of 12 or better",
+   "ok": false,
+   "state": "failed",
+   "detail": "scored 6"
+  },
+  {
+   "check": "student haiku: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "a student passed the new task",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "blind quiz 6 of 12 or less",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "findings file is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no open blocker or major finding",
+   "ok": false,
+   "state": "failed",
+   "detail": "03-35"
+  },
+  {
+   "check": "ordinary tests passed on the bench Pi",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "register of wired checks is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "every promise about the real Pi is in the register",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no known failure on the hardware",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "wired checks done",
+   "ok": false,
+   "state": "deferred",
+   "detail": "55 wait for the wired bench: 03-W01, 03-W02, 03-W03, 03-W04, 03-W05, 03-W06, 03-W07, 03-W08, 03-W09, 03-W10, 03-W11, 03-W12, 03-W13, 03-W14, 03-W15, 03-W16, 03-W17, 03-W18, 03-W19, 03-W20, 03-W21, 03-W22, 03-W23, 03-W24, 03-W25, 03-W26, 03-W27, 03-W28, 03-W29, 03-W30, 03-W31, 03-W32, 03-W33, 03-W34, 03-W35, 03-W36, 03-W37, 03-W38, 03-W39, 03-W40, 03-W41, 03-W42, 03-W43, 03-W44, 03-W45, 03-W46, 03-W47, 03-W48, 03-W49, 03-W50, 03-W51, 03-W52, 03-W53, 03-W54, 03-W55"
+  },
+  {
+   "check": "bench verdict by a checker",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is still committed at the end",
    "ok": true,
    "state": "ok",
    "detail": ""
