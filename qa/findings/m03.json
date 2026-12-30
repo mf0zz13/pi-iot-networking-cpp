@@ -437,6 +437,16 @@
    "suggestion": "Decide for each question whether a beginner needs the point. If so, make it stand out in lesson 9 without using the question's own case.",
    "status": "fixed",
    "response": "All three points are needed, so the questions, options and keys of 7, 8 and 10 stay as they are. 7 (which presses make an event, and what the logic makes of them): needed, because the lab builds it (requirements 4 to 6) and every later test with a fake button rests on it. 8 (every call is recorded, only changes are printed): needed, because the lab builds it (requirements 1 to 3) and the simulated runs of the tutorial can't be read without it. 10 (the test runs before the real pins are opened): needed for safe work on the Pi. Changed in lesson 9: a new section 'What gets written down?' with the small demo fake_rules.cpp, its real output, a table and a 'Remember' line; after the run of toggle, a table that follows the five events one by one; after the walk through toggle.cpp, a diagram of the guard with a 'Remember' line; 'Check yourself' 4 on what the guard can't see. The new examples use other calls than the questions do. The situations of 7, 8 and 10 were run again and give the keys (10 against a pretend chip: no pin was requested). Whether this helps, only the new student round can tell."
+  },
+  {
+   "id": "03-36",
+   "severity": "major",
+   "from": "course-checker",
+   "where": "qa/students/m03-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "Lesson 9, the lab starter and question 11 changed at 26d2197; the three records were made from the text of round 2.",
+   "suggestion": "box.py pack 03 with a new hidden task, one round in the three rooms, box.py grade 03 once.",
+   "status": "open"
   }
  ]
 }
