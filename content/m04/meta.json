@@ -1,21 +1,62 @@
-{"number":"04","slug":"bytes","title":"Bits, bytes, endianness and binary formats","part":"Part 1 — The bench","hours":3.5,
- "summary":"Decode and encode binary messages with a pencil first, then in C++. You build the byte reader, byte writer and hexdump that every later protocol in the course stands on.",
- "outcomes":[
+{
+ "number": "04",
+ "slug": "bytes",
+ "title": "Bits, bytes, endianness and binary formats",
+ "part": "Part 1 — The bench",
+ "hours": 4.5,
+ "summary": "Decode a binary message with a pencil first and then in C++, learn why neither a plain char nor a struct is safe for that, and build the byte reader, byte writer and hexdump that every later protocol stands on.",
+ "outcomes": [
   "you can convert between decimal, binary and hex, and read a hexdump",
-  "you can pull single fields out of a byte, and pack them back in, with masks and shifts",
-  "you can read signed numbers of any width, including widths C++ has no type for",
-  "you can explain why plain char behaves differently on a Pi and on a PC, and avoid the trap",
-  "you can send numbers in network byte order without asking which CPU you are on",
-  "you can parse a message that is cut off or lies about its length without reading past its end"],
- "assumes":["reading files as bytes, CMake, check.sh, AddressSanitizer (module 01)","std::span, std::string_view, fixed-width integers, RAII, exceptions, header-only libraries (module 02)","the three-LED circuit, OutputPin, GpioOutput, FakeOutput (module 03)"],
- "introduces":["bits, bytes, nibbles, binary and hex","bitwise operators, masks and shifts","integer promotion traps","two's complement and sign extension","unsigned char on ARM","endianness and network byte order","struct padding, and why not to cast structs","length-prefixed text and ASCII codes","serialising with a writer and parsing with a reader","bounds checks that cannot overflow","hexdumps and od"],
- "builds":["nk/bytes.hpp"],
- "lessons":[
-  {"file":"01-bits-bytes-and-hex.md","title":"One byte, three spellings: decimal, binary and hex","minutes":20,"demo":"code/m04-bytes/demos/show_bits.cpp"},
-  {"file":"02-masks-and-shifts.md","title":"Masks and shifts: many values in one byte","minutes":20,"demo":"code/m04-bytes/demos/masks.cpp"},
-  {"file":"03-signed-numbers-and-char.md","title":"Below zero: two's complement, and the char that changes on a Pi","minutes":20,"demo":"code/m04-bytes/demos/char_sign.cpp"},
-  {"file":"04-byte-order-and-structs.md","title":"Which byte goes first? Endianness, and why a struct is not a message","minutes":20,"demo":"code/m04-bytes/demos/byte_order.cpp"},
-  {"file":"05-readers-that-check.md","title":"Readers and writers: messages you can build, dump and distrust","minutes":20,"demo":"code/m04-bytes/demos/length_lies.cpp"}],
- "tutorial":{"title":"A report reader with lamps","minutes":40},
- "lab":{"title":"nk/bytes.hpp: a reader and a writer for every protocol to come","minutes":55},
- "review":{"minutes":15}}
+  "you can test and change single bits, and take a field out of a byte or pack one into it",
+  "you can say in which type C++ calculates, and avoid the three traps that come from it",
+  "you can read signed numbers of any width, also of widths for which C++ has no type",
+  "you can explain why plain char and the memory of a struct give wrong bytes, and write numbers in network byte order without asking which processor you are on",
+  "you can parse a message that is cut off or lies about its length without reading past its end"
+ ],
+ "assumes": [
+  "undefined behaviour, Valgrind, UBSan, SAN=1 and check.sh (module 01)",
+  "std::from_chars, exit codes and redirection (module 01)",
+  "std::span, std::string_view, std::array, std::optional, fixed-width integers (module 02)",
+  "destructors, std::exchange, std::runtime_error, lambdas, header-only libraries (module 02)",
+  "the circuit with three LEDs, gpioset, OutputPin, GpioOutput, FakeOutput, NK_SIM (module 03)"
+ ],
+ "introduces": [
+  "bits, bytes, nibbles, binary and hex",
+  "std::hex, std::setfill, hex and binary literals",
+  "bitwise operators and masks",
+  "shifts and bit fields",
+  "integer promotion and its traps",
+  "two's complement and sign extension",
+  "plain char without a sign on ARM",
+  "type traits, std::is_signed_v",
+  "endianness and network byte order, std::endian",
+  "std::memcpy and std::memset",
+  "alignment and padding, offsetof, and why not to send structs",
+  "ASCII and UTF-8",
+  "hexdumps and od",
+  "fields with a length in front",
+  "bounds checks that cannot wrap",
+  "std::span::subspan",
+  "exception types of your own, std::invalid_argument",
+  "serialising with a writer and parsing with a reader",
+  "chaining with return *this"
+ ],
+ "builds": [
+  "nk/bytes.hpp"
+ ],
+ "lessons": [
+  {"file": "01-three-spellings.md", "title": "One byte, three spellings: decimal, binary, hex", "minutes": 20, "demo": "code/m04-bytes/demos/show_bits.cpp"},
+  {"file": "02-eight-switches.md", "title": "Eight switches: masks", "minutes": 14, "demo": "code/m04-bytes/demos/switches.cpp"},
+  {"file": "03-fields-in-a-byte.md", "title": "Several values in one byte: shift, then mask", "minutes": 15, "demo": "code/m04-bytes/demos/fields.cpp"},
+  {"file": "04-int-inside.md", "title": "C++ calculates in int", "minutes": 14, "demo": "code/m04-bytes/demos/int_inside.cpp"},
+  {"file": "05-below-zero.md", "title": "Below zero: two's complement", "minutes": 17, "demo": "code/m04-bytes/demos/twos_complement.cpp"},
+  {"file": "06-char-that-changes.md", "title": "The char that has a sign on your PC", "minutes": 13, "demo": "code/m04-bytes/demos/char_sign.cpp"},
+  {"file": "07-which-byte-first.md", "title": "Which byte goes first?", "minutes": 16, "demo": "code/m04-bytes/demos/byte_order.cpp"},
+  {"file": "08-struct-is-no-message.md", "title": "A struct is not a message", "minutes": 15, "demo": "code/m04-bytes/demos/struct_trap.cpp"},
+  {"file": "09-bytes-as-text.md", "title": "Bytes as text: reading a hexdump", "minutes": 13, "demo": "code/m04-bytes/demos/text_bytes.cpp"},
+  {"file": "10-lengths-that-lie.md", "title": "Lengths that lie", "minutes": 18, "demo": "code/m04-bytes/demos/length_lies.cpp"}
+ ],
+ "tutorial": {"title": "A report reader with lamps", "minutes": 40},
+ "lab": {"title": "nk/bytes.hpp, a reader and a writer", "minutes": 60},
+ "review": {"minutes": 15}
+}

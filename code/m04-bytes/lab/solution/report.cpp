@@ -1,9 +1,10 @@
 // Given, complete: uses YOUR nk/bytes.hpp to write and read a node report.
-//   lab_report encode NODE SEQUENCE LAMPS HUNDREDTHS NAME > /tmp/report.bin
-//   lab_report decode < /tmp/report.bin
+//   lab_report encode NODE NUMBER LAMPS HUNDREDTHS NAME > report.bin
+//   lab_report decode < report.bin
 //
-// Layout, big-endian: u8 node, u16 sequence, u8 status (low three bits = lamps),
+// Layout, big-endian: u8 node, u16 report number, u8 status (low three bits = lamps),
 //                     i16 temperature in hundredths of a degree, u8 name length, name
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <exception>
@@ -11,6 +12,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -20,15 +22,28 @@
 
 namespace {
 
+// The whole text must be one number from low to high. Without this check, node 300 would be
+// cut down to one byte, and arrive as node 44.
+int number(std::string_view text, int low, int high) {
+  int value = 0;
+  const char* end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, value);
+  if (result.ec != std::errc{} || result.ptr != end || value < low || value > high) {
+    throw std::invalid_argument("'" + std::string(text) + "' is not a number from " +
+                                std::to_string(low) + " to " + std::to_string(high));
+  }
+  return value;
+}
+
 // Prints its result as raw bytes, so send it to a file and not to the terminal.
 void encode(char** argv) {
   const std::string name = argv[6];
-  if (name.size() > 255) throw std::invalid_argument("the name must fit a one-byte length");
+  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 characters");
   nk::ByteWriter message;
-  message.u8(static_cast<std::uint8_t>(std::stoi(argv[2])))
-      .u16(static_cast<std::uint16_t>(std::stoi(argv[3])))
-      .u8(static_cast<std::uint8_t>(std::stoi(argv[4]) & 0x07))
-      .u16(static_cast<std::uint16_t>(std::stoi(argv[5])))
+  message.u8(static_cast<std::uint8_t>(number(argv[2], 0, 255)))
+      .u16(static_cast<std::uint16_t>(number(argv[3], 0, 65535)))
+      .u8(static_cast<std::uint8_t>(number(argv[4], 0, 7)))
+      .u16(static_cast<std::uint16_t>(number(argv[5], -32768, 32767)))
       .u8(static_cast<std::uint8_t>(name.size()))
       .text(name);
   std::cout << nk::to_text(message.view());
@@ -61,12 +76,13 @@ void decode() {
   std::cout << nk::hexdump(nk::as_bytes(input));
   nk::ByteReader reader(nk::as_bytes(input));
   const unsigned node = reader.u8();
-  const unsigned sequence = reader.u16();
+  const unsigned report = reader.u16();
   const unsigned lamps = reader.u8() & 0x07;
   const int temperature = nk::sign_extend(reader.u16(), 16);
   const std::size_t length = reader.u8();
   const std::string name = nk::to_text(reader.bytes(length));
-  std::cout << "node " << node << " (" << name << "), report " << sequence << ", lamps " << lamps
+  if (reader.remaining() != 0) throw nk::ParseError("bytes left over after the name");
+  std::cout << "node " << node << " (" << name << "), report " << report << ", lamps " << lamps
             << ", " << std::fixed << std::setprecision(2) << temperature / 100.0 << " C\n";
   show_lamps(lamps);
 }
@@ -81,7 +97,7 @@ int main(int argc, char** argv) {
     } else if (mode == "decode" && argc == 2) {
       decode();
     } else {
-      std::cerr << "usage: lab_report encode NODE SEQUENCE LAMPS HUNDREDTHS NAME\n"
+      std::cerr << "usage: lab_report encode NODE NUMBER LAMPS HUNDREDTHS NAME\n"
                 << "       lab_report decode\n";
       return 2;
     }

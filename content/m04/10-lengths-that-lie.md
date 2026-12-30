@@ -1,0 +1,210 @@
+# Lengths that lie
+
+**Where we are.** You can write a message field by field, and look at the result in a dump. All fields had a fixed size, and all bytes were there. A name can be short or long, so the message has to say how long it is. Then your program does what a stranger tells it. This lesson is about the moment before it does.
+
+## Five characters follow
+
+The usual way is to send the length first, and then the characters:
+
+```text
+  05   70  6f  72  63  68
+  |    '-------------------  p o r c h
+  '--- 5 characters follow
+```
+
+When you decode this on paper, a finger moves along the bytes. In code, the finger is a variable called `position`. Each read does three things, **in this order**:
+
+1. Are there enough bytes left? If not, refuse.
+2. Take the bytes.
+3. Move the position.
+
+> **Key term — bounds check:** testing that a position lies inside the data **before** you use it. In C++ nobody does this for you.
+
+What if the message says `ff`, 255 characters, and only five follow? Without step 1, the program reads 250 bytes of whatever comes next in its memory, and calls it a name. If it sends that name back, it hands its memory to a stranger. A famous hole in the internet's security software was exactly this: "please repeat these 60,000 bytes", in a message that contained one.
+
+## The check that wraps
+
+Step 1 looks harmless. Here are four ways to write it. `size` is the length of the whole message:
+
+| | Refuse if | |
+|---|---|---|
+| A | `position + length > size` | what most people write first |
+| B | `size - length < position` | looks clever |
+| C | `length >= size - position` | looks careful |
+| D | `length > size - position` | |
+
+In mathematics, A, B and D are the same. But a `std::size_t` has no numbers below 0, and it has a largest one. One step past either end, it goes on at the other end, like the counter with four wheels in lesson 5. If a stranger chooses `length`, it can be one for which the sum or the difference wraps.
+
+In D, `size - position` can't wrap. `position` is never larger than `size`, because only your own code moves it, and only after a check. That is `remaining`, the number of bytes that are left. **Remember:** compare the length with what remains, never with a sum.
+
+<!-- visual: the message 05 70 6f 72 63 68 as six cards with a finger (position) under them and the fields position, remaining and length. Steps: read the length byte, position 1, remaining 5; compare 5 with remaining; take five, position 6, remaining 0. Then the same with ff in front: 255 is compared with 5, refused, and the finger does not move. -->
+
+## Whose mistake is it?
+
+"Refuse" means: throw an exception. There is no sensible name to return. But two different things can go wrong here, and they deserve different types:
+
+- **The data is damaged.** It comes from outside, and your program is fine. We throw a `ParseError`, a type of our own, built on `std::runtime_error` from module 02.
+- **The caller asked for something impossible,** such as a name of 300 characters with a length of one byte. That is a mistake in a program, or in what its user typed. C++ has `std::invalid_argument` for it, in `<stdexcept>`.
+
+The difference matters to whoever catches them. A damaged message is an ordinary event: ignore it, and wait for the next one. An impossible argument has to be repaired by a person.
+
+## See it in C++
+
+```cpp
+// A name with its length in front, and messages that lie about that length.
+//   length_lies          five tries
+//   length_lies checks   four ways to write the check, side by side
+#include <cstdint>
+#include <iomanip>
+#include <iostream>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The data from outside is damaged. Nothing is wrong with this program.
+struct ParseError : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+
+// One byte for the length, then the characters.
+std::vector<std::uint8_t> encode_name(std::string_view name) {
+  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 characters");
+  std::vector<std::uint8_t> message{static_cast<std::uint8_t>(name.size())};
+  for (const char c : name) message.push_back(static_cast<std::uint8_t>(c));
+  return message;
+}
+
+std::string decode_name(std::span<const std::uint8_t> message) {
+  if (message.empty()) throw ParseError("no length byte");
+  const std::size_t length = message[0];
+  const std::size_t position = 1;  // the length byte has been read
+
+  const std::size_t remaining = message.size() - position;
+  if (length > remaining) {
+    throw ParseError(std::to_string(length) + " characters promised, " +
+                     std::to_string(remaining) + " left");
+  }
+  const std::span<const std::uint8_t> text = message.subspan(position, length);
+  return std::string(text.begin(), text.end());
+}
+
+void try_message(const std::string& what, const std::vector<std::uint8_t>& message) {
+  std::cout << std::left << std::setw(9) << what;
+  try {
+    const std::string name = decode_name(message);
+    std::cout << "name '" << name << "'\n";
+  } catch (const ParseError& e) {
+    std::cout << "refused: " << e.what() << "\n";
+  }
+}
+
+// 6 bytes, and one has been read: 5 are left. What does each check say to a length?
+void compare_checks() {
+  const std::size_t size = 6;
+  const std::size_t position = 1;
+  const std::size_t huge = static_cast<std::size_t>(-1);  // the largest number of this type
+  const auto say = [](bool refused) { return refused ? "refuse" : "accept"; };
+  std::cout << "              length   A        B        C        D\n";
+  for (const std::size_t length : {std::size_t{5}, std::size_t{6}, std::size_t{7}, huge}) {
+    const bool a = position + length > size;
+    const bool b = size - length < position;
+    const bool c = length >= size - position;
+    const bool d = length > size - position;
+    std::cout << std::setw(20) << length << "   " << say(a) << "   " << say(b) << "   " << say(c)
+              << "   " << say(d) << "\n";
+  }
+}
+
+int main(int argc, char** argv) {
+  if (argc == 2 && std::string_view(argv[1]) == "checks") {
+    compare_checks();
+    return 0;
+  }
+  try_message("honest", encode_name("porch"));
+  try_message("cut off", {0x05, 'p', 'o'});
+  try_message("lying", {0xFF, 'p', 'o', 'r', 'c', 'h'});
+  try_message("empty", {});
+  try {
+    encode_name(std::string(300, 'x'));
+  } catch (const std::invalid_argument& e) {
+    std::cout << "too long " << e.what() << "\n";
+  }
+  return 0;
+}
+```
+
+- `struct ParseError : std::runtime_error` makes a type of our own that a `catch` can tell from others. The line `using std::runtime_error::runtime_error;` takes over its constructors, so `ParseError("text")` works, and `what()` too.
+- `encode_name` checks as well. Without that line, the cast would cut the length 300 down to 44 (`0x12c` becomes `0x2c`), and our own program would send the lie.
+- `message.subspan(position, length)` is a view of a part: start at `position`, take `length` elements. It is `first(n)` from module 02 with a starting point. It **checks nothing**. The `if` above it is the only protection.
+- `static_cast<std::size_t>(-1)` is the pattern of −1 read without a sign: all ones, the largest number there is.
+
+## Run it
+
+```text
+pi@sentinel:~/course/code $ ./build/m04/length_lies
+honest   name 'porch'
+cut off  refused: 5 characters promised, 2 left
+lying    refused: 255 characters promised, 5 left
+empty    refused: no length byte
+too long a name has at most 255 characters
+pi@sentinel:~/course/code $ ./build/m04/length_lies checks
+              length   A        B        C        D
+                   5   accept   accept   refuse   accept
+                   6   refuse   refuse   refuse   refuse
+                   7   refuse   accept   refuse   refuse
+18446744073709551615   accept   accept   refuse   refuse
+```
+
+In the table, `position` is 1 and `size` is 6, so five bytes are left. The right answers are: accept 5, refuse all the others.
+
+- **A** accepts the largest number. 1 + 18446744073709551615 starts again at 0, and 0 is not more than 6.
+- **B** fails even earlier, at 7: 6 − 7 wraps to an enormous number.
+- **C** never reads too far. But it refuses 5, a name that ends exactly where the message ends. That name is fine.
+- **D** is right in every row.
+
+With a length of one byte, A would never have failed, because 255 can't make the sum wrap. It waits for the first format with a length of 64 bits, or for the first caller who passes on any number at all.
+
+> **Common mistake:** Moving first and checking later. If `position` has passed the end, `size - position` wraps as well, and from then on D accepts everything too. A refused read must leave the position where it was.
+
+> **Coming from C#:** There, an index past the end throws, and `new Span<byte>(…).Slice(1, 255)` does too. C++'s `std::span` has the same shape and none of the checks. The habits from C# are right. The safety net is missing.
+
+## One check, not twenty
+
+`decode_name` needs two checks for two fields. A real message has twenty fields, and one day somebody forgets one. So in the lab you put the check into **one place**, a class called `ByteReader`. It owns the position, and every read goes through one function, `bytes(n)`. Its partner `ByteWriter` builds messages:
+
+| `ByteWriter` | `ByteReader` |
+|---|---|
+| owns bytes that grow | looks at bytes that others own |
+| `u8` `u16` `u32` `u64` append a number, big-endian | the same names read one back |
+| `bytes` and `text` append what they are given | `bytes(n)` gives a view of the next n bytes |
+| | throws `ParseError` past the end |
+
+`u16` is short for "unsigned, 16 bits". The reader only looks at the data, so the rule from module 02 holds: the bytes must live as long as the reader and its views.
+
+> **Pi 4B limit:** From module 07 on, your Pi hangs on a network, and anybody there can send it bytes. A device on a porch runs for years, with nobody watching. One forgotten check is enough to stop it, or to open it.
+
+> **On the bench:** Make a short message by hand and dump it: `printf '\x03ok' | od -A x -t x1z`. Say what `decode_name` would do with it, before you look at question 1.
+
+## Check yourself
+
+1. A message is `03 6f 6b`. The first byte is a length. What should the reader do?
+
+<details><summary>Answer</summary>Refuse it with a <code>ParseError</code>. Three bytes are promised and two are left. Returning <code>ok</code> would hide the damage.</details>
+
+2. In the lab you write `sign_extend(value, bits)`, which reads the lowest `bits` bits of a 32-bit value as a signed number (lesson 5). Somebody calls it with a width of 40. `ParseError` or `std::invalid_argument`?
+
+<details><summary>Answer</summary><code>std::invalid_argument</code>. The width 40 stands in somebody's program. No message from outside is to blame.</details>
+
+3. `size` is 10, `position` is 10, `length` is 0. What does check D say, and is it right?
+
+<details><summary>Answer</summary>0 &gt; 0 is false, so it accepts. That is right: an empty name at the very end of a message is legal, and no byte is read.</details>
+
+## Recap
+
+- Check, then take, then move. A refused read moves nothing.
+- Compare the length with what remains. Sums and differences with a stranger's number can wrap.
+- `ParseError`: the data is damaged. `std::invalid_argument`: the caller asked for something impossible.
+
+In the tutorial you write a program that does what your sheet did by pencil, and shows the lamps on the breadboard. In the lab you build the reader and the writer that all later protocols stand on.

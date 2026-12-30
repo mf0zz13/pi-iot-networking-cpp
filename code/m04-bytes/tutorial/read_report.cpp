@@ -1,6 +1,6 @@
-// Tutorial — decode a six-byte node report, show its lamp bits on the breadboard, encode a reply.
-//   ./read_report 07 01 2c 8d ff 38
-//   ./read_report count
+// Decodes a six-byte report, shows its lamp bits on the breadboard, and builds the next report.
+//   read_report 07 01 2c 8d ff 38
+//   read_report count
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
@@ -27,7 +27,7 @@ unsigned hex_digit(char c) {
 }
 
 std::uint8_t hex_byte(std::string_view text) {
-  if (text.size() != 2) throw std::invalid_argument("write every byte as two hex digits, like 07");
+  if (text.size() != 2) throw std::invalid_argument("write each byte as two hex digits, like 07");
   return static_cast<std::uint8_t>(hex_digit(text[0]) << 4 | hex_digit(text[1]));
 }
 
@@ -86,7 +86,7 @@ class Lamps {
 
 struct Report {
   unsigned node = 0;
-  std::uint16_t sequence = 0;
+  std::uint16_t number = 0;
   bool alarm = false;
   unsigned retries = 0;
   unsigned lamps = 0;
@@ -100,7 +100,7 @@ Report decode(std::span<const std::uint8_t> bytes) {
   }
   Report report;
   report.node = bytes[0];
-  report.sequence = static_cast<std::uint16_t>(bytes[1] << 8 | bytes[2]);
+  report.number = static_cast<std::uint16_t>(bytes[1] << 8 | bytes[2]);
   report.alarm = (bytes[3] & 0x80) != 0;
   report.retries = (bytes[3] >> 3) & 0x0F;
   report.lamps = bytes[3] & 0x07;
@@ -109,7 +109,7 @@ Report decode(std::span<const std::uint8_t> bytes) {
 }
 
 void print_report(const Report& report) {
-  std::cout << "node " << report.node << ", report " << report.sequence << "\n"
+  std::cout << "node " << report.node << ", report " << report.number << "\n"
             << "alarm " << (report.alarm ? "yes" : "no") << ", retries " << report.retries
             << ", lamps " << report.lamps << "\n"
             << "temperature " << std::fixed << std::setprecision(2) << report.temperature / 100.0
@@ -123,8 +123,8 @@ std::vector<std::uint8_t> encode(const Report& report) {
                           (report.lamps & 0x07);
   const auto temperature = static_cast<std::uint16_t>(report.temperature);
   return {static_cast<std::uint8_t>(report.node),
-          static_cast<std::uint8_t>(report.sequence >> 8),
-          static_cast<std::uint8_t>(report.sequence),
+          static_cast<std::uint8_t>(report.number >> 8),
+          static_cast<std::uint8_t>(report.number),
           static_cast<std::uint8_t>(status),
           static_cast<std::uint8_t>(temperature >> 8),
           static_cast<std::uint8_t>(temperature)};
@@ -136,7 +136,7 @@ int run(int argc, char** argv) {
   if (argc == 2 && std::string_view(argv[1]) == "count") {
     Lamps lamps;
     for (unsigned value = 0; value < 8; ++value) {
-      std::cout << value << " = " << bits(static_cast<std::uint8_t>(value)) << "\n";
+      std::cout << value << " = " << bits(static_cast<std::uint8_t>(value)) << std::endl;
       lamps.show(value);
       std::this_thread::sleep_for(1s);
     }
@@ -154,7 +154,7 @@ int run(int argc, char** argv) {
   lamps.show(report.lamps);
   std::this_thread::sleep_for(3s);
 
-  report.sequence = static_cast<std::uint16_t>(report.sequence + 1);
+  report.number = static_cast<std::uint16_t>(report.number + 1);
   report.alarm = false;
   report.retries = 0;
   std::cout << "next report:\n";
@@ -166,7 +166,7 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "read_report: " << problem.what() << "\n";
     return 1;
   }
 }
