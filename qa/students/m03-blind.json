@@ -11,11 +11,11 @@
     4
    ],
    "applied": [
-    0,
+    1,
     4
    ],
    "course": [
-    3,
+    2,
     4
    ]
   },
@@ -24,19 +24,19 @@
    4,
    5,
    6,
-   7,
    8,
+   9,
    10
   ]
  },
  "transfer_passed": false,
  "transfer_output": "withheld: the output of the hidden test is kept outside git",
  "evidence": {
-  "pack_id": "ac10e85d3b3d4c4b91e0a6837330e7b0",
-  "pack": "sha256:505084a325cc6ac82b5539601f49af681716b2d36e117bf940af6435462408c8",
-  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
-  "revision": "e68db026ba895f3ba4dbaaf2514105325411d436",
-  "graded": "2026-12-30T03:53:40-05:00",
+  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
+  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
+  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
+  "revision": "93540000db436aa5973500fd45ec84837acaee96",
+  "graded": "2026-12-30T12:23:49-05:00",
   "handed_in": [
    "quiz",
    "task"

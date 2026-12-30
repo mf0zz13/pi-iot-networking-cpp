@@ -15,9 +15,9 @@
  "changed": [],
  "module": "03",
  "by": "course-checker",
- "when": "2026-12-30T04:00:30-05:00",
- "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
- "revision": "e68db026ba895f3ba4dbaaf2514105325411d436",
+ "when": "2026-12-30T12:26:40-05:00",
+ "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
+ "revision": "93540000db436aa5973500fd45ec84837acaee96",
  "verdict": "wired checks deferred",
  "not_checked": [
   "03-W01: > **On the bench:** Nothing is connected yet. Sort your parts on the table, away from the Pi: three LEDs, and three resistors that you have checked, ring by ring, against the table. Hold up each LED and find its long leg.",

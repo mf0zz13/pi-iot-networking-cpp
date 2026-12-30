@@ -3,7 +3,7 @@
  "module": "03",
  "quiz": {
   "module": "03",
-  "score": 9,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,66 +11,58 @@
     4
    ],
    "applied": [
-    2,
+    4,
     4
    ],
    "course": [
-    3,
+    4,
     4
    ]
   },
-  "wrong": [
-   7,
-   8,
-   10
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
   "tests_passed": "16/16",
-  "test_runs": 2,
+  "test_runs": 1,
   "learned": [
-   "A pin does not belong to a program just because the program has a number for it. The kernel gives the program a descriptor when it successfully asks for a line, and closing that descriptor gives the line back.",
-   "A button can be electrically high when it is open and low when pressed, so the pull-up and active-low settings make both the idle state and the event meanings consistent. The kernel can queue edge events so the program can sleep rather than repeatedly checking the pin.",
-   "An interface lets the main logic ask for a small set of actions without knowing whether real hardware or a fake is behind it. The fake still needs to keep the same behavior, especially event ordering and what poll can see, or tests can give false confidence."
+   "A resistor limits the current through an LED; the pin has its own limit and the whole board has another limit, so both need checking.",
+   "The kernel can own a GPIO line and tell us about button changes; with active-low, a press becomes an active rising edge, and a pull-up keeps the released input at a known value.",
+   "If program logic talks to an interface rather than directly to hardware, fake parts can exercise it. The fake button needs a descriptor so poll works the same way as with a real pin."
   ],
   "explain_back": [
-   "A pin does not belong to a program just because the program has a number for it. The kernel gives the program a descriptor when it successfully asks for a line, and closing that descriptor gives the line back.",
-   "A button can be electrically high when it is open and low when pressed, so the pull-up and active-low settings make both the idle state and the event meanings consistent. The kernel can queue edge events so the program can sleep rather than repeatedly checking the pin.",
-   "An interface lets the main logic ask for a small set of actions without knowing whether real hardware or a fake is behind it. The fake still needs to keep the same behavior, especially event ordering and what poll can see, or tests can give false confidence."
+   "An LED needs a resistor so it cannot take too much current. I have to check both the current for one GPIO and the combined current, not just one of them.",
+   "GPIO software numbers and physical header positions are different things, and the breadboard holes only connect within certain strips. A button input needs a pull-up, and kernel edge events let a program wait instead of checking repeatedly.",
+   "Interfaces let the same control code work with a real part or a fake. A fake can check the logic and event history, but it cannot prove the wiring or a real kernel request is correct."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/06-edges-and-poll.md — The notes wait in a queue",
-    "what": "I had to read this part again to understand that a late reader sees the newest 16 events, not the oldest 16."
+    "where": "read/04-asking-for-a-pin.md — The values: which lines, and what",
+    "what": "I had to slow down to follow why mask and bits are separate; I could lose track of which one identifies the line and which one gives the value."
    },
    {
-    "where": "read/07-one-press-many-edges.md — Let the kernel do it",
-    "what": "I found it hard to keep the debounce time in microseconds straight and connect the attribute mask to the first requested line."
+    "where": "read/06-edges-and-poll.md — poll: is there something to read?",
+    "what": "The poll return count and the revents flags both describe readiness, and at first I mixed up what each one tells me."
    },
    {
-    "where": "read/08-a-panel-for-the-parts.md — Three words that catch mistakes",
-    "what": "The abstract interface and virtual destructor behavior took a second pass before I understood why passing by reference and virtual cleanup mattered."
+    "where": "read/09-a-button-nobody-presses.md — A pipe plays the button",
+    "what": "I did not immediately understand why the fake needs a pipe and a descriptor instead of only a list of events; the answer is that poll has to work on it too."
    }
   ],
-  "undefined_terms": [
-   "The lessons mention pipe2 and O_NONBLOCK in the fake-input example without teaching their full API behavior."
-  ],
+  "undefined_terms": [],
   "needed_but_not_taught": [],
-  "errors_found": [
-   "The regular lab check passed 16/16. SAN=1 did not run tests: configuration stopped because ASan cannot start on this kernel and Valgrind/matching libc6-dbg are not available as suggested by the error."
-  ],
-  "hardest_step": "withheld: about the hidden task"
+  "errors_found": [],
+  "hardest_step": "I found writing the fake input event path hardest, especially keeping the state truthful if the nonblocking pipe is full."
  },
  "evidence": {
-  "pack_id": "ac10e85d3b3d4c4b91e0a6837330e7b0",
-  "pack": "sha256:505084a325cc6ac82b5539601f49af681716b2d36e117bf940af6435462408c8",
-  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
-  "revision": "b8a0a195be2626352b6e54c3237a6bdcf7e21741",
-  "graded": "2026-12-30T11:18:09-05:00",
+  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
+  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
+  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
+  "revision": "93540000db436aa5973500fd45ec84837acaee96",
+  "graded": "2026-12-30T12:24:15-05:00",
   "handed_in": [
    "quiz",
    "task",
