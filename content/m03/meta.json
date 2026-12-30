@@ -57,7 +57,7 @@
   {"file": "06-edges-and-poll.md", "title": "The kernel takes notes: edges and poll", "minutes": 18, "demo": "code/m03-gpio/demos/button_events.cpp"},
   {"file": "07-one-press-many-edges.md", "title": "One press, many edges: bounce", "minutes": 15, "demo": "code/m03-gpio/demos/bounce.cpp"},
   {"file": "08-a-panel-for-the-parts.md", "title": "A panel between the program and its parts: interfaces", "minutes": 16, "demo": "code/m03-gpio/demos/panel.cpp"},
-  {"file": "09-a-button-nobody-presses.md", "title": "A button nobody has to press: fakes", "minutes": 20, "demo": "code/m03-gpio/demos/toggle.cpp"}
+  {"file": "09-a-button-nobody-presses.md", "title": "A button nobody has to press: fakes", "minutes": 23, "demo": "code/m03-gpio/demos/toggle.cpp"}
  ],
  "tutorial": {"title": "A traffic light with a button for pedestrians", "minutes": 40},
  "lab": {"title": "nk/gpio.hpp, the board behind two interfaces", "minutes": 60},

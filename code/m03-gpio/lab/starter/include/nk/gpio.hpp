@@ -116,6 +116,7 @@ class GpioInput : public InputPin {
   explicit GpioInput(unsigned line, std::chrono::microseconds debounce = std::chrono::milliseconds(5),
                      const std::string& chip = "/dev/gpiochip0") {
     // The kernel's field has 32 bits. A cast alone would turn -1 into 71 minutes.
+    // std::in_range<T>(n), from <utility>, asks: does the number n fit into the type T?
     if (!std::in_range<std::uint32_t>(debounce.count())) {
       throw std::invalid_argument("debounce time out of range: " + std::to_string(debounce.count()) + " us");
     }

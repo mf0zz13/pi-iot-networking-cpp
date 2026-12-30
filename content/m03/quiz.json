@@ -132,7 +132,7 @@
  {
   "id": 11,
   "kind": "course",
-  "q": "An `nk::GpioOutput` has its LED switched on when it goes out of scope. What does the class do at this moment?",
+  "q": "The LED of an `nk::GpioOutput` is already lit. Then the object goes out of scope. What does the class do at this moment?",
   "options": [
    "It switches the LED off and closes the line",
    "It makes the pin an input and closes the line",

@@ -409,7 +409,8 @@
    "claim": "The lab's given code uses std::in_range, which nothing before the lab explains.",
    "evidence": "grep in_range over content/m01 to m03: only meta.json and lab-review.md (lines 241, 256), which is read after the lab. Added to the starter in 756d746. lab.md and the starter's comment say what the check is for, not what the function is. AUTHORING.md: a term never taught is taught in place. The Haiku student of round 2 had to guess it.",
    "suggestion": "One comment line above the check in the starter (and the solution, if it is to match): std::in_range<T>(n), from <utility>, asks whether n fits into T. It changes code the students get, so their results become stale.",
-   "status": "open"
+   "status": "fixed",
+   "response": "Agreed. One comment line above the check: 'std::in_range<T>(n), from <utility>, asks: does the number n fit into the type T?' The same line stands in the starter, the solution, code/netkit/include/nk/gpio.hpp (cmp: equal to the solution header) and the excerpt in lab-review.md, TODO 7. A comment only; no code changed."
   },
   {
    "id": "03-34",
@@ -419,7 +420,19 @@
    "claim": "The first sentence of question 11 can be read as if the destructor switched the LED on.",
    "evidence": "'An nk::GpioOutput has its LED switched on when it goes out of scope.' The intended sense is that the LED is lit at that moment. The Haiku student of round 2 reported the other reading (and still answered correctly).",
    "suggestion": "'The LED of an nk::GpioOutput is lit at the moment the object goes out of scope. What does the class do then?' Changing the quiz makes the student results stale.",
-   "status": "open"
+   "status": "fixed",
+   "response": "Agreed, the sentence allowed both readings. It is now: 'The LED of an nk::GpioOutput is already lit. Then the object goes out of scope. What does the class do at this moment?' Options, key and explanation are unchanged. The situation was run against a pretend chip under strace (not the kernel, not the board): after the end of the scope there is one close() and no further set."
+  },
+  {
+   "id": "03-35",
+   "severity": "major",
+   "from": "course-writer, for card t_6650f6c2",
+   "where": "content/m03/09-a-button-nobody-presses.md; content/m03/quiz.json, questions 7, 8 and 10",
+   "claim": "Luna missed the same three questions, all on lesson 9, in two student rounds, and with 9 of 12 the module misses the ready gate (10 needed).",
+   "evidence": "qa/students/m03-luna.json at 5b130be and at 22f25e6: score 9, wrong 7, 8, 10 both times. qa/students/m03-haiku.json: 12/12, then 11/12 (wrong: 10). The keys are right (03-32). Lesson 9 stated each rule, but each only in one sentence inside a longer paragraph or list: no output showed a call that changes nothing, and no trace showed how 5 events become 3 calls. Why Luna misses them is not known: neither of her reports names lesson 9 as confusing, and the option she chose is not on record.",
+   "suggestion": "Decide for each question whether a beginner needs the point. If so, make it stand out in lesson 9 without using the question's own case.",
+   "status": "fixed",
+   "response": "All three points are needed, so the questions, options and keys of 7, 8 and 10 stay as they are. 7 (which presses make an event, and what the logic makes of them): needed, because the lab builds it (requirements 4 to 6) and every later test with a fake button rests on it. 8 (every call is recorded, only changes are printed): needed, because the lab builds it (requirements 1 to 3) and the simulated runs of the tutorial can't be read without it. 10 (the test runs before the real pins are opened): needed for safe work on the Pi. Changed in lesson 9: a new section 'What gets written down?' with the small demo fake_rules.cpp, its real output, a table and a 'Remember' line; after the run of toggle, a table that follows the five events one by one; after the walk through toggle.cpp, a diagram of the guard with a 'Remember' line; 'Check yourself' 4 on what the guard can't see. The new examples use other calls than the questions do. The situations of 7, 8 and 10 were run again and give the keys (10 against a pretend chip: no pin was requested). Whether this helps, only the new student round can tell."
   }
  ]
 }

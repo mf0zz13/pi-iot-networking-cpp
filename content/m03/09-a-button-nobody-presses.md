@@ -19,9 +19,67 @@ The first argument is the name to print. The second is called `verbose`, and it 
 
 **`nk::FakeInput`** has two extra functions, `press()` and `release()`. They are the finger. An event should come out of `read_event()`, once and in order. Pressing a button that is down already makes no event, because a real button can't do that either.
 
-One promise is harder. `fd()` must return a descriptor that works with `poll`. A `bool` in memory has no descriptor. But there is something in the kernel that can play the part.
+## What gets written down?
+
+The two fakes follow different rules, and they are easy to mix up. `demos/fake_rules.cpp` puts them side by side:
+
+```cpp
+// What do the fakes write down? The LED: every call. The button: only a change.
+#include <iostream>
+
+#include "nk/gpio.hpp"
+
+int main() {
+  try {
+    nk::FakeOutput led("yellow", true);  // true: print the changes
+    for (const bool on : {true, true, false, false}) {
+      std::cout << "set(" << (on ? "true" : "false") << ")\n";
+      led.set(on);
+    }
+    std::cout << "history: " << led.history().size() << " entries\n\n";
+
+    nk::FakeInput button;
+    button.press();
+    std::cout << "press():         " << (button.read_event() ? "an event" : "nothing") << "\n";
+    button.release();
+    std::cout << "release():       " << (button.read_event() ? "an event" : "nothing") << "\n";
+    button.release();
+    std::cout << "release() again: " << (button.read_event() ? "an event" : "nothing") << "\n";
+  } catch (const std::exception& e) {
+    std::cerr << "fake_rules: " << e.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
+```
+
+```text
+pi@sentinel:~/course/code $ ./build/m03/fake_rules
+set(true)
+[yellow] ON
+set(true)
+set(false)
+[yellow] off
+set(false)
+history: 4 entries
+
+press():         an event
+release():       an event
+release() again: nothing
+```
+
+Four calls of `set()`, two printed lines, four entries. The button was up already at the last call, so nothing happened at all.
+
+| | It changes something | It changes nothing |
+|---|---|---|
+| `led.set(…)` | an entry, and a line if `verbose` | an entry, no line |
+| `button.press()`, `button.release()` | an event | nothing |
+
+**Remember:** the history counts *calls*, the screen shows *changes*. For a test, a useless call is news as well. A loop that sets the same LED a thousand times a second looks fine on the screen, and only the history gives it away.
 
 ## A pipe plays the button
+
+One promise is harder. `fd()` must return a descriptor that works with `poll`. A `bool` in memory has no descriptor. But there is something in the kernel that can play the part.
 
 > **Key term — pipe:** a one-way tube held by the kernel, with a descriptor at each end. What is written into one end can be read from the other, in the same order.
 
@@ -205,6 +263,22 @@ int main(int argc, char** argv) {
 - `run_on_real_pins` works with a **deadline**, a fixed point in time that moves on by ten seconds after each event. If `poll` is interrupted (`EINTR`), the loop works out how much is left and waits again. You build such a loop step by step in the tutorial.
 - `main` runs the test **first**, also with `real`. Only if it passes are the real pins opened, and never with `NK_SIM=1`.
 
+The last point is a guard. It stands there at every start, and not only once after compiling:
+
+```text
+ toggle real
+      |
+      v
+ test with fakes ---wrong---> a message, and the end
+      |                       (no real pin was opened)
+    right
+      |
+      v
+ open GPIO23 and GPIO22, wait for your finger
+```
+
+**Remember:** as long as the test fails, the program has no connection to the breadboard. A mistake that the test catches is a message on the screen, and never a strange light.
+
 ## Run it
 
 ```text
@@ -215,6 +289,18 @@ pi@sentinel:~/course/code $ ./build/m03/toggle
 set() was called 3 times
 the logic is right
 ```
+
+Five events, and only three calls. Take them one by one through the `if`:
+
+| Event | Is it a press? | `set()` calls so far | LED |
+|---|---|---|---|
+| pressed | yes | 1 | on |
+| released | no | 1 | on |
+| pressed | yes | 2 | off |
+| released | no | 2 | off |
+| pressed | yes | 3 | on |
+
+Such a table helps whenever you want to know in advance what a test will find: first the events, then the calls, then the LED.
 
 Now `./build/m03/toggle real`. After the same lines it waits for your finger. Expected on the Pi: every press switches the green LED over, and letting go does nothing. After ten quiet seconds the LED goes off and the program ends.
 
@@ -278,9 +364,13 @@ That GPIO17 is at header pin 11. That the LED is the right way round. That the k
 
 <details><summary>Answer</summary>First at what the fakes replaced: the wiring, the pin numbers and the request to the kernel. Start with <code>gpioset</code>. If that works, the wires are right, and the request is next. But don't cross the logic off your list. The tests have shown only what they check, and a case that nobody thought of can still be wrong.</details>
 
+4. In `run_on_real_pins`, somebody writes `button(24)` in place of `button(23)`. Does the guard stop the program?
+
+<details><summary>Answer</summary>No. The test calls <code>toggle_on_press</code> with fakes, and never comes near <code>run_on_real_pins</code>. It says "the logic is right", the real pins are opened, and the program listens to a pin without a button. The guard stops only the mistakes that its test can see.</details>
+
 ## Recap
 
-- Good fakes keep the same promises as the real part, and show what a test needs to see.
+- Good fakes keep the same promises as the real part, and show what a test needs to see: `history()` has every call, the screen only the changes.
 - A pipe gives a fake button a real descriptor, so `poll` works on it.
 - Run the test first, and open the real pins only when it passes.
 
