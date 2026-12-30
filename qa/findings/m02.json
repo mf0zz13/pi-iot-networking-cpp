@@ -356,6 +356,14 @@
       "suggestion": "Replace or sharpen at least two or three of the seven, so that there is a margin below 6, with questions that turn on this module's own decisions and on the behaviour of its own programs. Keep the main ideas: both readers are at 11 and need 10. Don't run the blind student again on the same quiz to get a better number.",
       "status": "fixed",
       "response": "Five of the seven questions are replaced: 2, 7, 8, 10 and 11. The new ones turn on what this module's own programs do: maybe_number, total, templog (twice) and the untouched lab starter. 3 and 4 stay, because they carry main ideas of lessons 3 and 4. The other seven questions are unchanged. Lesson 8 has one new passage for question 7: each argument of total must fit into 32 bits, only the sum is wider. Every new key was run on the studio Pi with $COURSE_TMP/m02fix/quiz28.sh. No model has taken the new quiz, so the blind score is not known."
+    },
+    {
+      "id": "02-29",
+      "severity": "major",
+      "where": "qa/students/m02-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "9e64855 changed the quiz and lesson 8 after the round on b9df9a2; evidence.py 02 calls all three results stale.",
+      "status": "open"
     }
   ]
 }
