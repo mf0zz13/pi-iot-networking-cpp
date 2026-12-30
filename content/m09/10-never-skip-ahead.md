@@ -117,7 +117,18 @@ In the second half the Hello says 4 and has only 3 bytes. So the reader takes on
 
 The first receiver hangs up. The second goes looking. It passes over the rest of the Ping's header, finds `4e 4b`, and is pleased. But what it has found lies in the *payload*. It carries out a command that nobody has given.
 
-<!-- visual: the bytes of the two frames as a row of cells, with the frame borders drawn above. A reader's finger steps along. With the right length it jumps from header to header; with the length too large by one it lands beside the header, and the reader chooses "hang up" or "skip ahead" and sees where the second one stops: inside the ping's payload. -->
+```visual
+file: skip-ahead.html
+caption: The frames show where the two messages really begin. The finger shows where the reader believes that the next one begins.
+text: At the top are the 33 bytes of the demo. One frame goes around the Hello, with its header and the name "hub", and one around the Ping, with its header and its cargo of 14 bytes. The cargo looks like a command frame of its own, "red on". A finger stands on the byte that the reader looks at next. At the bottom are the fields of the reader: where the finger stands, what it sees there, what it took last, and the red LED. You choose between a right length, and a wrong one with two kinds of reader.
+  Length right, step 1: the Hello says 3. The finger goes over header and name, and stands on byte 11, exactly on the header of the Ping.
+  Step 2: the Ping says 14. The finger goes over the cargo to the end, and the reader doesn't look into it. The LED stays off.
+  Length wrong, step 1: the Hello says 4 and has only 3 bytes of name. The reader also takes the 4e of the Ping, and stands on byte 12. It sees 4b 01, and that is no header.
+  Hang up, step 2: the reader ends the conversation. The LED stays off.
+  Skip ahead, step 2: the reader goes on, byte by byte, skips 7 bytes, and finds a 4e 4b at byte 19. But that is inside the frame of the Ping, at the beginning of its cargo.
+  Step 3: it takes the cargo for a command, and the red LED goes on. Nobody has given that command.
+  The picture is a simulation of the demo.
+```
 
 It was an accident here. An attacker does it on purpose. If your device passes on names, notes or pings from strangers, a stranger can put a frame into them. All that is missing then is one wrong length.
 

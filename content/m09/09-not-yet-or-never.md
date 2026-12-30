@@ -131,7 +131,18 @@ The browser needs eight bytes in the first order. In the second, the program sit
 
 The liar is the expensive one. In the second order a million bytes have been stored, and the decoder still says "not yet". The check of the length stands there, a few lines further down, and it is right. It will run when 4 GiB have arrived.
 
-<!-- visual: the four questions as a machine. The reader chooses a sender (hub, browser, liar), lets bytes arrive, and sees which question is asked and whether the answer is "not yet", "never" or a frame. The second choice is the order: header first or payload first. -->
+```visual
+file: four-questions.html
+caption: Choose a sender and an order of the questions. For which senders does the order make a difference?
+text: At the top are the pieces that are still on their way. In the middle is the table, with eight places for the header, and below them what the length says and how much of the payload is here. At the bottom are the questions of next(), from top to bottom, with their answers, and then the result. The checks of the header are drawn as one question here. You choose the sender and the order of the last two questions.
+  With every sender five bytes come first. That is no whole header, so the answer is "not yet", in both orders.
+  Our hub: with eight bytes the header is complete and good, and says 6. None of the payload is here, so the answer is "not yet". With 14 bytes everything is here, and next() hands out the frame "red on". In both orders the result is the same.
+  Web browser, header first: after eight bytes the header is judged. 47 45 is not 4e 4b, so the answer is "never", and the caller hangs up. The length has not been read at all.
+  Web browser, payload first: the letters / HT are read as a length, 790,644,820. After eight bytes and after all 45 bytes the answer is "not yet". The browser waits as well, and nobody reports an error.
+  Liar, header first: the length says 4,294,967,295. That is above 65,536, so the answer after eight bytes is "never".
+  Liar, payload first: the program waits for 4 GiB. After a million bytes the answer is still "not yet", and the question whether the header is good has not been asked.
+  The picture is a simulation of the demo. There the bytes come one by one, and here in two or three pieces.
+```
 
 ## "Not yet" changes nothing
 

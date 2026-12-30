@@ -114,9 +114,21 @@ feed [ink;]
 - One of them is empty, `[]`. An empty record is a message with nothing in it. Whether that makes sense is a question for the program, and not for the decoder.
 - `bl` waits on the table until `ink;` arrives.
 
-<!-- visual: the sorting table. Pieces are fed one at a time, next() takes records off, and what is unfinished stays. The reader chooses between "while" and "if" and sees which record is left lying. -->
+```visual
+file: while-or-if.html
+caption: Four pieces, five records. Choose how often the program asks after each piece, and look at what is left on the table.
+text: At the top are the four pieces of the demo, in the middle is the table inside the decoder, and at the bottom are five places for the records that have been handed out. On the table a complete record has a solid border, and what is unfinished has a dashed one. You choose whether the program asks next() with "while" or with "if".
+  While, step 1: the piece "re" comes. No end mark is in it, so next() says "I need more", and the piece stays on the table.
+  Steps 2 and 3: "d on;gree" joins it. Now "red on;" is complete and is handed out. "gree" stays.
+  Steps 4 to 7: "n off;;yellow on;bl" completes three records at once. next() hands out "green off", then the empty record, then "yellow on". "bl" stays.
+  Steps 8 and 9: "ink;" comes, and "blink" is handed out. All five records are out, and the table is empty.
+  If, steps 1 to 3: the same as before.
+  Steps 4 and 5: three records are complete, but the program asks only once and gets "green off". The other two stay on the table.
+  Steps 6 and 7: "ink;" comes, the program asks once more, and gets the empty record. "yellow on" and "blink" are complete, and nobody takes them.
+  The picture is a simulation of the demo, and of the same demo with "if".
+```
 
-> **Common mistake:** Writing `if (auto record = decoder.next())` in place of `while`. With one record for each piece there is no difference. If two arrive together, the second one stays on the table, complete, until the next piece comes. For a device that waits for commands that can be minutes later, or never. The LED "sometimes hangs", and nobody finds out why.
+> **Common mistake:** Writing `if (auto record = decoder.next())` in place of `while`. With one record for each piece there is no difference. If two arrive together, the second one stays on the table, complete, until the next piece comes. With the four pieces of the demo, `yellow on` and `blink` would still be lying there at the end. For a device that waits for commands, the next piece can be minutes away, or never come. The LED "sometimes hangs", and nobody finds out why.
 
 > **Common mistake:** Forgetting the `+ 1` in `erase`. Then the `;` stays on the table. It ends an empty record, which is taken off, and the same `;` is still there. The inner loop never ends.
 

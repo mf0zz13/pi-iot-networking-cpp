@@ -116,7 +116,17 @@ The 11 degrees are right again. That is what makes such a mistake so hard to fin
 
 In the second half all three are right, and it costs the same number of bytes: one for each reading.
 
-<!-- visual: the same three readings on the tape twice, once with end marks and once with lengths. The reader steps a finger along the bytes and sees where the message is cut. At 10 degrees the end mark cuts inside the reading. -->
+```visual
+file: ten-degrees.html
+caption: Three readings on the tape. The lines above it show where each one really begins and ends. Does the reader cut there, too?
+text: At the top is the tape with nine bytes. Lines above it show which bytes belong to 9, 10 and 11 degrees. A finger under the tape shows what the reader looks at next. At the bottom is the list of the messages that the reader makes of it. You choose between a newline behind each reading and a length in front.
+  Newline behind, the tape is 09 00 0a 0a 00 0a 0b 00 0a. Step 1: the finger finds the first 0a. In front of it are 09 00, that is 9 degrees, and right.
+  Step 2: the next byte is an 0a again. It is the first byte of ten degrees, but the reader takes it for an end mark. The message has 0 bytes, and is no reading.
+  Step 3: the reader finds the true end mark. In front of it is only the 00. This message has 1 byte, and is no reading either.
+  Step 4: 0b 00 are 11 degrees, and right again. Three readings were sent, and four messages came out.
+  Length in front, the tape is 02 09 00 02 0a 00 02 0b 00. In each of the three steps the reader reads the 02, takes two bytes without looking at them, and stands in front of the next length. 9, 10 and 11 degrees come out right, and the 0a in the middle disturbs nobody.
+  Both tapes have nine bytes. The picture is a simulation of the demo.
+```
 
 > **Common mistake:** Choosing a rarer end mark, such as `ff` or a sequence of three bytes. It makes the mistake rarer, and so harder to find. As long as a message may contain any byte, no mark is safe.
 

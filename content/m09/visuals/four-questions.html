@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not yet, or never</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  html {
+    color-scheme: light dark;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2px;
+  }
+
+  .mono {
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-variant-ligatures: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .topbar h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .topbar-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sim-label {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--soft);
+    font-weight: 400;
+  }
+
+  .badge {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--soft);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-width: 82px;
+    text-align: right;
+  }
+
+  .choices {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .choice-row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .choice-row-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choice-row-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .btn {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    padding: 0 6px;
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .check {
+    display: inline-block;
+    width: 13px;
+    margin-right: 3px;
+    text-align: center;
+    visibility: hidden;
+    flex-shrink: 0;
+  }
+
+  .btn[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .zone {
+    border-radius: 6px;
+    padding: 4px 6px;
+  }
+
+  .zone-world {
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+
+  .zone-program {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone-title {
+    margin: 0 0 3px 0;
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .pieces {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.44fr);
+    gap: 5px;
+  }
+
+  .piece-slot {
+    height: 26px;
+    border-radius: 4px;
+  }
+
+  .piece-slot.is-empty {
+    border: 1px dashed var(--soft);
+  }
+
+  .piece-card {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 4px;
+  }
+
+  .header-label {
+    display: none;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--soft);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .header-cells {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .byte-cell {
+    height: 26px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-variant-ligatures: none;
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .byte-cell.is-empty {
+    border: 1px dashed var(--soft);
+    background: transparent;
+  }
+
+  .byte-cell.is-filled {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 22px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+
+  .field-label {
+    font-size: 13px;
+    line-height: 15px;
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .field-value {
+    font-size: 13px;
+    line-height: 15px;
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .field-value.is-dash {
+    color: var(--soft);
+  }
+
+  .questions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+
+  .q-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+
+  .q-row.is-deciding {
+    border: 2px solid var(--ink);
+    padding: 1px 6px;
+  }
+
+  .q-text {
+    font-size: 13px;
+    line-height: 15px;
+    color: var(--ink);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .q-ans {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .ans-yes {
+    color: var(--green);
+  }
+
+  .ans-no-header {
+    color: var(--red);
+  }
+
+  .ans-no-wait {
+    color: var(--yellow);
+  }
+
+  .ans-muted {
+    color: var(--soft);
+  }
+
+  .result {
+    height: 34px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .result.is-idle {
+    border: 1.5px dashed var(--soft);
+    background: var(--bg);
+    color: var(--soft);
+  }
+
+  .result.is-wait {
+    border: 1.5px dashed var(--yellow);
+    background: var(--bg);
+    color: var(--yellow);
+  }
+
+  .result.is-never {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--bg),
+      var(--bg) 6px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 6px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 12px
+    );
+    color: var(--ink);
+  }
+
+  .result.is-frame {
+    border: 1.5px solid var(--green);
+    background: var(--bg);
+    color: var(--green);
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  .flight-card {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .status-box {
+    margin-top: 4px;
+    min-height: 58px;
+    padding: 4px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .status-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--ink);
+  }
+
+  .controls {
+    margin-top: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (hover: hover) {
+    .btn:not(:disabled):not([aria-pressed="true"]):hover {
+      background: var(--field);
+    }
+    .btn[aria-pressed="true"]:hover {
+      opacity: 0.9;
+    }
+  }
+
+  @media (min-width: 520px) {
+    .app {
+      padding: 10px 14px;
+    }
+
+    .topbar {
+      margin-bottom: 10px;
+    }
+
+    .topbar h1 {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .topbar-meta {
+      gap: 12px;
+    }
+
+    .sim-label,
+    .badge {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .badge {
+      min-width: 88px;
+    }
+
+    .choices {
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .choice-row {
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 0 12px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .check {
+      width: 14px;
+      margin-right: 4px;
+    }
+
+    .stage {
+      gap: 10px;
+    }
+
+    .zone {
+      padding: 10px 14px;
+    }
+
+    .zone-title {
+      font-size: 14px;
+      line-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .pieces {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .piece-slot {
+      height: 38px;
+    }
+
+    .piece-card {
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0;
+      padding: 0 10px;
+    }
+
+    .header-row {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .header-label {
+      display: block;
+    }
+
+    .header-cells {
+      gap: 6px;
+    }
+
+    .byte-cell {
+      height: 36px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .fields {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .field {
+      min-height: 34px;
+      padding: 7px 10px;
+      gap: 8px;
+    }
+
+    .field-label,
+    .field-value {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .questions {
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .q-row {
+      min-height: 34px;
+      padding: 6px 12px;
+    }
+
+    .q-row.is-deciding {
+      padding: 5px 11px;
+    }
+
+    .q-text,
+    .q-ans {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .result {
+      height: 38px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 8px 12px;
+      min-height: 58px;
+    }
+
+    .status-text {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .controls {
+      margin-top: 10px;
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <h1>Not yet, or never</h1>
+    <div class="topbar-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices">
+    <div class="choice-row choice-row-3" role="group" aria-label="Sender">
+      <button type="button" class="btn" data-choice="hub" aria-pressed="true"><span class="check" aria-hidden="true">&#x2713;</span>hub</button>
+      <button type="button" class="btn" data-choice="browser" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span>browser</button>
+      <button type="button" class="btn" data-choice="liar" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span>liar</button>
+    </div>
+    <div class="choice-row choice-row-2" role="group" aria-label="Order">
+      <button type="button" class="btn" data-choice="header" aria-pressed="true"><span class="check" aria-hidden="true">&#x2713;</span>header first</button>
+      <button type="button" class="btn" data-choice="payload" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span>payload first</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-world" aria-labelledby="z1-title">
+      <h2 class="zone-title" id="z1-title">On its way</h2>
+      <div class="pieces">
+        <div class="piece-slot" id="slot-0"></div>
+        <div class="piece-slot" id="slot-1"></div>
+        <div class="piece-slot" id="slot-2"></div>
+      </div>
+    </section>
+
+    <section class="zone zone-world" aria-labelledby="z2-title">
+      <h2 class="zone-title" id="z2-title">On the table</h2>
+      <div class="header-row">
+        <span class="header-label" aria-hidden="true">header</span>
+        <div class="header-cells" id="header-cells" role="group" aria-label="header">
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+          <div class="byte-cell is-empty"></div>
+        </div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">the length says</span>
+          <span class="field-value is-dash" id="length-value">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">payload here</span>
+          <span class="field-value is-dash" id="payload-value">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-program" aria-labelledby="z3-title">
+      <h2 class="zone-title" id="z3-title"><span class="mono">next()</span> asks, from top to bottom</h2>
+      <div class="questions" id="questions">
+        <div class="q-row"><span class="q-text"></span><span class="q-ans ans-muted">-</span></div>
+        <div class="q-row"><span class="q-text"></span><span class="q-ans ans-muted">-</span></div>
+        <div class="q-row"><span class="q-text"></span><span class="q-ans ans-muted">-</span></div>
+      </div>
+      <div class="result is-idle" id="result">-</div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <p class="status-text" id="status" aria-live="polite"></p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause">Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const FLIGHT_MS = 1300;
+  const SENDERS = {
+    hub: {
+      pieces: ['5 bytes', '3 bytes', '6 bytes'],
+      header: ['4e', '4b', '01', '04', '00', '00', '00', '06'],
+      lengthText: '6',
+      payloadText: '6',
+      readyStatus: 'The hub sends a command: 8 bytes of header, and 6 bytes of payload. They come in three pieces.'
+    },
+    browser: {
+      pieces: ['5 bytes', '3 bytes', '37 bytes'],
+      header: ['47', '45', '54', '20', '2f', '20', '48', '54'],
+      lengthText: '790,644,820',
+      payloadText: '37',
+      readyStatus: 'A web browser has called the wrong port. It sends GET / HTTP/1.1 and a second line, 45 bytes.'
+    },
+    liar: {
+      pieces: ['5 bytes', '3 bytes', '999,992 bytes'],
+      header: ['4e', '4b', '01', '03', 'ff', 'ff', 'ff', 'ff'],
+      lengthText: '4,294,967,295',
+      payloadText: '999,992',
+      readyStatus: 'This header is correct, up to its length: it announces 4 GiB. A million bytes are on their way.'
+    }
+  };
+
+  const QUESTION_LABELS = {
+    eight: '8 bytes here?',
+    header: 'header good?',
+    payload: 'whole payload here?'
+  };
+
+  const QUESTION_ORDERS = {
+    header: ['eight', 'header', 'payload'],
+    payload: ['eight', 'payload', 'header']
+  };
+
+  const RESULTS = {
+    idle: { text: '-', cls: 'is-idle' },
+    wait: { text: 'not yet', cls: 'is-wait' },
+    never: { text: 'never: hang up', cls: 'is-never' },
+    frame: { text: 'a frame: red on', cls: 'is-frame' }
+  };
+
+  const SEQUENCES = {
+    header: {
+      hub: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'yes', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'The header is here, and it is good. Of six bytes of payload, none is here. Waiting helps.'
+        },
+        {
+          answers: { eight: 'yes', header: 'yes', payload: 'yes' },
+          deciding: 'payload',
+          result: 'frame',
+          status: 'Everything is here. Header and payload leave the table together.'
+        }
+      ],
+      browser: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'no', payload: 'not asked' },
+          deciding: 'header',
+          result: 'never',
+          status: '47 45 is not 4e 4b. No byte in the world can make this header good, so nobody waits for more.'
+        }
+      ],
+      liar: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'no', payload: 'not asked' },
+          deciding: 'header',
+          result: 'never',
+          status: 'The length is above 65,536. Eight bytes were enough to see that, and the million is never stored.'
+        }
+      ]
+    },
+    payload: {
+      hub: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'not asked', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'Of six bytes of payload, none is here. Nobody has looked at the header yet.'
+        },
+        {
+          answers: { eight: 'yes', header: 'yes', payload: 'yes' },
+          deciding: 'header',
+          result: 'frame',
+          status: 'The same result as in the other order. With an honest partner you will never notice the difference.'
+        }
+      ],
+      browser: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'not asked', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'The letters / HT are read as a length. Now the program waits for 790,644,820 bytes.'
+        },
+        {
+          answers: { eight: 'yes', header: 'not asked', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'The browser has sent everything, and waits for its answer. Both wait, and nobody reports an error.'
+        }
+      ],
+      liar: [
+        {
+          answers: { eight: 'no', header: 'not asked', payload: 'not asked' },
+          deciding: 'eight',
+          result: 'wait',
+          status: 'Five bytes. That is no whole header, so nobody judges it.'
+        },
+        {
+          answers: { eight: 'yes', header: 'not asked', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'The program believes the length, and waits for 4 GiB.'
+        },
+        {
+          answers: { eight: 'yes', header: 'not asked', payload: 'no' },
+          deciding: 'payload',
+          result: 'wait',
+          status: 'A million bytes are stored. The check of the length exists, but it will only run when 4 GiB are here.'
+        }
+      ]
+    }
+  };
+
+  const badgeEl = document.getElementById('badge');
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const slotEls = [
+    document.getElementById('slot-0'),
+    document.getElementById('slot-1'),
+    document.getElementById('slot-2')
+  ];
+  const cellEls = Array.from(document.getElementById('header-cells').children);
+  const lengthValueEl = document.getElementById('length-value');
+  const payloadValueEl = document.getElementById('payload-value');
+  const qRowEls = Array.from(document.getElementById('questions').children);
+  const resultEl = document.getElementById('result');
+  const statusEl = document.getElementById('status');
+
+  const senderButtons = ['hub', 'browser', 'liar'].map(
+    (name) => document.querySelector(`[data-choice="${name}"]`)
+  );
+  const orderButtons = ['header', 'payload'].map(
+    (name) => document.querySelector(`[data-choice="${name}"]`)
+  );
+
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let sender = 'hub';
+  let order = 'header';
+  let step = 0;
+  let playing = false;
+  let anim = null;
+  let pauseTimer = null;
+  let animToken = 0;
+  let lastWidth = window.innerWidth;
+
+  function currentEvents() {
+    return SEQUENCES[order][sender];
+  }
+
+  function totalSteps() {
+    return currentEvents().length;
+  }
+
+  function pauseDuration(completedStep) {
+    return completedStep === 1 ? 2500 : 3500;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearFlight() {
+    animToken += 1;
+    if (anim && anim.animation) {
+      anim.animation.cancel();
+    }
+    anim = null;
+    flightLayer.textContent = '';
+  }
+
+  function cancelAll() {
+    clearPauseTimer();
+    clearFlight();
+    playing = false;
+  }
+
+  function setSlotCard(slotEl, text) {
+    if (text === null) {
+      slotEl.className = 'piece-slot is-empty';
+      slotEl.textContent = '';
+      return;
+    }
+    slotEl.className = 'piece-slot';
+    const card = document.createElement('div');
+    card.className = 'piece-card';
+    card.textContent = text;
+    slotEl.textContent = '';
+    slotEl.appendChild(card);
+  }
+
+  function answerClass(key, text) {
+    if (text === 'yes') return 'ans-yes';
+    if (text === 'no') return key === 'header' ? 'ans-no-header' : 'ans-no-wait';
+    return 'ans-muted';
+  }
+
+  function render() {
+    const data = SENDERS[sender];
+    const events = currentEvents();
+    const event = step === 0 ? null : events[step - 1];
+
+    for (const btn of senderButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === sender ? 'true' : 'false');
+    }
+    for (const btn of orderButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === order ? 'true' : 'false');
+    }
+
+    badgeEl.textContent = step === 0 ? 'Ready' : `Step ${step} of ${events.length}`;
+
+    for (let i = 0; i < 3; i += 1) {
+      setSlotCard(slotEls[i], i < step ? null : data.pieces[i]);
+    }
+
+    const headerArrived = step === 0 ? 0 : step === 1 ? 5 : 8;
+    for (let i = 0; i < 8; i += 1) {
+      if (i < headerArrived) {
+        cellEls[i].className = 'byte-cell is-filled';
+        cellEls[i].textContent = data.header[i];
+      } else {
+        cellEls[i].className = 'byte-cell is-empty';
+        cellEls[i].textContent = '';
+      }
+    }
+
+    if (step < 2) {
+      lengthValueEl.textContent = '-';
+      lengthValueEl.className = 'field-value is-dash';
+      payloadValueEl.textContent = '-';
+      payloadValueEl.className = 'field-value is-dash';
+    } else {
+      // header first: a header with the wrong magic is refused before its length is read
+      lengthValueEl.textContent = order === 'header' && sender === 'browser' ? 'not read' : data.lengthText;
+      lengthValueEl.className = 'field-value';
+      payloadValueEl.textContent = step === 2 ? '0' : data.payloadText;
+      payloadValueEl.className = 'field-value';
+    }
+
+    const rowOrder = QUESTION_ORDERS[order];
+    for (let i = 0; i < 3; i += 1) {
+      const key = rowOrder[i];
+      const ans = event ? event.answers[key] : '-';
+      const rowEl = qRowEls[i];
+      rowEl.className = event && event.deciding === key ? 'q-row is-deciding' : 'q-row';
+      rowEl.children[0].textContent = QUESTION_LABELS[key];
+      rowEl.children[1].textContent = ans;
+      rowEl.children[1].className = `q-ans ${answerClass(key, ans)}`;
+    }
+
+    const res = event ? RESULTS[event.result] : RESULTS.idle;
+    resultEl.textContent = res.text;
+    resultEl.className = `result ${res.cls}`;
+
+    statusEl.textContent = event ? event.status : data.readyStatus;
+  }
+
+  function updateControls() {
+    const atEnd = step >= totalSteps() && !anim;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function schedulePause() {
+    clearPauseTimer();
+    if (step >= totalSteps()) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    const myToken = animToken;
+    pauseTimer = window.setTimeout(() => {
+      if (myToken !== animToken || !playing) return;
+      pauseTimer = null;
+      startStep(step + 1);
+    }, pauseDuration(step));
+  }
+
+  function finishCurrentAnimation(continuePlay) {
+    if (!anim) return;
+    const targetStep = anim.targetStep;
+    clearFlight();
+    step = targetStep;
+    render();
+    if (continuePlay && playing) {
+      schedulePause();
+    }
+    updateControls();
+  }
+
+  function startStep(targetStep) {
+    const pieceIndex = targetStep - 1;
+    const data = SENDERS[sender];
+
+    if (reducedMotionQuery.matches) {
+      step = targetStep;
+      render();
+      if (playing) {
+        schedulePause();
+      }
+      updateControls();
+      return;
+    }
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const startRect = slotEls[pieceIndex].getBoundingClientRect();
+    const targetEl = pieceIndex === 0 ? cellEls[0] : pieceIndex === 1 ? cellEls[5] : payloadValueEl;
+    const targetRect = targetEl.getBoundingClientRect();
+
+    const startLeft = startRect.left - stageRect.left;
+    const startTop = startRect.top - stageRect.top;
+    const cardWidth = startRect.width;
+    const cardHeight = startRect.height;
+
+    const rawEndLeft = pieceIndex === 2
+      ? targetRect.right - stageRect.left - cardWidth
+      : targetRect.left - stageRect.left;
+    const endLeft = Math.max(2, Math.min(stageRect.width - cardWidth - 2, rawEndLeft));
+
+    const rawEndTop = targetRect.top - stageRect.top + (targetRect.height - cardHeight) / 2;
+    const endTop = Math.max(2, Math.min(stageRect.height - cardHeight - 2, rawEndTop));
+
+    const clone = document.createElement('div');
+    clone.className = 'piece-card flight-card';
+    clone.textContent = data.pieces[pieceIndex];
+    clone.style.left = `${startLeft}px`;
+    clone.style.top = `${startTop}px`;
+    clone.style.width = `${cardWidth}px`;
+    clone.style.height = `${cardHeight}px`;
+
+    setSlotCard(slotEls[pieceIndex], null);
+    flightLayer.appendChild(clone);
+
+    const myToken = ++animToken;
+    const dx = endLeft - startLeft;
+    const dy = endTop - startTop;
+    const webAnim = clone.animate(
+      [
+        { transform: 'translate(0px, 0px)' },
+        { transform: `translate(${dx}px, ${dy}px)` }
+      ],
+      {
+        duration: FLIGHT_MS,
+        easing: 'ease-in-out',
+        fill: 'forwards'
+      }
+    );
+
+    anim = { targetStep, animation: webAnim };
+    updateControls();
+
+    webAnim.finished.then(() => {
+      if (myToken !== animToken) return;
+      clearFlight();
+      step = targetStep;
+      render();
+      if (playing) {
+        schedulePause();
+      }
+      updateControls();
+    }).catch(() => {});
+  }
+
+  function selectChoice(group, value) {
+    cancelAll();
+    if (group === 'sender') {
+      sender = value;
+    } else {
+      order = value;
+    }
+    step = 0;
+    render();
+    updateControls();
+  }
+
+  for (const btn of senderButtons) {
+    btn.addEventListener('click', () => selectChoice('sender', btn.dataset.choice));
+  }
+  for (const btn of orderButtons) {
+    btn.addEventListener('click', () => selectChoice('order', btn.dataset.choice));
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (playing || (step >= totalSteps() && !anim)) return;
+    playing = true;
+    if (!anim && step < totalSteps()) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (!playing) return;
+    clearPauseTimer();
+    playing = false;
+    if (anim) {
+      finishCurrentAnimation(false);
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener('click', () => {
+    if (step >= totalSteps() && !anim) return;
+    clearPauseTimer();
+    playing = false;
+    if (anim) {
+      finishCurrentAnimation(false);
+    }
+    if (step < totalSteps()) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    cancelAll();
+    step = 0;
+    render();
+    updateControls();
+  });
+
+  window.addEventListener('resize', () => {
+    const newWidth = window.innerWidth;
+    if (newWidth === lastWidth) return;
+    lastWidth = newWidth;
+    if (anim) {
+      finishCurrentAnimation(true);
+    }
+  });
+
+  render();
+  updateControls();
+})();
+</script>
+</body>
+</html>

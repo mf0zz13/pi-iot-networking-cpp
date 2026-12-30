@@ -45,6 +45,8 @@ When something is wrong, there are three levels. They call for different answers
 | conversation | a Command before the Hello | yes, but the partner doesn't keep to the rules | hang up |
 | content | the command `purple on` | yes, and all rules were kept | an Error frame, and go on |
 
+In the second line only the state decides. The same `red on`, byte for byte, gets an Ack after the Hello. Before it, the node hangs up, and no LED goes on. With the Hello it is the other way round: the first one is expected, and a second one ends the call.
+
 The third line is the one that people get wrong. A typing mistake is no reason to end a conversation. The frame was good, you know where the next one begins, and the hub learns more from an answer than from silence.
 
 ## See it in C++
@@ -145,7 +147,17 @@ Look at the fourth line. The hub has sent a command and is waiting. What comes f
 
 The last line shows the opposite: an Ack with a perfect frame, and nobody has asked.
 
-<!-- visual: hub and node side by side, each with its state as a field. The reader sends a message (Hello, Command, Ping, a second Hello) and sees what the node answers in its present state, with telemetry crossing on the way. The same Command before and after the Hello gives two different results. -->
+```visual
+file: who-may-speak.html
+caption: Three hubs call the node. Watch the state of the node at the moment when a message arrives.
+text: At the top is the hub with its state and what it has received last. In the middle is the connection. At the bottom is the node, your Pi, with its state, what it has received last, and the red LED. At the start the hub is WaitingForHello, and the node is "waiting for Hello". You choose what the hub does.
+  Hello, then red on, step 1: the hub's Hello arrives, and the node is "ready". Step 2: the node's Hello arrives, and the hub is Idle.
+  Step 3: the command "red on" goes to the node, and a Telemetry frame comes the other way at the same time. The LED goes on. The hub has received something, but no answer, so it is WaitingForReply.
+  Step 4: the Ack arrives, and the hub is Idle again.
+  Red on at once, step 1: the same command arrives while the node is still "waiting for Hello". Step 2: the node hangs up without a word, and the LED stays off.
+  Hello twice, steps 1 and 2: the two Hellos, as above. Step 3: the hub says Hello once more, but now the node is "ready". Step 4: the node hangs up.
+  So the same command is right in one state and ends the call in the other, and with the Hello it is the other way round. The picture is a simulation.
+```
 
 ## A state with a clock
 
