@@ -16,6 +16,9 @@ std::system_error caught(int error, const std::string& what) {
     nk::throw_errno(what);
   } catch (const std::system_error& e) {
     return e;
+  } catch (const std::exception& e) {
+    throw nktest::Failure{std::string("throw_errno must throw a std::system_error. It threw "
+                                      "something else, with the text: ") + e.what()};
   }
 }
 

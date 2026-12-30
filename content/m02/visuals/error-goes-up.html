@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An error on its way to main</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;
+  padding:4px 2px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,sans-serif;
+  font-size:13px;
+  line-height:1.2;
+}
+.app{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+}
+.header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:6px;
+  margin-bottom:5px;
+}
+.title-group{
+  min-width:0;
+}
+.title{
+  margin:0;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.2;
+  color:var(--ink);
+}
+.sim-tag{
+  margin-top:1px;
+  font-size:13px;
+  line-height:1.15;
+  color:var(--soft);
+}
+.badge{
+  flex:0 0 auto;
+  min-width:78px;
+  text-align:right;
+  font-size:13px;
+  line-height:1.2;
+  font-weight:600;
+  color:var(--soft);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  padding-top:1px;
+}
+
+.stage{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 8px 98px;
+  grid-template-rows:auto auto auto auto auto;
+  row-gap:5px;
+}
+.zone-bg{
+  grid-row:1 / -1;
+  border-radius:6px;
+  z-index:0;
+  pointer-events:none;
+}
+.zone-left-bg{
+  grid-column:1;
+  background:var(--bg);
+  border:2px solid var(--ink);
+}
+.zone-right-bg{
+  grid-column:3;
+  background:var(--field);
+  border:1px solid var(--line);
+}
+.zone-divider{
+  grid-column:2;
+  grid-row:1 / -1;
+  justify-self:center;
+  width:0;
+  border-left:2px dashed var(--soft);
+  margin:4px 0;
+  z-index:0;
+  pointer-events:none;
+}
+
+.zone-heading{
+  margin:6px 5px 0;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.1;
+  color:var(--ink);
+  z-index:1;
+  align-self:start;
+}
+.left-heading{
+  grid-column:1;
+  grid-row:1;
+}
+.right-heading{
+  grid-column:3;
+  grid-row:1;
+}
+
+.fn-box{
+  grid-column:1;
+  margin:0 5px;
+  padding:4px;
+  border-radius:6px;
+  background:var(--bg);
+  border:1.5px dashed var(--soft);
+  z-index:1;
+}
+.fn-box.is-running{
+  border-style:solid;
+  border-color:var(--ink);
+}
+.fn-main{grid-row:2}
+.fn-show{grid-row:3}
+.fn-read{grid-row:4}
+
+.fn-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px;
+  height:15px;
+  line-height:1.15;
+  margin-bottom:4px;
+  white-space:nowrap;
+}
+.fn-name{
+  font-size:13px;
+  font-weight:600;
+  color:var(--soft);
+}
+.fn-box.is-running .fn-name{
+  font-weight:700;
+  color:var(--ink);
+}
+.fn-state{
+  font-size:13px;
+  font-weight:400;
+  color:var(--soft);
+}
+.fn-box.is-running .fn-state{
+  color:var(--ink);
+}
+
+.place-row{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.place-row + .place-row{
+  margin-top:4px;
+}
+.place-label{
+  flex:0 0 38px;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.15;
+  color:var(--soft);
+  white-space:nowrap;
+}
+.place-spacer{
+  visibility:hidden;
+}
+
+.slot{
+  position:relative;
+  flex:1 1 auto;
+  min-width:0;
+}
+.slot-fd{
+  height:25px;
+}
+.slot-error{
+  height:40px;
+}
+.slot-kernel{
+  flex:0 0 auto;
+  width:100%;
+  height:28px;
+}
+.flying-source-hidden{
+  visibility:hidden;
+}
+
+.empty-box{
+  width:100%;
+  height:100%;
+  border:1px dashed var(--soft);
+  border-radius:4px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:13px;
+  color:var(--soft);
+  line-height:1;
+}
+
+.card{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  border:1.5px solid var(--ink);
+  border-radius:4px;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:13px;
+  font-weight:700;
+  line-height:1.1;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  padding:0 5px;
+}
+.card-error{
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:1px;
+  padding:2px 4px;
+  border:1.5px dashed var(--red);
+  background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 4px,var(--bg) 4px 8px);
+}
+.error-word{
+  font-size:13px;
+  font-weight:700;
+  line-height:1.1;
+  color:var(--red);
+}
+.error-text{
+  font-size:13px;
+  font-weight:600;
+  line-height:1.15;
+  color:var(--ink);
+  white-space:nowrap;
+}
+
+.prints-box{
+  grid-column:1;
+  grid-row:5;
+  margin:0 5px 6px;
+  padding:3px 4px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--field);
+  z-index:1;
+}
+.prints-label{
+  font-size:13px;
+  font-weight:600;
+  line-height:1.15;
+  color:var(--soft);
+  margin-bottom:2px;
+}
+.print-line{
+  height:17px;
+  line-height:17px;
+  font-size:13px;
+  font-weight:500;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.print-line + .print-line{
+  margin-top:1px;
+}
+
+.kernel-slot{
+  grid-column:3;
+  grid-row:3;
+  align-self:center;
+  margin:0 3px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  z-index:1;
+}
+.kernel-label{
+  flex:0 0 auto;
+  width:100%;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+
+.flight-layer{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:10;
+}
+.flying-card{
+  position:absolute;
+  width:auto;
+  height:auto;
+  padding:4px 8px;
+  min-width:34px;
+  min-height:24px;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--ink) 18%,transparent);
+}
+.flying-card.card-error{
+  padding:2px 4px;
+}
+
+.status{
+  margin-top:5px;
+  padding:5px 7px;
+  min-height:61px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--field);
+  color:var(--ink);
+  font-size:13px;
+  line-height:1.25;
+}
+
+.controls{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  margin-top:5px;
+}
+.controls button{
+  min-height:44px;
+  padding:0 4px;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.controls button:disabled{
+  opacity:0.45;
+  cursor:default;
+}
+.controls button:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+
+@media (min-width:520px){
+  body{
+    padding:12px 14px;
+    font-size:14px;
+  }
+  .header{
+    margin-bottom:10px;
+    gap:12px;
+  }
+  .title{
+    font-size:17px;
+  }
+  .sim-tag{
+    font-size:14px;
+    margin-top:2px;
+  }
+  .badge{
+    font-size:14px;
+    min-width:86px;
+  }
+  .stage{
+    grid-template-columns:minmax(0,1fr) 24px clamp(152px,28%,212px);
+    row-gap:8px;
+  }
+  .zone-heading{
+    font-size:14px;
+    line-height:1.2;
+    margin:10px 12px 0;
+  }
+  .fn-box{
+    margin:0 12px;
+    padding:7px 10px;
+  }
+  .fn-head{
+    height:18px;
+    margin-bottom:6px;
+    gap:10px;
+  }
+  .fn-name,
+  .fn-state,
+  .place-label,
+  .empty-box,
+  .card,
+  .error-word,
+  .error-text,
+  .prints-label,
+  .print-line,
+  .status{
+    font-size:14px;
+  }
+  .place-row{
+    gap:10px;
+  }
+  .place-row + .place-row{
+    margin-top:6px;
+  }
+  .place-label{
+    flex:0 0 48px;
+  }
+  .slot-fd{
+    max-width:190px;
+    height:32px;
+  }
+  .slot-error{
+    max-width:240px;
+    height:46px;
+  }
+  .slot-kernel{
+    max-width:128px;
+    height:34px;
+  }
+  .card{
+    padding:0 10px;
+  }
+  .card-error{
+    padding:4px 10px;
+    gap:1px;
+  }
+  .flying-card{
+    padding:6px 12px;
+    min-height:30px;
+  }
+  .flying-card.card-error{
+    padding:4px 10px;
+  }
+  .prints-box{
+    margin:0 12px 10px;
+    padding:6px 10px;
+  }
+  .prints-label{
+    margin-bottom:3px;
+  }
+  .print-line{
+    height:20px;
+    line-height:20px;
+  }
+  .print-line + .print-line{
+    margin-top:2px;
+  }
+  .kernel-slot{
+    margin:0 12px;
+    gap:6px;
+  }
+  .kernel-label{
+    flex:0 0 auto;
+    width:auto;
+  }
+  .status{
+    margin-top:10px;
+    padding:9px 12px;
+    min-height:58px;
+    line-height:1.35;
+  }
+  .controls{
+    gap:10px;
+    margin-top:10px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition-duration:0.001ms !important;
+    animation-duration:0.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <div class="title-group">
+      <h1 class="title">An error on its way to main</h1>
+      <div class="sim-tag">Simulation</div>
+    </div>
+    <span class="badge" id="badge">Ready</span>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="zone-bg zone-left-bg" aria-hidden="true"></div>
+    <div class="zone-divider" aria-hidden="true"></div>
+    <div class="zone-bg zone-right-bg" aria-hidden="true"></div>
+
+    <h2 class="zone-heading left-heading">What the program does</h2>
+
+    <section class="fn-box fn-main is-running" id="fn-main">
+      <div class="fn-head">
+        <span class="fn-name">main</span>
+        <span class="fn-state" id="state-main">running</span>
+      </div>
+      <div class="place-row">
+        <span class="place-label">catch</span>
+        <div class="slot slot-error" id="slot-catch"></div>
+      </div>
+    </section>
+
+    <section class="fn-box fn-show" id="fn-show">
+      <div class="fn-head">
+        <span class="fn-name">show_first_byte</span>
+        <span class="fn-state" id="state-show">not running</span>
+      </div>
+      <div class="place-row">
+        <span class="place-label">fd</span>
+        <div class="slot slot-fd" id="slot-fd"></div>
+      </div>
+      <div class="place-row">
+        <span class="place-label place-spacer" aria-hidden="true"></span>
+        <div class="slot slot-error" id="slot-error-show"></div>
+      </div>
+    </section>
+
+    <section class="fn-box fn-read" id="fn-read">
+      <div class="fn-head">
+        <span class="fn-name">read_one_byte</span>
+        <span class="fn-state" id="state-read">not running</span>
+      </div>
+      <div class="place-row">
+        <span class="place-label place-spacer" aria-hidden="true"></span>
+        <div class="slot slot-error" id="slot-error-read"></div>
+      </div>
+    </section>
+
+    <div class="prints-box" id="prints-box">
+      <div class="prints-label">prints</div>
+      <div class="print-line" id="print-1"></div>
+      <div class="print-line" id="print-2"></div>
+    </div>
+
+    <h2 class="zone-heading right-heading">What the kernel holds open</h2>
+
+    <div class="kernel-slot">
+      <div class="place-label kernel-label">descriptor 3</div>
+      <div class="slot slot-kernel" id="slot-kernel"></div>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause">Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var LAST_STEP = 7;
+  var SHORT_PAUSE_MS = 2500;
+  var LONG_PAUSE_MS = 3500;
+
+  var STATUS = [
+    "main has a try and a catch. It is about to call show_first_byte. Press Step or Play.",
+    "main calls show_first_byte with the path /tmp.",
+    "The folder is open as descriptor 3. The guard fd owns it from now on.",
+    "show_first_byte calls read_one_byte with the number 3.",
+    "read refuses, because /tmp is a folder. throw creates an error object that carries the reason.",
+    "read_one_byte is left at once. show_first_byte has no catch, so the error will go on.",
+    "But first the guard ends, as at every closing brace. Its destructor closes descriptor 3.",
+    "The catch in main receives the error with its reason. By then the cleaning up is done."
+  ];
+
+  var stage = document.getElementById("stage");
+  var flightLayer = document.getElementById("flight-layer");
+  var badgeEl = document.getElementById("badge");
+  var statusEl = document.getElementById("status");
+
+  var fnMain = document.getElementById("fn-main");
+  var fnShow = document.getElementById("fn-show");
+  var fnRead = document.getElementById("fn-read");
+  var stateMain = document.getElementById("state-main");
+  var stateShow = document.getElementById("state-show");
+  var stateRead = document.getElementById("state-read");
+
+  var slotCatch = document.getElementById("slot-catch");
+  var slotFd = document.getElementById("slot-fd");
+  var slotErrorShow = document.getElementById("slot-error-show");
+  var slotErrorRead = document.getElementById("slot-error-read");
+  var slotKernel = document.getElementById("slot-kernel");
+
+  var print1 = document.getElementById("print-1");
+  var print2 = document.getElementById("print-2");
+
+  var playBtn = document.querySelector('[data-control="play"]');
+  var pauseBtn = document.querySelector('[data-control="pause"]');
+  var stepBtn = document.querySelector('[data-control="step"]');
+  var resetBtn = document.querySelector('[data-control="reset"]');
+
+  var reducedMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+  var step = 0;
+  var targetStep = 0;
+  var isPlaying = false;
+  var isMoving = false;
+  var pauseTimer = null;
+  var flightTimer = null;
+  var activeAnimations = [];
+  var flightToken = 0;
+
+  function prefersReducedMotion() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function makeEmptyBox(text) {
+    var box = document.createElement("div");
+    box.className = "empty-box";
+    if (text) {
+      box.textContent = text;
+    }
+    return box;
+  }
+
+  function makeCard(text) {
+    var card = document.createElement("div");
+    card.className = "card";
+    card.textContent = text;
+    return card;
+  }
+
+  function makeErrorCard() {
+    var card = document.createElement("div");
+    card.className = "card card-error";
+    var word = document.createElement("span");
+    word.className = "error-word";
+    word.textContent = "error";
+    var text = document.createElement("span");
+    text.className = "error-text";
+    text.textContent = "read: Is a directory";
+    card.appendChild(word);
+    card.appendChild(text);
+    return card;
+  }
+
+  function setFnRunning(box, stateLabel, running) {
+    box.classList.toggle("is-running", running);
+    stateLabel.textContent = running ? "running" : "not running";
+  }
+
+  function setKernelOpen(isOpen) {
+    slotKernel.replaceChildren(isOpen ? makeCard("/tmp") : makeEmptyBox("free"));
+  }
+
+  function renderState(n) {
+    slotErrorShow.classList.remove("flying-source-hidden");
+    slotErrorRead.classList.remove("flying-source-hidden");
+
+    setFnRunning(fnMain, stateMain, true);
+    setFnRunning(fnShow, stateShow, n >= 1 && n <= 6);
+    setFnRunning(fnRead, stateRead, n >= 3 && n <= 4);
+
+    setKernelOpen(n >= 2 && n <= 5);
+
+    slotFd.replaceChildren(
+      n >= 2 && n <= 5 ? makeCard("FdGuard owns 3") : makeEmptyBox("")
+    );
+
+    slotCatch.replaceChildren(n === 7 ? makeErrorCard() : makeEmptyBox(""));
+    slotErrorShow.replaceChildren(n === 5 || n === 6 ? makeErrorCard() : []);
+    slotErrorRead.replaceChildren(n === 4 ? makeErrorCard() : []);
+
+    print1.textContent = n >= 6 ? "~FdGuard closes 3" : "";
+    print2.textContent = n >= 7 ? "caught: read: Is a directory" : "";
+
+    badgeEl.textContent = n === 0 ? "Ready" : "Step " + n + " of " + LAST_STEP;
+    if (statusEl.textContent !== STATUS[n]) {
+      statusEl.textContent = STATUS[n];
+    }
+  }
+
+  function updateControls() {
+    var done = step >= LAST_STEP && !isMoving;
+    playBtn.disabled = isPlaying || done;
+    pauseBtn.disabled = !isPlaying;
+    stepBtn.disabled = done;
+    resetBtn.disabled = false;
+  }
+
+  function cancelPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function cancelFlight() {
+    flightToken += 1;
+    if (flightTimer !== null) {
+      clearTimeout(flightTimer);
+      flightTimer = null;
+    }
+    for (var i = 0; i < activeAnimations.length; i += 1) {
+      activeAnimations[i].cancel();
+    }
+    activeAnimations = [];
+    flightLayer.replaceChildren();
+    slotErrorShow.classList.remove("flying-source-hidden");
+    slotErrorRead.classList.remove("flying-source-hidden");
+    isMoving = false;
+  }
+
+  function finishMovement() {
+    if (!isMoving) {
+      return;
+    }
+    cancelFlight();
+    step = targetStep;
+    renderState(step);
+    if (step >= LAST_STEP) {
+      isPlaying = false;
+    }
+    updateControls();
+  }
+
+  function scheduleNextPlayStep() {
+    cancelPauseTimer();
+    if (!isPlaying || step >= LAST_STEP) {
+      isPlaying = false;
+      updateControls();
+      return;
+    }
+    var delay = step === 4 || step === 5 || step === 6
+      ? LONG_PAUSE_MS
+      : SHORT_PAUSE_MS;
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (isPlaying && step < LAST_STEP) {
+        startEvent(step + 1);
+      }
+    }, delay);
+  }
+
+  function onMovementArrived(token) {
+    if (token !== flightToken) {
+      return;
+    }
+    finishMovement();
+    if (isPlaying && step < LAST_STEP) {
+      scheduleNextPlayStep();
+    }
+  }
+
+  function placeCenteredClone(label, rect) {
+    var stageRect = stage.getBoundingClientRect();
+    var clone = makeCard(label);
+    clone.classList.add("flying-card");
+    clone.style.visibility = "hidden";
+    clone.style.left = "0px";
+    clone.style.top = "0px";
+    flightLayer.appendChild(clone);
+
+    var w = clone.offsetWidth;
+    var h = clone.offsetHeight;
+    clone.style.left = (rect.left + rect.width / 2 - stageRect.left - w / 2) + "px";
+    clone.style.top = (rect.top + rect.height / 2 - stageRect.top - h / 2) + "px";
+    clone.style.visibility = "";
+    return clone;
+  }
+
+  function flyCard(label, fromEl, toEl, duration, token, onDone) {
+    var fromRect = fromEl.getBoundingClientRect();
+    var toRect = toEl.getBoundingClientRect();
+    var clone = placeCenteredClone(label, fromRect);
+
+    var dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+    var dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+
+    var anim = clone.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+    activeAnimations.push(anim);
+    anim.addEventListener("finish", function () {
+      if (token !== flightToken) {
+        return;
+      }
+      clone.remove();
+      activeAnimations = activeAnimations.filter(function (a) {
+        return a !== anim;
+      });
+      onDone();
+    }, { once: true });
+  }
+
+  function flyError(fromSlot, toSlot, duration, token, onDone) {
+    var stageRect = stage.getBoundingClientRect();
+    var fromRect = fromSlot.getBoundingClientRect();
+    var toRect = toSlot.getBoundingClientRect();
+
+    fromSlot.classList.add("flying-source-hidden");
+
+    var clone = makeErrorCard();
+    clone.classList.add("flying-card");
+    clone.style.left = (fromRect.left - stageRect.left) + "px";
+    clone.style.top = (fromRect.top - stageRect.top) + "px";
+    clone.style.width = fromRect.width + "px";
+    clone.style.height = fromRect.height + "px";
+    flightLayer.appendChild(clone);
+
+    var dx = toRect.left - fromRect.left;
+    var dy = toRect.top - fromRect.top;
+
+    var anim = clone.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+    activeAnimations.push(anim);
+    anim.addEventListener("finish", function () {
+      if (token !== flightToken) {
+        return;
+      }
+      clone.remove();
+      activeAnimations = activeAnimations.filter(function (a) {
+        return a !== anim;
+      });
+      onDone();
+    }, { once: true });
+  }
+
+  function runEventAnimation(nextStep, token) {
+    if (nextStep === 1) {
+      flyCard('"/tmp"', fnMain, fnShow, 1200, token, function () {
+        onMovementArrived(token);
+      });
+      return;
+    }
+
+    if (nextStep === 2) {
+      flyCard("open", fnShow, slotKernel, 720, token, function () {
+        setKernelOpen(true);
+        flightTimer = setTimeout(function () {
+          flightTimer = null;
+          if (token !== flightToken) {
+            return;
+          }
+          flyCard("3", slotKernel, slotFd, 720, token, function () {
+            onMovementArrived(token);
+          });
+        }, 160);
+      });
+      return;
+    }
+
+    if (nextStep === 3) {
+      flyCard("3", slotFd, fnRead, 1200, token, function () {
+        onMovementArrived(token);
+      });
+      return;
+    }
+
+    if (nextStep === 4) {
+      flyCard("read", fnRead, slotKernel, 740, token, function () {
+        var reply = placeCenteredClone("-1", slotKernel.getBoundingClientRect());
+        flightTimer = setTimeout(function () {
+          flightTimer = null;
+          if (token !== flightToken) {
+            return;
+          }
+          reply.remove();
+          flyCard("-1", slotKernel, slotErrorRead, 740, token, function () {
+            onMovementArrived(token);
+          });
+        }, 120);
+      });
+      return;
+    }
+
+    if (nextStep === 5) {
+      flyError(slotErrorRead, slotErrorShow, 1300, token, function () {
+        onMovementArrived(token);
+      });
+      return;
+    }
+
+    if (nextStep === 6) {
+      flyCard("close(3)", slotFd, slotKernel, 1300, token, function () {
+        onMovementArrived(token);
+      });
+      return;
+    }
+
+    if (nextStep === 7) {
+      flyError(slotErrorShow, slotCatch, 1300, token, function () {
+        onMovementArrived(token);
+      });
+    }
+  }
+
+  function startEvent(nextStep) {
+    if (nextStep > LAST_STEP) {
+      return;
+    }
+    cancelPauseTimer();
+    cancelFlight();
+    targetStep = nextStep;
+
+    if (prefersReducedMotion()) {
+      step = nextStep;
+      renderState(step);
+      if (step >= LAST_STEP) {
+        isPlaying = false;
+      }
+      updateControls();
+      if (isPlaying) {
+        scheduleNextPlayStep();
+      }
+      return;
+    }
+
+    isMoving = true;
+    var token = flightToken;
+    updateControls();
+    runEventAnimation(nextStep, token);
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (step >= LAST_STEP && !isMoving) {
+      return;
+    }
+    isPlaying = true;
+    updateControls();
+    if (isMoving) {
+      return;
+    }
+    if (pauseTimer !== null) {
+      return;
+    }
+    startEvent(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    isPlaying = false;
+    cancelPauseTimer();
+    if (isMoving) {
+      finishMovement();
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    isPlaying = false;
+    cancelPauseTimer();
+    if (isMoving) {
+      finishMovement();
+    }
+    if (step < LAST_STEP) {
+      startEvent(step + 1);
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    isPlaying = false;
+    cancelPauseTimer();
+    cancelFlight();
+    step = 0;
+    targetStep = 0;
+    renderState(0);
+    updateControls();
+  });
+
+  window.addEventListener("resize", function () {
+    if (!isMoving) {
+      return;
+    }
+    finishMovement();
+    if (isPlaying && step < LAST_STEP) {
+      scheduleNextPlayStep();
+    }
+  });
+
+  renderState(0);
+  updateControls();
+})();
+</script>
+</body>
+</html>

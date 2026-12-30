@@ -58,6 +58,21 @@ static void start() {
   close_reports_eintr = false;
 }
 
+// Runs `action` and returns how often it closed descriptor 0. The real standard input is put aside
+// before, and comes back afterwards.
+template <class Action>
+static auto times_zero_closed_by(Action action) {
+  const int real_input = dup(0);
+  start();
+  action();
+  const auto times = times_closed(0);
+  if (real_input >= 0) {
+    dup2(real_input, 0);
+    syscall(SYS_close, real_input);
+  }
+  return times;
+}
+
 TEST_CASE("TODO 2: true when it owns a descriptor, false when it is empty") {
   start();
   expect(!nk::UniqueFd(), "a default UniqueFd is empty, so it must test false");
@@ -108,6 +123,13 @@ TEST_CASE("TODO 4: reset(other) closes the old descriptor and owns the new one")
   CHECK_EQ(fd.get(), new_fd);
   expect_closed_once(old_fd, "by reset(new)");
   expect_open(new_fd, "by reset(new)");
+
+  const auto closed_zero = times_zero_closed_by([] {
+    nk::UniqueFd zero(0);
+    zero.reset();
+    zero.release();  // whatever reset() did: the destructor must not touch number 0 here
+  });
+  expect(closed_zero == 1, "reset() did not close descriptor 0: the empty value is -1, not 0");
 }
 
 TEST_CASE("TODO 4: reset(get()) keeps the descriptor open") {
@@ -119,13 +141,17 @@ TEST_CASE("TODO 4: reset(get()) keeps the descriptor open") {
   expect_open(raw, "by reset(get())");
 }
 
-TEST_CASE("TODO 4: an empty object never calls close()") {
+TEST_CASE("TODO 4 and 5: an empty object never calls close()") {
   start();
   {
     nk::UniqueFd fd;
     fd.reset();
+    fd.reset(open_null());  // from empty to full: there is still nothing old to close
   }
-  expect(times_closed(-1) == 0, "close(-1) was called: an empty UniqueFd has nothing to close");
+  expect(times_closed(-1) == 0, "reset() called close(-1): an empty UniqueFd has nothing to close");
+  { nk::UniqueFd empty; }
+  expect(times_closed(-1) == 0,
+         "the destructor called close(-1): an empty UniqueFd has nothing to close");
 }
 
 TEST_CASE("TODO 4: close() is called once even when it reports EINTR") {
@@ -134,7 +160,9 @@ TEST_CASE("TODO 4: close() is called once even when it reports EINTR") {
   nk::UniqueFd fd(raw);
   close_reports_eintr = true;
   fd.reset();
-  expect_closed_once(raw, "when close() reported EINTR");
+  expect(times_closed(raw) != 0, "descriptor " + std::to_string(raw) + " was not closed (a leak)");
+  expect(times_closed(raw) == 1, "close() reported EINTR and was called again. The descriptor is "
+                                 "gone after the first call, whatever close() says");
 }
 
 TEST_CASE("TODO 5: the descriptor is closed at the end of the scope") {
@@ -145,6 +173,10 @@ TEST_CASE("TODO 5: the descriptor is closed at the end of the scope") {
     expect_open(raw, "before the end of the scope");
   }
   expect_closed_once(raw, "at the end of the scope");
+
+  const auto closed_zero = times_zero_closed_by([] { nk::UniqueFd zero(0); });
+  expect(closed_zero == 1,
+         "the destructor did not close descriptor 0: the empty value is -1, not 0");
 }
 
 TEST_CASE("TODO 5: the descriptor is closed when an exception leaves the scope") {
@@ -186,6 +218,17 @@ TEST_CASE("TODO 7: move assignment closes the old descriptor and takes the new o
     expect_open(second, "by the assignment");
   }
   expect_closed_once(second, "after both objects ended");
+
+  // An empty source is no exception: the target closes what it owned and is empty afterwards.
+  start();
+  const int third = open_null();
+  nk::UniqueFd full(third);
+  nk::UniqueFd empty;
+  full = std::move(empty);
+  expect(full.get() == -1, "after moving an empty object in, the target still holds " +
+                               std::to_string(full.get()) + ", expected -1");
+  CHECK_EQ(empty.get(), -1);
+  expect_closed_once(third, "by the assignment from an empty object");
 }
 
 TEST_CASE("TODO 7: moving an object into itself changes nothing") {

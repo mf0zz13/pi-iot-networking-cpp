@@ -1,0 +1,38 @@
+{
+ "facts": [
+  "Bench Pi: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64",
+  "g++ (Debian 14.2.0-19) 14.2.0, cmake 3.31.6, OpenSSL 3.5.10",
+  "/dev/gpiochip0, 1 and 4, /dev/i2c-1, 20 and 21; user pi is in sudo, gpio and i2c",
+  "26.2 °C at rest (vcgencmd), get_throttled 0x0",
+  "Breadboard not wired (bench.json: leds_wired and sensor_wired false, allow empty)"
+ ],
+ "confirmed": [
+  "bench.py test 02 with NK_SIM=1 (pretend hardware), reference solution at 1c6a760: plain passed in 29 s, memory checkers passed in 40 s",
+  "Board, system, compiler and OpenSSL series are those SYLLABUS.md names"
+ ],
+ "changed": [],
+ "module": "02",
+ "by": "course-checker",
+ "when": "2026-12-29T23:01:30-05:00",
+ "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
+ "revision": "1c6a760cc677e174799eb66d378ea06326bafeac",
+ "verdict": "wired checks deferred",
+ "not_checked": [
+  "02-W01: > **On the bench:** Run `ls -l /proc/self/fd`. It lists the open descriptors of the `ls` program itself, with the file behind each number. `/proc/self` is a folder in which the kernel describes whichever process is asking. No wiring yet; th",
+  "02-W02: > **On the bench:** Watch the guard from outside, as in module 01: `strace -e trace=openat,close ./build/m02/guard`. In the first half, each `openat` of `\"/tmp\"` is followed by the next `openat`. In the second half, it is followed directly ",
+  "02-W03: > **On the bench:** Make your Pi's own sensor fail: `./build/m02/borrow < /sys/class/thermal`. That is a folder, so you get `borrow: read: Is a directory` and exit code 1. The program is lesson 6's, and its `main` has the one `catch` you no",
+  "02-W04: > **On the bench:** Does the safety cost memory? Copy the demo with `cp m02-systems-cpp/demos/moved_from.cpp ~/bench` (after `mkdir -p ~/bench`, if the folder is gone), add the line `std::cout << sizeof first << \"\\n\";` before the `return`, ",
+  "02-W05: > **On the bench:** The program has told you what `unlink` answered. Now ask the disk: run `ls /tmp/m02-scratch*` after the program. `ls` complains that there is no such file, and that is the result you want.",
+  "02-W06: > **On the bench:** The second run above used the sensor inside your Pi's processor. Run it a few times. The number changes, and the size stays at 6 bytes: five digits and a newline.",
+  "02-W07: > **On the bench:** Give it the real sensor: `./build/m02/maybe_number \"$(cat /sys/class/thermal/thermal_zone0/temp)\"`. The shell runs the command in `$(…)` and puts its output there. It also cuts off the newline at the end, so you get a nu",
+  "02-W08: > **On the bench:** Measure the price: `time g++ -std=c++20 m02-systems-cpp/demos/total.cpp -o ~/bench/total_timed`. `real` is what you waited. Almost all of it goes into `<iostream>` and the other standard headers, not into your two functi",
+  "02-W09: > **On the bench:** Measure from outside: `time ./build/m02/repeat_demo`. `real` was 0.612 s in our run, and `user`, the time in which the processor worked for the program, 0.005 s. While your program sleeps, the core is free, and a small b",
+  "02-W10: ## On the bench",
+  "02-W11: ## Step 7: On the bench",
+  "02-W12: Lessons 1-5, 7 and 9: the programs copies, stale_number, closing_brace, guard, unwind, moved_from, scratch_file, maybe_number and repeat_demo print on the bench Pi what the lessons show (bench.py run can show these; times may differ by some ms)",
+  "02-W13: Tutorial steps 1-6 with templog on the real sensor: the outputs as printed; /dev/full as log and as screen; the close that strace makes fail with when=7 is the log's; the run that is damaged while it runs; the trace with the sensor gone",
+  "02-W14: Lesson 6 with Valgrind: dangling_view gives 'Invalid read of size 8', a block of size 31, lines 12 and 9; the short view under 16 characters gives no report; the vector that grows gives 'Invalid read of size 1'",
+  "02-W15: Lessons 2, 3 and 6, limits of the Pi: after SSH login ulimit -s says 8192 and ulimit -n says 1024; a local array of 10 million bytes crashes; an uncaught exception skips the destructor; string_view is 16 bytes and vector 24",
+  "02-W16: Lessons 5 and 8 and the lab: the 'use of deleted function' and the two linker messages as printed; ./check.sh 02 on the untouched starter and SAN=1 ./check.sh 02 on a finished lab behave as lab.md says, the latter in about a minute"
+ ]
+}
