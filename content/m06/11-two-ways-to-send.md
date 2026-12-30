@@ -68,16 +68,16 @@ Eight frames, and one of them carries data. The first three are the **three-way 
 Listen with `nc -u -l 9000`, and record as before. `-u` chooses UDP. There is no "hang up" in UDP, so tell `nc` to end when its input ends, with `-q0`:
 
 ```text
-$ echo temp=21.50 | nc -u -q0 192.168.1.23 9000
+$ echo temp=21.50 | nc -u -q0 192.168.1.50 9000
 ```
 
-Our recording, this time from the Pi to the laptop:
+This is the whole recording:
 
 ```text
-IP 192.168.1.50.58915 > 192.168.1.23.9000: UDP, length 11
+IP 192.168.1.50.33703 > 192.168.1.50.9000: UDP, length 11
 ```
 
-One frame. Now stop the listener and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP.
+One frame, and the listener prints `temp=21.50`. Now stop the listener with Ctrl-C, and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP.
 
 <!-- visual: the same reading sent twice, left by TCP, right by UDP, between Pi and laptop. TCP: eight cards one after the other, only the fourth carries temp=21.50. UDP: one card. A switch "the frame with the reading gets lost": TCP notices the missing "got it" and sends it again, UDP ends and the sender's field still says "sent". Counters for frames and bytes (555 and 53). -->
 
@@ -146,7 +146,9 @@ UDP                                 1     53         76.3
 
 At home nobody cares about 800 KB. A device with a mobile contract does. And the handshake costs more than bytes: the reading has to wait until a question and an answer have crossed the whole distance. So a good device opens **one** conversation and keeps it. Yours will.
 
-UDP is cheapest, and for a lost command it is the wrong place to save.
+These are the sizes that tcpdump sees. On a real cable the hardware adds a few bytes to every frame, so many small frames are a little worse still.
+
+UDP is the cheapest. For a command that must not get lost, it is the wrong place to save.
 
 ## What TCP doesn't promise
 

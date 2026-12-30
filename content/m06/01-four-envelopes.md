@@ -155,7 +155,7 @@ That frame, and most of the output in this module, was recorded in a small pract
 
 Your own addresses will differ. When you read `192.168.1.50`, think "my Pi's address". The addresses that begin with 198.51.100 and 203.0.113 are reserved for examples, so nobody really has them, and you can't reach them.
 
-> **On the bench:** Run `./build/m06/peel_frame`. Then find the reading in the array with your eyes. Which byte is the point in `21.50`? (Module 04, lesson 9, has the table.)
+> **On the bench:** Run `./build/m06/peel_frame`. Then find the reading in the array with your eyes. Which byte is the point in `21.50`? Module 04, lesson 9, has the table. (It is `2e`, the eighth byte of the last line.)
 
 ## Check yourself
 
