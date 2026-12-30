@@ -265,6 +265,15 @@
       "status": "open",
       "response": "True, and still open: the fix is one number in SYLLABUS.md:30, which belongs to the lead. The module's own figures agree with each other: 155 minutes of lessons, 40 tutorial, 60 lab and 15 review are 270 minutes, 4.5 hours. The rebuilt modules 03, 05, 07, 08 and 09 also give 4.5 against 3.5 or 4 in the syllabus, so one decision for all of them is better than one line from here. Asked on the card.",
       "checker_note": "Stays open: SYLLABUS.md on main still says 3.5h (read at db09694). Minor; the lead owns the line."
+    },
+    {
+      "id": "04-22",
+      "severity": "major",
+      "where": "qa/students/m04-{blind,luna,haiku}.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 04 at db09694: blind, luna and haiku are stale, made from e5efcc8a85; the fixes changed lessons, tutorial, lab, starter and quiz.",
+      "suggestion": "Pack the final text, let Luna, Haiku and the blind student work again, check the readers in the session logs, grade.",
+      "status": "open"
     }
   ]
 }
