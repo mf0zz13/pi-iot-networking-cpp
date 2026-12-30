@@ -108,7 +108,7 @@ To `poll`, the pipe looks exactly like a GPIO line with a note waiting. And the 
 
 And why does `Note` hold two numbers, and no `bool`? With `bool pressed; int number;` the compiler leaves three unused bytes behind the `bool`. `write` sends them too, with whatever happened to be in them. We tried it, and Valgrind complained: `Syscall param write(buf) points to uninitialised byte(s)`. Module 04 looks at such gaps.
 
-A pipe has limited room. On our Pi it was 64 KiB (65,536 bytes), and that is an example, not a promise: the size can be changed, and Linux may give less. When the pipe is full, `write` waits until somebody reads. In a test nobody would, and it would hang for ever. With the flag `O_NONBLOCK`, a full pipe makes `write` fail at once, with `errno` set to `EAGAIN`, "try again later". Our `FakeInput` then drops the event. The kernel's queue for a real pin has a limit as well.
+A pipe has limited room. On Linux it is usually 64 KiB (65,536 bytes), and that is no promise: the size can be changed, and Linux may give less. When the pipe is full, `write` waits until somebody reads. In a test nobody would, and it would hang for ever. With the flag `O_NONBLOCK`, a full pipe makes `write` fail at once, with `errno` set to `EAGAIN`, "try again later". Our `FakeInput` then drops the event. The kernel's queue for a real pin has a limit as well.
 
 ## See it in C++
 

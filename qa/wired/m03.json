@@ -14,7 +14,7 @@
   {
    "id": "03-W02",
    "place": "02-strips-and-pins.md › Run it › 2",
-   "what": "> **On the bench:** Shut the Pi down with `sudo poweroff` and unplug it. Then put a finger on header pin 1 and count to 11, 13, 14, 15 and 16. Count on the board itself, and not only in the picture. Then take the breadboard and find the gap",
+   "what": "Lesson 2, On the bench, Pi shut down and unplugged: with a finger from header pin 1, places 11, 13, 14, 15 and 16 are found on the board itself, where the picture shows them; on the breadboard the gap, one row of five holes, and the − rail beside column a are found",
    "needs": [
     "hands"
    ],
@@ -154,7 +154,7 @@
   {
    "id": "03-W15",
    "place": "07-one-press-many-edges.md › Let the kernel do it › 1",
-   "what": "> **On the bench:** Run `./build/m03/button_events 0`, without debouncing, and press a few times. Look for extra lines with gaps far below a millisecond or of a few. Some buttons bounce at each press, some only now and then, and mostly when",
+   "what": "Lesson 7, On the bench: './build/m03/button_events 0' (no debouncing), at least ten presses, some of them slow. Note how many presses gave extra lines, and their gaps: far below a millisecond, or a few. No extra line at all is a result too, and does not prove that the button never bounces. Ten quiet seconds later the program prints 'done' and ends by itself; no LED is used",
    "needs": [
     "leds",
     "hands"
@@ -197,7 +197,7 @@
   {
    "id": "03-W19",
    "place": "lab.md › On the bench › 1",
-   "what": "## On the bench",
+   "what": "Lab, On the bench, the learner's way: in a scratch copy of code/ whose lab/starter holds a finished nk/gpio.hpp, 'cmake --build build/m03 -j2' builds lab_bench_check with that header, and './build/m03/lab_bench_check' does what W20 describes. It ends by itself with 'all off', and all three LEDs are dark. If one is lit, switch it off with 'gpioset -c gpiochip0 -t 0 17=0' (27 and 22 for the others)",
    "needs": [
     "leds",
     "hands"
@@ -460,7 +460,7 @@
   },
   {
    "id": "03-W45",
-   "what": "Walkthrough, TODO 7, a temporary copy of the header: without ACTIVE_LOW, the LED of lab_bench_check lights at the release",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without ACTIVE_LOW, an LED of lab_bench_check lights at the release and goes out at the next press. After the last release it stays lit and the program never ends: stop it with Ctrl-C, then switch the LED off with 'gpioset -c gpiochip0 -t 0 17=0' (27 and 22 for the others)",
    "needs": [
     "leds",
     "hands"

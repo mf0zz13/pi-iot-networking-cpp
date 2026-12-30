@@ -176,7 +176,7 @@ A device that retries every second would run out of descriptors in about 17 minu
         a {} behind the form?
 ```
 
-In our run, five of the sixteen tests failed that way, and the others passed, because the memory happened to be zero there. That is what makes this mistake nasty. Make the braces a habit.
+How many tests fail that way depends on what happens to lie in memory. Where it is zero already, the request is accepted and the test passes. That is what makes this mistake nasty. Make the braces a habit.
 
 About the texts. `request GPIO23 on /dev/gpiochip0: Device or resource busy` tells you which pin, which chip, and why. In six months you will read such a line in a log, and be glad of all three. Both texts are made before their system call, for the reason you know from module 02: `throw_errno` reads `errno`, and nothing should come in between. If you wrote `throw_errno("open " + chip)`, the tests pass, and it will nearly always work.
 
