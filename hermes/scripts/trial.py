@@ -12,7 +12,8 @@ Exit code 0: counts. 1: void. 2: no verdict.
 box.py grade asks this first and grades afterwards, so nobody knows the score when the verdict falls.
 
 How it knows what was read: it looks for the lines of each file in what the tools answered, not at the commands. So it doesn't matter whether the
-reader used read_file, cat or sed, and what a tool cut off is missing here just as it was missing for the reader."""
+reader used read_file, cat or sed, and what a tool cut off is missing here just as it was missing for the reader. Hermes also masks text that
+looks like a password. No reader can do anything about that, so a masked line counts as shown if the rest of it is there."""
 import collections, datetime, json, re, sqlite3, sys, time
 import evidence
 from common import BOX, PROFILES, STUDENTS
@@ -53,35 +54,57 @@ def session(nn, who, wanted=None):
     return name, start, bool(now) and now[-1][0] == name, [(p, t) for p, t in said if t and isinstance(t, str)]
 
 def reply(text):
+    """The answer of a tool. Hermes sometimes writes a note after the JSON, like [Tool loop warning: ...]: the note is left out, the answer stays."""
     try: return json.loads(text)
-    except (ValueError, TypeError): return text or ""
+    except (ValueError, TypeError): pass
+    try: r = json.JSONDecoder().raw_decode(text)[0]
+    except (ValueError, TypeError): r = None
+    return r if r and isinstance(r, dict) else text or ""      # a plain text can begin with a number or with {}
+
+MASK = re.compile(r"((?<!\*)\*{3,4}(?!\*)|«redacted[^»]*»|\[REDACTED PRIVATE KEY\]|(?<=\S{6})\.\.\.(?=\S{4}))")      # what agent/redact.py of Hermes puts in place of a secret
+
+def masked(line, answer):
+    """Is this answer the line, with something hidden by Hermes? All that is still visible must stand in the line, in the same order, from its start to its end.
+    «redacted» and abcdef...wxyz stand for one word (the second for a long one), *** also for several. So dots for words left out are not a mask."""
+    first, *rest = MASK.split(answer); at = len(first)
+    if not rest or not line.startswith(first): return False
+    for k in range(0, len(rest), 2):
+        mark, after = rest[k:k + 2]; last = k + 2 == len(rest); end = len(line) - len(after) if last else line.find(after, at + 1); hidden = line[at:end]
+        if end <= at or last and not line.endswith(after): return False
+        if mark[0] in ".«" and hidden != mark and (re.search(r"\s", hidden) or mark == "..." and len(hidden) < 8): return False
+        at = end + len(after)
+    return True
 
 def shown(files, answers):
     """{file: numbers of its lines that stood in an answer}. answers: (path, text), the path only from read_file, which also names the number of every line.
     Elsewhere the text alone must tell. Many lines stand in several places, like a brace, so there a line counts only in a run: in the same order as in the
-    file, with at least one line that stands nowhere else in read/, and two lines with text. So a list of headings is not a lesson that was read."""
+    file, with at least one line that stands nowhere else in read/, and two lines with text. So a list of headings is not a lesson that was read.
+    A masked line can belong to such a run, but it is never the one line that proves it."""
     text = {name: [l.rstrip() for l in t.split("\n")] for name, t in files.items()}
     often = collections.Counter(l for lines in text.values() for l in lines if l); seen = {name: set() for name in files}
     for path, answer in answers:
         known = next((name for name in files if path == name or path.endswith("/" + name)), None)
         if known:
             for n, l in re.findall(r"^(\d+)\|(.*)$", answer, re.M):
-                if 0 < int(n) <= len(text[known]) and text[known][int(n) - 1] == l.rstrip(): seen[known].add(int(n) - 1)
+                if 0 < int(n) <= len(text[known]) and (text[known][int(n) - 1] == l.rstrip() or masked(text[known][int(n) - 1], l.rstrip())): seen[known].add(int(n) - 1)
             continue
         for numbered in (False, True):      # read_file and cat -n put the line number in front
             place = collections.defaultdict(list)
             for j, l in enumerate(answer.split("\n")): place[(re.sub(r"^\s*\d+[|\t:]", "", l) if numbered else l).rstrip()].append(j)
+            hiding = [(j, l) for l, js in place.items() if MASK.search(l) for j in js]
             for name, lines in text.items():
-                shift = collections.defaultdict(list)
+                shift = collections.defaultdict(list); guessed = set()
                 for i, l in enumerate(lines):
                     for j in place.get(l, ()): shift[j - i].append(i)
+                    for j, a in hiding:
+                        if a != l and masked(l, a): shift[j - i].append(i); guessed.add((j - i, i))
                 enough = min(2, sum(map(bool, lines)))
-                for hits in shift.values():
+                for by, hits in shift.items():
                     run = []
                     for i in [*hits, None]:
                         if run and i != run[-1] + 1:
                             full = [k for k in run if lines[k]]
-                            if len(full) >= enough and any(often[lines[k]] == 1 for k in full): seen[name].update(run)
+                            if len(full) >= enough and any(often[lines[k]] == 1 and (by, k) not in guessed for k in full): seen[name].update(run)
                             run = []
                         run.append(i)
     return seen

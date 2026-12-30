@@ -211,6 +211,33 @@ class Trial(Course):
         self.luna([*others, pretend_log.shell("head -c 20 read/02-long.md", text[:20])]); self.verdict(1)
         self.luna([*self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"), pretend_log.shell("grep '^#' read/*.md", "# Last\n## Recap\n")]); self.assertIn("void: not opened: read/03-last.md  [", self.verdict(1))      # headings are not a lesson
         self.luna([*self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"), pretend_log.shell("ls read", "03-last.md\n")]); self.assertIn("not opened: read/03-last.md", self.verdict(1))
+    def test_a_line_that_hermes_masked_was_shown(self):
+        """Hermes hides what looks like a secret, in read_file and in the shell. The reader read the line all the same. A line that is missing is still named."""
+        secret = {"Set-Cookie: user=admin": "Set-Cookie: ***", "Go to `http://good.example@evil.example/` and look.": "Go to `http://***@evil.example/` and look.", "key = abcdef0123456789wxyz;": "key = abcdef...wxyz;",
+                  "token ghp_0123456789 here": "token «redacted:ghp_…» here", "call +4915112345678 now": "call +491****5678 now", "a=one b=two, three": "a=*** b=***, three"}
+        name = f"content/m{NN}/03-last.md"; write(self.tree, {name: "# Last\n\nOne more idea.\n" + "".join(f"{l}\n" for l in secret) + "\nPairs: one,two,\nThat was all.\n"}); self.commit("secrets"); self.box("pack"); self.study(who=("blind", "haiku"))
+        last = self.room() / "read/03-last.md"; text = last.read_text(); others = self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"); n = {l: i for i, l in enumerate(text.splitlines(), 1)}
+        def hide(t):
+            for l, m in {**secret, "Pairs: one,two,": "Pairs: ***,***,"}.items(): t = t.replace(l, m)
+            return t
+        def file(t, **kw): tool, asked, r = pretend_log.whole(last, **kw); return tool, asked, {**r, "content": t(r["content"])}
+        def cat(t, command="cat read/03-last.md"): return pretend_log.shell(command, t)
+        numbered = "".join(f"{i:6}\t{l}\n" for i, l in enumerate(text.splitlines(), 1))
+        for call in (file(hide), cat(hide(text)), cat(hide(numbered), "cat -n read/03-last.md")): self.luna([*others, call]); self.verdict(0)
+        for l, m in secret.items():      # gone, cut short, or with other words around the mask: not shown
+            for bad in ("", m[:-4], "x" + m, m + " x"):
+                for call in (file(lambda t: hide(t).replace(m, bad)), cat(hide(text).replace(m, bad))):
+                    with self.subTest(line=l, instead=bad, tool=call[0]): self.luna([*others, call]); self.assertIn(f"void: opened in part: read/03-last.md (not shown: lines {n[l]})", self.verdict(1))
+        for bad in ("One mo...idea.", "One more...idea."): self.luna([*others, file(lambda t: t.replace("One more idea.", bad))]); self.assertIn("(not shown: lines 3)", self.verdict(1))      # shortened, not masked
+        self.luna([*others, file(lambda t: t.replace("key = abcdef0123456789wxyz;", "key = abcdef012345...wxyz;"))]); self.assertIn("(not shown: lines 6)", self.verdict(1))      # a mask hides more than four letters
+        self.luna([*others, cat("Set-Cookie: ***\nGo to `http://***@evil.example/` and look.\n", "grep : read/*")]); self.assertIn("void: not opened: read/03-last.md  [", self.verdict(1))      # masked lines alone prove nothing
+    def test_a_note_after_the_answer(self):
+        """Hermes writes a warning after the JSON of an answer. The answer is still an answer."""
+        note = "\n\n[Tool loop warning: same_tool_failure_warning; count=3; try something else.]"; add = lambda calls: [(tool, asked, json.dumps(r) + note) for tool, asked, r in calls]
+        self.luna(add(pretend_log.everything(self.room()))); self.verdict(0); last = self.room() / "read/03-last.md"; others = self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md")
+        self.luna([*others, *add([pretend_log.shell("cat read/03-last.md", last.read_text())])]); self.verdict(0); self.luna([*others, *add([pretend_log.whole(last, cut=3)])]); self.assertIn("opened in part: read/03-last.md (not shown: lines 5-7)", self.verdict(1))
+        self.luna([*pretend_log.everything(self.room()), *add([("kanban_complete", {}, {"ok": True})])], finished=False); self.verdict(0)
+        for start in ("7 lessons\n", "{}\n"): self.luna([*others, ("terminal", {}, start + last.read_text())]); self.verdict(0)      # an answer that is no JSON stays a text
     def test_no_lab_is_void(self):
         self.luna(lab=False); self.assertIn("luna   void: no lab handed in", self.verdict(1)); self.box("grade"); self.assertEqual((self.record()["trial"]["verdict"], self.record()["quiz"]["score"], self.record()["lab_verified"]), ("void", 12, None))
         self.rest(); self.assertEqual(set(self.rows(2)[0].values()), {"no verdict"})

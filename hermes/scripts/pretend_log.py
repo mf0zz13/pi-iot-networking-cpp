@@ -13,7 +13,7 @@ def shell(command, output): return "terminal", {"command": command}, {"output": 
 def everything(room): return [whole(p) for p in sorted((pathlib.Path(room) / "read").iterdir())]
 
 def write(profiles, who, room, calls, start=None, finished=True, ended=True, parent=None):
-    """Add one session to the log of this reader and return its id. calls: from whole() and shell()."""
+    """Add one session to the log of this reader and return its id. calls: from whole() and shell(). An answer that is a string goes in as it is."""
     db_file = pathlib.Path(profiles) / f"course-{who}/state.db"; db_file.parent.mkdir(parents=True, exist_ok=True); name = "local-" + uuid.uuid4().hex; start = start or time.time()
     db = sqlite3.connect(db_file)
     db.execute("create table if not exists sessions (id text primary key, parent_session_id text, started_at real not null, ended_at real, cwd text)")
@@ -22,5 +22,5 @@ def write(profiles, who, room, calls, start=None, finished=True, ended=True, par
     for tool, asked, answer in [*calls, *([("kanban_complete", {"summary": "Student files submitted."}, {"ok": True})] if finished else [])]:
         call = "call_" + uuid.uuid4().hex
         db.execute("insert into messages (session_id, role, tool_calls, timestamp) values (?, 'assistant', ?, ?)", (name, json.dumps([{"id": call, "type": "function", "function": {"name": tool, "arguments": json.dumps(asked)}}]), start))
-        db.execute("insert into messages (session_id, role, content, tool_call_id, tool_name, timestamp) values (?, 'tool', ?, ?, ?, ?)", (name, json.dumps(answer), call, tool, start))
+        db.execute("insert into messages (session_id, role, content, tool_call_id, tool_name, timestamp) values (?, 'tool', ?, ?, ?, ?)", (name, answer if isinstance(answer, str) else json.dumps(answer), call, tool, start))
     db.commit(); db.close(); return name
