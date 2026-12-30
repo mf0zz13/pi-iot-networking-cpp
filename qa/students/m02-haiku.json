@@ -3,7 +3,7 @@
  "module": "02",
  "quiz": {
   "module": "02",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
@@ -15,63 +15,66 @@
     4
    ],
    "course": [
-    3,
+    4,
     4
    ]
   },
-  "wrong": [
-   9
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "4/4 and 15/15",
-  "test_runs": 1,
+  "tests_passed": "19/19",
+  "test_runs": 3,
   "learned": [
-   "A copied descriptor number is not a second open file: copying the int leaves the kernel with one file and two objects that both think they own it, so exactly one owner must close it.",
-   "A destructor runs at the closing brace on every way out, including when an exception passes through, so a guard that closes in its destructor replaces hand-written close calls.",
-   "Moving hands ownership over and must leave the source in an empty state; a move assignment first finishes with what the target already owns, and a self-move must change nothing."
+   "A copied descriptor is just a copied number, so exactly one object must own it and close it, which is why copies are deleted and moves are allowed.",
+   "A destructor runs at a fixed line on every way out, return or throw, so cleanup written there cannot be forgotten, and it must not throw.",
+   "Failures that should not happen become exceptions carrying errno, normal empty answers become std::optional, and span and string_view only borrow, so they can dangle."
   ],
   "confusing": [
    {
-    "where": "read/03-errors-that-travel.md, 'Picture, described in words' block",
-    "what": "The seven numbered steps are hard to map onto the program lines; I could not tell at which step the catch and the destructor order were decided without re-reading the run output."
+    "where": "read/05-a-class-that-moves.md, '## Two situations, two functions'",
+    "what": "The 4-row table with '–' cells made it unclear which steps apply to move construction and which to move assignment; I had to work out for myself that the 'finish with what I own' step is only for assignment."
    },
    {
-    "where": "read/05-a-class-that-moves.md, 'Picture, described in words' block",
-    "what": "The 'Step 2 forgotten' version is described by steps that mix the objects b and c with the disk; I had to work out myself that only the disk shows the mistake."
+    "where": "read/tutorial.md, 'Step 5: Failures that come late'",
+    "what": "The finish() plus destructor interplay was clear, but the strace inject line said 'try 6 or 8' if the 7th close is not the log, and I could not tell from the text how to identify the log's close."
    },
    {
-    "where": "read/09-handing-in-a-job.md, 'Until, not for' section",
-    "what": "The timeline picture and the 'Second case' paragraph give the same start times in words and in a table; I followed the numbers but not how the picture was meant to be read."
+    "where": "read/03-errors-that-travel.md, '## Three limits', bullet about destructors",
+    "what": "The parenthesis 'C++ lets a class lift that ban. But if the destructor runs because of a first exception, a second one still ends the program' did not explain how a class lifts the ban, and I did not follow it."
    }
   ],
   "undefined_terms": [
-   "stack and heap: used in the closing-brace demo comments and output in lesson 02 before the section that explains them",
-   "noexcept as a promise about exceptions: used in lesson 05 demo before the text explains what a throw would do"
+   "withheld: about the hidden task",
+   "pgrep -n (lab on-bench command; used without explanation in the tutorial)",
+   "strace -e inject=... (fault injection flag; used in the tutorial without explanation)",
+   "valgrind / libc6-dbg (named in the SAN=1 section but never introduced in this pack)"
   ],
   "needed_but_not_taught": [
-   "withheld: about the hidden task"
+   "withheld: about the hidden task",
+   "How to know whether the lab's SAN=1 check needs a package that is not installed; the lab text says 'takes about a minute' and points to the module 01 table, which is not in this pack, and check.sh's header says valgrind and libc6-dbg are required. I had no sudo, so SAN=1 could not run.",
+   "The module 01 table referred to in the lab's SAN=1 paragraph is not in this pack, so I could not follow that cure."
   ],
   "errors_found": [
-   "No errors found that I could confirm: I did not run the demos on a Pi, so the printed outputs in the lessons were only read, not checked."
+   "lab.md, 'Test it': 'If it stops before any test has run, the table in module 01, lesson 6, has the cure' refers to material outside this pack; following it was not possible from here.",
+   "lab.md, 'Test it' and check.sh header: SAN=1 needs valgrind and libc6-dbg, which the lab text does not mention. On my machine (no sudo) SAN=1 stopped at cmake configure with 'ASan cannot start on this kernel', not a test failure."
   ],
-  "hardest_step": "withheld: about the hidden task",
   "explain_back": [
-   "Copying a descriptor copies only the number, so two objects can hold 3 while the kernel has one file. That is why every file needs exactly one owner that closes it.",
-   "A destructor runs at the closing brace on every way out, including when an exception passes through. So a class that closes in its destructor, like the guard, does the cleanup without any close call written by hand.",
-   "A move hands the resource to another owner and leaves the source empty, which for a descriptor means -1. Move assignment closes what the target already owned first, and moving an object into itself does nothing."
+   "Copying a descriptor copies only the number, not the open file, so two objects holding the same number would both think they must close it. That is why a descriptor owner deletes its copy operations and allows moves, so that exactly one object is responsible at any time.",
+   "An object's destructor runs at its closing brace on every exit path, including a return or an exception, so cleanup written there cannot be forgotten. Because it runs during stack unwinding, a destructor must not throw.",
+   "A failed system call becomes an exception that keeps errno and a message, which one catch in main can report, while a normal empty answer such as a text that is not a number is returned as std::optional instead. span and string_view only look at data that someone else owns, so they are safe only while that owner is alive and has not moved its data."
   ],
-  "task_notes": "withheld: about the hidden task"
+  "task_notes": "withheld: about the hidden task",
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "dd78536cee734dd08539b5fc5133114d",
-  "pack": "sha256:6b501e0b28b9b86f66b1ec8ffa90b41aec6e160fd8a566f4e983bbbafa443468",
-  "source": "sha256:5a9d19dc644d48636532ffae3970aeb52e0cc08f808b1d0b1904c0c47139107a",
-  "revision": "b9df9a241e7d29c305e32c3511db46889dcaf086",
-  "graded": "2026-12-29T22:28:26-05:00",
+  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
+  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
+  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
+  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
+  "graded": "2026-12-29T22:52:56-05:00",
   "handed_in": [
    "quiz",
    "task",

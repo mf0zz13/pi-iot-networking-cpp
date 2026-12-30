@@ -3,7 +3,7 @@
  "module": "02",
  "quiz": {
   "module": "02",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,7 +11,7 @@
     4
    ],
    "applied": [
-    3,
+    4,
     4
    ],
    "course": [
@@ -19,56 +19,50 @@
     4
    ]
   },
-  "wrong": [
-   7
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "19/19 checks (4/4 error, 15/15 unique_fd)",
-  "test_runs": 2,
+  "tests_passed": "test_error 4/4; test_unique_fd 15/15",
+  "test_runs": 1,
   "learned": [
-   "When an object owns something that needs cleanup, its destructor can handle that when the object leaves scope, even if the function returns early.",
-   "A move is handing responsibility to a new object, not making a second owner; the old object needs a safe empty state.",
-   "A view only points at somebody else's data, so the data has to stay alive and in place for as long as the view is used."
+   "A C++ class variable is the object, so copying one can duplicate a descriptor number without duplicating the open resource. That is why a resource needs one clear owner.",
+   "An object's end point runs its destructor, including on early returns and exception unwinding. Wrapping a resource in such an object means cleanup does not need to be repeated at every exit.",
+   "A move hands responsibility to another object and leaves the first one harmlessly empty. Borrowed views are only safe while their owner and data location remain valid."
   ],
   "explain_back": [
-   "C++ copies normal objects when you assign them, but copying a descriptor number does not make a second open file. That is why one object should clearly own the descriptor.",
-   "An object's destructor runs when its scope ends, so it can release what it owns on normal returns and while exceptions unwind. This makes cleanup automatic instead of repeating close calls everywhere.",
-   "Moving transfers responsibility and leaves the old object harmlessly empty, while copying would create two owners. Borrowed views are different: they own nothing and are only safe while the original data stays valid."
+   "A class variable is a whole object, so a copied descriptor-owning object might have two holders of one kernel file. Ownership should be unique so one part closes it exactly once.",
+   "Objects end at their block's closing brace, and destructors run even when the function leaves early. This makes an object's lifetime a reliable place to release a file or other resource.",
+   "Moving transfers responsibility, not simply a copy, and the old object must become safe to destroy. A view borrows existing memory and must not outlive or get separated from the storage it references."
   ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/04-handing-over.md \u2014 What is left behind?",
-    "what": "I had to slow down to remember that std::move itself does not empty an int; release or exchange must do that."
+    "where": "read/04-handing-over.md — What is left behind?",
+    "what": "I had to keep reminding myself that std::move on an int still copies it; the source only empties when I explicitly exchange or otherwise change it."
    },
    {
-    "where": "read/05-a-class-that-moves.md \u2014 The empty state comes first",
-    "what": "The move-assignment order was easy to mix up: close the target's old resource before taking the source's."
+    "where": "read/06-borrowing.md — When the owner goes first",
+    "what": "It was hard to keep track of when a view becomes dangling, especially when an unnamed temporary lasts only until the end of the full statement."
    },
    {
-    "where": "read/06-borrowing.md \u2014 When the owner moves its data",
-    "what": "I found it confusing that the owner can still exist while a view becomes invalid after vector growth."
+    "where": "read/05-a-class-that-moves.md — The empty state comes first",
+    "what": "The move-assignment order was confusing: first discard the target's old responsibility, then take the source's, while still handling self-move."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [
-   "withheld: about the hidden task"
-  ],
-  "errors_found": [
-   "The sanitizer run did not reach tests: configuration said ASan cannot start on this kernel and asked for Valgrind with matching libc6 debug symbols."
-  ],
-  "hardest_step": "withheld: about the hidden task",
-  "task_notes": "withheld: about the hidden task"
+  "needed_but_not_taught": [],
+  "errors_found": [],
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "dd78536cee734dd08539b5fc5133114d",
-  "pack": "sha256:6b501e0b28b9b86f66b1ec8ffa90b41aec6e160fd8a566f4e983bbbafa443468",
-  "source": "sha256:5a9d19dc644d48636532ffae3970aeb52e0cc08f808b1d0b1904c0c47139107a",
-  "revision": "b9df9a241e7d29c305e32c3511db46889dcaf086",
-  "graded": "2026-12-29T22:27:59-05:00",
+  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
+  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
+  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
+  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
+  "graded": "2026-12-29T22:52:39-05:00",
   "handed_in": [
    "quiz",
    "task",

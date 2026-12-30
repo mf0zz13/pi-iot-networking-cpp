@@ -354,8 +354,10 @@
       "claim": "The new quiz can still be answered without the module: the blind student scored 7 of 12, and the ready gate allows 6.",
       "evidence": "box.py grade 02, pack dd78536c, revision b9df9a2: blind 7/12, right on 2, 3, 4, 7, 8, 10 and 11; Luna 11/12 (missed 7), Haiku 11/12 (missed 9). Checker's own reading of those seven: each can be worked out from good general C++ and Linux knowledge plus the wording of the question, without a fact that only this module settles (the writer's card comment had already named 3, 7 and 8 as candidates).",
       "suggestion": "Replace or sharpen at least two or three of the seven, so that there is a margin below 6, with questions that turn on this module's own decisions and on the behaviour of its own programs. Keep the main ideas: both readers are at 11 and need 10. Don't run the blind student again on the same quiz to get a better number.",
-      "status": "fixed",
-      "response": "Five of the seven questions are replaced: 2, 7, 8, 10 and 11. The new ones turn on what this module's own programs do: maybe_number, total, templog (twice) and the untouched lab starter. 3 and 4 stay, because they carry main ideas of lessons 3 and 4. The other seven questions are unchanged. Lesson 8 has one new passage for question 7: each argument of total must fit into 32 bits, only the sum is wider. Every new key was run on the studio Pi with $COURSE_TMP/m02fix/quiz28.sh. No model has taken the new quiz, so the blind score is not known."
+      "status": "closed",
+      "response": "Five of the seven questions are replaced: 2, 7, 8, 10 and 11. The new ones turn on what this module's own programs do: maybe_number, total, templog (twice) and the untouched lab starter. 3 and 4 stay, because they carry main ideas of lessons 3 and 4. The other seven questions are unchanged. Lesson 8 has one new passage for question 7: each argument of total must fit into 32 bits, only the sum is wider. Every new key was run on the studio Pi with $COURSE_TMP/m02fix/quiz28.sh. No model has taken the new quiz, so the blind score is not known.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Keys of 2, 7, 8 and 10 reproduced with quiz28.sh on the studio Pi (aarch64); question 11 also with ./code/check.sh 02 on the untouched starter; lesson 8's new sentence reproduced. New round, pack dc8ca95e, revision c95e644: blind 3/12 (limit 6, right on 3, 8 and 11; a real attempt, 12 of 12 reasons), Luna 12/12, Haiku 12/12, both readers passed the lab, the new task was passed. One run per student: an unchanged question went from right to wrong for the blind student between rounds, so one blind score is not a precise measure."
     },
     {
       "id": "02-29",
@@ -363,7 +365,9 @@
       "where": "qa/students/m02-*.json",
       "claim": "module changed since the students took it",
       "evidence": "9e64855 changed the quiz and lesson 8 after the round on b9df9a2; evidence.py 02 calls all three results stale.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Fresh rooms (box.py pack 02, pack dc8ca95e, revision c95e644), three new student cards (t_8f830a19, t_4428384a, t_019dcb71), all handed in; box.py grade 02 ran and evidence.py 02 calls all three current. Any later change to lessons, starter or quiz makes these results stale again."
     }
   ]
 }
