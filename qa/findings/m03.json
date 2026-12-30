@@ -409,8 +409,10 @@
    "claim": "The lab's given code uses std::in_range, which nothing before the lab explains.",
    "evidence": "grep in_range over content/m01 to m03: only meta.json and lab-review.md (lines 241, 256), which is read after the lab. Added to the starter in 756d746. lab.md and the starter's comment say what the check is for, not what the function is. AUTHORING.md: a term never taught is taught in place. The Haiku student of round 2 had to guess it.",
    "suggestion": "One comment line above the check in the starter (and the solution, if it is to match): std::in_range<T>(n), from <utility>, asks whether n fits into T. It changes code the students get, so their results become stale.",
-   "status": "fixed",
-   "response": "Agreed. One comment line above the check: 'std::in_range<T>(n), from <utility>, asks: does the number n fit into the type T?' The same line stands in the starter, the solution, code/netkit/include/nk/gpio.hpp (cmp: equal to the solution header) and the excerpt in lab-review.md, TODO 7. A comment only; no code changed."
+   "status": "closed",
+   "response": "Agreed. One comment line above the check: 'std::in_range<T>(n), from <utility>, asks: does the number n fit into the type T?' The same line stands in the starter, the solution, code/netkit/include/nk/gpio.hpp (cmp: equal to the solution header) and the excerpt in lab-review.md, TODO 7. A comment only; no code changed.",
+   "closed_by": "course-checker",
+   "closure_evidence": "At 59cf7e1: the line stands above the check in starter, solution, netkit header and the lab-review excerpt (grep); no other copy of the check exists in code/ or content/; netkit header cmp-equal to the solution header; diff adds comment lines only; gate.py 03 with Valgrind 3.24.0 PASSED."
   },
   {
    "id": "03-34",
@@ -421,7 +423,9 @@
    "evidence": "'An nk::GpioOutput has its LED switched on when it goes out of scope.' The intended sense is that the LED is lit at that moment. The Haiku student of round 2 reported the other reading (and still answered correctly).",
    "suggestion": "'The LED of an nk::GpioOutput is lit at the moment the object goes out of scope. What does the class do then?' Changing the quiz makes the student results stale.",
    "status": "fixed",
-   "response": "Agreed, the sentence allowed both readings. It is now: 'The LED of an nk::GpioOutput is already lit. Then the object goes out of scope. What does the class do at this moment?' Options, key and explanation are unchanged. The situation was run against a pretend chip under strace (not the kernel, not the board): after the end of the scope there is one close() and no further set."
+   "response": "Agreed, the sentence allowed both readings. It is now: 'The LED of an nk::GpioOutput is already lit. Then the object goes out of scope. What does the class do at this moment?' Options, key and explanation are unchanged. The situation was run against a pretend chip under strace (not the kernel, not the board): after the end of the scope there is one close() and no further set.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Read the new stem: the LED is lit before the scope ends, so it cannot be read as the destructor lighting it. Diff of quiz.json changes only this line. Own probe with a pretend chip on a nonexistent path (not the kernel, not the board): one set, then at the end of the scope one close() and no further set; class GpioOutput has no destructor. Matches the key."
   },
   {
    "id": "03-35",
