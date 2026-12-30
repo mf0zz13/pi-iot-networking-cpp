@@ -109,7 +109,18 @@ Hold the last two lines against each other, and count the problems:
 2. **The byte order is wrong.** `2c 01` and `38 ff` lie as the Pi likes them, little-endian.
 3. **It leaks.** The two `ee` are whatever was in this memory before. In a real program that could be a piece of a password, and you would be sending it to strangers.
 
-<!-- visual: the eight bytes of the struct in memory as cards (07 ee 2c 01 8d ee 38 ff), with their fields named and the two gaps hatched; below them the six places of the message. Step by step, each field travels to its place: node, number (its two cards change order), status, temperature (change order). The two gap cards stay behind. -->
+Written field by field, the message has none of these problems. Each field goes to its own place. The two bytes of a 16-bit number change their order on the way, and the gaps are never sent.
+
+```visual
+file: gaps-stay.html
+caption: Follow the two bytes of number, and watch which cards never leave.
+text: Above are the 8 bytes of the struct in the Pi's memory, at the positions 0 to 7: 07 is node, ee is a gap, 2c 01 is number, 8d is status, ee is the second gap, 38 ff is temperature. Below are the 6 empty places of the message. In each step one field is written. A byte that has been written gets a green tick, and it stays in the struct.
+  Step 1: node, a single byte, goes to place 0.
+  Step 2: the two bytes of number cross. 01, the more significant one, goes to place 1, and 2c goes to place 2. The gap before them is not sent. So far, that is 1 gap.
+  Step 3: status, a single byte again, goes to place 3.
+  Step 4: the two bytes of temperature cross as well. ff goes to place 4 and 38 to place 5.
+  Now the message is 07 01 2c 8d ff 38, 6 of 6 bytes. In the struct all bytes have a tick except the two ee: 2 gaps that are never sent.
+```
 
 The way back is no better. Some programs take the address of the received bytes and tell the compiler "treat this as a `Report*`". That breaks C++'s own rules: there is no `Report` at that address, and the bytes may start at a position where none is allowed to be. And if only three bytes have arrived, nothing stops the program from reading eight.
 

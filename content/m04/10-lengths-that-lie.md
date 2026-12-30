@@ -37,7 +37,20 @@ In mathematics, A, B and D are the same. But a `std::size_t` has no numbers belo
 
 In D, `size - position` can't wrap. `position` is never larger than `size`, because only your own code moves it, and only after a check. That is `remaining`, the number of bytes that are left. **Remember:** compare the length with what remains, never with a sum.
 
-<!-- visual: the message 05 70 6f 72 63 68 as six cards with a finger (position) under them and the fields position, remaining and length. Steps: read the length byte, position 1, remaining 5; compare 5 with remaining; take five, position 6, remaining 0. Then the same with ff in front: 255 is compared with 5, refused, and the finger does not move. -->
+Try it with your finger on `05 70 6f 72 63 68`. After the length byte, `position` is 1 and five bytes remain. 5 is not more than 5, so you take the name and move on by 5, to position 6. With `ff` in front, 255 is more than 5. You refuse, and your finger stays at position 1.
+
+```visual
+file: finger-moves.html
+caption: The same five letters, once with an honest length and once with a lie.
+text: The message is a row of six cards at the positions 0 to 5: the length byte, and then 70 6f 72 63 68, which is porch as text. Behind it, at position 6, begins memory that is not ours. A finger under the cards stands at the present position. Fields show what the program knows: position, remaining, length, name, and the result of the check. You choose the length byte.
+  At the start, both times: position 0, and 6 bytes remain.
+  With 05, step 1: the length is 5. The finger moves to position 1, and 5 bytes remain.
+  Step 2, check: is 5 more than 5? No, so accept. A bracket for the 5 promised bytes ends exactly at the last card.
+  Step 3, take: the five bytes become the name porch. The finger has not moved yet.
+  Step 4, move: the finger goes to position 6, behind the last byte, and 0 bytes remain.
+  With ff, step 1: the length is 255. The finger moves to position 1, and 5 bytes remain.
+  Step 2, check: is 255 more than 5? Yes, so refuse with a ParseError. The bracket for the 255 promised bytes runs on past the last card, into memory that is not ours. Nothing is taken, there is no name, and the finger stays at position 1.
+```
 
 ## Whose mistake is it?
 

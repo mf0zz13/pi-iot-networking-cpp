@@ -25,7 +25,16 @@ Computers do the same with bits. The agreement is called **two's complement**. W
 
 > **Key term — sign bit:** the top bit of a signed number. If it is 1, the number is negative.
 
-<!-- visual: the sixteen patterns of four bits on a ring, 0000 at the top. One step back from 0000 is 1111. A switch changes the labels between unsigned (0 to 15) and signed (-8 to 7); the patterns stay where they are. The seam sits between 0111 and 1000 for signed, and between 1111 and 0000 for unsigned. -->
+Now bend that list into a ring, so that `1111` stands next to `0000`. The ring has one **seam**, a place where a single step makes the value jump. Without a sign it lies between `1111` and `0000`, where 15 is followed by 0. With a sign it lies on the opposite side, between `0111` and `1000`, where 7 is followed by −8.
+
+```visual
+file: two-readings.html
+caption: Take one step back from 0000. Then choose "signed", and do it again from 0000.
+text: The sixteen patterns of four bits stand on a ring, clockwise from 0000 at the top. 1000 is at the bottom, and 1111 stands directly to the left of 0000. Beside each pattern is its value, and a hand points to one of them. With two buttons you move the hand one pattern back or forward, and with two others you choose how the patterns are read.
+  Unsigned: the values go from 0 at the top once round to 15. The seam lies between 1111 and 0000. One step back from 0000 crosses it, and the value jumps from 0 to 15.
+  Signed: 0000 to 0111 still have the values 0 to 7. The patterns 1000 to 1111, whose top bit is 1, now have the values −8 to −1, always 16 less than before. The seam lies between 0111 and 1000, where the value jumps from 7 to −8. One step back from 0000 leads to 1111 again, but this time from 0 to −1, without a jump.
+  When you change the reading, no pattern moves. Only the values beside them and the place of the seam change.
+```
 
 It is not a minus sign that you could wipe away. `1110` is −2, and without its top bit it is `0110`, which is 6. The sign bit changes what the whole pattern is worth.
 
@@ -133,7 +142,7 @@ e as int16_t:      14   (wrong)
 e as 4 bits:       -2
 ```
 
-Look at `0x7` and `0x8`. They are neighbours as patterns, and as signed numbers they are 15 apart, the largest and the smallest. The counter has a seam, and signed and unsigned have it in different places.
+Look at `0x7` and `0x8`. They are neighbours as patterns, and as signed numbers they are 15 apart, the largest and the smallest. That is the seam of the signed ring.
 
 > **Common mistake:** Testing a decoder only with warm days. A temperature above zero has a sign bit of 0, and both readings agree. The bug waits for the first frost. A decoder for signed numbers needs a negative test value, always.
 

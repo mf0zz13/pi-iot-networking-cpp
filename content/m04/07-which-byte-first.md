@@ -38,9 +38,16 @@ You could ask "which processor is this, and do I have to swap?" Every such quest
 - **To send 16 bits big-endian:** first the byte `number >> 8`, then the byte `number`.
 - **To receive them:** `first << 8 | second`.
 
-There is no swap and no question about the processor.
+There is no swap and no question about the processor. With four bytes it works the same way: `number >> 24`, `number >> 16`, `number >> 8`, and `number` itself. If you copied the memory instead, the message would start with the *least* significant byte, and whoever reads it big-endian would get another number.
 
-<!-- visual: the number 0x0a0b0c0d as four byte cards in the Pi's memory at positions 0 to 3 (0d 0c 0b 0a), and the four empty places of the message. Four steps, one shift each: >> 24, >> 16, >> 8, no shift. Each step takes one byte of the VALUE to the next place of the message, so the reader sees the order turn round without anybody swapping. A second button copies the memory as it lies (memcpy), and the message comes out as 0d 0c 0b 0a. -->
+```visual
+file: value-not-memory.html
+caption: Where do the bytes of the message come from? Compare the two ways.
+text: The number 0x0a0b0c0d is shown twice: as it lies in the Pi's memory at the positions 0 to 3, which is 0d 0c 0b 0a, and as a value, 0a 0b 0c 0d. Below are the four empty places of the message. You choose how it is written.
+  With shifts there are four steps. number >> 24 puts 0a in place 0, number >> 16 puts 0b in place 1, number >> 8 puts 0c in place 2, and number without a shift puts 0d in place 3. Each byte comes from the row with the value. The message is 0a 0b 0c 0d, and whoever reads it big-endian gets 0x0a0b0c0d.
+  With memcpy there is one step. All four bytes come from the row with the memory, in the order in which they lie there. The message is 0d 0c 0b 0a, and whoever reads it big-endian gets 0x0d0c0b0a, another number.
+  The shifts never look at the memory. So nobody has to swap anything, and nobody has to know how the processor stores its numbers.
+```
 
 And with more than two bytes? Think of somebody dictating a decimal number to you, digit by digit, without saying how long it is: "4, 7, 2". You start with 0. For each new digit, you multiply what you have by 10 and add the digit: 4, then 47, then 472. Big-endian bytes work the same way, with 256 in place of 10:
 

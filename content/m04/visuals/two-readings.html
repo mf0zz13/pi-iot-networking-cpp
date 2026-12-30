@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>One ring, two readings</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0 auto;max-width:760px;padding:4px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px}
+.widget{display:flex;flex-direction:column;gap:4px}
+.title{margin:0;font-size:15px;font-weight:700;line-height:1.2}
+.choices{display:flex;gap:6px}
+.btn{min-height:44px;padding:6px 4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.choice{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center}
+.choice .check{display:inline-block;flex:0 0 1.15em;width:1.15em;text-align:left;visibility:hidden}
+.choice[aria-pressed="true"]{background:var(--field)}
+.choice[aria-pressed="true"] .check{visibility:visible}
+@media (hover:hover){
+.choice[aria-pressed="false"]:hover{border-color:var(--blue)}
+.step:hover{background:var(--field)}
+}
+.stage{display:flex;flex-direction:column;gap:4px}
+.zone{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:2px}
+.ring-svg{display:block;width:100%;max-width:310px;max-height:310px;height:auto;margin:0 auto}
+.ring-track{fill:none;stroke:var(--line);stroke-width:1.5}
+.seam-line{fill:none;stroke:var(--yellow);stroke-width:3;stroke-linecap:butt}
+.seam-label{fill:var(--yellow);font-weight:600}
+.hand-line{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linecap:round}
+.hand-head,.hand-hub{fill:var(--blue)}
+.card-rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.card.is-current .card-rect{stroke:var(--blue);stroke-width:2.5}
+.card-text{fill:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.val-text{fill:var(--soft);font-weight:400;font-variant-numeric:tabular-nums}
+.val-text.is-negative{fill:var(--red);font-weight:600}
+.panel{display:flex;flex-direction:column;gap:4px}
+.fields{margin:0;display:flex;flex-direction:column;gap:3px}
+.field{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 8px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.2}
+.field dt{color:var(--soft);font-weight:600;white-space:nowrap}
+.field dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.field dd.is-negative{color:var(--red)}
+.status{margin:0;padding:5px 8px;background:var(--field);border:1px solid var(--line);border-radius:6px;font-size:13px;line-height:1.25;min-height:calc(3 * 1.25em + 12px)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (min-width:520px){
+body{padding:14px 16px;font-size:14px}
+.widget,.stage,.panel{gap:12px}
+.title{font-size:17px}
+.btn{padding:8px 12px}
+.choices,.steps{gap:10px}
+.zone{padding:10px}
+.ring-svg{width:400px;max-width:100%;max-height:none}
+.fields{display:grid;grid-template-columns:1fr 1.25fr 0.85fr;gap:8px}
+.field{padding:7px 10px;font-size:14px;line-height:1.25}
+.status{padding:8px 12px;font-size:14px;line-height:1.35;min-height:calc(2 * 1.35em + 18px)}
+}
+@media (min-width:680px){
+body{padding:16px}
+.stage{display:grid;grid-template-columns:418px minmax(0,1fr);gap:16px;align-items:center}
+.zone{padding:8px}
+.fields{display:flex;flex-direction:column;gap:8px}
+.status{min-height:calc(4 * 1.35em + 18px)}
+.steps{grid-template-columns:1fr;gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="widget">
+  <h1 class="title">One ring, two readings</h1>
+  <div class="choices" role="group" aria-label="Reading">
+    <button type="button" class="btn choice" data-choice="unsigned" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span>unsigned</span></button>
+    <button type="button" class="btn choice" data-choice="signed" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span>signed</span></button>
+  </div>
+  <div class="stage">
+    <div class="zone">
+      <svg id="ring" class="ring-svg" viewBox="0 0 310 284" role="img" aria-label="Ring of 16 four-bit patterns. Hand on 0000, read as unsigned, value 0. Seam between 1111 and 0000."></svg>
+    </div>
+    <div class="panel">
+      <dl class="fields">
+        <div class="field"><dt>pattern</dt><dd id="out-pattern">0000</dd></div>
+        <div class="field"><dt>read as</dt><dd id="out-mode">unsigned</dd></div>
+        <div class="field"><dt>value</dt><dd id="out-value">0</dd></div>
+      </dl>
+      <p id="status" class="status" aria-live="polite">The hand stands on 0000. Take one step back.</p>
+      <div class="steps">
+        <button type="button" class="btn step" data-step="-1">one step back</button>
+        <button type="button" class="btn step" data-step="1">one step forward</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MINUS = "\u2212";
+
+  const PHONE_LAYOUT = {
+    name: "phone",
+    w: 310,
+    h: 284,
+    cx: 155,
+    cy: 142,
+    rx: 129,
+    ry: 112,
+    p: 2.5,
+    // Slightly eased angles on a superellipse keep all 16 cards apart at 324 px.
+    angles: [0, 20.5, 47.5, 71, 90, 109, 132.5, 159.5, 180, 200.5, 227.5, 251, 270, 289, 312.5, 339.5],
+    cardW: 43,
+    cardH: 19,
+    valW: 20,
+    valH: 13,
+    valPad: 6,
+    handGap: 8,
+    cardFont: 13,
+    valFont: 13,
+    seamFont: 13,
+    seamInner: 78,
+    seamOuter: 127,
+    seamDash: "6 4",
+    headLen: 8,
+    headHalfW: 4.2
+  };
+
+  const DESKTOP_LAYOUT = {
+    name: "desktop",
+    w: 400,
+    h: 400,
+    cx: 200,
+    cy: 200,
+    rx: 160,
+    ry: 160,
+    p: 2,
+    angles: [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5, 315, 337.5],
+    cardW: 48,
+    cardH: 24,
+    valW: 22,
+    valH: 14,
+    valPad: 8,
+    handGap: 12,
+    cardFont: 14,
+    valFont: 14,
+    seamFont: 14,
+    seamInner: 112,
+    seamOuter: 175,
+    seamDash: "7 4.5",
+    headLen: 10,
+    headHalfW: 5
+  };
+
+  const state = {
+    mode: "unsigned",
+    pattern: 0,
+    last: "init"
+  };
+
+  const svg = document.getElementById("ring");
+  const outPattern = document.getElementById("out-pattern");
+  const outMode = document.getElementById("out-mode");
+  const outValue = document.getElementById("out-value");
+  const statusEl = document.getElementById("status");
+  const choiceButtons = document.querySelectorAll("[data-choice]");
+  const stepButtons = document.querySelectorAll("[data-step]");
+  const desktopMq = window.matchMedia("(min-width: 520px)");
+
+  let currentLayout = null;
+  let points = [];
+  let cardsGroup = null;
+  let cardNodes = [];
+  let valNodes = [];
+  let seamLine = null;
+  let seamLabel = null;
+  let handLine = null;
+  let handHead = null;
+
+  function round(n) {
+    return Math.round(n * 10) / 10;
+  }
+
+  function makeSvg(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const key of Object.keys(attrs)) {
+      el.setAttribute(key, String(attrs[key]));
+    }
+    return el;
+  }
+
+  function toBits(pattern) {
+    return pattern.toString(2).padStart(4, "0");
+  }
+
+  function valueFor(pattern, mode) {
+    return mode === "signed" && pattern >= 8 ? pattern - 16 : pattern;
+  }
+
+  function formatNumber(n) {
+    return n < 0 ? MINUS + Math.abs(n) : String(n);
+  }
+
+  function statusText() {
+    if (state.last === "init") {
+      return "The hand stands on 0000. Take one step back.";
+    }
+    if (state.last === "choice") {
+      return "No pattern has moved. The labels are different, and the seam is somewhere else.";
+    }
+    if (state.mode === "unsigned") {
+      if (state.last === "back" && state.pattern === 15) {
+        return "Across the seam: the value jumps from 0 to 15.";
+      }
+      if (state.last === "forward" && state.pattern === 0) {
+        return "Across the seam: the value jumps from 15 to 0.";
+      }
+      return "Without a sign: " + toBits(state.pattern) + " is " + state.pattern + ".";
+    }
+    if (state.last === "forward" && state.pattern === 8) {
+      return "Across the seam: the value jumps from 7 to " + MINUS + "8.";
+    }
+    if (state.last === "back" && state.pattern === 7) {
+      return "Across the seam: the value jumps from " + MINUS + "8 to 7.";
+    }
+    if (state.pattern >= 8) {
+      // spaces that do not break: the subtraction stays on one line
+      return "The top bit is 1, so subtract 16: " + state.pattern + "\u00a0" + MINUS + "\u00a016\u00a0=\u00a0" + formatNumber(state.pattern - 16) + ".";
+    }
+    return "The top bit is 0: read it as usual.";
+  }
+
+  function superellipsePoint(angleRad, rx, ry, p) {
+    const s = Math.sin(angleRad);
+    const c = Math.cos(angleRad);
+    const exp = 2 / p;
+    return {
+      x: Math.sign(s) * Math.pow(Math.abs(s), exp) * rx,
+      y: -Math.sign(c) * Math.pow(Math.abs(c), exp) * ry
+    };
+  }
+
+  // Distance from a box centre to its perimeter along unit direction (ux, uy).
+  function boxExit(hw, hh, ux, uy) {
+    const tx = Math.abs(ux) > 0.0001 ? hw / Math.abs(ux) : Infinity;
+    const ty = Math.abs(uy) > 0.0001 ? hh / Math.abs(uy) : Infinity;
+    return Math.min(tx, ty);
+  }
+
+  function buildPoints(layout) {
+    const cardHW = layout.cardW / 2 + 1.25;
+    const cardHH = layout.cardH / 2 + 1.25;
+    const valHW = layout.valW / 2;
+    const valHH = layout.valH / 2;
+    const out = [];
+
+    for (let i = 0; i < 16; i++) {
+      const rad = (layout.angles[i] * Math.PI) / 180;
+      const rel = superellipsePoint(rad, layout.rx, layout.ry, layout.p);
+      const dist = Math.hypot(rel.x, rel.y);
+      const ux = rel.x / dist;
+      const uy = rel.y / dist;
+      const cardExit = boxExit(cardHW, cardHH, ux, uy);
+      const valExit = boxExit(valHW, valHH, ux, uy);
+      const valR = dist - cardExit - layout.valPad - valExit;
+      const handR = valR - valExit - layout.handGap;
+
+      out.push({
+        x: layout.cx + rel.x,
+        y: layout.cy + rel.y,
+        dx: rel.x,
+        dy: rel.y,
+        dist: dist,
+        ux: ux,
+        uy: uy,
+        valX: layout.cx + ux * valR,
+        valY: layout.cy + uy * valR,
+        handR: handR
+      });
+    }
+    return out;
+  }
+
+  function buildTrackPath(layout) {
+    const steps = 96;
+    const parts = [];
+    for (let i = 0; i < steps; i++) {
+      const rad = (i / steps) * Math.PI * 2;
+      const rel = superellipsePoint(rad, layout.rx, layout.ry, layout.p);
+      parts.push((i === 0 ? "M" : "L") + round(layout.cx + rel.x) + " " + round(layout.cy + rel.y));
+    }
+    parts.push("Z");
+    return parts.join(" ");
+  }
+
+  function buildSvg(layout) {
+    while (svg.firstChild) {
+      svg.removeChild(svg.firstChild);
+    }
+    svg.setAttribute("viewBox", "0 0 " + layout.w + " " + layout.h);
+
+    points = buildPoints(layout);
+    cardNodes = [];
+    valNodes = [];
+
+    svg.appendChild(makeSvg("path", {
+      "class": "ring-track",
+      d: buildTrackPath(layout)
+    }));
+
+    const seamGroup = makeSvg("g", { "class": "seam" });
+    seamLine = makeSvg("line", {
+      "class": "seam-line",
+      "stroke-dasharray": layout.seamDash
+    });
+    seamLabel = makeSvg("text", {
+      "class": "seam-label",
+      "text-anchor": "middle",
+      "font-size": layout.seamFont
+    });
+    seamLabel.textContent = "seam";
+    seamGroup.appendChild(seamLine);
+    seamGroup.appendChild(seamLabel);
+    svg.appendChild(seamGroup);
+
+    const handGroup = makeSvg("g", { "class": "hand" });
+    handLine = makeSvg("line", { "class": "hand-line" });
+    handHead = makeSvg("polygon", { "class": "hand-head" });
+    const handHub = makeSvg("circle", {
+      "class": "hand-hub",
+      cx: layout.cx,
+      cy: layout.cy,
+      r: layout.name === "phone" ? 3.5 : 4
+    });
+    handGroup.appendChild(handLine);
+    handGroup.appendChild(handHead);
+    handGroup.appendChild(handHub);
+    svg.appendChild(handGroup);
+
+    cardsGroup = makeSvg("g", { "class": "cards" });
+    const valuesGroup = makeSvg("g", { "class": "values" });
+
+    for (let i = 0; i < 16; i++) {
+      const pt = points[i];
+      const card = makeSvg("g", { "class": "card" });
+      const rect = makeSvg("rect", {
+        "class": "card-rect",
+        x: round(pt.x - layout.cardW / 2),
+        y: round(pt.y - layout.cardH / 2),
+        width: layout.cardW,
+        height: layout.cardH,
+        rx: 4,
+        ry: 4
+      });
+      const label = makeSvg("text", {
+        "class": "card-text",
+        x: round(pt.x),
+        y: round(pt.y + layout.cardFont * 0.35),
+        "text-anchor": "middle",
+        "font-size": layout.cardFont
+      });
+      label.textContent = toBits(i);
+      card.appendChild(rect);
+      card.appendChild(label);
+      cardsGroup.appendChild(card);
+      cardNodes.push(card);
+
+      const val = makeSvg("text", {
+        "class": "val-text",
+        x: round(pt.valX),
+        y: round(pt.valY + layout.valFont * 0.35),
+        "text-anchor": "middle",
+        "font-size": layout.valFont
+      });
+      valuesGroup.appendChild(val);
+      valNodes.push(val);
+    }
+
+    svg.appendChild(cardsGroup);
+    svg.appendChild(valuesGroup);
+    currentLayout = layout;
+  }
+
+  function update() {
+    const layout = currentLayout;
+    const isSigned = state.mode === "signed";
+    const bits = toBits(state.pattern);
+    const val = valueFor(state.pattern, state.mode);
+    const valStr = formatNumber(val);
+
+    for (let i = 0; i < choiceButtons.length; i++) {
+      const btn = choiceButtons[i];
+      btn.setAttribute("aria-pressed", btn.dataset.choice === state.mode ? "true" : "false");
+    }
+
+    outPattern.textContent = bits;
+    outMode.textContent = state.mode;
+    outValue.textContent = valStr;
+    outValue.classList.toggle("is-negative", val < 0);
+    statusEl.textContent = statusText();
+
+    for (let i = 0; i < 16; i++) {
+      const n = valueFor(i, state.mode);
+      valNodes[i].textContent = formatNumber(n);
+      valNodes[i].classList.toggle("is-negative", n < 0);
+      cardNodes[i].classList.toggle("is-current", i === state.pattern);
+    }
+    cardsGroup.appendChild(cardNodes[state.pattern]);
+
+    const seamA = isSigned ? points[7] : points[15];
+    const seamB = isSigned ? points[8] : points[0];
+    const mx = (seamA.dx + seamB.dx) / 2;
+    const my = (seamA.dy + seamB.dy) / 2;
+    const mLen = Math.hypot(mx, my);
+    const sux = mx / mLen;
+    const suy = my / mLen;
+
+    seamLine.setAttribute("x1", round(layout.cx + sux * layout.seamInner));
+    seamLine.setAttribute("y1", round(layout.cy + suy * layout.seamInner));
+    seamLine.setAttribute("x2", round(layout.cx + sux * layout.seamOuter));
+    seamLine.setAttribute("y2", round(layout.cy + suy * layout.seamOuter));
+
+    const outerHalfH = layout.cardH / 2 + 1.25;
+    const labelY = suy < 0
+      ? layout.cy - layout.ry - outerHalfH - 6.25
+      : layout.cy + layout.ry + outerHalfH + 6.25 + layout.seamFont * 0.55;
+    seamLabel.setAttribute("x", round(layout.cx + sux * layout.seamOuter));
+    seamLabel.setAttribute("y", round(labelY));
+
+    const pt = points[state.pattern];
+    const tipX = layout.cx + pt.ux * pt.handR;
+    const tipY = layout.cy + pt.uy * pt.handR;
+    const baseX = tipX - pt.ux * layout.headLen;
+    const baseY = tipY - pt.uy * layout.headLen;
+    const px = -pt.uy * layout.headHalfW;
+    const py = pt.ux * layout.headHalfW;
+
+    handLine.setAttribute("x1", layout.cx);
+    handLine.setAttribute("y1", layout.cy);
+    handLine.setAttribute("x2", round(baseX + pt.ux));
+    handLine.setAttribute("y2", round(baseY + pt.uy));
+    handHead.setAttribute(
+      "points",
+      round(tipX) + "," + round(tipY) + " " +
+      round(baseX + px) + "," + round(baseY + py) + " " +
+      round(baseX - px) + "," + round(baseY - py)
+    );
+
+    const seamBetween = isSigned ? "0111 and 1000" : "1111 and 0000";
+    svg.setAttribute(
+      "aria-label",
+      "Ring of 16 four-bit patterns. Hand on " + bits + ", read as " + state.mode +
+      ", value " + valStr + ". Seam between " + seamBetween + "."
+    );
+  }
+
+  function render() {
+    const layout = desktopMq.matches ? DESKTOP_LAYOUT : PHONE_LAYOUT;
+    if (currentLayout !== layout) {
+      buildSvg(layout);
+    }
+    update();
+  }
+
+  for (let i = 0; i < choiceButtons.length; i++) {
+    choiceButtons[i].addEventListener("click", function () {
+      const nextMode = this.dataset.choice;
+      if (nextMode === state.mode) {
+        return;
+      }
+      state.mode = nextMode;
+      state.last = "choice";
+      update();
+    });
+  }
+
+  for (let i = 0; i < stepButtons.length; i++) {
+    stepButtons[i].addEventListener("click", function () {
+      const delta = Number(this.dataset.step);
+      state.pattern = (state.pattern + delta + 16) % 16;
+      state.last = delta > 0 ? "forward" : "back";
+      update();
+    });
+  }
+
+  if (desktopMq.addEventListener) {
+    desktopMq.addEventListener("change", render);
+  } else {
+    desktopMq.addListener(render);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

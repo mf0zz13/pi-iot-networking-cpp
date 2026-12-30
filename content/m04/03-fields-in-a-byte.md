@@ -33,7 +33,7 @@ The lamps are at the bottom of the byte. A mask is enough:
 
 The retries are in the middle. With a mask alone you would get `0000 1000`, which is 8, but the field contains `0001`. It has to slide down first. That is what the shift operators do:
 
-- `x >> 3` moves every bit three places to the right. The three lowest fall off.
+- `x >> 3` moves every bit three places to the right. The three lowest fall off, and zeros come in from the left.
 - `x << 3` moves every bit three places to the left. Zeros come in from the right.
 
 ```text
@@ -50,7 +50,16 @@ You may leave out the mask only if there is nothing above. That is true for the 
 
 The mask for a field of n bits is n ones. `(1u << n) - 1` calculates it: for four bits, `1u << 4` is `1 0000`, and one less is `1111`.
 
-<!-- visual: the status byte 8d as three coloured fields. The byte slides down by 3; the lamps fall off at the bottom, the alarm bit comes to stand above the retries; then the mask 0f covers it. With a switch "without the mask" the reader gets 17. -->
+```visual
+file: slide-then-mask.html
+caption: Before you press Step: which bit will stand right above the retries after the shift?
+text: The status byte 8d is shown as eight cards under the bit numbers 7 to 0. Each card has a letter for its field: A for the alarm in bit 7, R for the retries in bits 6 to 3, L for the lamps in bits 2 to 0. Below are the places for the mask 0f and for the result. There are three steps, and fields show what you would read at each of them.
+  At the start: status is 1 0 0 0 1 1 0 1, hex 8d, the number 141.
+  Step 1, status >> 3: all cards move three places to the right. The three L cards fall off, and three zeros come in from the left. Now the row is 0 0 0 1 0 0 0 1. The retries stand in bits 3 to 0, where they should be, but the alarm bit is in bit 4, right above them. Read now, the byte is hex 11, which is 17.
+  Step 2: the mask 0 0 0 0 1 1 1 1 is laid under the row. It has holes under the four R cards and cardboard under everything above them. Nothing is calculated yet.
+  Step 3, (status >> 3) & 0x0f: the four R cards come through the holes. The alarm bit doesn't, and a 0 takes its place. The result is 0 0 0 0 0 0 0 1: one retry.
+  The shift got rid of what was below the field, and the mask of what was above it.
+```
 
 **On paper.** Decode `8d` on your sheet: alarm, retries, lamps. Then do the same with the status byte `b2`. The answer is in question 1.
 

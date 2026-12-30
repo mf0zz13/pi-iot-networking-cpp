@@ -35,9 +35,21 @@ You want to put the byte `0x80` into the fourth place of a 64-bit number:
 const std::uint64_t value = top << 24;   // top is a std::uint8_t
 ```
 
-C++ works from the inside out. First comes `top << 24`, as an `int`. The top bit of the byte lands in the top bit of the `int`, and that one means "negative". Only then is the result widened to 64 bits. Widening a negative number keeps it negative, so the upper half fills with ones.
+C++ works from the inside out. First comes `top << 24`, as an `int`. The top bit of the byte lands in the top bit of the `int`, and that one means "negative". Only then is the result widened to 64 bits. Widening a negative number keeps the minus, so the upper half fills with ones. But a `std::uint64_t` has no sign, and there those ones make a huge number.
 
-The cure is to widen **first**: `std::uint64_t{top} << 24`. Then the shift happens in 64 bits, and no sign is involved.
+The cure is to widen **first**: `std::uint64_t{top} << 24`. A `std::uint8_t` is never negative, so zeros come in above it. Then the shift happens in 64 bits, and no sign is involved.
+
+```visual
+file: widen-first.html
+caption: The same two actions in a different order. Try both, and compare the upper half.
+text: Eight places in a row stand for the eight bytes of a 64-bit number, the most significant one at the left: four for the upper half and four for the lower half. At the start only the place at the far right is filled, with the byte 80, a std::uint8_t. Fields show the type, the value in hex, and whether the number is negative. You choose one of the two expressions.
+  top << 24, step 1: C++ turns the byte into an int, which has 32 bits on the Pi. The lower half is 00 00 00 80, and the number is not negative.
+  Step 2: the shift by 24 moves 80 to the first place of the lower half, 80 00 00 00. Its top bit is now the sign of the int, and the number is negative.
+  Step 3: only now is it widened to 64 bits. The number was negative, so the four bytes of the upper half become ff, all ones. A std::uint64_t has no sign, so the result is not negative any more. It is a huge number, ffffffff80000000.
+  std::uint64_t{top} << 24, step 1: the byte is widened first. A std::uint8_t is never negative, so all seven places above it become 00.
+  Step 2: the shift by 24 moves 80 to the same place as before. The upper half stays 00 00 00 00, and the result is 80000000.
+  The lower half ends the same both times. The upper half shows whether the number was an int during the shift.
+```
 
 ## Surprise 3: shifting too far
 

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field by field</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  html {
+    color-scheme: light dark;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 4px 3px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    line-height: 1.25;
+  }
+
+  .widget {
+    width: 100%;
+    max-width: 736px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .badge {
+    min-width: 80px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .stage {
+    position: relative;
+    display: grid;
+    gap: 12px;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .zone {
+    border-radius: 6px;
+  }
+
+  /* Equal border + padding insets keep columns 0–5 strictly aligned vertically. */
+  .zone-mem {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 8px 5px;
+  }
+
+  .zone-msg {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 7px 4px;
+  }
+
+  .zone-title {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .byte-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 4px;
+  }
+
+  .pos-row {
+    margin-bottom: 3px;
+  }
+
+  .pos {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.1;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card,
+  .slot {
+    position: relative;
+    height: 40px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .card {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .card.is-gap {
+    border: 1.5px dashed var(--yellow);
+    color: var(--yellow);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--yellow) 15%, var(--bg)) 0 4px,
+      var(--bg) 4px 8px
+    );
+  }
+
+  .card.is-good {
+    border: 1.5px solid var(--green);
+    background: color-mix(in srgb, var(--green) 14%, var(--bg));
+  }
+
+  .card.is-flying {
+    position: absolute;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--ink) 18%, transparent);
+    will-change: transform;
+  }
+
+  .tick {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 10px;
+    height: 10px;
+    color: var(--green);
+    display: none;
+  }
+
+  .card.is-good .tick {
+    display: block;
+  }
+
+  .slot {
+    border: 1px dashed var(--soft);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .slot.is-filled {
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+  }
+
+  .labels-grid {
+    margin-top: 3px;
+    grid-template-rows: 5px auto auto;
+    row-gap: 2px;
+    align-items: start;
+  }
+
+  .bracket {
+    grid-row: 1;
+    height: 5px;
+    margin: 0 3px;
+    border: 1px solid var(--soft);
+    border-top: 0;
+    border-radius: 0 0 2px 2px;
+  }
+
+  .label {
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--ink);
+    white-space: nowrap;
+    justify-self: center;
+    text-align: center;
+  }
+
+  .label.line-1 {
+    grid-row: 2;
+  }
+
+  .label.line-2 {
+    grid-row: 3;
+  }
+
+  .label.is-gap-label {
+    color: var(--yellow);
+  }
+
+  .mem-node { grid-column: 1 / 2; }
+  .mem-gap-1 { grid-column: 2 / 3; }
+  .mem-number { grid-column: 3 / 5; }
+  .mem-status { grid-column: 5 / 6; }
+  .mem-gap-2 { grid-column: 6 / 7; }
+  .mem-temp { grid-column: 7 / 9; }
+
+  .label.mem-temp {
+    justify-self: end;
+  }
+
+  .msg-node { grid-column: 1 / 2; }
+  .msg-number { grid-column: 2 / 4; }
+  .msg-status { grid-column: 4 / 5; }
+  .msg-temp { grid-column: 5 / 7; }
+
+  [data-msg-field] {
+    visibility: hidden;
+  }
+
+  [data-msg-field].is-visible {
+    visibility: visible;
+  }
+
+  .meta-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .meta-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+
+  .meta-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .meta-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .status-box {
+    display: grid;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .status-text,
+  .status-sizer {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+
+  .status-sizer {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .controls button {
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .controls button:hover:not(:disabled) {
+      background: var(--field);
+    }
+  }
+
+  .controls button:active:not(:disabled) {
+    background: var(--line);
+  }
+
+  .controls button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .controls button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 12px;
+    }
+
+    .header {
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 17px;
+    }
+
+    .badge {
+      min-width: 88px;
+      font-size: 14px;
+    }
+
+    .stage {
+      gap: 20px;
+    }
+
+    .zone-mem {
+      padding: 12px 16px;
+    }
+
+    .zone-msg {
+      padding: 11px 15px;
+    }
+
+    .zone-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .byte-grid {
+      column-gap: 6px;
+    }
+
+    .pos-row {
+      margin-bottom: 4px;
+    }
+
+    .pos {
+      font-size: 14px;
+    }
+
+    .card,
+    .slot {
+      height: 54px;
+      padding-top: 5px;
+      font-size: 16px;
+    }
+
+    .tick {
+      top: 3px;
+      right: 4px;
+      width: 12px;
+      height: 12px;
+    }
+
+    .labels-grid {
+      margin-top: 4px;
+      grid-template-rows: 6px auto;
+      row-gap: 3px;
+    }
+
+    .bracket {
+      height: 6px;
+    }
+
+    .label {
+      font-size: 14px;
+    }
+
+    .label.line-2 {
+      grid-row: 2;
+    }
+
+    .label.mem-temp {
+      justify-self: center;
+    }
+
+    .meta-fields {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .meta-field {
+      padding: 7px 10px;
+    }
+
+    .meta-label,
+    .meta-value {
+      font-size: 14px;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .controls {
+      gap: 10px;
+      margin-top: 12px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .byte-grid {
+      column-gap: 8px;
+    }
+
+    .card,
+    .slot {
+      height: 56px;
+      font-size: 17px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="header">
+    <h1 class="title">Field by field</h1>
+    <span class="badge" id="badge">Ready</span>
+  </header>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-mem" aria-labelledby="mem-heading">
+      <h2 class="zone-title" id="mem-heading">The struct in the Pi's memory: 8 bytes</h2>
+
+      <div class="byte-grid pos-row" aria-hidden="true">
+        <span class="pos">0</span>
+        <span class="pos">1</span>
+        <span class="pos">2</span>
+        <span class="pos">3</span>
+        <span class="pos">4</span>
+        <span class="pos">5</span>
+        <span class="pos">6</span>
+        <span class="pos">7</span>
+      </div>
+
+      <div class="byte-grid" id="mem-cards">
+        <div class="card">07<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="card is-gap">ee</div>
+        <div class="card">2c<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="card">01<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="card">8d<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="card is-gap">ee</div>
+        <div class="card">38<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="card">ff<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 6.4 4.9 9.1 9.8 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+
+      <div class="byte-grid labels-grid">
+        <div class="bracket mem-number" aria-hidden="true"></div>
+        <div class="bracket mem-temp" aria-hidden="true"></div>
+        <span class="label line-1 mem-node">node</span>
+        <span class="label line-1 mem-number">number</span>
+        <span class="label line-1 mem-temp">temperature</span>
+        <span class="label line-2 mem-gap-1 is-gap-label">gap</span>
+        <span class="label line-2 mem-status">status</span>
+        <span class="label line-2 mem-gap-2 is-gap-label">gap</span>
+      </div>
+    </section>
+
+    <section class="zone zone-msg" aria-labelledby="msg-heading">
+      <h2 class="zone-title" id="msg-heading">The message: 6 bytes</h2>
+
+      <div class="byte-grid pos-row" aria-hidden="true">
+        <span class="pos">0</span>
+        <span class="pos">1</span>
+        <span class="pos">2</span>
+        <span class="pos">3</span>
+        <span class="pos">4</span>
+        <span class="pos">5</span>
+      </div>
+
+      <div class="byte-grid" id="msg-slots">
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+        <div class="slot"></div>
+      </div>
+
+      <div class="byte-grid labels-grid">
+        <div class="bracket msg-number" data-msg-field="number" aria-hidden="true"></div>
+        <div class="bracket msg-temp" data-msg-field="temperature" aria-hidden="true"></div>
+        <span class="label line-1 msg-node" data-msg-field="node">node</span>
+        <span class="label line-1 msg-number" data-msg-field="number">number</span>
+        <span class="label line-1 msg-temp" data-msg-field="temperature">temperature</span>
+        <span class="label line-2 msg-status" data-msg-field="status">status</span>
+      </div>
+
+      <div class="meta-fields">
+        <div class="meta-field">
+          <span class="meta-label">written</span>
+          <span class="meta-value" id="written">0 of 6 bytes</span>
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">never sent</span>
+          <span class="meta-value" id="never-sent">-</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box" id="status-box">
+    <p class="status-text" id="status" aria-live="polite">Four fields and two gaps. The value ee is what was in this memory before.</p>
+  </div>
+
+  <div class="controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause">Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const STRUCT_BYTES = ["07", "ee", "2c", "01", "8d", "ee", "38", "ff"];
+  const TOTAL_STEPS = 4;
+
+  const STEPS = [
+    {
+      badge: "Ready",
+      written: "0 of 6 bytes",
+      neverSent: "-",
+      status: "Four fields and two gaps. The value ee is what was in this memory before.",
+      pauseAfter: 0,
+      duration: 0,
+      moves: [],
+      field: null,
+    },
+    {
+      badge: "Step 1 of 4",
+      written: "1 of 6 bytes",
+      neverSent: "-",
+      status: "node is a single byte. It has no byte order.",
+      pauseAfter: 2500,
+      duration: 1200,
+      moves: [{ from: 0, to: 0, role: "single" }],
+      field: "node",
+    },
+    {
+      badge: "Step 2 of 4",
+      written: "3 of 6 bytes",
+      neverSent: "1 gap",
+      status: "number: the more significant byte 01 goes first. The two change their order, and the gap before them is not sent.",
+      pauseAfter: 3500,
+      duration: 1500,
+      moves: [
+        { from: 3, to: 1, role: "high" },
+        { from: 2, to: 2, role: "low" },
+      ],
+      field: "number",
+    },
+    {
+      badge: "Step 3 of 4",
+      written: "4 of 6 bytes",
+      neverSent: "1 gap",
+      status: "status is a single byte again.",
+      pauseAfter: 2500,
+      duration: 1200,
+      moves: [{ from: 4, to: 3, role: "single" }],
+      field: "status",
+    },
+    {
+      badge: "Step 4 of 4",
+      written: "6 of 6 bytes",
+      neverSent: "2 gaps",
+      status: "temperature changes its order too. The message has the 6 bytes you designed, and the two ee stay at home.",
+      pauseAfter: 0,
+      duration: 1500,
+      moves: [
+        { from: 7, to: 4, role: "high" },
+        { from: 6, to: 5, role: "low" },
+      ],
+      field: "temperature",
+    },
+  ];
+
+  const badgeEl = document.getElementById("badge");
+  const stageEl = document.getElementById("stage");
+  const flightLayerEl = document.getElementById("flight-layer");
+  const structCards = Array.from(document.querySelectorAll("#mem-cards .card"));
+  const msgSlots = Array.from(document.querySelectorAll("#msg-slots .slot"));
+  const msgFields = Array.from(document.querySelectorAll("[data-msg-field]"));
+  const writtenEl = document.getElementById("written");
+  const neverSentEl = document.getElementById("never-sent");
+  const statusBoxEl = document.getElementById("status-box");
+  const statusEl = document.getElementById("status");
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Reserve the exact height of the longest status line at every width.
+  for (const info of STEPS) {
+    const sizer = document.createElement("p");
+    sizer.className = "status-sizer";
+    sizer.setAttribute("aria-hidden", "true");
+    sizer.textContent = info.status;
+    statusBoxEl.appendChild(sizer);
+  }
+
+  let step = 0;
+  let playing = false;
+  let inFlight = null;
+  let pauseTimer = null;
+  let flightToken = 0;
+
+  function renderState(currentStep) {
+    const copied = new Set();
+    const placed = new Array(6).fill(null);
+    const visibleFields = new Set();
+
+    for (let i = 1; i <= currentStep; i++) {
+      for (const move of STEPS[i].moves) {
+        copied.add(move.from);
+        placed[move.to] = STRUCT_BYTES[move.from];
+      }
+      if (STEPS[i].field !== null) {
+        visibleFields.add(STEPS[i].field);
+      }
+    }
+
+    for (let i = 0; i < structCards.length; i++) {
+      structCards[i].classList.toggle("is-good", copied.has(i));
+    }
+
+    for (let i = 0; i < msgSlots.length; i++) {
+      const value = placed[i];
+      msgSlots[i].classList.toggle("is-filled", value !== null);
+      msgSlots[i].textContent = value === null ? "" : value;
+    }
+
+    for (const el of msgFields) {
+      el.classList.toggle("is-visible", visibleFields.has(el.dataset.msgField));
+    }
+
+    const info = STEPS[currentStep];
+    badgeEl.textContent = info.badge;
+    writtenEl.textContent = info.written;
+    neverSentEl.textContent = info.neverSent;
+    statusEl.textContent = info.status;
+  }
+
+  function updateButtons() {
+    const done = step >= TOTAL_STEPS;
+    playBtn.disabled = done || playing;
+    pauseBtn.disabled = !playing;
+    // nothing comes after the last movement
+    stepBtn.disabled = done || (inFlight !== null && inFlight.targetStep === TOTAL_STEPS);
+    resetBtn.disabled = false;
+  }
+
+  function clearPause() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function completeFlight() {
+    if (inFlight === null) return;
+    const targetStep = inFlight.targetStep;
+    const anims = inFlight.anims;
+    inFlight = null;
+    // Invalidate any pending finished callbacks before cancelling.
+    flightToken += 1;
+    for (const anim of anims) {
+      anim.cancel();
+    }
+    flightLayerEl.replaceChildren();
+    step = targetStep;
+    renderState(step);
+  }
+
+  function schedulePause(currentStep) {
+    clearPause();
+    const delay = STEPS[currentStep].pauseAfter;
+    pauseTimer = window.setTimeout(() => {
+      pauseTimer = null;
+      if (!playing || step >= TOTAL_STEPS || inFlight !== null) return;
+      startEvent(step + 1);
+      updateButtons();
+    }, delay);
+  }
+
+  function buildKeyframes(dx, dy, role) {
+    const samples = 12;
+    const frames = [];
+    // Separate crossing pairs smoothly along sine arcs so both values stay readable.
+    const arcX = role === "high" ? -8 : role === "low" ? 8 : 0;
+    const arcY = role === "high" ? dy * 0.16 : role === "low" ? -dy * 0.16 : 0;
+    const peakScale = role === "low" ? 0 : role === "high" ? 0.06 : 0.05;
+
+    for (let i = 0; i <= samples; i++) {
+      const t = i / samples;
+      const bump = Math.sin(Math.PI * t);
+      const x = dx * t + arcX * bump;
+      const y = dy * t + arcY * bump;
+      const scale = 1 + peakScale * bump;
+      frames.push({
+        transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${scale.toFixed(3)})`,
+      });
+    }
+    return frames;
+  }
+
+  function startEvent(targetStep) {
+    if (targetStep > TOTAL_STEPS) return;
+
+    if (reducedMotion.matches) {
+      step = targetStep;
+      renderState(step);
+      if (step >= TOTAL_STEPS) {
+        playing = false;
+      } else if (playing) {
+        schedulePause(step);
+      }
+      updateButtons();
+      return;
+    }
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const info = STEPS[targetStep];
+    const anims = [];
+    const token = ++flightToken;
+
+    for (const move of info.moves) {
+      const fromRect = structCards[move.from].getBoundingClientRect();
+      const toRect = msgSlots[move.to].getBoundingClientRect();
+
+      const clone = document.createElement("div");
+      clone.className = "card is-flying";
+      clone.setAttribute("aria-hidden", "true");
+      clone.textContent = STRUCT_BYTES[move.from];
+      clone.style.width = fromRect.width + "px";
+      clone.style.height = fromRect.height + "px";
+      clone.style.left = (fromRect.left - stageRect.left) + "px";
+      clone.style.top = (fromRect.top - stageRect.top) + "px";
+      clone.style.zIndex = move.role === "high" ? "2" : "1";
+      flightLayerEl.appendChild(clone);
+
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+      const anim = clone.animate(buildKeyframes(dx, dy, move.role), {
+        duration: info.duration,
+        easing: "ease-in-out",
+        fill: "forwards",
+      });
+      anims.push(anim);
+    }
+
+    inFlight = { targetStep, anims };
+    Promise.all(anims.map((anim) => anim.finished))
+      .then(() => {
+        if (token !== flightToken) return;
+        completeFlight();
+        if (step >= TOTAL_STEPS) {
+          playing = false;
+        } else if (playing) {
+          schedulePause(step);
+        }
+        updateButtons();
+      })
+      .catch(() => {});
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (step >= TOTAL_STEPS || playing) return;
+    playing = true;
+    if (inFlight === null) {
+      startEvent(step + 1);
+    }
+    updateButtons();
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    clearPause();
+    playing = false;
+    if (inFlight !== null) {
+      completeFlight();
+    }
+    updateButtons();
+  });
+
+  stepBtn.addEventListener("click", () => {
+    if (step >= TOTAL_STEPS) return;
+    clearPause();
+    playing = false;
+    if (inFlight !== null) {
+      completeFlight();
+    }
+    if (step < TOTAL_STEPS) {
+      startEvent(step + 1);
+    }
+    updateButtons();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    clearPause();
+    playing = false;
+    flightToken += 1;
+    if (inFlight !== null) {
+      for (const anim of inFlight.anims) {
+        anim.cancel();
+      }
+      inFlight = null;
+    }
+    flightLayerEl.replaceChildren();
+    step = 0;
+    renderState(step);
+    updateButtons();
+  });
+
+  window.addEventListener("resize", () => {
+    if (inFlight === null) return;
+    const shouldContinue = playing;
+    completeFlight();
+    if (step >= TOTAL_STEPS) {
+      playing = false;
+    } else if (shouldContinue) {
+      schedulePause(step);
+    }
+    updateButtons();
+  });
+
+  renderState(0);
+  updateButtons();
+})();
+</script>
+</body>
+</html>
