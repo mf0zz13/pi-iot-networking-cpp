@@ -80,28 +80,28 @@
  {
   "id": 7,
   "kind": "applied",
-  "q": "A new `nk::FakeInput button` and a new `nk::FakeOutput led` are used with the function from lesson 9. Is the LED on afterwards, and how many entries does `led.history()` have?\n\nbutton.press();\nbutton.press();\nbutton.release();\nbutton.press();\ntoggle_on_press(button, led);",
+  "q": "A `nk::FakeInput button` in a test is held down already, and all its events have been read. Now these two lines run. What does `read_event()` do?\n\nbutton.press();\nconst auto event = button.read_event();",
   "options": [
-   "On, 3 entries",
-   "Off, 2 entries",
-   "Off, 3 entries",
-   "On, 1 entry"
+   "It returns `std::nullopt`",
+   "It returns an event with `pressed` true",
+   "It returns an event with `pressed` false",
+   "It waits until `release()` is called"
   ],
-  "answer": 1,
-  "explain": "The second press() changes nothing, because the button is down already, so it makes no event. That leaves two presses: the LED goes on and off again, with two calls of set() (lesson 9)."
+  "answer": 0,
+  "explain": "The fake button makes an event only when something changes. This one is down already, so `press()` makes none, and `read_event()` finds nothing. It never waits, so it returns `std::nullopt` at once (lesson 9, \"What gets written down?\")."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "What has this printed at the end, and how long is `led.history()`?\n\nnk::FakeOutput led(\"red\", true);\nled.set(false);\nled.set(true);\nled.set(true);",
+  "q": "A `nk::FakeOutput led` was made with `verbose` set to true. At the moment it is off, and `led.history()` has 3 entries. What does this call add?\n\nled.set(false);",
   "options": [
-   "`[red] ON`; 3 entries",
-   "`[red] off`, `[red] ON`; 3 entries",
-   "`[red] off`, `[red] ON`; 2 entries",
-   "`[red] ON`; 1 entry"
+   "A printed line and a history entry",
+   "A history entry, but no printed line",
+   "A printed line, but no history entry",
+   "Neither a printed line nor a history entry"
   ],
-  "answer": 0,
-  "explain": "The second argument switches the printing on. It is not the first state: a new FakeOutput is off. It prints changes only, so only the first set(true) prints. history() records every call (lesson 9)."
+  "answer": 1,
+  "explain": "The LED was off and stays off. The screen shows only changes, so nothing is printed. The history records every call, also one that changes nothing, so it now has 4 entries (lesson 9, \"What gets written down?\")."
  },
  {
   "id": 9,
@@ -119,15 +119,15 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "You take the `if (event->pressed)` out of `toggle.cpp`, so that every event switches the LED over. You build it, start it with `real`, press the button on the breadboard, hold it for two seconds and let go. The green LED was off before. What does it do?",
+  "q": "The top of `toggle.cpp` says:\n\n//   toggle         check it with fakes\n//   toggle real    then try it on the breadboard\n\nYou make a mistake in the logic, one that the check with fakes finds. You build the program, start only `./toggle real`, and press the button on the breadboard. What happens?",
   "options": [
-   "It stays dark the whole time",
-   "It is lit while you hold the button",
-   "It goes on at the press and stays on",
-   "It goes on at the release and stays on"
+   "The mistake is reported, and the LED is left alone",
+   "The mistake is reported, and the LED obeys the wrong logic",
+   "No mistake is reported, and the LED is left alone",
+   "No mistake is reported, and the LED obeys the wrong logic"
   ],
   "answer": 0,
-  "explain": "Before it opens a real pin, the program tests its logic with fakes. The test counts 5 calls of set() where 3 are right, says so, and ends the program. Your button is never read, and the LED stays as it was: off (lesson 9, \"Now break it\")."
+  "explain": "The check runs first at every start, also with `real`. If it fails, the program says so and ends before it opens a real pin. So nothing reads your button, and nothing switches the LED (lesson 9, \"See it in C++\" and \"Now break it\")."
  },
  {
   "id": 11,

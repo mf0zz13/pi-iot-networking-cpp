@@ -290,17 +290,7 @@ set() was called 3 times
 the logic is right
 ```
 
-Five events, and only three calls. Take them one by one through the `if`:
-
-| Event | Is it a press? | `set()` calls so far | LED |
-|---|---|---|---|
-| pressed | yes | 1 | on |
-| released | no | 1 | on |
-| pressed | yes | 2 | off |
-| released | no | 2 | off |
-| pressed | yes | 3 | on |
-
-Such a table helps whenever you want to know in advance what a test will find: first the events, then the calls, then the LED.
+Five events, and only three calls: the `if` lets nothing through but the presses.
 
 Now `./build/m03/toggle real`. After the same lines it waits for your finger. Expected on the Pi: every press switches the green LED over, and letting go does nothing. After ten quiet seconds the LED goes off and the program ends.
 
