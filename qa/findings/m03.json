@@ -1,183 +1,297 @@
 {
-  "checked": [
-    "Reviewed e90a9533bd522895ae7b65c6a418ad84018336dd. Ran second_reader.py 03 on that revision; checked both doubts independently (Raspberry Pi documentation and CLI runs). Both are attributed below; 4 mA is correct as a default, not as a minimum.",
-    "box.py grade 03 and all three qa/students/m03 reports: blind 2/12, Luna 9/12 (missed 7, 8, 10), Haiku 12/12; both readers passed the lab 13/13. Blind and Luna both passed transfer: that task proves nothing about learning from this module. No high blind score. Luna is below the separate ready threshold (gate.py:58 requires 10/12); the build pass is not release approval. Explain-backs consistent with the lessons; rechecked mask vs bits, time of an event vs time of reading, quiet time, fake history and the guard before real pins.",
-    "gate.py 03 initially lacked a usable memory checker here. Reran with the local Valgrind 3.24.0 and matching debug information: module 03: PASSED. Solution 13/13, starter 0/13; plain, UBSan and Valgrind lab checks do not cover every demo path (see pipe_events below). Compared the solution header byte for byte to netkit and the two bench_check.cpp copies to each other.",
-    "Checked the m02 handoff (ownership, errors, types, header selection and simulation), SYLLABUS, CONTRACT, AUTHORING, m03 metadata, all nine lessons in order, tutorial, lab, review, quiz, CMake, demos, crossing, starter, solution, tests and visuals. Matched all ten complete demo listings to source. Built with cmake -S code/m03-gpio -B <scratch>/build/m03 and cmake --build <scratch>/build/m03 -j2.",
-    "Ran led_budget (3.9/3.6/3.3 mA, total 10.9; 13/12/11, total 36), which_pin (including 0, 40, 41, no argument and the course pins), bounce 0/1/5/100 (8/4/2/0 events), panel, pipe_events and toggle. Tried the Set, abstract object, by-value and missing virtual destructor variants in scratch. Removing the pressed guard in toggle produced 5 calls and refused real mode.",
-    "Checked Linux gpio.h and the local libgpiod 2.2.1 tool help. Used an isolated mount namespace with an empty /dev to try led_walk, blink, button_level with and without turned, button_events with default, 0 and 150, and toggle real. All reached the missing-chip error even with NK_SIM=1. No GPIO line was touched. No live install, power cycle, rewiring, real-button timing or LED observation was performed.",
-    "Assembled and compiled all six tutorial stages from the lesson blocks with C++20. Ran the fake routes (step 3 skips the hardware exercise); step 5 printed 12/7/12/12 seconds with the pedestrian in round 2. Final source matched crossing.cpp apart from leading comment/white space. crossing test: four ok; omitting the drain failed the last. Ran NK_SIM=1 solution lab_bench_check, then isolated variants. Rebuilt cumulative TODOs 1–8 in scratch: 2, 5, 6, 8, 9, 10, 11, 13 tests passed out of 13; omitting the GET mask produced the walkthrough diagnostic. Also tested bad descriptors, line selection, a full pipe, interruptions, short fake input and timing boundaries.",
-    "visuals.py check 03 passed all six. Opened 360 px first pictures in both themes and each step, plus desktop views. Read SVG and JS; checked settled states separately with reduced motion, including all eight changes at 1/5/100 ms, both pull directions and queue overflow. Checked descriptions, simulation labels, wire endpoints, 330 Ω resistors, pin 14 return and diagonal button against the plan. Restored the visual record. This was a drawing and browser check, not a physical fit test.",
-    "wired.py scan 03 found 25 places; compared the register manually as well. wired.py claim 03: '39 wait for the wired bench', 'no qa/bench/m03.json', 'NOT verified on hardware (2 open points)'. qa/bench/m03-tests.json says 'pretend (NK_SIM=1)'. All physical checks remain pending; no register status was changed."
-  ],
-  "findings": [
-    {
-      "id": "03-01", "severity": "blocker", "where": "content/m03/03-wire-the-board.md:31–36, 86–105, 128 (pre-power check)",
-      "claim": "The final checklist can pass with an output wired to the unresisted button instead of to its LED.",
-      "evidence": "Step 5 gives the right pairs, but step 6 checks 'Exactly five wires leave the Pi: pins 11, 13, 14, 15, 16' and the LED rows 1, 8, 15, not which wire reaches 24a. On paper, exchanging the header ends of 11 and 16 preserves every occupied pin and hole. GPIO17 would then feed the button, and pressing it while driven high gives the direct path to GND warned about at line 128. The checklist also omits the jumper endpoints: lesson 2:201 calculates 10 mA if row 5 itself goes to GND.",
-      "suggestion": "While unplugged, trace each pair 11→1a, 13→8a, 15→15a, 16→24a, 14→− and each return 6a/13a/20a/26j to the same connected − segment. Check the resistor and LED rows against the table. Never reproduce a short on the board.", "status": "open"
-    },
-    {
-      "id": "03-02", "severity": "blocker", "where": "content/m03/01-how-much-current.md:3, 66–70",
-      "claim": "The drive-strength warning is phrased as an instruction to short a driven output to ground.",
-      "evidence": "The opening says 'Nothing gets wired in this lesson', but the operative sentence says 'Connect it straight to GND, switch it on, and far more current flows than the pin was built for.' The previous limit is 8 mA; lesson 3:128 explicitly warns against the same direct connection through the button.",
-      "suggestion": "Lead with 'Never connect an output directly to GND. Do not try this.' Explain the hypothetical consequence without commands.", "status": "open"
-    },
-    {
-      "id": "03-03", "severity": "blocker", "where": "content/m03/01-how-much-current.md:119, 162–172 (Check yourself)",
-      "claim": "The unqualified yes for a 180 Ω red LED treats a typical forward drop as a guaranteed safe limit.",
-      "evidence": "Line 119 says 'Yours may differ by a few tenths of a volt'; line 172 says 'Yes. 1.3 V / 180 Ω = 7.2 mA, just under 8 mA.' Evaluating (3.3−Vf)/180×1000 gives 7.22 mA at 2.0 V but 8.33 mA at 1.8 V, before resistor tolerance. Step 6 of lesson 3 requires 330 Ω.",
-      "suggestion": "Separate the nominal arithmetic from permission to wire. The example does not guarantee ≤8 mA; keep both alternative resistors paper-only and use 330 Ω on this board.", "status": "open"
-    },
-    {
-      "id": "03-04", "severity": "blocker", "where": "content/m03/03-wire-the-board.md:7, 76–82, 105, 134–148",
-      "claim": "The power-up and swap instructions tell a beginner to cut power on an SSH failure and leave out the second shutdown before restoring the wires.",
-      "evidence": "Step 7: 'If you can't log in, unplug and go through the list again.' A failed login alone does not mean Linux is shut down. m01/01-meet-the-pi.md:173 warns 'The microSD card can be damaged if power disappears while the Pi is writing to it'. The swap paragraph goes from 'Power on, and set 17 and then 27' to 'Put the wires back afterwards', despite line 134 requiring shutdown and unplugging before every move.",
-      "suggestion": "Keep immediate disconnection for suspected electrical danger. Distinguish a slow boot or SSH problem; give a normal shutdown path. Explicitly stop the tools, shut down, unplug, restore, retrace and only then repower after the swap.", "status": "open"
-    },
-    {
-      "id": "03-05", "severity": "blocker", "where": "content/m03/03-wire-the-board.md:107–118, 195–209; code/m03-gpio/demos/{led_walk,blink,button_level,button_events,toggle}.cpp",
-      "claim": "Several real-pin demos still open the host GPIO chip with NK_SIM=1, despite the course promising that this setting selects fake pins on a PC.",
-      "evidence": "SYLLABUS.md:21 says 'all code also runs on any 64-bit Linux PC/VM with `NK_SIM=1`'; m02/tutorial.md:21 promises that from module 03. In an isolated empty /dev, NK_SIM=1 strace -e trace=openat,ioctl,close ./build/m03/blink showed openat(AT_FDCWD, \"/dev/gpiochip0\", O_RDWR|O_CLOEXEC) = -1 ENOENT. The other four demos (toggle with real) also reached 'open /dev/gpiochip0: No such file or directory' and exited 1. Lesson 3 itself warns that on another computer 'line 17 can be anything', but only after the commands.",
-      "suggestion": "Put the Pi-only boundary before the first gpiod command; those external tools do not implement the course switch. Make the demos honor simulation before any device access, or fail closed with an explicit PC alternative for inherently hardware-only exercises. Test that no chip open occurs in simulation.", "status": "open"
-    },
-    {
-      "id": "03-06", "severity": "major", "where": "content/m03/02-strips-and-pins.md:177–191; content/m03/05-a-pin-that-listens.md:47",
-      "claim": "The text presents a Pi pinctrl run and a complete 40-pin comparison as accomplished without a corresponding bench record.",
-      "evidence": "'On our Pi 4B, the first lines are:' and 'We compared all 40 lines with the table in the program.' No pinctrl -p result in qa/bench; m03-tests.json records pretend tests. W02 is a hand count and W28 checks selected header positions. Also, lesson 5 says 'You saw both kinds in lesson 2', but the displayed six lines show pu twice and no pd.",
-      "suggestion": "Until there is bench evidence, label the excerpt as expected, not observed, and register the full comparison. Point out pd where it is actually shown or introduce it in lesson 5.", "status": "open"
-    },
-    {
-      "id": "03-07", "severity": "major", "where": "qa/wired/m03.json:03-W03, W09, W19–20, W26–35; content/m03/{03-wire-the-board.md:148,lab.md:158,lab-review.md:179,233–243}",
-      "claim": "The register does not cover all the distinct physical checks and marks one visual observation as requiring no observer.",
-      "evidence": "W31 covers LED reversal and disconnected ground, not the 11/13 swap and restore. W32 covers SET_VALUES mask 0, not the GET_VALUES EINVAL claim at lab-review:179, and says 'the LED does not change' with needs [leds] only (wired.py:4 assigns 'look' to hands). W34/W35 cover no pull-up and no rising edge, not lab-review's no ACTIVE_LOW, no falling edge and missing num_attrs observations. W08 is a busy output, not the busy GPIO23 lab stretch exercise. W03 ends at '27=1` and'; W09 ends at './build/m03/'.",
-      "suggestion": "Use wired.py to register the uncaptured checks individually, classify observations with hands, and make the expected result and cleanup unambiguous for clipped entries. Keep them waiting or remove unsupported claims. Do not physically test unsafe wiring.", "status": "open"
-    },
-    {
-      "id": "03-08", "severity": "major", "where": "qa/wired/m03.json:03-W37; content/m03/06-edges-and-poll.md:120–124,171; content/m03/07-one-press-many-edges.md:145,171",
-      "claim": "W37 cannot establish when the kernel timestamps a debounced edge by comparing the printed gaps of different presses.",
-      "evidence": "W37 asks to compare button_events 0 and button_events for 'presses of the same kind'. The first output is forced to 0; subsequent lines print only event.timestamp_ns − previous_ns. Lesson 7 itself explains that adding the same 5 ms to both events leaves the interval unchanged. Lesson 6 says the note and time are written 'when the voltage changes', whereas lesson 7 puts the timestamp at the end of quiet time and asserts a 4 ms kernel tick. No CONFIG_HZ evidence in qa/bench.",
-      "suggestion": "Distinguish raw edges, the ideal model, and platform-dependent debounce timing. Require a common time reference or appropriate kernel evidence for the timestamp and tick claims; otherwise leave them unverified and limit the two-run check to observable event counts/gaps.", "status": "open"
-    },
-    {
-      "id": "03-09", "severity": "major", "where": "content/m03/04-asking-for-a-pin.md:146–156; content/m03/06-edges-and-poll.md:173; content/m03/07-one-press-many-edges.md:177",
-      "claim": "The handoffs leave the previous GPIO owner running when the next exercise needs exclusive access.",
-      "evidence": "Lesson 4 first predicts 'blink: request GPIO17: Device or resource busy', then says 'While `gpioset` holds the pin' inspect gpioinfo and 'Then run `strace ... ./build/m03/blink`, and find the desk, the form and the key.' The failed request supplies no key. Lesson 6 ends with gpiomon on 23, with neither -n nor --idle-timeout (gpiomon --help lists these exit options), and no stop instruction before lesson 7 asks button_events 0 for 23.",
-      "suggestion": "After gpioinfo, Ctrl-C the holder before tracing the successful blink. End the monitor with Ctrl-C or a finite event count before the next demo. In lesson 3 show the off/reset for 27 and 22 as well as 17 before the LED walk.", "status": "open"
-    },
-    {
-      "id": "03-10", "severity": "major", "where": "content/m03/06-edges-and-poll.md:52–62,112–119; code/netkit/include/nk/gpio.hpp:70–73,124–131; matching lab copies and lab-review.md",
-      "claim": "The lesson and has_input mistake a positive poll count for an available event without examining revents.",
-      "evidence": "The table says 'more than 0 | something is there'; has_input returns ::poll(...) > 0. With the lab's pretend ioctl, closing line_side after draining gave poll=1 revents=16 (POLLHUP); two successive GpioInput::read_event calls returned 'event 0, 0 ns' twice because a zero-byte read is accepted. An 8/48-byte test-pipe record also became 'event 0, 7123 ns'. A separate closed-fd poll returned POLLNVAL (32). These are pipe/error-path probes, not evidence of short records on a Pi.",
-      "suggestion": "Teach that the count says how many revents fields are nonzero. Check POLLIN, handle terminal/error flags and require a whole record before decoding; exercise EOF in the pretend kernel. Coordinate changes across the identical headers and walkthrough.", "status": "open"
-    },
-    {
-      "id": "03-11", "severity": "major", "where": "code/netkit/include/nk/gpio.hpp:70–73,178–183; code/m03-gpio/lab/{starter,solution}/bench_check.cpp:46; demos/toggle.cpp; content/m03/lab-review.md:263",
-      "claim": "An interrupted poll or fake read is reported as an empty queue or normal timeout even with events waiting.",
-      "evidence": "Lesson 6:60 says retry EINTR and lab-review:263 says nullopt means 'nothing waits'. On this build strace -qq -e trace=ppoll -e inject=ppoll:error=EINTR:when=1 ./build/m03/toggle returned 'set() was called 3 times' but 'the logic is wrong' (exit 1). Injecting EINTR on the first 16-byte fake read (read:when=5 here) did the same. Applying the ppoll injection to NK_SIM=1 solution lab_bench_check printed 'all off' and exited 0 without processing its queued press.",
-      "suggestion": "Retry interrupted zero-time checks and fake reads, report other failures, and distinguish wait errors from actual timeouts in the outer loops. Preserve the remaining time for finite waits.", "status": "open"
-    },
-    {
-      "id": "03-12", "severity": "major", "where": "code/m03-gpio/lab/{starter,solution}/bench_check.cpp:32–58; content/m03/lab.md:148",
-      "claim": "The bench program invents a duration and advances the LED on a release without a matching press, and times out in the middle of a long hold.",
-      "evidence": "The lab promises 'for as long as you hold the button' and a duration on release. down_ns starts at 0 and every release subtracts it. In a scratch copy changing only the fake stimulus to press(); read_event(); release(); (first visible event is release, as when held before the request), NK_SIM=1 printed 'held for 426497283 ms'. With press() only, it switched red off and printed 'all off' after five seconds without a release or duration.",
-      "suggestion": "Track a paired press explicitly and ignore unmatched releases. Decide whether a held button counts as idle and align the timeout, prompt, W20 and tests with that rule.", "status": "open"
-    },
-    {
-      "id": "03-13", "severity": "major", "where": "content/m03/tutorial.md:213–217, 237–245, 258–270; code/m03-gpio/tutorial/crossing.cpp:65–74,138–147; 03-W25",
-      "claim": "A press while red is still lit can shorten the next green, contrary to the stated round boundary.",
-      "evidence": "The drain runs before one_round returns, while red stays on through printing and until the next show. The supplied simulation itself enqueues round 2's press in this gap. In a scratch FakeOutput subclass, on get() && !on I queued a press and release just before the base red set(false). With the tutorial's quick times: 'round 1 asked=0 elapsed=55 ms', 'press with red=1 before switching red off', 'round 2 asked=1 elapsed=15 ms'. Line 270 says 'A press during red changes nothing, neither in this round nor in the next.'",
-      "suggestion": "Define the cutoff explicitly, handle stale events at the transition, and inject the simulated early press on green rather than while red is lit. Add a late-red test. Replace 'A queue remembers everything' with the bounded guarantee from lesson 6.", "status": "open"
-    },
-    {
-      "id": "03-14", "severity": "major", "where": "code/m03-gpio/tutorial/crossing.cpp:98–121; content/m03/tutorial.md:319–334; content/m03/09-a-button-nobody-presses.md:235–237",
-      "claim": "The crossing tests report that green ran its full time without testing elapsed time, illustrating why the lesson cannot rule out a logic bug after passing fake tests.",
-      "evidence": "The assertions check a boolean and final lamp states. In scratch I deleted sleep_for(times.min_green) and changed the deadline check to if (left <= limit) return false, eliminating both green waits. Running that copy with test still printed all four ok lines, including 'nobody presses: green runs its full time'. Lesson 9 answers 'Not in the logic' while lab-review:3 says 'Passing tests are strong evidence and no proof'.",
-      "suggestion": "Test the timing decision with a controllable clock or at least a lower-bound assertion, or rename the checks to what they measure. Recommend checking wiring first, not ruling out untested logic.", "status": "open"
-    },
-    {
-      "id": "03-15", "severity": "major", "where": "code/m03-gpio/lab/tests/test_gpio.cpp:44–85,285–311",
-      "claim": "The pretend kernel passes output code that uses no valid line descriptor or ignores the requested LED number.",
-      "evidence": "The SET/GET branches use global level without validating fd, and TODO 6 constructs only GpioOutput(17,...). Recompiled the unmodified tests against isolated solution mutations: replacing line_.get() with -1 in SET gave '13/13 passed'; hardcoding 17 in the output constructor gave '13/13 passed'; mapping requested 27 to 23 in request_line also gave '13/13 passed'. All mutations were tested only with the pretend ioctl. The last would violate the lesson 3 ban on driving the button line.",
-      "suggestion": "Before telling learners to run their header on the board, test all three output offsets and verify GET/SET use the live descriptor returned by the respective request. Reject unexpected ioctl commands in the double.", "status": "open"
-    },
-    {
-      "id": "03-16", "severity": "major", "where": "code/m03-gpio/lab/tests/test_gpio.cpp:186–194; content/m03/lab.md:42",
-      "claim": "The full-pipe test does not catch a stale pressed() value when a write is dropped.",
-      "evidence": "Requirement 7 says 'pressed() still tells the truth'. The test ends 20,000 press/release pairs by checking only released. A scratch solution returning on EAGAIN before updating pressed_ and updating only after a successful write still passed 13/13. Locally the 65,536-byte pipe held 4,096 16-byte events; the last successfully queued event was already a release.",
-      "suggestion": "With the pipe demonstrably full, assert state immediately after a dropped press and again after a dropped release, without assuming a fixed Linux capacity.", "status": "open"
-    },
-    {
-      "id": "03-17", "severity": "major", "where": "content/m03/09-a-button-nobody-presses.md:94–96; content/m03/lab-review.md:102–117; gpio.hpp:181",
-      "claim": "The pipe lesson confuses non-interleaving of small writes with preserved read boundaries and treats a common capacity as fixed.",
-      "evidence": "'A small write like this always arrives in one piece' and 'A pipe has room for 64 KiB ... on Linux'; lab-review says a short read 'can't happen for small writes'. pipe(7): 'there is no concept of message boundaries'. On an ordinary pipe, one os.write(w,b'abcdefgh') returned 8; os.read(r,3) returned b'abc' and os.read(r,8) returned b'defgh'. F_GETPIPE_SZ gave 65536 and F_SETPIPE_SZ to 4096 returned 4096.",
-      "suggestion": "Describe PIPE_BUF atomicity separately from the byte stream, explain the single reader and matching fixed sizes used here, and call 64 KiB an example, not a guarantee.", "status": "open"
-    },
-    {
-      "id": "03-18", "severity": "major", "where": "code/m03-gpio/demos/pipe_events.cpp:10–13,28–29; content/m03/09-a-button-nobody-presses.md (same listing)",
-      "claim": "The pipe demo writes uninitialized struct padding and fails the course's memory checker even on its ordinary path.",
-      "evidence": "valgrind --quiet --error-exitcode=99 --track-origins=yes ./build/m03/pipe_events exited 99: 'Syscall param write(buf) points to uninitialised byte(s)' at 'main (pipe_events.cpp:29)', from a stack allocation in main. Note contains bool followed by int; initializing the members does not define every byte sent by sizeof note.",
-      "suggestion": "Use an explicitly initialized byte representation without holes for the demo and rerun Valgrind on the executable itself. Keep the listing synchronized.", "status": "open"
-    },
-    {
-      "id": "03-19", "severity": "major", "where": "content/m03/lab.md:116; code/netkit/include/nk/gpio.hpp:108–118 and matching solution; content/m03/lab-review.md:228,245",
-      "claim": "Casting a signed duration to the unsigned debounce field silently changes out-of-range values rather than making them fit.",
-      "evidence": "The hint says static_cast 'makes it fit the field'. With test_gpio.cpp's pretend ioctl, constructed GpioInput(23,t,\"/dev/null\") and printed t.count() and last_request.config.attrs[0].attr.debounce_period_us: '-1 us requested as 4294967295 us', '5000 us requested as 5000 us', '4294967296 us requested as 0 us'. The last request disables rather than lengthens filtering.",
-      "suggestion": "Specify the accepted range, check it before narrowing and test both invalid boundaries without GPIO. Keep shared copies and the walkthrough consistent.", "status": "open"
-    },
-    {
-      "id": "03-20", "severity": "minor", "from": "second reader", "where": "content/m03/01-how-much-current.md:68",
-      "claim": "'Start at 4 mA' leaves the default drive strength indistinguishable from the lower end of the configurable range.",
-      "evidence": "'Its pins start at 4 mA and go no higher than 8 mA.' The official Raspberry Pi documentation repository, documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc:550–551, says 'Default drive strength (4 mA)' and 'Maximum drive strength (8 mA)'; gpio-pad-controls.adoc:22–23 says BCM2711 '1 mA to 8 mA, in 1 mA steps.' The initial setting is correct; 4 mA is not the minimum.",
-      "suggestion": "Say 'defaults to 4 mA' explicitly. Keep the design limits and the distinction from current limiting.", "status": "open"
-    },
-    {
-      "id": "03-21", "severity": "minor", "from": "second reader", "where": "content/m03/06-edges-and-poll.md:99,108; content/m03/07-one-press-many-edges.md:86; matching button_events.cpp and bounce.cpp",
-      "claim": "The demos switch to unexplained stoi/stoul conversions that silently accept partial or negative times.",
-      "evidence": "m01/tutorial.md:165 requires 'The whole text must be a number'; m02/07-types-that-say.md:62–85 uses from_chars. Lessons 6 and 7 call std::stoul(argv[1]) and std::stoi(argv[1]) without explaining prefix parsing, exceptions or range. bounce 1.5 and bounce 1 both exited 0 with the same four reports; bounce -1 exited 0 and printed '-1.0 ms  pressed'. button_events also narrows before multiplying by 1000.",
-      "suggestion": "Reuse full-input from_chars with nonnegative, representable milliseconds, checking the microsecond conversion before opening the chip. Alternatively teach and check the new conversions explicitly.", "status": "open"
-    },
-    {
-      "id": "03-22", "severity": "minor", "where": "content/m03/07-one-press-many-edges.md:27,35,64–72,103–105",
-      "claim": "The bounce walkthrough does not explain how the model can use a future change that a live button handler cannot yet know.",
-      "evidence": "Line 68 reads raw[i + 1].at and line 103 calls that the first part of the rule; the last row is accepted without a following sample. Haiku explicitly flagged 'its debounce() uses the next change as a lookahead, which a live program cannot use'. Also the specific five-edge trace says 'switches three times' and then 'ends up on or off by chance': three toggles always invert a known initial state.",
-      "suggestion": "Explain that the completed trace assumes quiet after the last change, whereas a live timer is restarted and must actually expire. Distinguish the fixed trace from the variable number of bounces on different presses.", "status": "open"
-    },
-    {
-      "id": "03-23", "severity": "minor", "where": "content/m03/visuals/sixteen-notes.html:667–681,781–787,876–909",
-      "claim": "During animated reads the highlighted oldest slot and the oldest/waiting counters describe different queues.",
-      "evidence": "In the 360 px light step 5 capture, note 5 is already out of its slot and 6 highlighted, but the counters still show 16 of 16 and note 5. In step 6 the slots empty while the counters still show 15 and note 6. setSlot removes each note before launchClone; the fields update only at finishTransition's render(step). Settled and reduced-motion frames agree with lesson 6.",
-      "suggestion": "Update queue counters when each slot changes, or explicitly label the counters as a before-step snapshot until landing. Check in-flight frames on the phone as well as final states.", "status": "open"
-    },
-    {
-      "id": "03-24", "severity": "minor", "where": "code/m03-gpio/demos/pipe_events.cpp:20–39; content/m03/09-a-button-nobody-presses.md (same listing)",
-      "claim": "The demo throws on pipe creation and write errors without any catch in main.",
-      "evidence": "In a subshell, (ulimit -c 0; ulimit -Sn 4; ./build/m03/pipe_events) printed 'terminate called after throwing an instance of ...', 'what():  pipe2: Too many open files' and aborted with status 134. m02/03-errors-that-travel.md:164–167 uses this uncaught exception outcome as a warning.",
-      "suggestion": "Use the same top-level error reporting and nonzero return as the neighboring demos; report a failed read rather than silently returning 1.", "status": "open"
-    },
-    {
-      "id": "03-25", "severity": "minor", "where": "content/m03/04-asking-for-a-pin.md:58",
-      "claim": "The header explanation suggests that __u64 and std::uint64_t are two names for the same C++ type rather than equal-width unsigned types.",
-      "evidence": "'They are the kernel's own names for `std::uint32_t` and `std::uint64_t`.' Compiling a C++20 probe with linux/gpio.h, cstdint and type_traits on this aarch64 build and printing std::is_same_v<__u64,std::uint64_t> produced 0.",
-      "suggestion": "Call them the corresponding unsigned widths, not guaranteed type aliases.", "status": "open"
-    },
-    {
-      "id": "03-26", "severity": "minor", "where": "content/m03/08-a-panel-for-the-parts.md:71,182–184; code/m03-gpio/demos/panel.cpp",
-      "claim": "The interface example turns a design choice not to inspect concrete types into a claim that C++ prevents it.",
-      "evidence": "'It does not know which lamp it gets, and it cannot find out.' In a scratch copy of flash(Lamp& lamp,...), printing dynamic_cast<CountingLamp*>(&lamp)!=nullptr gave 'CountingLamp? 0' for the screen and 'CountingLamp? 1' for the counter. Calling lamp.calls() through the base interface is indeed invalid.",
-      "suggestion": "Say the function needs only the panel and does not ask which lamp it has. No downcast lesson is needed.", "status": "open"
-    },
-    {
-      "id": "03-27", "severity": "minor", "where": "content/m03/quiz.json:120–143 (questions 10 and 11)",
-      "claim": "Question 10 assumes an initially dark LED when the broken program actually guarantees only that it never changes the real LED.",
-      "evidence": "The keyed answer is 'It stays dark the whole time'. My broken toggle real run printed 'set() was called 5 times' and refused to open real pins. Lesson 9:207 says 'never changed', and question 11 itself explains that a previously lit LED may stay lit after release.",
-      "suggestion": "State that green is off at the start, or key an answer saying the program leaves the LED unchanged because the self-test fails.", "status": "open"
-    },
-    {
-      "id": "03-28", "severity": "minor", "where": "content/m03/lab-review.md:294; code/cmake/Course.cmake:68,95–104",
-      "claim": "The closing sentence implies that later programs compile the learner's own edited lab header.",
-      "evidence": "'Whenever a later program lights an LED, it runs the lines you wrote today.' Course.cmake includes netkit/include and adds only the current module's lab directory for lab targets. Lesson 3:152 identifies the finished copy; lab.md:156 specifically needs an extra leading -I to use the learner's header with crossing.",
-      "suggestion": "Say later programs use the finished netkit implementation of the same interface, not edits in m03-gpio/lab/starter.", "status": "open"
-    }
-  ]
+ "checked": [
+  "Reviewed e90a9533bd522895ae7b65c6a418ad84018336dd. Ran second_reader.py 03 on that revision; checked both doubts independently (Raspberry Pi documentation and CLI runs). Both are attributed below; 4 mA is correct as a default, not as a minimum.",
+  "box.py grade 03 and all three qa/students/m03 reports: blind 2/12, Luna 9/12 (missed 7, 8, 10), Haiku 12/12; both readers passed the lab 13/13. Blind and Luna both passed transfer: that task proves nothing about learning from this module. No high blind score. Luna is below the separate ready threshold (gate.py:58 requires 10/12); the build pass is not release approval. Explain-backs consistent with the lessons; rechecked mask vs bits, time of an event vs time of reading, quiet time, fake history and the guard before real pins.",
+  "gate.py 03 initially lacked a usable memory checker here. Reran with the local Valgrind 3.24.0 and matching debug information: module 03: PASSED. Solution 13/13, starter 0/13; plain, UBSan and Valgrind lab checks do not cover every demo path (see pipe_events below). Compared the solution header byte for byte to netkit and the two bench_check.cpp copies to each other.",
+  "Checked the m02 handoff (ownership, errors, types, header selection and simulation), SYLLABUS, CONTRACT, AUTHORING, m03 metadata, all nine lessons in order, tutorial, lab, review, quiz, CMake, demos, crossing, starter, solution, tests and visuals. Matched all ten complete demo listings to source. Built with cmake -S code/m03-gpio -B <scratch>/build/m03 and cmake --build <scratch>/build/m03 -j2.",
+  "Ran led_budget (3.9/3.6/3.3 mA, total 10.9; 13/12/11, total 36), which_pin (including 0, 40, 41, no argument and the course pins), bounce 0/1/5/100 (8/4/2/0 events), panel, pipe_events and toggle. Tried the Set, abstract object, by-value and missing virtual destructor variants in scratch. Removing the pressed guard in toggle produced 5 calls and refused real mode.",
+  "Checked Linux gpio.h and the local libgpiod 2.2.1 tool help. Used an isolated mount namespace with an empty /dev to try led_walk, blink, button_level with and without turned, button_events with default, 0 and 150, and toggle real. All reached the missing-chip error even with NK_SIM=1. No GPIO line was touched. No live install, power cycle, rewiring, real-button timing or LED observation was performed.",
+  "Assembled and compiled all six tutorial stages from the lesson blocks with C++20. Ran the fake routes (step 3 skips the hardware exercise); step 5 printed 12/7/12/12 seconds with the pedestrian in round 2. Final source matched crossing.cpp apart from leading comment/white space. crossing test: four ok; omitting the drain failed the last. Ran NK_SIM=1 solution lab_bench_check, then isolated variants. Rebuilt cumulative TODOs 1–8 in scratch: 2, 5, 6, 8, 9, 10, 11, 13 tests passed out of 13; omitting the GET mask produced the walkthrough diagnostic. Also tested bad descriptors, line selection, a full pipe, interruptions, short fake input and timing boundaries.",
+  "visuals.py check 03 passed all six. Opened 360 px first pictures in both themes and each step, plus desktop views. Read SVG and JS; checked settled states separately with reduced motion, including all eight changes at 1/5/100 ms, both pull directions and queue overflow. Checked descriptions, simulation labels, wire endpoints, 330 Ω resistors, pin 14 return and diagonal button against the plan. Restored the visual record. This was a drawing and browser check, not a physical fit test.",
+  "wired.py scan 03 found 25 places; compared the register manually as well. wired.py claim 03: '39 wait for the wired bench', 'no qa/bench/m03.json', 'NOT verified on hardware (2 open points)'. qa/bench/m03-tests.json says 'pretend (NK_SIM=1)'. All physical checks remain pending; no register status was changed."
+ ],
+ "findings": [
+  {
+   "id": "03-01",
+   "severity": "blocker",
+   "where": "content/m03/03-wire-the-board.md:31–36, 86–105, 128 (pre-power check)",
+   "claim": "The final checklist can pass with an output wired to the unresisted button instead of to its LED.",
+   "evidence": "Step 5 gives the right pairs, but step 6 checks 'Exactly five wires leave the Pi: pins 11, 13, 14, 15, 16' and the LED rows 1, 8, 15, not which wire reaches 24a. On paper, exchanging the header ends of 11 and 16 preserves every occupied pin and hole. GPIO17 would then feed the button, and pressing it while driven high gives the direct path to GND warned about at line 128. The checklist also omits the jumper endpoints: lesson 2:201 calculates 10 mA if row 5 itself goes to GND.",
+   "suggestion": "While unplugged, trace each pair 11→1a, 13→8a, 15→15a, 16→24a, 14→− and each return 6a/13a/20a/26j to the same connected − segment. Check the resistor and LED rows against the table. Never reproduce a short on the board.",
+   "status": "fixed",
+   "response": "Read and followed on paper: with 11 and 16 exchanged, every old point passed. Lesson 3 step 6 now has the reader follow each of the five wires to both ends (table 11-1a, 13-8a, 15-15a, 16-24a, 14-rail, with what comes next), a Safety box about swapping 11 and 16, the four jumper starts with 'none in 5, 12 or 19', one common segment of the − rail, and each LED leg by its hole. Nothing was wired. W28 asks for exactly this trace."
+  },
+  {
+   "id": "03-02",
+   "severity": "blocker",
+   "where": "content/m03/01-how-much-current.md:3, 66–70",
+   "claim": "The drive-strength warning is phrased as an instruction to short a driven output to ground.",
+   "evidence": "The opening says 'Nothing gets wired in this lesson', but the operative sentence says 'Connect it straight to GND, switch it on, and far more current flows than the pin was built for.' The previous limit is 8 mA; lesson 3:128 explicitly warns against the same direct connection through the button.",
+   "suggestion": "Lead with 'Never connect an output directly to GND. Do not try this.' Explain the hypothetical consequence without commands.",
+   "status": "fixed",
+   "response": "Lesson 1 now says 'Never connect an output pin straight to GND, not even to try it' and gives the consequence as a hypothesis. No command is left in that paragraph."
+  },
+  {
+   "id": "03-03",
+   "severity": "blocker",
+   "where": "content/m03/01-how-much-current.md:119, 162–172 (Check yourself)",
+   "claim": "The unqualified yes for a 180 Ω red LED treats a typical forward drop as a guaranteed safe limit.",
+   "evidence": "Line 119 says 'Yours may differ by a few tenths of a volt'; line 172 says 'Yes. 1.3 V / 180 Ω = 7.2 mA, just under 8 mA.' Evaluating (3.3−Vf)/180×1000 gives 7.22 mA at 2.0 V but 8.33 mA at 1.8 V, before resistor tolerance. Step 6 of lesson 3 requires 330 Ω.",
+   "suggestion": "Separate the nominal arithmetic from permission to wire. The example does not guarantee ≤8 mA; keep both alternative resistors paper-only and use 330 Ω on this board.",
+   "status": "fixed",
+   "response": "Checked: 1.5 V / 180 Ω = 8.33 mA at a drop of 1.8 V. The question is now 'Would you wire it?' and the answer No: 7.2 mA holds only for the typical drop. 330 Ω gives 4.5 mA for the same LED. The 470 Ω question is marked 'On paper' and ends with 330 Ω for our board."
+  },
+  {
+   "id": "03-04",
+   "severity": "blocker",
+   "where": "content/m03/03-wire-the-board.md:7, 76–82, 105, 134–148",
+   "claim": "The power-up and swap instructions tell a beginner to cut power on an SSH failure and leave out the second shutdown before restoring the wires.",
+   "evidence": "Step 7: 'If you can't log in, unplug and go through the list again.' A failed login alone does not mean Linux is shut down. m01/01-meet-the-pi.md:173 warns 'The microSD card can be damaged if power disappears while the Pi is writing to it'. The swap paragraph goes from 'Power on, and set 17 and then 27' to 'Put the wires back afterwards', despite line 134 requiring shutdown and unplugging before every move.",
+   "suggestion": "Keep immediate disconnection for suspected electrical danger. Distinguish a slow boot or SSH problem; give a normal shutdown path. Explicitly stop the tools, shut down, unplug, restore, retrace and only then repower after the swap.",
+   "status": "fixed",
+   "response": "Lesson 3 step 7 separates three cases: heat or smell (pull the plug at once), an LED that shines already (log in, poweroff, unplug), a failed login (wait, module 01's table; unplugging only as the last resort, after the green light has been quiet). The swap is now five numbered steps with a shutdown before each move, the restore of 11-1a and 13-8a, and step 6 again before power. The restore is in the register (W42)."
+  },
+  {
+   "id": "03-05",
+   "severity": "blocker",
+   "where": "content/m03/03-wire-the-board.md:107–118, 195–209; code/m03-gpio/demos/{led_walk,blink,button_level,button_events,toggle}.cpp",
+   "claim": "Several real-pin demos still open the host GPIO chip with NK_SIM=1, despite the course promising that this setting selects fake pins on a PC.",
+   "evidence": "SYLLABUS.md:21 says 'all code also runs on any 64-bit Linux PC/VM with `NK_SIM=1`'; m02/tutorial.md:21 promises that from module 03. In an isolated empty /dev, NK_SIM=1 strace -e trace=openat,ioctl,close ./build/m03/blink showed openat(AT_FDCWD, \"/dev/gpiochip0\", O_RDWR|O_CLOEXEC) = -1 ENOENT. The other four demos (toggle with real) also reached 'open /dev/gpiochip0: No such file or directory' and exited 1. Lesson 3 itself warns that on another computer 'line 17 can be anything', but only after the commands.",
+   "suggestion": "Put the Pi-only boundary before the first gpiod command; those external tools do not implement the course switch. Make the demos honor simulation before any device access, or fail closed with an explicit PC alternative for inherently hardware-only exercises. Test that no chip open occurs in simulation.",
+   "status": "fixed",
+   "response": "Reproduced behind an empty /dev: each of the five opened the chip once with NK_SIM=1. led_walk, blink, button_level, button_events and 'toggle real' now look for NK_SIM=1 first, say so and exit with 2. strace on all five: 0 opens of gpiochip. They refuse and do not pretend, because these exercises are about the real pin. Lesson 3 puts 'only on this Pi' before the first gpiod command, says that those tools don't know NK_SIM, and names what a PC can run: bounce, panel, pipe_events, toggle, the tutorial, the lab tests."
+  },
+  {
+   "id": "03-06",
+   "severity": "major",
+   "where": "content/m03/02-strips-and-pins.md:177–191; content/m03/05-a-pin-that-listens.md:47",
+   "claim": "The text presents a Pi pinctrl run and a complete 40-pin comparison as accomplished without a corresponding bench record.",
+   "evidence": "'On our Pi 4B, the first lines are:' and 'We compared all 40 lines with the table in the program.' No pinctrl -p result in qa/bench; m03-tests.json records pretend tests. W02 is a hand count and W28 checks selected header positions. Also, lesson 5 says 'You saw both kinds in lesson 2', but the displayed six lines show pu twice and no pd.",
+   "suggestion": "Until there is bench evidence, label the excerpt as expected, not observed, and register the full comparison. Point out pd where it is actually shown or introduce it in lesson 5.",
+   "status": "fixed",
+   "response": "The claims 'On our Pi 4B' and 'We compared all 40 lines' are gone. The excerpt is labelled 'Expected on the Pi, soon after power-on' and now has the line of GPIO23 with pd, so lesson 5's reference is true. Register: W40 (excerpt), W41 (all 40 lines)."
+  },
+  {
+   "id": "03-07",
+   "severity": "major",
+   "where": "qa/wired/m03.json:03-W03, W09, W19–20, W26–35; content/m03/{03-wire-the-board.md:148,lab.md:158,lab-review.md:179,233–243}",
+   "claim": "The register does not cover all the distinct physical checks and marks one visual observation as requiring no observer.",
+   "evidence": "W31 covers LED reversal and disconnected ground, not the 11/13 swap and restore. W32 covers SET_VALUES mask 0, not the GET_VALUES EINVAL claim at lab-review:179, and says 'the LED does not change' with needs [leds] only (wired.py:4 assigns 'look' to hands). W34/W35 cover no pull-up and no rising edge, not lab-review's no ACTIVE_LOW, no falling edge and missing num_attrs observations. W08 is a busy output, not the busy GPIO23 lab stretch exercise. W03 ends at '27=1` and'; W09 ends at './build/m03/'.",
+   "suggestion": "Use wired.py to register the uncaptured checks individually, classify observations with hands, and make the expected result and cleanup unambiguous for clipped entries. Keep them waiting or remove unsupported claims. Do not physically test unsafe wiring.",
+   "status": "fixed",
+   "response": "Register: 50 entries, all waiting. New: W42 swap and restore, W43 GET_VALUES with mask 0, W44 to W48 the five rows of the walkthrough's table (pull-up, ACTIVE_LOW, rising, falling, num_attrs), W49 the stretch goal with GPIO23 busy, W50 long and early hold. W32 now needs leds and hands. The clipped or outdated texts of W03, W09, W13, W14, W18, W20, W25, W28, W31, W37 were written out in full with result and clean-up. wired.py has no command for that, so a script changed 'what' in entries that wait; ids, status and dates are as before. W02 only moved to 'Run it › 2', because W40 now stands before it. No unsafe wiring is asked for."
+  },
+  {
+   "id": "03-08",
+   "severity": "major",
+   "where": "qa/wired/m03.json:03-W37; content/m03/06-edges-and-poll.md:120–124,171; content/m03/07-one-press-many-edges.md:145,171",
+   "claim": "W37 cannot establish when the kernel timestamps a debounced edge by comparing the printed gaps of different presses.",
+   "evidence": "W37 asks to compare button_events 0 and button_events for 'presses of the same kind'. The first output is forced to 0; subsequent lines print only event.timestamp_ns − previous_ns. Lesson 7 itself explains that adding the same 5 ms to both events leaves the interval unchanged. Lesson 6 says the note and time are written 'when the voltage changes', whereas lesson 7 puts the timestamp at the end of quiet time and asserts a 4 ms kernel tick. No CONFIG_HZ evidence in qa/bench.",
+   "suggestion": "Distinguish raw edges, the ideal model, and platform-dependent debounce timing. Require a common time reference or appropriate kernel evidence for the timestamp and tick claims; otherwise leave them unverified and limit the two-run check to observable event counts/gaps.",
+   "status": "fixed",
+   "response": "Agreed: gaps of different runs prove nothing. The lesson no longer says which moment a debounced event carries on the real kernel, nor that it ticks every 4 ms; it calls the end of the quiet time a property of the model and the kernel's choice an open question. Lesson 6 no longer says 'when the voltage changes'. W37 now has a common time base: steady_clock::now() minus timestamp_ns right after poll, with 50 ms of debouncing."
+  },
+  {
+   "id": "03-09",
+   "severity": "major",
+   "where": "content/m03/04-asking-for-a-pin.md:146–156; content/m03/06-edges-and-poll.md:173; content/m03/07-one-press-many-edges.md:177",
+   "claim": "The handoffs leave the previous GPIO owner running when the next exercise needs exclusive access.",
+   "evidence": "Lesson 4 first predicts 'blink: request GPIO17: Device or resource busy', then says 'While `gpioset` holds the pin' inspect gpioinfo and 'Then run `strace ... ./build/m03/blink`, and find the desk, the form and the key.' The failed request supplies no key. Lesson 6 ends with gpiomon on 23, with neither -n nor --idle-timeout (gpiomon --help lists these exit options), and no stop instruction before lesson 7 asks button_events 0 for 23.",
+   "suggestion": "After gpioinfo, Ctrl-C the holder before tracing the successful blink. End the monitor with Ctrl-C or a finite event count before the next demo. In lesson 3 show the off/reset for 27 and 22 as well as 17 before the LED walk.",
+   "status": "fixed",
+   "response": "Lesson 4: stop gpioset before strace on blink. Lesson 6: stop gpiomon with Ctrl-C, with the reason (busy in lesson 7). Lesson 3: on, Ctrl-C and off are shown for 17, 27 and 22 before the walk. W03, W09 and W14 ask for these sequences."
+  },
+  {
+   "id": "03-10",
+   "severity": "major",
+   "where": "content/m03/06-edges-and-poll.md:52–62,112–119; code/netkit/include/nk/gpio.hpp:70–73,124–131; matching lab copies and lab-review.md",
+   "claim": "The lesson and has_input mistake a positive poll count for an available event without examining revents.",
+   "evidence": "The table says 'more than 0 | something is there'; has_input returns ::poll(...) > 0. With the lab's pretend ioctl, closing line_side after draining gave poll=1 revents=16 (POLLHUP); two successive GpioInput::read_event calls returned 'event 0, 0 ns' twice because a zero-byte read is accepted. An 8/48-byte test-pipe record also became 'event 0, 7123 ns'. A separate closed-fd poll returned POLLNVAL (32). These are pipe/error-path probes, not evidence of short records on a Pi.",
+   "suggestion": "Teach that the count says how many revents fields are nonzero. Check POLLIN, handle terminal/error flags and require a whole record before decoding; exercise EOF in the pretend kernel. Coordinate changes across the identical headers and walkthrough.",
+   "status": "fixed",
+   "response": "Reproduced with my own probe: 'event 0, 0 ns' after the hang-up, 'event 0, 7123 ns' from 8 bytes, has_input true for a closed descriptor. has_input now tests POLLIN and throws on any other news; both read_event functions demand a whole event. The three cases now end in exceptions. Changed in netkit, solution, starter, walkthrough, lesson 6 (table of revents) and button_events. Tests: a hang-up with one event still waiting, 8 bytes, 3 bytes, a folder in place of the line. netkit's own test has the same cases. The interface is unchanged; modules 04, 05, 13 and 20 and all 38 netkit tests pass."
+  },
+  {
+   "id": "03-11",
+   "severity": "major",
+   "where": "code/netkit/include/nk/gpio.hpp:70–73,178–183; code/m03-gpio/lab/{starter,solution}/bench_check.cpp:46; demos/toggle.cpp; content/m03/lab-review.md:263",
+   "claim": "An interrupted poll or fake read is reported as an empty queue or normal timeout even with events waiting.",
+   "evidence": "Lesson 6:60 says retry EINTR and lab-review:263 says nullopt means 'nothing waits'. On this build strace -qq -e trace=ppoll -e inject=ppoll:error=EINTR:when=1 ./build/m03/toggle returned 'set() was called 3 times' but 'the logic is wrong' (exit 1). Injecting EINTR on the first 16-byte fake read (read:when=5 here) did the same. Applying the ppoll injection to NK_SIM=1 solution lab_bench_check printed 'all off' and exited 0 without processing its queued press.",
+   "suggestion": "Retry interrupted zero-time checks and fake reads, report other failures, and distinguish wait errors from actual timeouts in the outer loops. Preserve the remaining time for finite waits.",
+   "status": "fixed",
+   "response": "Reproduced with strace on ppoll and read: toggle said 'the logic is wrong', bench_check ended without its press. has_input and both read_event functions repeat after EINTR. toggle, bench_check and crossing wait with a deadline, report other errors, and keep the remaining time. The same injections now give 'the logic is right' and 'held for 0 ms'. TODO 3 and 8 test two interrupted polls and two interrupted reads. button_events still ends with a message on EINTR, and lesson 6 says so."
+  },
+  {
+   "id": "03-12",
+   "severity": "major",
+   "where": "code/m03-gpio/lab/{starter,solution}/bench_check.cpp:32–58; content/m03/lab.md:148",
+   "claim": "The bench program invents a duration and advances the LED on a release without a matching press, and times out in the middle of a long hold.",
+   "evidence": "The lab promises 'for as long as you hold the button' and a duration on release. down_ns starts at 0 and every release subtracts it. In a scratch copy changing only the fake stimulus to press(); read_event(); release(); (first visible event is release, as when held before the request), NK_SIM=1 printed 'held for 426497283 ms'. With press() only, it switched red off and printed 'all off' after five seconds without a release or duration.",
+   "suggestion": "Track a paired press explicitly and ignore unmatched releases. Decide whether a held button counts as idle and align the timeout, prompt, W20 and tests with that rule.",
+   "status": "fixed",
+   "response": "Rule: a held button is not quiet, the five seconds begin at the release, and a release without a press we have seen is ignored. bench_check keeps the press in an optional. With the pretend chip: a lone release at 3 s prints nothing and lights nothing, then 'held for 212 ms'; a hold of 7 s keeps the LED on from 3000 to 10000 ms and prints 'held for 6999 ms'. Lab text, header comment, W20 and W50 state the rule. bench_check itself has no automatic test; these were runs by hand."
+  },
+  {
+   "id": "03-13",
+   "severity": "major",
+   "where": "content/m03/tutorial.md:213–217, 237–245, 258–270; code/m03-gpio/tutorial/crossing.cpp:65–74,138–147; 03-W25",
+   "claim": "A press while red is still lit can shorten the next green, contrary to the stated round boundary.",
+   "evidence": "The drain runs before one_round returns, while red stays on through printing and until the next show. The supplied simulation itself enqueues round 2's press in this gap. In a scratch FakeOutput subclass, on get() && !on I queued a press and release just before the base red set(false). With the tutorial's quick times: 'round 1 asked=0 elapsed=55 ms', 'press with red=1 before switching red off', 'round 2 asked=1 elapsed=15 ms'. Line 270 says 'A press during red changes nothing, neither in this round nor in the next.'",
+   "suggestion": "Define the cutoff explicitly, handle stale events at the transition, and inject the simulated early press on green rather than while red is lit. Add a late-red test. Replace 'A queue remembers everything' with the bounded guarantee from lesson 6.",
+   "status": "fixed",
+   "response": "The border is now one place: one_round switches red off, empties the queue, then shows green. The simulated press comes from the green LED itself (PresserLed, now in step 5), not while red is lit. New test 'nor does one at the last moment of red' presses right before red goes off; it fails if red is switched off after the queue is emptied. With the pretend chip, a press 40 ms before the end of red: 12 s, 12 s. 'A queue remembers everything' became 'the latest 16 edges'."
+  },
+  {
+   "id": "03-14",
+   "severity": "major",
+   "where": "code/m03-gpio/tutorial/crossing.cpp:98–121; content/m03/tutorial.md:319–334; content/m03/09-a-button-nobody-presses.md:235–237",
+   "claim": "The crossing tests report that green ran its full time without testing elapsed time, illustrating why the lesson cannot rule out a logic bug after passing fake tests.",
+   "evidence": "The assertions check a boolean and final lamp states. In scratch I deleted sleep_for(times.min_green) and changed the deadline check to if (left <= limit) return false, eliminating both green waits. Running that copy with test still printed all four ok lines, including 'nobody presses: green runs its full time'. Lesson 9 answers 'Not in the logic' while lab-review:3 says 'Passing tests are strong evidence and no proof'.",
+   "suggestion": "Test the timing decision with a controllable clock or at least a lower-bound assertion, or rename the checks to what they measure. Recommend checking wiring first, not ruling out untested logic.",
+   "status": "fixed",
+   "response": "The tests now measure the round: at least 55 ms without a press, at least 15 ms with one. Your mutation (min_green gone, deadline ignored) fails four of the six lines. Only lower limits, so a slow machine can't make them fail; the tutorial says that too long a round is not checked. Lesson 9's answer now says where to look first and that the logic is not cleared."
+  },
+  {
+   "id": "03-15",
+   "severity": "major",
+   "where": "code/m03-gpio/lab/tests/test_gpio.cpp:44–85,285–311",
+   "claim": "The pretend kernel passes output code that uses no valid line descriptor or ignores the requested LED number.",
+   "evidence": "The SET/GET branches use global level without validating fd, and TODO 6 constructs only GpioOutput(17,...). Recompiled the unmodified tests against isolated solution mutations: replacing line_.get() with -1 in SET gave '13/13 passed'; hardcoding 17 in the output constructor gave '13/13 passed'; mapping requested 27 to 23 in request_line also gave '13/13 passed'. All mutations were tested only with the pretend ioctl. The last would violate the lesson 3 ban on driving the button line.",
+   "suggestion": "Before telling learners to run their header on the board, test all three output offsets and verify GET/SET use the live descriptor returned by the respective request. Reject unexpected ioctl commands in the double.",
+   "status": "fixed",
+   "response": "The pretend kernel keeps a list of its lines, answers EBADF for any other descriptor, EPERM for SET on an input and ENOTTY for unknown commands. A new test drives 17, 27 and 22 one at a time. Your three mutations are caught: 14/16, 15/16 ('GpioOutput(27) asked the chip for GPIO17') and 15/16 ('… for GPIO23')."
+  },
+  {
+   "id": "03-16",
+   "severity": "major",
+   "where": "code/m03-gpio/lab/tests/test_gpio.cpp:186–194; content/m03/lab.md:42",
+   "claim": "The full-pipe test does not catch a stale pressed() value when a write is dropped.",
+   "evidence": "Requirement 7 says 'pressed() still tells the truth'. The test ends 20,000 press/release pairs by checking only released. A scratch solution returning on EAGAIN before updating pressed_ and updating only after a successful write still passed 13/13. Locally the 65,536-byte pipe held 4,096 16-byte events; the last successfully queued event was already a release.",
+   "suggestion": "With the pipe demonstrably full, assert state immediately after a dropped press and again after a dropped release, without assuming a fixed Linux capacity.",
+   "status": "fixed",
+   "response": "The test now fills the pipe until EAGAIN, without assuming a size, and looks at pressed() right after a dropped press and a dropped release; it also counts that nothing else in the pipe changed. Your mutation gives 15/16."
+  },
+  {
+   "id": "03-17",
+   "severity": "major",
+   "where": "content/m03/09-a-button-nobody-presses.md:94–96; content/m03/lab-review.md:102–117; gpio.hpp:181",
+   "claim": "The pipe lesson confuses non-interleaving of small writes with preserved read boundaries and treats a common capacity as fixed.",
+   "evidence": "'A small write like this always arrives in one piece' and 'A pipe has room for 64 KiB ... on Linux'; lab-review says a short read 'can't happen for small writes'. pipe(7): 'there is no concept of message boundaries'. On an ordinary pipe, one os.write(w,b'abcdefgh') returned 8; os.read(r,3) returned b'abc' and os.read(r,8) returned b'defgh'. F_GETPIPE_SZ gave 65536 and F_SETPIPE_SZ to 4096 returned 4096.",
+   "suggestion": "Describe PIPE_BUF atomicity separately from the byte stream, explain the single reader and matching fixed sizes used here, and call 64 KiB an example, not a guarantee.",
+   "status": "fixed",
+   "response": "Lesson 9 now keeps apart: small writes are not torn apart (up to 4096 bytes), the pipe is a stream without borders, and why whole notes work here (same size, one reader). 64 KiB is 'an example, not a promise'. The same correction in the walkthrough, the header comment and the starter's TODO 3."
+  },
+  {
+   "id": "03-18",
+   "severity": "major",
+   "where": "code/m03-gpio/demos/pipe_events.cpp:10–13,28–29; content/m03/09-a-button-nobody-presses.md (same listing)",
+   "claim": "The pipe demo writes uninitialized struct padding and fails the course's memory checker even on its ordinary path.",
+   "evidence": "valgrind --quiet --error-exitcode=99 --track-origins=yes ./build/m03/pipe_events exited 99: 'Syscall param write(buf) points to uninitialised byte(s)' at 'main (pipe_events.cpp:29)', from a stack allocation in main. Note contains bool followed by int; initializing the members does not define every byte sent by sizeof note.",
+   "suggestion": "Use an explicitly initialized byte representation without holes for the demo and rerun Valgrind on the executable itself. Keep the listing synchronized.",
+   "status": "fixed",
+   "response": "Reproduced (exit 99). Note now holds two 32-bit numbers, so it has no gap. Valgrind on pipe_events: exit 0, no report. The lesson says why there is no bool. Listing and file are identical."
+  },
+  {
+   "id": "03-19",
+   "severity": "major",
+   "where": "content/m03/lab.md:116; code/netkit/include/nk/gpio.hpp:108–118 and matching solution; content/m03/lab-review.md:228,245",
+   "claim": "Casting a signed duration to the unsigned debounce field silently changes out-of-range values rather than making them fit.",
+   "evidence": "The hint says static_cast 'makes it fit the field'. With test_gpio.cpp's pretend ioctl, constructed GpioInput(23,t,\"/dev/null\") and printed t.count() and last_request.config.attrs[0].attr.debounce_period_us: '-1 us requested as 4294967295 us', '5000 us requested as 5000 us', '4294967296 us requested as 0 us'. The last request disables rather than lengthens filtering.",
+   "suggestion": "Specify the accepted range, check it before narrowing and test both invalid boundaries without GPIO. Keep shared copies and the walkthrough consistent.",
+   "status": "fixed",
+   "response": "Reproduced: -1 became 4294967295, 2^32 became 0. The constructor now refuses anything outside 0 to 4294967295 µs with std::invalid_argument before the chip is opened. The check is given in the starter; hint, requirement 12 and walkthrough explain that a cast checks nothing. Tests at -1, 4294967295 and 4294967296."
+  },
+  {
+   "id": "03-20",
+   "severity": "minor",
+   "from": "second reader",
+   "where": "content/m03/01-how-much-current.md:68",
+   "claim": "'Start at 4 mA' leaves the default drive strength indistinguishable from the lower end of the configurable range.",
+   "evidence": "'Its pins start at 4 mA and go no higher than 8 mA.' The official Raspberry Pi documentation repository, documentation/asciidoc/computers/raspberry-pi/gpio-on-raspberry-pi.adoc:550–551, says 'Default drive strength (4 mA)' and 'Maximum drive strength (8 mA)'; gpio-pad-controls.adoc:22–23 says BCM2711 '1 mA to 8 mA, in 1 mA steps.' The initial setting is correct; 4 mA is not the minimum.",
+   "suggestion": "Say 'defaults to 4 mA' explicitly. Keep the design limits and the distinction from current limiting.",
+   "status": "fixed",
+   "response": "Lesson 1: 'set to 4 mA by default, and the setting goes no higher than 8 mA'."
+  },
+  {
+   "id": "03-21",
+   "severity": "minor",
+   "from": "second reader",
+   "where": "content/m03/06-edges-and-poll.md:99,108; content/m03/07-one-press-many-edges.md:86; matching button_events.cpp and bounce.cpp",
+   "claim": "The demos switch to unexplained stoi/stoul conversions that silently accept partial or negative times.",
+   "evidence": "m01/tutorial.md:165 requires 'The whole text must be a number'; m02/07-types-that-say.md:62–85 uses from_chars. Lessons 6 and 7 call std::stoul(argv[1]) and std::stoi(argv[1]) without explaining prefix parsing, exceptions or range. bounce 1.5 and bounce 1 both exited 0 with the same four reports; bounce -1 exited 0 and printed '-1.0 ms  pressed'. button_events also narrows before multiplying by 1000.",
+   "suggestion": "Reuse full-input from_chars with nonnegative, representable milliseconds, checking the microsecond conversion before opening the chip. Alternatively teach and check the new conversions explicitly.",
+   "status": "fixed",
+   "response": "Reproduced. bounce and button_events use parse_ms, module 02's parse_number with an unsigned type and one minute as the upper limit. 1.5, -1, 5x, an empty text and 60001 give the usage line and exit code 2 before the chip is opened. Lesson 6 explains it."
+  },
+  {
+   "id": "03-22",
+   "severity": "minor",
+   "where": "content/m03/07-one-press-many-edges.md:27,35,64–72,103–105",
+   "claim": "The bounce walkthrough does not explain how the model can use a future change that a live button handler cannot yet know.",
+   "evidence": "Line 68 reads raw[i + 1].at and line 103 calls that the first part of the rule; the last row is accepted without a following sample. Haiku explicitly flagged 'its debounce() uses the next change as a lookahead, which a live program cannot use'. Also the specific five-edge trace says 'switches three times' and then 'ends up on or off by chance': three toggles always invert a known initial state.",
+   "suggestion": "Explain that the completed trace assumes quiet after the last change, whereas a live timer is restarted and must actually expire. Distinguish the fixed trace from the variable number of bounces on different presses.",
+   "status": "fixed",
+   "response": "Lesson 7 has a passage on the look into the future: the model has the whole list, a live program sets a timer at every change and looks when it runs out. The code comment says that it stays quiet after the last change. The example no longer says 'by chance': three switches end up right by luck, two would look like no press."
+  },
+  {
+   "id": "03-23",
+   "severity": "minor",
+   "where": "content/m03/visuals/sixteen-notes.html:667–681,781–787,876–909",
+   "claim": "During animated reads the highlighted oldest slot and the oldest/waiting counters describe different queues.",
+   "evidence": "In the 360 px light step 5 capture, note 5 is already out of its slot and 6 highlighted, but the counters still show 16 of 16 and note 5. In step 6 the slots empty while the counters still show 15 and note 6. setSlot removes each note before launchClone; the fields update only at finishTransition's render(step). Settled and reduced-motion frames agree with lesson 6.",
+   "suggestion": "Update queue counters when each slot changes, or explicitly label the counters as a before-step snapshot until landing. Check in-flight frames on the phone as well as final states.",
+   "status": "fixed",
+   "response": "Reproduced: 143 sampled frames where fields and places disagreed, in light and dark. The fields are now worked out from the places at every change, 'thrown away' counts at each landing, and the button's number changes when the press starts. 0 of the sampled frames disagree. visuals.py check 03 passes for all six."
+  },
+  {
+   "id": "03-24",
+   "severity": "minor",
+   "where": "code/m03-gpio/demos/pipe_events.cpp:20–39; content/m03/09-a-button-nobody-presses.md (same listing)",
+   "claim": "The demo throws on pipe creation and write errors without any catch in main.",
+   "evidence": "In a subshell, (ulimit -c 0; ulimit -Sn 4; ./build/m03/pipe_events) printed 'terminate called after throwing an instance of ...', 'what():  pipe2: Too many open files' and aborted with status 134. m02/03-errors-that-travel.md:164–167 uses this uncaught exception outcome as a warning.",
+   "suggestion": "Use the same top-level error reporting and nonzero return as the neighboring demos; report a failed read rather than silently returning 1.",
+   "status": "fixed",
+   "response": "Reproduced (abort, 134). main has one try and one catch; with no descriptors left: 'pipe_events: pipe2: Too many open files', exit code 1. A failed or short read is reported too."
+  },
+  {
+   "id": "03-25",
+   "severity": "minor",
+   "where": "content/m03/04-asking-for-a-pin.md:58",
+   "claim": "The header explanation suggests that __u64 and std::uint64_t are two names for the same C++ type rather than equal-width unsigned types.",
+   "evidence": "'They are the kernel's own names for `std::uint32_t` and `std::uint64_t`.' Compiling a C++20 probe with linux/gpio.h, cstdint and type_traits on this aarch64 build and printing std::is_same_v<__u64,std::uint64_t> produced 0.",
+   "suggestion": "Call them the corresponding unsigned widths, not guaranteed type aliases.",
+   "status": "fixed",
+   "response": "Lesson 4 now calls them the kernel's own unsigned types, exactly as wide, which the compiler may treat as different types."
+  },
+  {
+   "id": "03-26",
+   "severity": "minor",
+   "where": "content/m03/08-a-panel-for-the-parts.md:71,182–184; code/m03-gpio/demos/panel.cpp",
+   "claim": "The interface example turns a design choice not to inspect concrete types into a claim that C++ prevents it.",
+   "evidence": "'It does not know which lamp it gets, and it cannot find out.' In a scratch copy of flash(Lamp& lamp,...), printing dynamic_cast<CountingLamp*>(&lamp)!=nullptr gave 'CountingLamp? 0' for the screen and 'CountingLamp? 1' for the counter. Calling lamp.calls() through the base interface is indeed invalid.",
+   "suggestion": "Say the function needs only the panel and does not ask which lamp it has. No downcast lesson is needed.",
+   "status": "fixed",
+   "response": "The comment in panel.cpp and the lesson now say that flash needs nothing but the panel and never asks. The answer in 'Check yourself' no longer says 'can't'."
+  },
+  {
+   "id": "03-27",
+   "severity": "minor",
+   "where": "content/m03/quiz.json:120–143 (questions 10 and 11)",
+   "claim": "Question 10 assumes an initially dark LED when the broken program actually guarantees only that it never changes the real LED.",
+   "evidence": "The keyed answer is 'It stays dark the whole time'. My broken toggle real run printed 'set() was called 5 times' and refused to open real pins. Lesson 9:207 says 'never changed', and question 11 itself explains that a previously lit LED may stay lit after release.",
+   "suggestion": "State that green is off at the start, or key an answer saying the program leaves the LED unchanged because the self-test fails.",
+   "status": "fixed",
+   "response": "Question 10 now says that the green LED was off before, and the explanation says that it stays as it was. The key is unchanged. Lesson 9 already said 'never changed'."
+  },
+  {
+   "id": "03-28",
+   "severity": "minor",
+   "where": "content/m03/lab-review.md:294; code/cmake/Course.cmake:68,95–104",
+   "claim": "The closing sentence implies that later programs compile the learner's own edited lab header.",
+   "evidence": "'Whenever a later program lights an LED, it runs the lines you wrote today.' Course.cmake includes netkit/include and adds only the current module's lab directory for lab targets. Lesson 3:152 identifies the finished copy; lab.md:156 specifically needs an extra leading -I to use the learner's header with crossing.",
+   "suggestion": "Say later programs use the finished netkit implementation of the same interface, not edits in m03-gpio/lab/starter.",
+   "status": "fixed",
+   "response": "The walkthrough now says that later programs are built with the finished copy in netkit/include, with the same interface, and not with the student's file."
+  }
+ ]
 }

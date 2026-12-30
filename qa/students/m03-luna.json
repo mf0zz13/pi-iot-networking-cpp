@@ -1,0 +1,78 @@
+{
+ "student": "luna",
+ "module": "03",
+ "quiz": {
+  "module": "03",
+  "score": 9,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    2,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   7,
+   8,
+   10
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "13/13",
+  "test_runs": 2,
+  "learned": [
+   "A new state needs to stay consistent for a quiet period before I should accept it. If an opposite reading comes first, the quiet timer starts over.",
+   "The GPIO code can sit behind an interface, so the main logic does not need to know whether a real pin or a fake is doing the work. A fake should obey the interface closely and expose enough history to catch mistakes.",
+   "A button can bounce and create several electrical changes from one physical press. Debouncing filters those changes, but a setting that is too long can hide a brief press."
+  ],
+  "confusing": [
+   {
+    "where": "read/04-asking-for-a-pin.md — The values: which lines, and what",
+    "what": "I had to pause to understand that mask names the requested lines while bits contains their values; setting bits alone does not select a line."
+   },
+   {
+    "where": "read/06-edges-and-poll.md — The notes wait in a queue",
+    "what": "I initially mixed up the timestamp of an event with when my program finally reads it, and needed to keep the bounded queue behavior in mind."
+   },
+   {
+    "where": "read/07-one-press-many-edges.md — Wait until it is quiet",
+    "what": "The rule for restarting the settle period made sense, but I had to trace the example to see why a too-long interval can erase a short press entirely."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "For the new task's timer, I used chrono duration comparison and class member initialization; these are basic C++ ideas I already knew, but the task text did not teach them."
+  ],
+  "errors_found": [],
+  "hardest_step": "Keeping the candidate state and its start time straight while implementing the nonblocking settle rule.",
+  "explain_back": [
+   "A new state needs to stay consistent for a quiet period before I should accept it. If an opposite reading comes first, the quiet timer starts over.",
+   "The GPIO code can sit behind an interface, so the main logic does not need to know whether a real pin or a fake is doing the work. A fake should obey the interface closely and expose enough history to catch mistakes.",
+   "A button can bounce and create several electrical changes from one physical press. Debouncing filters those changes, but a setting that is too long can hide a brief press."
+  ],
+  "task_notes": "Lesson 7's debounce lesson helped most: I translated its quiet-time idea to repeated readings and kept a candidate state plus its first-seen time. I initially missed that a reading matching the already-accepted state must cancel the pending candidate; I added that reset."
+ },
+ "evidence": {
+  "pack_id": "6121c669e39c45ca9aecd7814a5d6500",
+  "pack": "sha256:05ae0a176332f938efe8fb7b0d2883c31ed4d01e2c22104a786f31fbdf4b3126",
+  "source": "sha256:d3dc71681a7cc717829e426e70314d4acbd756e7b5ffc3706371acffad660077",
+  "revision": "e90a9533bd522895ae7b65c6a418ad84018336dd",
+  "graded": "2026-12-29T23:33:51-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}
