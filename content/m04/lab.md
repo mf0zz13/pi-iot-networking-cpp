@@ -15,6 +15,7 @@ Write the header that every later protocol of the course stands on: a `ByteWrite
 |---|---|
 | `include/nk/bytes.hpp` | TODO 1 to 7 |
 | `report.cpp` | nothing; a program that uses your header |
+| `lamps.hpp` | nothing; the class `Lamps` from the tutorial, which `report.cpp` uses |
 
 These parts of the header are done:
 
@@ -47,7 +48,7 @@ This is called **chaining**. The code then reads like the description of the for
 ## Requirements
 
 1. `u16(v)` appends two bytes, `u32(v)` four and `u64(v)` eight, the most significant one first. Each returns the writer itself.
-2. `bytes(v)` and `text(v)` append exactly what they are given: no length in front, no zero at the end. Empty input appends nothing. Both return the writer itself.
+2. `bytes(v)` and `text(v)` append exactly what they are given: no length in front, no zero at the end. Empty input appends nothing. Both return the writer itself. One thing is the caller's duty: `v` must not look at the writer's own bytes. So `w.bytes(w.view())` is not allowed. While the vector grows, it may move its bytes, and the view would look at memory that is gone (module 02). Whoever needs that makes a copy first. You don't have to check for it.
 3. `ByteReader::bytes(n)` returns a view of the next `n` bytes and moves the position past them. A field that ends exactly at the end of the data is fine. `bytes(0)` always works, also at the end, and returns an empty view.
 4. If fewer than `n` bytes are left, `bytes(n)` throws a `ParseError`, and the position stays where it was. That holds for every `n`, also for the largest number that fits into a `std::size_t`. You choose the text of the exception.
 5. `u8`, `u16`, `u32` and `u64` read big-endian. If the number is cut off, they throw a `ParseError`, and the position doesn't move.
@@ -84,7 +85,9 @@ Start on paper. Write down the bytes of this message: node 7, report 300, status
 | TODO 6 | `sign_extend` | 10/13 |
 | TODO 7 | `hexdump` | 13/13 |
 
-Run `./check.sh 04` after each one. When you fill in a function, delete its `throw` and the `(void)` lines. A `(void)name;` only stops the compiler from complaining about an unused name.
+Run `./check.sh 04` after each one. It prints two counts. The first is the one in the table. The second is about the given program, built with your header: it begins at 2/6, and reaches 6/6 with TODO 7. Look at the first until then.
+
+When you fill in a function, delete its `throw` and the `(void)` lines. A `(void)name;` only stops the compiler from complaining about an unused name.
 
 If `check.sh` ends with `BUILD FAILED`, no test has run yet. Read the first error: it names a file and a line, and that is nearly always the function you changed last.
 
@@ -144,7 +147,7 @@ The tests compare your bytes with bytes that were worked out by hand. This is wh
         test_bytes.cpp:86: hex(ByteWriter().u16(0x012C).view()) was 2c 01, expected 01 2c
 ```
 
-For the hexdump, both versions stand below each other, and a `^` marks the first difference. The lab is finished when both commands end with `13/13 passed`.
+For the hexdump, both versions stand below each other, and a `^` marks the first difference. The lab is finished when both commands end with `13/13 passed` and `6/6 passed`.
 
 ## On the bench
 
@@ -176,6 +179,8 @@ bad report: message ends too early
 ```
 
 The LEDs stay dark. The words after `bad report:` are the text of your own exception.
+
+Look into `report.cpp` once, at the places where it doesn't trust its input. It reads at most one byte more than the largest report has, however much the other side sends. It prints a name through the filter of the dump, because a stranger has chosen those bytes. And the limit of 255 for a name counts bytes: `é` needs two.
 
 > **Pi 4B limit:** The lamps field is checked when the report is written: `encode 7 300 8 …` is refused, because the breadboard has three LEDs and 8 would need a fourth.
 

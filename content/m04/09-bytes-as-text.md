@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
 
 - `digits` is the list of all sixteen hex digits, in order. A nibble is a number from 0 to 15, so it can be the index: `digits[b >> 4]` is the left digit, `digits[b & 0x0F]` the right one. No stream, and no setting that you have to switch back.
 - `printable` checks **both** ends, `0x20` and `0x7E`.
-- `b` is a `std::uint8_t`. With a plain `char` on a PC, `b >> 4` could be negative, and so would the index be.
+- `b` is a `std::uint8_t`. With a plain `char` on a PC, `b` could be negative. `b >> 4` stays negative then (lesson 5), and so would the index be.
 
 ## Run it
 
@@ -112,7 +112,7 @@ One letter, two bytes, two dots. And the character `1` is `31`, not `01`.
 
 In the lab you write a `hexdump` that puts 16 of these into one line. You will use it in nearly every later module. When a protocol doesn't work, the first question is always: what did they really send?
 
-> **Common mistake:** Printing received bytes straight to the terminal. Most do nothing, but there are sequences that change its colours, clear the screen, or worse. If your terminal ever shows only rubbish, type `reset` and press Enter. A dump is safe, because it prints dots for all of these.
+> **Common mistake:** Printing received bytes straight to the terminal. Most do nothing, but there are sequences that change its colours, clear the screen, or worse. If your terminal ever shows only rubbish, type `reset` and press Enter. A dump is safe, because it prints dots for all of these. A received **name** deserves the same care: it looks like text, but a stranger has chosen its bytes. The program of the lab sends it through such a filter before it prints it.
 
 > **Coming from C#:** `Convert.ToHexString(bytes)` gives you the hex half in one call. C++ has nothing so handy, so you build it once and keep it.
 

@@ -92,7 +92,10 @@ int run(int argc, char** argv) {
 
 int main(int argc, char** argv) {
   try {
-    return run(argc, argv);
+    const int result = run(argc, argv);
+    std::cout << std::flush;
+    if (!std::cout) throw std::runtime_error("cannot write to standard output");
+    return result;
   } catch (const std::exception& problem) {
     std::cerr << "read_report: " << problem.what() << "\n";
     return 1;
@@ -100,7 +103,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-`main` stays like this until the end. All later changes go into `run`, or above it.
+`main` stays like this until the end. All later changes go into `run`, or above it. The two lines after `run` are the question from module 01: did the output really get out? Without them, a full disk would end with exit code 0.
 
 **Run it.**
 
@@ -182,9 +185,9 @@ class Lamps {
   Lamps() : red_(open_led(17, "red")), yellow_(open_led(27, "yellow")), green_(open_led(22, "green")) {}
   ~Lamps() {
     try {
-      show(0);   // leave the breadboard dark
+      off();   // also when an exception ends the program early
     } catch (const std::exception&) {
-      // a destructor must not throw; there is nothing useful left to do here
+      // a destructor must not throw, and off() has tried all three
     }
   }
   Lamps(const Lamps&) = delete;
@@ -194,6 +197,19 @@ class Lamps {
     red_->set((value & 0b100) != 0);
     yellow_->set((value & 0b010) != 0);
     green_->set((value & 0b001) != 0);
+  }
+
+  // If one LED fails, the others still get their request. Only then is the failure reported.
+  void off() {
+    std::string problem;
+    for (nk::OutputPin* led : {red_.get(), yellow_.get(), green_.get()}) {
+      try {
+        led->set(false);
+      } catch (const std::exception& e) {
+        problem += std::string(problem.empty() ? "" : "; ") + e.what();
+      }
+    }
+    if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
   }
 
  private:
@@ -213,6 +229,7 @@ And put this at the very beginning of `run`, above the vector:
       lamps.show(value);
       std::this_thread::sleep_for(1s);
     }
+    lamps.off();
     return 0;
   }
 ```
@@ -230,11 +247,16 @@ And put this at the very beginning of `run`, above the vector:
 7 = 0000 0111          all three
 ```
 
-Green changes at every step, yellow at every second one, and red only once. Each place changes half as often as the one to its right. At the end all three go off.
+Green changes at every step, yellow at every second one, and red only once. Each place changes half as often as the one to its right. At the end the program switches all three off.
 
 **Why.** `0b100` is a number written in binary, the third spelling that C++ knows beside `4` and `0x4`. Here it shows the three switches best.
 
-`open_led` is the function from the crossing in module 03. `Lamps` doesn't know whether its pins are real. It is an owner, as in module 02: when it goes out of scope, its destructor switches the LEDs off. You remember that a `GpioOutput` doesn't do that by itself. (If you stop the program with Ctrl-C, no destructor runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0` helps.)
+`open_led` is the function from the crossing in module 03. `Lamps` doesn't know whether its pins are real. It is an owner, as in module 02, and a `GpioOutput` doesn't switch its LED off by itself. So `Lamps` does it, in two places:
+
+- **`run` calls `off()`** when all went well. If an LED can't be switched off, `off()` still asks the other two, and then throws. You get a message and exit code 1.
+- **The destructor calls `off()` again.** It is there for the case that an exception ends `run` early. It must not throw, so it can only try.
+
+Both happen while the pins are still ours. What a pin does after the program has given it back is up to the kernel, as you know from module 03. (If you stop the program with Ctrl-C, no destructor runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0` helps.)
 
 > **Pi 4B limit:** Three output pins make a display for three bits. With all three LEDs on, the pins give about 11 mA together, of the 50 that they may. That is why the lamps field of our format has exactly three bits, and why the value 7 needs no special care.
 
@@ -284,17 +306,20 @@ In `run`, below `print_bytes(bytes);`, add:
   Lamps lamps;
   lamps.show(report.lamps);
   std::this_thread::sleep_for(3s);
+  lamps.off();
 ```
 
-**Run it.** After the list of bytes, the program prints this, and red and green are lit for three seconds:
+**Run it** with a whole report again. After the list of bytes, the program prints the lines below, and red and green are lit for three seconds:
 
 ```text
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
+…
 node 7, report 300
 alarm yes, retries 1, lamps 5
 temperature -2.00 C
 ```
 
-Each value should match your sheet. Then try a warm day, `09 29` in place of `ff 38`, and −1.00 °C with the bytes that you worked out in lesson 5.
+Each value should match your sheet. Then change the last two bytes. `09 29` is a warm day, 23.45 °C. For −1.00 °C, use the two bytes that you worked out in lesson 5. (They were `ff 9c`.)
 
 **Why.** Each line of `decode` is one line of the format. In the last one, the two bytes are first joined to one pattern of 16 bits, and only then read as signed.
 
@@ -304,35 +329,53 @@ A struct is right here. Lesson 8 warned about sending a struct's *memory*. This 
 
 **Goal.** Catch the program telling lies, and stop it.
 
-Cut the report off after three bytes. With the program as it is now, we got this:
+**Read this before you run it.** The next command makes the program do something that C++ forbids, and we do it on purpose. `decode` reads six bytes and will get only three. That is undefined behaviour (module 01): nobody can promise what happens. So keep the real pins out of it, and write `NK_SIM=1` in front of every command of this step.
+
+Cut the report off after three bytes. This is **one possible** result, the one we got. Yours may show other values, or the program may crash:
 
 ```text
-pi@sentinel:~/bench $ ./read_report 07 01 2c
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
   byte 0   07   0000 0111
   byte 1   01   0000 0001
   byte 2   2c   0010 1100
 node 7, report 300
 alarm no, retries 0, lamps 5
 temperature 0.00 C
+[red] ON
+[green] ON
+[red] off
+[green] off
 ```
 
-There is **no error message**. "Alarm no", "lamps 5" and "0.00 C" come from bytes that you never sent, and red and green light up for it. Your values may be different, and may change from run to run. The program has read memory behind the data, and called it weather. 0.00 °C is a temperature that you would believe.
+There is **no error message**. "Alarm no", "lamps 5" and "0.00 C" come from bytes that you never sent. On the breadboard, red and green would have lit up for it. The program has read memory behind the data, and called it weather. 0.00 °C is a temperature that you would believe.
 
-Ask Valgrind, as in module 01. `NK_SIM=1` leaves the real pins out of it:
+Which read is the first wrong one? The span has three elements, at the positions 0, 1 and 2. So it is `bytes[3]`, the status, and after it `bytes[4]` and `bytes[5]`. Now see what a tool finds. Ask Valgrind, as in module 01:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 valgrind -q ./read_report 07 01 2c
 …
-==2415833== Invalid read of size 1
-==2415833==    at 0x10BCD4: decode(…) (read_report.cpp:92)
-==2415833==    by 0x10C09F: run(int, char**) (read_report.cpp:121)
-==2415833==    by 0x10C15B: main (read_report.cpp:132)
-==2415833==  Address 0x4de3124 is 0 bytes after a block of
+==2890816== Invalid read of size 1
+==2890816==    at 0x10BFD4: decode(…) (read_report.cpp:105)
+==2890816==    by 0x10C3A7: run(int, char**) (read_report.cpp:134)
+==2890816==    by 0x10C46F: main (read_report.cpp:146)
+==2890816==  Address 0x4de3124 is 0 bytes after a block of
              size 4 alloc'd
 …
 ```
 
-(Shortened. The line numbers are ours.) An invalid read in `decode`, right behind the vector's memory. That is byte 4, and a second report like it follows for byte 5. And byte 3, the status? The vector had reserved room for four bytes, so reading it is no invalid access. But nobody ever wrote it, and Valgrind says that further down: `Conditional jump or move depends on uninitialised value(s)`.
+(Shortened. The line numbers are ours.) An invalid read in `decode`, right behind the vector's block of memory. That is `bytes[4]`, and a second message follows for `bytes[5]`.
+
+Why no such message for `bytes[3]`? Valgrind knows nothing about your span. It watches blocks of memory, and the vector had asked for a block of four bytes, one more than it uses. **Reserved room is not data.** `bytes[3]` is as forbidden as the other two, although Valgrind lets the read pass. It only notices later that nobody ever wrote that byte: `Conditional jump or move depends on uninitialised value(s)`.
+
+GCC's library can check the index itself, if you ask for it. Compile once more with `-D_GLIBCXX_ASSERTIONS` added to the command, and run the same three bytes. Now the program stops at the first wrong read, `bytes[3]`:
+
+```text
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
+…span:286: …
+  Assertion '__idx < size()' failed.
+```
+
+(Shortened too.) A tool that says nothing about a line has not declared it correct. The rule is the span's size, and the cure is to check it yourself.
 
 Now add the check, as the first thing in `decode`:
 
@@ -342,17 +385,17 @@ Now add the check, as the first thing in `decode`:
   }
 ```
 
-Compile, and **run it** again:
+Compile with the usual command, and **run it** again:
 
 ```text
-pi@sentinel:~/bench $ ./read_report 07 01 2c
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
   byte 0   07   0000 0111
   byte 1   01   0000 0001
   byte 2   2c   0010 1100
 read_report: a report has 6 bytes, this has 3
 ```
 
-Send one byte too many as well, `07 01 2c 8d ff 38 00`. All seven are listed, because `print_bytes` runs before `decode`. Then the report is refused: `a report has 6 bytes, this has 7`.
+Send one byte too many as well, `NK_SIM=1 ./read_report 07 01 2c 8d ff 38 00`. All seven are listed, because `print_bytes` runs before `decode`. Then the report is refused: `a report has 6 bytes, this has 7`.
 
 **Why.** A wrong value that looks right is worse than an error. This format has a fixed size, so a single comparison is enough. It is `!=` and not `<`, because a report that is too long is damaged too, and decoding its first six bytes would hide that.
 
@@ -376,7 +419,7 @@ std::vector<std::uint8_t> encode(const Report& report) {
 }
 ```
 
-In `run`, below the pause of three seconds, add:
+In `run`, below `lamps.off();` at the end, add:
 
 ```cpp
 
@@ -387,9 +430,11 @@ In `run`, below the pause of three seconds, add:
   print_bytes(encode(report));
 ```
 
-**Run it.** The end of the output:
+**Run it** with the whole report, all six bytes. The end of the output:
 
 ```text
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
+…
 next report:
   byte 0   07   0000 0111
   byte 1   01   0000 0001

@@ -27,8 +27,9 @@ int main() {
       static_cast<std::uint8_t>(number >> 8), static_cast<std::uint8_t>(number)};
   show("written with shifts:", wire);
 
-  std::cout << "this processor is " << (std::endian::native == std::endian::little ? "little" : "big")
-            << "-endian\n\n";
+  const bool little = std::endian::native == std::endian::little;
+  const bool big = std::endian::native == std::endian::big;
+  std::cout << "this processor is " << (little ? "little-endian" : big ? "big-endian" : "neither") << "\n\n";
 
   // What a receiver gets when it copies the bytes of a message straight into a number.
   const std::array<std::uint8_t, 2> received{0x01, 0x2C};

@@ -2,15 +2,25 @@
 
 **Where we are.** You can write a message field by field, and look at the result in a dump. All fields had a fixed size, and all bytes were there. A name can be short or long, so the message has to say how long it is. Then your program does what a stranger tells it. This lesson is about the moment before it does.
 
-## Five characters follow
+## Five bytes follow
 
-The usual way is to send the length first, and then the characters:
+The usual way is to send the length first, and then the text:
 
 ```text
   05   70  6f  72  63  68
   |    '-------------------  p o r c h
-  '--- 5 characters follow
+  '--- 5 bytes follow
 ```
+
+What does the length count? `porch` has five letters and five bytes, so you can't tell. An `é` shows it. From lesson 9 you know that it is one letter and two bytes:
+
+```text
+  02   c3  a9
+  |    '-----  é
+  '--- 2 bytes follow, for 1 letter
+```
+
+**The length counts bytes, not letters.** The receiver has to know how many bytes to take, before it knows what they mean. In C++, `name.size()` counts bytes too, so it is the right number to send. And because our length is a single byte, a name can have at most 255 **bytes**. That may be fewer than 255 letters.
 
 When you decode this on paper, a finger moves along the bytes. In code, the finger is a variable called `position`. Each read does three things, **in this order**:
 
@@ -20,24 +30,26 @@ When you decode this on paper, a finger moves along the bytes. In code, the fing
 
 > **Key term — bounds check:** testing that a position lies inside the data **before** you use it. In C++ nobody does this for you.
 
-What if the message says `ff`, 255 characters, and only five follow? Without step 1, the program reads 250 bytes of whatever comes next in its memory, and calls it a name. If it sends that name back, it hands its memory to a stranger. A famous hole in the internet's security software was exactly this: "please repeat these 60,000 bytes", in a message that contained one.
+What if the message says `ff`, 255 bytes, and only five follow? Without step 1, the program reads past the end of its data. That is undefined behaviour (module 01). It may crash. It may also read 250 bytes of whatever comes next in its memory, and call it a name. If it sends that name back, it hands its memory to a stranger. A famous hole in the internet's security software was exactly this: "please repeat these 60,000 bytes", in a message that contained one.
 
 ## The check that wraps
 
 Step 1 looks harmless. Here are four ways to write it. `size` is the length of the whole message:
 
-| | Refuse if | |
+| Check | Refuse if | |
 |---|---|---|
 | A | `position + length > size` | what most people write first |
 | B | `size - length < position` | looks clever |
 | C | `length >= size - position` | looks careful |
-| D | `length > size - position` | |
+| D | `length > size - position` | the one we use |
 
 In mathematics, A, B and D are the same. But a `std::size_t` has no numbers below 0, and it has a largest one. One step past either end, it goes on at the other end, like the counter with four wheels in lesson 5. If a stranger chooses `length`, it can be one for which the sum or the difference wraps.
 
 In D, `size - position` can't wrap. `position` is never larger than `size`, because only your own code moves it, and only after a check. That is `remaining`, the number of bytes that are left. **Remember:** compare the length with what remains, never with a sum.
 
 Try it with your finger on `05 70 6f 72 63 68`. After the length byte, `position` is 1 and five bytes remain. 5 is not more than 5, so you take the name and move on by 5, to position 6. With `ff` in front, 255 is more than 5. You refuse, and your finger stays at position 1.
+
+A refusal concerns only this one read. The finger hasn't moved, so all five bytes are still there. If the program then asks for something shorter, that read works, and starts at the same position.
 
 ```visual
 file: finger-moves.html
@@ -57,7 +69,7 @@ text: The message is a row of six cards at the positions 0 to 5: the length byte
 "Refuse" means: throw an exception. There is no sensible name to return. But two different things can go wrong here, and they deserve different types:
 
 - **The data is damaged.** It comes from outside, and your program is fine. We throw a `ParseError`, a type of our own, built on `std::runtime_error` from module 02.
-- **The caller asked for something impossible,** such as a name of 300 characters with a length of one byte. That is a mistake in a program, or in what its user typed. C++ has `std::invalid_argument` for it, in `<stdexcept>`.
+- **The caller asked for something impossible,** such as a name of 300 bytes with a length of one byte. That is a mistake in a program, or in what its user typed. C++ has `std::invalid_argument` for it, in `<stdexcept>`.
 
 The difference matters to whoever catches them. A damaged message is an ordinary event: ignore it, and wait for the next one. An impossible argument has to be repaired by a person.
 
@@ -81,9 +93,9 @@ struct ParseError : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// One byte for the length, then the characters.
+// One byte for the length, counted in bytes, and then the bytes of the name.
 std::vector<std::uint8_t> encode_name(std::string_view name) {
-  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 characters");
+  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 bytes");
   std::vector<std::uint8_t> message{static_cast<std::uint8_t>(name.size())};
   for (const char c : name) message.push_back(static_cast<std::uint8_t>(c));
   return message;
@@ -96,7 +108,7 @@ std::string decode_name(std::span<const std::uint8_t> message) {
 
   const std::size_t remaining = message.size() - position;
   if (length > remaining) {
-    throw ParseError(std::to_string(length) + " characters promised, " +
+    throw ParseError(std::to_string(length) + " bytes promised, " +
                      std::to_string(remaining) + " left");
   }
   const std::span<const std::uint8_t> text = message.subspan(position, length);
@@ -158,10 +170,10 @@ int main(int argc, char** argv) {
 ```text
 pi@sentinel:~/course/code $ ./build/m04/length_lies
 honest   name 'porch'
-cut off  refused: 5 characters promised, 2 left
-lying    refused: 255 characters promised, 5 left
+cut off  refused: 5 bytes promised, 2 left
+lying    refused: 255 bytes promised, 5 left
 empty    refused: no length byte
-too long a name has at most 255 characters
+too long a name has at most 255 bytes
 pi@sentinel:~/course/code $ ./build/m04/length_lies checks
               length   A        B        C        D
                    5   accept   accept   refuse   accept
@@ -179,7 +191,7 @@ In the table, `position` is 1 and `size` is 6, so five bytes are left. The right
 
 With a length of one byte, A would never have failed, because 255 can't make the sum wrap. It waits for the first format with a length of 64 bits, or for the first caller who passes on any number at all.
 
-> **Common mistake:** Moving first and checking later. If `position` has passed the end, `size - position` wraps as well, and from then on D accepts everything too. A refused read must leave the position where it was.
+> **Common mistake:** Moving first and checking later. If `position` has passed the end, `size - position` wraps as well, to an enormous number, and from then on D accepts nearly every length too. A refused read must leave the position where it was.
 
 > **Coming from C#:** There, an index past the end throws, and `new Span<byte>(…).Slice(1, 255)` does too. C++'s `std::span` has the same shape and none of the checks. The habits from C# are right. The safety net is missing.
 
@@ -216,7 +228,7 @@ With a length of one byte, A would never have failed, because 255 can't make the
 
 ## Recap
 
-- Check, then take, then move. A refused read moves nothing.
+- A length counts bytes. Check, then take, then move. A refused read moves nothing.
 - Compare the length with what remains. Sums and differences with a stranger's number can wrap.
 - `ParseError`: the data is damaged. `std::invalid_argument`: the caller asked for something impossible.
 

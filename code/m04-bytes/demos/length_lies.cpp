@@ -15,9 +15,9 @@ struct ParseError : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// One byte for the length, then the characters.
+// One byte for the length, counted in bytes, and then the bytes of the name.
 std::vector<std::uint8_t> encode_name(std::string_view name) {
-  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 characters");
+  if (name.size() > 255) throw std::invalid_argument("a name has at most 255 bytes");
   std::vector<std::uint8_t> message{static_cast<std::uint8_t>(name.size())};
   for (const char c : name) message.push_back(static_cast<std::uint8_t>(c));
   return message;
@@ -30,7 +30,7 @@ std::string decode_name(std::span<const std::uint8_t> message) {
 
   const std::size_t remaining = message.size() - position;
   if (length > remaining) {
-    throw ParseError(std::to_string(length) + " characters promised, " +
+    throw ParseError(std::to_string(length) + " bytes promised, " +
                      std::to_string(remaining) + " left");
   }
   const std::span<const std::uint8_t> text = message.subspan(position, length);

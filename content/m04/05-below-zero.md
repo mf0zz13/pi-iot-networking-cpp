@@ -67,18 +67,28 @@ Minus 200 hundredths is **−2.00 °C**. It is freezing on the porch.
 
 C++ knows the rule for its own types. If the pattern is in a `std::uint16_t` called `raw`, then `static_cast<std::int16_t>(raw)` is the signed reading. The other direction works too: `static_cast<std::uint16_t>(-100)` is the pattern of −100.
 
-It can't help with odd widths. Some sensors send 12 bits, and you will meet one in module 05. Its −1 is `fff`. Put that into a 16-bit variable:
+It can't help with odd widths. Some sensors send 12 bits, and you will meet one in module 05. Its −1 is `fff`, twelve ones. A 16-bit variable has four more places above them. What belongs there?
 
 ```text
- 12 bits:              1111 1111 1111     sign bit 1: -1
- in 16 bits:      0000 1111 1111 1111     sign bit 0: 4095
-                  ^
-                  the top bit of the variable, not of the number
+ the number, 12 bits        1111 1111 1111     -1
+
+ WRONG: zeros above    0000 1111 1111 1111   4095
+ RIGHT: ones above     1111 1111 1111 1111     -1
+                       ^
+                       the sign bit of the variable
 ```
+
+If you store the twelve bits and do nothing else, you get the wrong row. The cast to `std::int16_t` looks at the top bit of the variable, finds 0, and reads a large positive number.
 
 > **Key term — sign extension:** making a signed number wider without changing its value. If its sign bit is 1, all the new bits above it must become 1 as well.
 
 You can copy the sign bit upwards, as the name says, or use the subtraction rule. Both give the same number. The rule needs only the width: for 12 bits, subtract 4096.
+
+## Shifting a negative number
+
+In lesson 3, zeros came in from the left. For a negative `int` that would be wrong: a 0 in the top place would make it positive. So `>>` copies the sign bit instead, and ones come in. The number stays negative, but it is always rounded **down**: `-200 >> 4` is −13. A division rounds toward zero: `-200 / 16` is −12. So for negative numbers `>>` is not the same as dividing.
+
+To take a number apart into bytes, you want the pattern and not the value. Turn it into its unsigned pattern first, and shift that. Then the rule from lesson 3 holds again.
 
 ## See it in C++
 
@@ -112,7 +122,12 @@ int main() {
   // It does not know it for odd widths. In a larger type, the sign bit of four bits is not on top.
   const std::uint16_t four_bits = 0xE;
   std::cout << "e as int16_t:      " << static_cast<std::int16_t>(four_bits) << "   (wrong)\n";
-  std::cout << "e as 4 bits:       " << signed4(four_bits) << "\n";
+  std::cout << "e as 4 bits:       " << signed4(four_bits) << "\n\n";
+
+  // Shifting a negative number down copies its sign bit. That rounds down, and / rounds toward 0.
+  const int hundredths = -200;
+  std::cout << "-200 >> 4:         " << (hundredths >> 4) << "\n";
+  std::cout << "-200 / 16:         " << hundredths / 16 << "\n";
   return 0;
 }
 ```
@@ -140,6 +155,9 @@ ff38 as uint16_t:  65336
 ff38 as int16_t:   -200
 e as int16_t:      14   (wrong)
 e as 4 bits:       -2
+
+-200 >> 4:         -13
+-200 / 16:         -12
 ```
 
 Look at `0x7` and `0x8`. They are neighbours as patterns, and as signed numbers they are 15 apart, the largest and the smallest. That is the seam of the signed ring.
@@ -168,7 +186,7 @@ Look at `0x7` and `0x8`. They are neighbours as patterns, and as signed numbers 
 
 ## Recap
 
-- In two's complement, a sign bit of 1 means: subtract 2 to the power of the width.
+- In two's complement, a sign bit of 1 means: subtract 2 to the power of the width. `>>` copies that bit, so shift the unsigned pattern when you want bytes.
 - The bits don't say whether they are signed. The format has to.
 - C++ converts whole types. For odd widths you extend the sign yourself.
 

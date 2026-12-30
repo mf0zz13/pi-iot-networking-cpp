@@ -33,10 +33,12 @@ Our own messages in this course are big-endian too. The bytes then read from lef
 
 You could ask "which processor is this, and do I have to swap?" Every such question is a chance to get it wrong. There is a better way: don't look at how the number lies in memory. Work with its **value**.
 
-`number >> 8` means "divided by 256", on every machine. So:
+For an unsigned number, `number >> 8` means "divided by 256", on every machine. So:
 
 - **To send 16 bits big-endian:** first the byte `number >> 8`, then the byte `number`.
 - **To receive them:** `first << 8 | second`.
+
+A signed number, like the temperature, is turned into its unsigned pattern first: `static_cast<std::uint16_t>(temperature)`, as in lesson 5.
 
 There is no swap and no question about the processor. With four bytes it works the same way: `number >> 24`, `number >> 16`, `number >> 8`, and `number` itself. If you copied the memory instead, the message would start with the *least* significant byte, and whoever reads it big-endian would get another number.
 
@@ -92,8 +94,9 @@ int main() {
       static_cast<std::uint8_t>(number >> 8), static_cast<std::uint8_t>(number)};
   show("written with shifts:", wire);
 
-  std::cout << "this processor is " << (std::endian::native == std::endian::little ? "little" : "big")
-            << "-endian\n\n";
+  const bool little = std::endian::native == std::endian::little;
+  const bool big = std::endian::native == std::endian::big;
+  std::cout << "this processor is " << (little ? "little-endian" : big ? "big-endian" : "neither") << "\n\n";
 
   // What a receiver gets when it copies the bytes of a message straight into a number.
   const std::array<std::uint8_t, 2> received{0x01, 0x2C};
@@ -107,7 +110,7 @@ int main() {
 
 - `std::memcpy(to, from, count)` from `<cstring>` copies `count` bytes from one address to another, as they lie there. Here it shows us the number the way the processor keeps it.
 - The four shifts move the byte we want into the lowest eight bits. The cast to `std::uint8_t` cuts off the rest.
-- `std::endian::native` is a constant from `<bit>`, new in C++20. It has the value `std::endian::little` or `std::endian::big`, depending on the processor that the program is compiled for. It is good for a demo and for curious people. Code that shifts never needs it.
+- `std::endian::native` is a constant from `<bit>`, new in C++20. It tells you about the processor that the program is compiled for. On every machine of this course it equals `std::endian::little`. The other name is `std::endian::big`. The standard allows processors with a mixed order too, and there `native` equals neither. So the demo asks for both. It is good for a demo and for curious people. Code that shifts never needs it.
 
 ## Run it
 

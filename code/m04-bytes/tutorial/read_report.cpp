@@ -64,9 +64,9 @@ class Lamps {
   Lamps() : red_(open_led(17, "red")), yellow_(open_led(27, "yellow")), green_(open_led(22, "green")) {}
   ~Lamps() {
     try {
-      show(0);   // leave the breadboard dark
+      off();   // also when an exception ends the program early
     } catch (const std::exception&) {
-      // a destructor must not throw; there is nothing useful left to do here
+      // a destructor must not throw, and off() has tried all three
     }
   }
   Lamps(const Lamps&) = delete;
@@ -76,6 +76,19 @@ class Lamps {
     red_->set((value & 0b100) != 0);
     yellow_->set((value & 0b010) != 0);
     green_->set((value & 0b001) != 0);
+  }
+
+  // If one LED fails, the others still get their request. Only then is the failure reported.
+  void off() {
+    std::string problem;
+    for (nk::OutputPin* led : {red_.get(), yellow_.get(), green_.get()}) {
+      try {
+        led->set(false);
+      } catch (const std::exception& e) {
+        problem += std::string(problem.empty() ? "" : "; ") + e.what();
+      }
+    }
+    if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
   }
 
  private:
@@ -140,6 +153,7 @@ int run(int argc, char** argv) {
       lamps.show(value);
       std::this_thread::sleep_for(1s);
     }
+    lamps.off();
     return 0;
   }
 
@@ -153,6 +167,7 @@ int run(int argc, char** argv) {
   Lamps lamps;
   lamps.show(report.lamps);
   std::this_thread::sleep_for(3s);
+  lamps.off();
 
   report.number = static_cast<std::uint16_t>(report.number + 1);
   report.alarm = false;
@@ -164,7 +179,10 @@ int run(int argc, char** argv) {
 
 int main(int argc, char** argv) {
   try {
-    return run(argc, argv);
+    const int result = run(argc, argv);
+    std::cout << std::flush;
+    if (!std::cout) throw std::runtime_error("cannot write to standard output");
+    return result;
   } catch (const std::exception& problem) {
     std::cerr << "read_report: " << problem.what() << "\n";
     return 1;

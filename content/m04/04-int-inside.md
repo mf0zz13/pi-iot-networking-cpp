@@ -8,9 +8,25 @@ A form has a box with room for two digits. You don't calculate inside the box. Y
 
 C++ does the same with its small types. Before it calculates with a `std::uint8_t` or `std::uint16_t`, it turns the value into an `int`.
 
-> **Key term — integer promotion:** the automatic step from a small whole-number type to `int` before any calculation. The value stays the same, the type doesn't.
+> **Key term — integer promotion:** the automatic step from a small whole-number type to `int` before a calculation. The value stays the same, the type doesn't.
 
-An `int` on the Pi has 32 bits, and one of them is for the sign. Most of the time this helps you: `byte << 8` doesn't lose anything, because there is room above. In three places it surprises people.
+That is the first step, and it concerns small types only. The result's type depends on the operator as well:
+
+- **`+`, `-`, `&`, `|`, `^` and comparisons** need the same type on both sides. If an `int` meets an `unsigned`, the `int` is turned into an `unsigned`.
+- **A shift** looks at its left side only. The distance on the right changes nothing.
+
+With a `std::uint8_t` called `b`:
+
+| Expression | Type of the result | Why |
+|---|---|---|
+| `b + 1` | `int` | `b` is promoted, and `1` is an `int` |
+| `b + 1u` | `unsigned` | `1u` is an `unsigned`, and `b` follows |
+| `b << 8u` | `int` | only the left side counts, and `b` is promoted |
+| `1u << 8` | `unsigned` | the left side is an `unsigned` |
+
+This is why masks begin with `1u`. On the Pi, `1 << 31` puts the 1 into the sign of an `int`, and gives −2147483648. `1u << 31` has no sign to hit, and gives 2147483648.
+
+An `int` on the Pi has 32 bits, as on a PC, and one of them is for the sign. Most of the time promotion helps you: `b << 8` doesn't lose anything, because there is room above. In three places it surprises people.
 
 ## Surprise 1: `~` fills 32 bits
 
@@ -44,10 +60,10 @@ file: widen-first.html
 caption: The same two actions in a different order. Try both, and compare the upper half.
 text: Eight places in a row stand for the eight bytes of a 64-bit number, the most significant one at the left: four for the upper half and four for the lower half. At the start only the place at the far right is filled, with the byte 80, a std::uint8_t. Fields show the type, the value in hex, and whether the number is negative. You choose one of the two expressions.
   top << 24, step 1: C++ turns the byte into an int, which has 32 bits on the Pi. The lower half is 00 00 00 80, and the number is not negative.
-  Step 2: the shift by 24 moves 80 to the first place of the lower half, 80 00 00 00. Its top bit is now the sign of the int, and the number is negative.
+  Step 2: the shift by 24 moves all four bytes of the int three places to the left. The three 00 in front fall off at the left edge of the lower half, three new 00 come in from the right, and 80 is in the first place: 80 00 00 00. Its top bit is now the sign of the int, and the number is negative.
   Step 3: only now is it widened to 64 bits. The number was negative, so the four bytes of the upper half become ff, all ones. A std::uint64_t has no sign, so the result is not negative any more. It is a huge number, ffffffff80000000.
   std::uint64_t{top} << 24, step 1: the byte is widened first. A std::uint8_t is never negative, so all seven places above it become 00.
-  Step 2: the shift by 24 moves 80 to the same place as before. The upper half stays 00 00 00 00, and the result is 80000000.
+  Step 2: the shift by 24 moves all eight bytes three places to the left, and 80 lands in the same place as before. This time only zeros move into the upper half. It is still 00 00 00 00, and the result is 80000000.
   The lower half ends the same both times. The upper half shows whether the number was an int during the shift.
 ```
 
@@ -68,6 +84,16 @@ This isn't a corner case. `(1u << n) - 1` from lesson 3 makes a mask of n bits. 
 #include <string_view>
 
 int main(int argc, char** argv) {
+  unsigned width = 31;
+  if (argc == 2) {
+    const std::string_view text = argv[1];
+    const char* end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, width);
+    if (result.ec != std::errc{} || result.ptr != end) {
+      std::cerr << "int_inside: '" << text << "' is not a whole number\n";
+      return 1;
+    }
+  }
   std::cout << std::hex << std::boolalpha;
 
   // 1. Turning a byte inside out
@@ -86,11 +112,6 @@ int main(int argc, char** argv) {
   std::cout << "std::uint64_t{top} << 24  " << in_time << "\n\n";
 
   // 3. Shifting by the whole width or more
-  unsigned width = 31;
-  if (argc == 2) {
-    const std::string_view text = argv[1];
-    std::from_chars(text.data(), text.data() + text.size(), width);
-  }
   std::cout << "1u << " << std::dec << width << std::hex << " is " << (1u << width) << "\n";
   return 0;
 }
@@ -98,7 +119,7 @@ int main(int argc, char** argv) {
 
 - `sizeof` works on an expression too. It tells you the size of the result's type.
 - The two lines with `<< 24` differ in one thing: when the byte becomes 64 bits wide.
-- `width` comes from the command line, so the compiler can't know it. We need that for the third surprise.
+- `width` comes from the command line, so the compiler can't know it. We need that for the third surprise. The program refuses anything that is not a whole number, but it lets 32 and 33 through on purpose.
 
 ## Run it
 
@@ -133,7 +154,7 @@ pi@sentinel:~/course/code $ mkdir -p ~/bench
 pi@sentinel:~/course/code $ g++ -std=c++20 -g -fsanitize=undefined \
     m04-bytes/demos/int_inside.cpp -o ~/bench/int_inside
 pi@sentinel:~/course/code $ ~/bench/int_inside 32
-m04-bytes/demos/int_inside.cpp:32:75: runtime error: shift
+m04-bytes/demos/int_inside.cpp:37:75: runtime error: shift
   exponent 32 is too large for 32-bit type 'unsigned int'
 …
 ```
@@ -164,7 +185,7 @@ m04-bytes/demos/int_inside.cpp:32:75: runtime error: shift
 
 ## Recap
 
-- Before it calculates, C++ turns small types into `int`: 32 bits with a sign.
+- Before it calculates, C++ turns small types into `int`: 32 bits with a sign. An `unsigned` on the other side makes the result `unsigned`, but in a shift only the left side counts.
 - Widen first, then shift up. Cast back to a byte when you store one.
 - A shift by the full width or more is undefined, not 0.
 

@@ -33,7 +33,7 @@ The lamps are at the bottom of the byte. A mask is enough:
 
 The retries are in the middle. With a mask alone you would get `0000 1000`, which is 8, but the field contains `0001`. It has to slide down first. That is what the shift operators do:
 
-- `x >> 3` moves every bit three places to the right. The three lowest fall off, and zeros come in from the left.
+- `x >> 3` moves every bit three places to the right. The three lowest fall off. If `x` is an `unsigned`, as everywhere in this lesson, zeros come in from the left. (For a negative number it is different. That waits until lesson 5.)
 - `x << 3` moves every bit three places to the left. Zeros come in from the right.
 
 ```text
@@ -48,7 +48,7 @@ Look at the middle line. The alarm bit has come down too, and sits right above t
 
 You may leave out the mask only if there is nothing above. That is true for the alarm, the topmost field: `status >> 7` is 0 or 1. And only as long as `status` really is a single byte.
 
-The mask for a field of n bits is n ones. `(1u << n) - 1` calculates it: for four bits, `1u << 4` is `1 0000`, and one less is `1111`.
+The mask for a field of n bits is n ones. `(1u << n) - 1` calculates it: for four bits, `1u << 4` is `1 0000`, and one less is `1111`. We write `1u` and not `1`, so that the mask is an `unsigned`.
 
 ```visual
 file: slide-then-mask.html
@@ -61,7 +61,7 @@ text: The status byte 8d is shown as eight cards under the bit numbers 7 to 0. E
   The shift got rid of what was below the field, and the mask of what was above it.
 ```
 
-**On paper.** Decode `8d` on your sheet: alarm, retries, lamps. Then do the same with the status byte `b2`. The answer is in question 1.
+**On paper.** Decode `8d` on your sheet: alarm, retries, lamps. First draw a line where one field ends and the next begins: `1 | 0001 | 101`. The fields don't follow the hex digits: the retries take three bits from the first digit and one from the second. Then do the same with the status byte `b2`. The answer is in question 1.
 
 ## The way back: cut off, then slide up
 

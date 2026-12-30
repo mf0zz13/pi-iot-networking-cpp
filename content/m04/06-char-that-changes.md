@@ -106,7 +106,9 @@ Compare the block "built from plain char":
 
 Each gets one number right and the other one wrong. Neither machine is broken, and where a result is right, it is right by accident.
 
-What happened to `01 c8` in PC style? The low byte `c8` in a `char` with a sign is −56. Promotion to `int` (lesson 4) keeps the value, so the upper 24 bits are all ones. The `|` joins them with `01`, and ones win everywhere: −56 is left, and the high byte has disappeared. On the Pi, `ff` stays 255, so nothing makes the temperature negative.
+What happened to `01 c8` in PC style? The low byte `c8` in a `char` with a sign is −56. Promotion to `int` (lesson 4) keeps the value, so the upper 24 bits are all ones. The `|` joins them with `01`, and ones win everywhere: −56 is left, and the high byte has disappeared.
+
+And `ff 38` on the Pi? There `ff` is 255, a positive number. 255 × 256 + 56 = 65336. An `int` has plenty of room for that, so nothing ever makes it negative. The −200 needs somebody to say "these 16 bits have a sign", and the careless line never says it.
 
 The last block is the same on both sides. That is the goal.
 
@@ -137,7 +139,7 @@ Use `-fsigned-char` to understand the problem, not to cure it. A program that is
 ## Recap
 
 - Plain `char` goes from 0 to 255 on the Pi, and from −128 to 127 on a PC.
-- Careless code gives different wrong answers on the two, and right ones by accident.
+- Careless code fails on both, in different places: the Pi loses the minus of a negative number, and the PC damages a positive one.
 - Turn every received byte into a `std::uint8_t` before you calculate with it.
 
 In all these programs you put the first byte on top and the second one below. Who says that this is the right order? Your Pi does it the other way round.

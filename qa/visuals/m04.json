@@ -1,7 +1,7 @@
 {
  "module": "04",
  "passed": true,
- "when": "2026-12-30T01:53:57-05:00",
+ "when": "2026-12-30T15:46:27-05:00",
  "checked": {
   "finger-moves.html": {
    "sha256": "3880015e6d374aec32f251b5497280b1383be3a2da27abc43fec1b56c16b9b94",
@@ -29,14 +29,14 @@
    "notes": []
   },
   "widen-first.html": {
-   "sha256": "b9feafb548e1f15da93285ca69cc19c7fb5e54d477f8e1648be794715deb5c87",
+   "sha256": "cd66b9c6a9e7be541b0092a0098a6e64a4f47a3ab2df6c15fae735926325e174",
    "problems": [],
    "notes": []
   }
  },
  "made": {
   "slide-then-mask.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: bit numbers above their cards on the computer, the row is called status >> 3 after the shift, title, hover colour",
-  "widen-first.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the shift crashed, why zeros or ones come in, 32 bits on the Pi",
+  "widen-first.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the shift crashed, why zeros or ones come in, 32 bits on the Pi, and the shift moves every byte to the left (it had rotated the lower half)",
   "two-readings.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the subtraction stays on one line, an empty animation rule removed",
   "value-not-memory.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: shorter names for the two ways, Pause as in the model",
   "gaps-stay.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the gaps are counted when they are passed, 'never sent' in place of 'left behind', hover colour",

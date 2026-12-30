@@ -22,10 +22,10 @@
  ],
  "introduces": [
   "bits, bytes, nibbles, binary and hex",
-  "std::hex, std::setfill, hex and binary literals",
+  "std::hex, std::setfill, hex and binary literals, the suffix u",
   "bitwise operators and masks",
   "shifts and bit fields",
-  "integer promotion and its traps",
+  "integer promotion, the common type of a calculation, and their traps",
   "two's complement and sign extension",
   "plain char without a sign on ARM",
   "type traits, std::is_signed_v",

@@ -25,6 +25,11 @@ int main() {
   // It does not know it for odd widths. In a larger type, the sign bit of four bits is not on top.
   const std::uint16_t four_bits = 0xE;
   std::cout << "e as int16_t:      " << static_cast<std::int16_t>(four_bits) << "   (wrong)\n";
-  std::cout << "e as 4 bits:       " << signed4(four_bits) << "\n";
+  std::cout << "e as 4 bits:       " << signed4(four_bits) << "\n\n";
+
+  // Shifting a negative number down copies its sign bit. That rounds down, and / rounds toward 0.
+  const int hundredths = -200;
+  std::cout << "-200 >> 4:         " << (hundredths >> 4) << "\n";
+  std::cout << "-200 / 16:         " << hundredths / 16 << "\n";
   return 0;
 }

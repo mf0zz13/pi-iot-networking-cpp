@@ -6,6 +6,16 @@
 #include <string_view>
 
 int main(int argc, char** argv) {
+  unsigned width = 31;
+  if (argc == 2) {
+    const std::string_view text = argv[1];
+    const char* end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, width);
+    if (result.ec != std::errc{} || result.ptr != end) {
+      std::cerr << "int_inside: '" << text << "' is not a whole number\n";
+      return 1;
+    }
+  }
   std::cout << std::hex << std::boolalpha;
 
   // 1. Turning a byte inside out
@@ -24,11 +34,6 @@ int main(int argc, char** argv) {
   std::cout << "std::uint64_t{top} << 24  " << in_time << "\n\n";
 
   // 3. Shifting by the whole width or more
-  unsigned width = 31;
-  if (argc == 2) {
-    const std::string_view text = argv[1];
-    std::from_chars(text.data(), text.data() + text.size(), width);
-  }
   std::cout << "1u << " << std::dec << width << std::hex << " is " << (1u << width) << "\n";
   return 0;
 }

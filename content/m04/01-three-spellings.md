@@ -153,6 +153,7 @@ int main(int argc, char** argv) {
 - The loop in `to_binary` walks the places 128, 64, … 1. "Does it fit? Then subtract it" is what you did by hand.
 - `std::hex` changes how the stream *prints* whole numbers. The number stays the same. The setting lasts until `std::dec` switches it back, so `show` begins with `std::dec`.
 - `std::setw(2)` with `std::setfill('0')` prints 5 as `05`. The fill character lasts too, so it is set back to a space.
+- `44u` is the number 44 as an `unsigned`. Without the `u`, a whole number in the code is an `int`, which has a sign. For bits we use `unsigned`. Lessons 4 and 5 show why.
 - `std::from_chars` takes a fourth argument, the base. With 16 it reads hex digits. It doesn't know the `0x`, so `parse_byte` removes that first. `starts_with` asks how a view begins.
 
 > **Common mistake:** Printing a `std::uint8_t` directly. To C++ it is a kind of character, so `std::cout << b` prints the letter `A` when b is 65. Write `int{b}` to print the number. All demos of this module do.

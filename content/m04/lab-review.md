@@ -56,11 +56,12 @@ hex(ByteWriter().u16(0x012C).view()) was 2c 01, expected 01 2c
 ## TODO 3: raw bytes and text
 
 ```cpp
+// v must not look at this writer's own bytes: they may move while the vector grows. Copy them first.
 ByteWriter& bytes(ByteView v) {
   data_.insert(data_.end(), v.begin(), v.end());
   return *this;
 }
-ByteWriter& text(std::string_view v) {
+ByteWriter& text(std::string_view v) {   // the same rule as for bytes()
   data_.insert(data_.end(), v.begin(), v.end());
   return *this;
 }
@@ -72,9 +73,24 @@ Bytes take() { return std::exchange(data_, Bytes{}); }   // hand over the bytes,
 
 The two bodies are the same, because text is bytes. When a `char` goes into a vector of `std::uint8_t`, it is converted, and the pattern `c3` stays `c3`, on a PC as well as on the Pi. That is the cast from lesson 6, done by the vector.
 
-**A wrong version people write:** `text` puts the length in front, "because the reader needs it". The test says `was 02 68 69, expected 68 69`. The reader does need it. But some formats use one byte for the length and others two, and the writer can't know which. So the caller decides: `.u8(size).text(name)`.
+**A wrong version people write:** `text` puts the length in front, "because the reader needs it". The test says `was 02 68 69, expected 68 69`. The reader does need it. But some formats use one byte for the length and others two, and the writer can't know which. So the caller decides, and the caller also has to make sure that the length fits:
 
-`view()` and `take()` were given. A view is only good until the next write, because the vector may then move its bytes, as in module 02. `take` hands over the vector itself, with the `std::exchange` that you know from there.
+```cpp
+if (name.size() > 255) throw std::invalid_argument("a name has at most 255 bytes");
+w.u8(static_cast<std::uint8_t>(name.size())).text(name);
+```
+
+Don't leave the first line out. `u8` takes a `std::uint8_t`, so a size of 300 would be cut down to 44 on the way in, and with our warning flags the compiler says nothing even without the cast. Then 300 bytes follow a length that says 44: a lie, as in lesson 10, told by our own program. `report.cpp` has the same check.
+
+`view()` and `take()` were given. A view is only good until the next write, because the vector may then move its bytes, as in module 02. That includes the write that is just running: `w.bytes(w.view())` hands the vector a piece of itself to append, and the standard doesn't allow that. To repeat what is already there, copy it first:
+
+```cpp
+const nk::ByteView seen = w.view();
+const nk::Bytes copy(seen.begin(), seen.end());
+w.bytes(copy);
+```
+
+`take` hands over the vector itself, with the `std::exchange` that you know from there.
 
 ## TODO 4: the one check
 
@@ -164,12 +180,14 @@ return static_cast<std::int32_t>(result);
 
 The library's version does it without an `if`. `sign` is the sign bit of the field, `0x800` for 12 bits. Here is the last line for four bits, where `sign` is 8:
 
-| Pattern | Value | after `^ 8` | after `- 8` |
-|---|---|---|---|
-| `0111` | 7 | 15 | 7 |
-| `0000` | 0 | 8 | 0 |
-| `1111` | 15 | 7 | −1 |
-| `1000` | 8 | 0 | −8 |
+| Pattern | Value | after `^ 8` | after `- 8`, still unsigned | after the cast to `std::int32_t` |
+|---|---|---|---|---|
+| `0111` | 7 | 15 | 7 | 7 |
+| `0000` | 0 | 8 | 0 | 0 |
+| `1111` | 15 | 7 | 4294967295 | −1 |
+| `1000` | 8 | 0 | 4294967288 | −8 |
+
+In the last two rows, 7 − 8 and 0 − 8 go below zero. An unsigned number can't do that, so it wraps, like the counter in lesson 5. 4294967295 is `ffffffff`, all ones. The subtraction has produced the right **pattern**, and only the cast reads it with a sign. On paper you would write −1 at once. In C++ these are two steps.
 
 The mask is built with `sign << 1`, and not with `1u << bits`, for the sake of the width 32. There, `sign << 1` pushes the only 1 out at the top, which is allowed, and leaves 0. 0 − 1 without a sign is all ones: exactly the mask we need.
 
@@ -242,7 +260,7 @@ inline ByteView as_bytes(std::string_view text) {
 inline std::string to_text(ByteView bytes) { return std::string(bytes.begin(), bytes.end()); }
 ```
 
-`reinterpret_cast` tells the compiler to look at the same memory as another type. Lesson 8 warned about doing that with a struct. Looking at characters as `std::uint8_t` is a case that the language allows: both are one byte wide, so there is no byte order, no gap and no alignment to get wrong. This is the only place in the header that does it, so your own code never has to.
+`reinterpret_cast` tells the compiler to look at the same memory as another type. Lesson 8 warned about doing that with a struct. In general C++ forbids it, also for two types of the same size. There is a short list of exceptions: through `char`, `unsigned char` or `std::byte` you may look at the bytes of any object. On our machines `std::uint8_t` is a second name for `unsigned char`, and that is why this line is allowed. The equal width is not the reason. This is the only place in the header that does it, so your own code never has to.
 
 ## Where this header goes next
 

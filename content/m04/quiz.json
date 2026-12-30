@@ -15,7 +15,7 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "`encode_name` from lesson 10 is asked to encode a name of 300 characters. What does it do?",
+  "q": "`encode_name` from lesson 10 is asked to encode a name of 300 bytes. What does it do?",
   "options": [
    "It throws a `std::length_error`",
    "It throws a `std::invalid_argument`",
@@ -127,7 +127,7 @@
    "`00 02 68 69`"
   ],
   "answer": 1,
-  "explain": "text() appends exactly the characters: no length in front and no zero at the end. Some formats use one byte for a length and others two, so the caller writes it with u8() or u16() (lab, requirement 2)."
+  "explain": "text() appends exactly the bytes of the text: no length in front and no zero at the end. Some formats use one byte for a length and others two, so the caller writes it with u8() or u16() (lab, requirement 2)."
  },
  {
   "id": 11,
@@ -145,14 +145,14 @@
  {
   "id": 12,
   "kind": "course",
-  "q": "`./read_report count` has shown the numbers 0 to 7 on the real LEDs and ends normally. Which LEDs are lit afterwards?",
+  "q": "`./read_report count` has shown the numbers 0 to 7, and every request to the pins has worked. What is the last thing it asks of them while they are still its own?",
   "options": [
-   "None of them, because `Lamps` switches them off",
-   "All three of them, because 7 was the last number",
-   "Only green, because it was the last one to change",
-   "It depends on the kernel, which takes the pins back"
+   "To switch all three LEDs off",
+   "To show 7, with all three on",
+   "To turn back into inputs",
+   "To hold their state after the exit"
   ],
   "answer": 0,
-  "explain": "The destructor of Lamps calls show(0) while the program still owns the pins. A GpioOutput alone would leave its LED to the kernel, as you know from module 03. That is why Lamps does it (tutorial, step 3)."
+  "explain": "After the loop, run calls lamps.off(), and the destructor of Lamps does it once more, both while the program still owns the pins. That is a statement about the request. What a pin does after its release is up to the kernel (tutorial, step 3; module 03)."
  }
 ]

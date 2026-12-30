@@ -258,6 +258,10 @@ body {
   border-radius: 6px;
   z-index: 10;
 }
+.flight-clip {
+  position: absolute;
+  contain: paint;   /* cuts off at its edges, and is no box that could scroll */
+}
 .flight-card {
   position: absolute;
   margin: 0;
@@ -552,7 +556,7 @@ body {
         type: 'int',
         hex: '80000000',
         negative: 'yes',
-        status: 'Shift by 24. The top bit of the byte is now the top bit of the int, and that one means negative.',
+        status: 'Shift by 24: zeros come in from the right. The top bit of the byte is now the top bit of the int, and that one means negative.',
         pauseMs: 3500
       },
       {
@@ -781,19 +785,30 @@ body {
     });
   }
 
-  function startShiftLower(rects, layerRect, duration) {
-    slots.slice(4).forEach(function (slotEl) { setSlotEmpty(slotEl); });
-    [
-      { from: 4, to: 5, value: '00', z: 1 },
-      { from: 5, to: 6, value: '00', z: 1 },
-      { from: 6, to: 7, value: '00', z: 1 },
-      { from: 7, to: 4, value: '80', z: 5 }
-    ].forEach(function (item) {
-      const clone = makeClone(item.value, rects[item.to], layerRect, item.z);
-      const dx = rects[item.from].left - rects[item.to].left;
-      const dy = rects[item.from].top - rects[item.to].top;
-      addSlideAnim(clone, dx, dy, duration);
-    });
+  // A left shift by three bytes. All bytes move to the left together. What leaves the number at
+  // its left edge is gone, and fresh zeros come in from the right. first: 4 for an int, 0 for 64 bits.
+  function startShift(first, rects, layerRect, duration) {
+    slots.slice(first).forEach(function (slotEl) { setSlotEmpty(slotEl); });
+    const edge = { left: rects[first].left, top: rects[first].top };
+    const clip = document.createElement('div');
+    clip.className = 'flight-clip';
+    clip.style.left = (edge.left - layerRect.left) + 'px';
+    clip.style.top = (edge.top - layerRect.top) + 'px';
+    clip.style.width = (rects[7].right - edge.left) + 'px';
+    clip.style.height = rects[7].height + 'px';
+    flightLayer.appendChild(clip);
+
+    const away = 3 * (rects[7].left - rects[6].left);
+    for (let from = first; from < 11; from += 1) {   // 8, 9 and 10 are the zeros that wait outside
+      const to = from - 3;
+      const endLeft = to >= first ? rects[to].left : rects[from].left - away;
+      const startLeft = from <= 7 ? rects[from].left : rects[to].left + away;
+      const base = rects[Math.min(from, 7)];
+      const rect = { left: endLeft, top: base.top, width: base.width, height: base.height };
+      const clone = makeClone(from === 7 ? '80' : '00', rect, edge, from === 7 ? 5 : 1);
+      clip.appendChild(clone);
+      addSlideAnim(clone, startLeft - endLeft, 0, duration);
+    }
   }
 
   function startSignExtend(rects, layerRect, duration) {
@@ -836,13 +851,13 @@ body {
     if (choice === 'shift-first' && nextStep === 1) {
       startEnter([4, 5, 6], rects, layerRect, 1450);
     } else if (choice === 'shift-first' && nextStep === 2) {
-      startShiftLower(rects, layerRect, 1400);
+      startShift(4, rects, layerRect, 1400);
     } else if (choice === 'shift-first' && nextStep === 3) {
       startSignExtend(rects, layerRect, 1400);
     } else if (choice === 'widen-first' && nextStep === 1) {
       startEnter([0, 1, 2, 3, 4, 5, 6], rects, layerRect, 1550);
     } else if (choice === 'widen-first' && nextStep === 2) {
-      startShiftLower(rects, layerRect, 1400);
+      startShift(0, rects, layerRect, 1400);
     }
 
     Promise.all(activeAnims.map(function (anim) { return anim.finished; }))

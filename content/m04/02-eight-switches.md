@@ -55,6 +55,8 @@ The third one deserves a second look. To switch the alarm off, you want to *keep
                0000 1111     0f     alarm off, the rest kept
 ```
 
+The drawing shows only the lowest eight bits. `alarm` is an `unsigned` with 32 bits, and `~` turns all of them: `~alarm` is really `ffffff7f`. Here that does no harm, because the upper bits of `status` are 0, and `&` keeps them 0.
+
 You will meet these four sentences wherever hardware or a network protocol is involved. The kernel's `config.flags` in module 03 was one of them: `flags |= ACTIVE_LOW` switched one more bit on.
 
 ## See it in C++
@@ -148,7 +150,7 @@ Follow the output with your finger on the binary digits. Three things to see:
 
 1. What do `x &= ~0x40` and `x &= 0x40` do?
 
-<details><summary>Answer</summary>The first switches bit 6 off and keeps the other seven. The second keeps bit 6 and switches the other seven <em>off</em>. A forgotten <code>~</code> is a nasty bug: it compiles, and the bit you were thinking of looks right.</details>
+<details><summary>Answer</summary>The first switches bit 6 off and keeps the other seven. The second keeps bit 6 and switches the other seven <em>off</em>. Take <code>4a</code>, which is <code>0100 1010</code>. The first gives <code>0a</code>, as you want. Without the <code>~</code> you get <code>40</code>: the only bit that is still on is the one you wanted off. If bit 6 was off already, you get <code>00</code>. Then bit 6 looks right, and the damage is in the other seven. That is how a forgotten <code>~</code> survives a test.</details>
 
 2. A colleague tests the alarm with `if ((status & 0x80) == 1)`. Why is it never true?
 
