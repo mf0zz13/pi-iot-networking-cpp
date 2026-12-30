@@ -17,7 +17,8 @@
     "Compared both fdsoak.cpp copies. Ran 5000 readings on the thermal path and /etc/hostname: first and last descriptor 3. Closing stdin allowed descriptor 0. Missing path and directory exited 1. Tested a leaking destructor under different descriptor limits below.",
     "python3 hermes/scripts/visuals.py check 02: first attempt timed out in Locator.tap at 360 light on error-goes-up; unchanged retry passed all four. Examined the 360 light and dark starts and every step, desktop starts, JS and text alternatives for error-goes-up, move-assignment, dangling-view and until-not-for. Also replayed reduced-motion steps and alternate cases at phone and desktop widths. All identify simulations. Restored the visual and gate records.",
     "Checker, e8060f2: repeated the evidence of 02-01 to 02-07 and 02-09 to 02-26 with own probes under $COURSE_TMP (GCC on the studio Pi), ran check.sh 02 for starter and solution, ran the situation behind all 12 new quiz questions (all keys hold), lesson 5's compile error at line 70 and repeat_demo's output, visuals.py check 02 and a look at until-not-for in the browser. No Security question findings. Not run: anything on the bench Pi.",
-    "Checker, noted and not filed: lab.md is about 1,600 words by wc, above AUTHORING.md's 600 to 1,100 (it was above before this round)."
+    "Checker, noted and not filed: lab.md is about 1,600 words by wc, above AUTHORING.md's 600 to 1,100 (it was above before this round).",
+    "Checker: looked into Luna's 3/12 of the old round (room files, her session database read-only): all lesson files read in full before answering, no truncation or compaction, answers complete and not shifted; real misses. New round on b9df9a2 with fresh rooms: blind 7/12, Luna 11/12, Haiku 11/12, all three solved the hidden task, both labs verified. Haiku's two 'used before explained' terms were checked and not filed. Full student records are kept in the private grading folder; task-related report fields are withheld in git, as in module 01."
   ],
   "findings": [
     {
@@ -111,8 +112,10 @@
       "claim": "The current assessment misses the required post-reading score and gives little direct evidence about the ownership operations the student implemented.",
       "evidence": "box.py grade 02: blind 4/12, Luna 3/12 (0/4 applied; missed 1, 2, 5, 6, 7, 8, 10, 11, 12), Haiku 11/12. The ready check requires at least 10 for each reader. Luna passed the lab and explained the reused-number hazard. Q9 asks how many checks pass after TODO 1; none asks the student to trace release, reset, self-move or errno capture. The scores alone do not establish why Luna missed these questions.",
       "suggestion": "Rehearse the missed decisions with short changed examples and replace incidental run-count recall with traces of who owns what and what gets closed. Correct the environment-dependent questions and re-grade fresh readers without lowering the threshold.",
-      "status": "fixed",
-      "response": "The scores are as reported. Eleven questions are new; 3 is kept, as number 2. They ask who owns what and what gets closed (3, 7, 9, 10), when errno must be used (8), what silence of the tools means (1, 2), what a leak looks like (6), what an uncaught exception skips (4), how repeat catches up (5), skip or fail (12), and which header a later lab uses (11). The points stand out more where they are taught: a table of calls in lab.md, get/release in lesson 6, a section on views in lesson 6, a new 'Check yourself' on the schedule in lesson 9, marked sentences in lessons 3 and 9 and in the lab. The situation behind every question was run on the studio Pi. Why Luna missed nine questions is not known to me, and whether both readers now reach 10 and the blind student stays at 6 or less is open until the new round."
+      "status": "closed",
+      "response": "The scores are as reported. Eleven questions are new; 3 is kept, as number 2. They ask who owns what and what gets closed (3, 7, 9, 10), when errno must be used (8), what silence of the tools means (1, 2), what a leak looks like (6), what an uncaught exception skips (4), how repeat catches up (5), skip or fail (12), and which header a later lab uses (11). The points stand out more where they are taught: a table of calls in lab.md, get/release in lesson 6, a section on views in lesson 6, a new 'Check yourself' on the schedule in lesson 9, marked sentences in lessons 3 and 9 and in the lab. The situation behind every question was run on the studio Pi. Why Luna missed nine questions is not known to me, and whether both readers now reach 10 and the blind student stays at 6 or less is open until the new round.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py grade 02 on pack dd78536c (revision b9df9a2): Luna 11/12, Haiku 11/12, both over the required 10, labs verified. The new questions 3, 7, 9 and 10 ask for traces of handover, release/reset and close; the situation behind all 12 was run and every key holds. The blind score of the new quiz is a separate problem: 02-28."
     },
     {
       "id": "02-09",
@@ -340,6 +343,17 @@
       "where": "qa/students/m02-*.json",
       "claim": "module changed since the students took it",
       "evidence": "6d519c5 changed lessons, lab, tutorial, lab tests, fdsoak and the quiz after the student results on 56d3506.",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Fresh rooms (box.py pack 02, pack dd78536c, revision b9df9a2), three new student cards (t_3a8c694f, t_e6b820a2, t_06900c7d), all handed in; box.py grade 02 ran. Any later change to lessons, starter or quiz makes these results stale again."
+    },
+    {
+      "id": "02-28",
+      "severity": "major",
+      "where": "content/m02/quiz.json",
+      "claim": "The new quiz can still be answered without the module: the blind student scored 7 of 12, and the ready gate allows 6.",
+      "evidence": "box.py grade 02, pack dd78536c, revision b9df9a2: blind 7/12, right on 2, 3, 4, 7, 8, 10 and 11; Luna 11/12 (missed 7), Haiku 11/12 (missed 9). Checker's own reading of those seven: each can be worked out from good general C++ and Linux knowledge plus the wording of the question, without a fact that only this module settles (the writer's card comment had already named 3, 7 and 8 as candidates).",
+      "suggestion": "Replace or sharpen at least two or three of the seven, so that there is a margin below 6, with questions that turn on this module's own decisions and on the behaviour of its own programs. Keep the main ideas: both readers are at 11 and need 10. Don't run the blind student again on the same quiz to get a better number.",
       "status": "open"
     }
   ]
