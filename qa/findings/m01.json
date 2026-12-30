@@ -340,12 +340,14 @@
     {
       "id": "01-28",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "where": "qa/students/m01-luna.json; content/m01/quiz.json Q3, Q6, Q7, Q8, Q11, Q12",
       "claim": "A student who had the lessons scored 6 of 12 on the reworked quiz; the ready gate needs 10.",
       "evidence": "box.py grade 01, pack 521795d56bf4, graded once: Luna wrong on 3, 6, 7, 8, 11, 12; Haiku 12/12 on the same pack. What Luna had to read states the point of each: Q3 lesson 6 ('without it, valgrind -q says nothing about memory that is never given back'); Q6 lesson 6 ('0 bytes after a block of size 8' is the very next byte); Q7 lab.md 'Test it' and 'Suggested path' (only the short-write test fails; this one needs a step of reasoning); Q8 lab.md requirement 8; Q11 lesson 3 (ctest counts test programs); Q12 lab.md 'Suggested path', step 4. Luna's session (read, not changed) shows every lesson, the tutorial and the lab read in full, with no context compaction. Why the answers were missed was not found out. Luna's earlier scores, 10/12, 10/12 and 11/12, were on the old quiz. Q6 and Q12 are the same question as then: in those three rounds Luna missed Q12 twice (5f613d5, d5184e9) and Q6 once (8ca6e98).",
       "suggestion": "Mike decides. Do not run Luna again on the unchanged module. Either the writer makes these facts stand out in the lessons and the lab, or replaces the questions that test a detail rather than the idea; both need a new round with all three students and a new hidden task.",
-      "response": "Each question was asked: does a beginner need this later, or to work safely on the Pi? Yes, kept word for word: 1 (when input has ended; the lab's '-' and module 07), 2 (which checker sees what), 4 (a report does not stop or repair a program), 5 (close what you open; descriptors that climb are a leak), 10 (cause the failure first). The idea yes, the question no: 7 asked for a count of tests and now asks what a trial by hand shows of a write_all without a loop; 9 hung on the wording of one line of output and now asks how SAN=1 checks on the Pi. No, replaced: 3 (an option of Valgrind), 6 (counting bytes), 8 (counting messages), 11 (what ctest counts), 12 (which TODO comes when). The new ones ask: which call fails on a folder (3), what > catches of first_read (6), whether cputemp accepts a half-good number (8), when a log in /tmp reaches the card (11), which build of picat runs after check.sh (12). The lessons show these points now, with recorded output where there is any: lesson 3 the two copies of a lab program; lesson 4 first_read with >; lesson 5 the folder in strace, cat - - on a pipe and on a keyboard, and why a single write passes trials by hand; tutorial step 4 a false sensor, step 5 findmnt /tmp as a step of its own, step 6 one sentence that ties the two checkers to SAN=1. The situation behind each new question was run on the studio Pi (a Pi 4B) with the course's code; the keyboard session on a pseudo-terminal. findmnt /tmp says tmpfs on the bench Pi too. Lab, visuals, code and interfaces are unchanged. Whether Luna now reaches 10 and the blind student stays at 6 or less is not known until the new round. Why Luna missed the old questions was not found out, so this is a repair of a likely cause, not of a proven one."
+      "response": "Each question was asked: does a beginner need this later, or to work safely on the Pi? Yes, kept word for word: 1 (when input has ended; the lab's '-' and module 07), 2 (which checker sees what), 4 (a report does not stop or repair a program), 5 (close what you open; descriptors that climb are a leak), 10 (cause the failure first). The idea yes, the question no: 7 asked for a count of tests and now asks what a trial by hand shows of a write_all without a loop; 9 hung on the wording of one line of output and now asks how SAN=1 checks on the Pi. No, replaced: 3 (an option of Valgrind), 6 (counting bytes), 8 (counting messages), 11 (what ctest counts), 12 (which TODO comes when). The new ones ask: which call fails on a folder (3), what > catches of first_read (6), whether cputemp accepts a half-good number (8), when a log in /tmp reaches the card (11), which build of picat runs after check.sh (12). The lessons show these points now, with recorded output where there is any: lesson 3 the two copies of a lab program; lesson 4 first_read with >; lesson 5 the folder in strace, cat - - on a pipe and on a keyboard, and why a single write passes trials by hand; tutorial step 4 a false sensor, step 5 findmnt /tmp as a step of its own, step 6 one sentence that ties the two checkers to SAN=1. The situation behind each new question was run on the studio Pi (a Pi 4B) with the course's code; the keyboard session on a pseudo-terminal. findmnt /tmp says tmpfs on the bench Pi too. Lab, visuals, code and interfaces are unchanged. Whether Luna now reaches 10 and the blind student stays at 6 or less is not known until the new round. Why Luna missed the old questions was not found out, so this is a repair of a likely cause, not of a proven one.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py pack 01 (pack f2c9dd2402f4, from 3a4561c, new hidden task), cards t_a4d767d8 (blind), t_52dfbb71 (Luna), t_4a6bdc6c (Haiku), then box.py grade 01 once on the studio Pi with UBSan + Valgrind: blind 5/12 and failed the new task; Luna 10/12, lab passed, new task passed; Haiku 11/12, lab passed, new task passed. The limits (readers 10 or more, blind 6 or less, both labs, one reader solves the task) are met, Luna with no point to spare. This is one run. Missed by the readers: Luna 2 and 7, Haiku 10. Q2 and Q7: neither lesson nor question is at fault as far as I can see (lesson 6 table and 'Check yourself' 2; lesson 5, the 'Remember' line); why Luna missed them is not known. Q10: the wording is partly at fault, see 01-31. The changed questions and lessons were approved at dc978c8 before the round, with the situations repeated on the studio Pi."
     },
     {
       "id": "01-29",
@@ -359,10 +361,21 @@
     {
       "id": "01-30",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "where": "qa/students/m01-*.json",
       "claim": "module changed since the students took it",
-      "evidence": "python3 hermes/scripts/evidence.py 01 at dc978c8: blind, luna and haiku 'stale: made from 3215cb1e26; what students get has changed since'. Lessons, tutorial and quiz were changed for 01-28."
+      "evidence": "python3 hermes/scripts/evidence.py 01 at dc978c8: blind, luna and haiku 'stale: made from 3215cb1e26; what students get has changed since'. Lessons, tutorial and quiz were changed for 01-28.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py pack 01 (pack f2c9dd2402f4, from 3a4561c, new hidden task), cards t_a4d767d8 (blind), t_52dfbb71 (Luna), t_4a6bdc6c (Haiku), then box.py grade 01 once on the studio Pi with UBSan + Valgrind: blind 5/12 and failed the new task; Luna 10/12, lab passed, new task passed; Haiku 11/12, lab passed, new task passed. evidence.py 01: blind, luna and haiku current. The finding is only that the results were old."
+    },
+    {
+      "id": "01-31",
+      "severity": "minor",
+      "status": "open",
+      "where": "content/m01/quiz.json Q10",
+      "claim": "Q10 asks what the first run prints 'at the end of step 2'. The first run is in the middle of step 2; at its end, after the 9 is changed to 0, the program prints 'opened as descriptor 3', which is another option.",
+      "evidence": "content/m01/tutorial.md lines 76-91: run, error output, then 'correct the 9 to a 0, compile again and run'. Pack f2c9dd2402f4: Haiku (had the lessons) and the blind student chose 'opened as descriptor 3'; Luna chose the right option.",
+      "suggestion": "When the module is next touched: 'the first time, before you correct anything'. Do not change it now."
     }
   ]
 }

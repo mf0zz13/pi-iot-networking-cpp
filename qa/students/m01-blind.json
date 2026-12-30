@@ -22,21 +22,21 @@
   "wrong": [
    1,
    2,
+   6,
    7,
-   8,
+   9,
    10,
-   11,
-   12
+   11
   ]
  },
  "transfer_passed": false,
  "transfer_output": "withheld: the output of the hidden test is kept outside git",
  "evidence": {
-  "pack_id": "521795d56bf4496b962c77d0381c9792",
-  "pack": "sha256:8beb44f48de42818db38d4aee331387ca6dbbe3564a3109e6139b65eae786634",
-  "source": "sha256:05af9f1c40adfac032d9f0dc736e44e4a44f06051bcb6d517f51f122e9e2b1d7",
-  "revision": "3215cb1e267820b96241f10307e9fe5de1d32c33",
-  "graded": "2026-12-29T17:04:54-05:00",
+  "pack_id": "f2c9dd2402f449ad85429b0fc043b850",
+  "pack": "sha256:0d8ec0cbaf155eaf76efe5ba8d075ce7a3f342f9cd8c684278e8ed262044b6fe",
+  "source": "sha256:b581339bd67d85fca14becafe21c566b69e26e77dffc508e58fbe9788685d71b",
+  "revision": "3a4561c8d1f6ff5d618f2c2e3ca2d3adc6e4029e",
+  "graded": "2026-12-29T19:05:09-05:00",
   "handed_in": [
    "quiz",
    "task"

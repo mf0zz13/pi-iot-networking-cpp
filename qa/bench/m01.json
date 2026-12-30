@@ -14,9 +14,9 @@
  ],
  "module": "01",
  "by": "course-checker",
- "when": "2026-12-29T17:08:45-05:00",
- "source": "sha256:05af9f1c40adfac032d9f0dc736e44e4a44f06051bcb6d517f51f122e9e2b1d7",
- "revision": "7747395fbb122c31c2c33cddd4742e88b742db16",
+ "when": "2026-12-29T19:09:48-05:00",
+ "source": "sha256:b581339bd67d85fca14becafe21c566b69e26e77dffc508e58fbe9788685d71b",
+ "revision": "3a4561c8d1f6ff5d618f2c2e3ca2d3adc6e4029e",
  "verdict": "wired checks deferred",
  "not_checked": [
   "01-W01: After a few lines of welcome text you should see this. Expected on the Pi:",

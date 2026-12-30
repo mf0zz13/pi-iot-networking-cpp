@@ -3,7 +3,7 @@
  "module": "01",
  "quiz": {
   "module": "01",
-  "score": 12,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
@@ -15,11 +15,13 @@
     4
    ],
    "course": [
-    4,
+    3,
     4
    ]
   },
-  "wrong": []
+  "wrong": [
+   10
+  ]
  },
  "transfer_passed": true,
  "lab_verified": true,
@@ -28,55 +30,48 @@
   "tests_passed": "14/14",
   "test_runs": 1,
   "learned": [
-   "A program cannot touch hardware itself; it sends a numbered request to the kernel, and each open file gets a small number that is only valid inside this process, reused after close.",
-   "A call that returns -1 failed and the reason is in errno, which must be copied at once because the next call can overwrite it; a short read or short write is not the end, and only read returning 0 means end of input.",
-   "C++ does not check array bounds or integer overflow, so bugs can stay silent: Valgrind catches heap memory misuse and leaks, UBSan catches bad indexes in plain arrays and overflow, and strace shows every system call to spot unclosed files."
+   "A read() that returns fewer bytes than asked is not the end; only 0 means the input has ended, and -1 means failure with the reason in errno.",
+   "write() can accept only part of the data, so the caller must move the pointer forward by what was written and keep calling until nothing is left.",
+   "withheld: about the hidden task"
   ],
   "confusing": [
    {
-    "where": "read/06-bugs-that-hide.md, 'The tool that does not start here' and its table",
-    "what": "The fallback for SAN=1 needs valgrind and libc6-dbg installed with sudo. This session has no sudo password, so I could not run the sanitizer check at all and the text's 'ask whoever looks after it' step is not something I can do. The lesson does not say what to do when the cure is out of reach."
+    "where": "read/06-bugs-that-hide.md, heading 'The tool that does not start here'",
+    "what": "I could follow that ASan needs a fixed address, but not why 0x500000000000 is 80 TiB or what '39 bits, ending at 512 GiB' means for the address space. I took it on trust."
    },
    {
-    "where": "withheld: about the hidden task",
-    "what": "withheld: about the hidden task"
+    "where": "read/05-errors-and-short-counts.md, heading 'Partly yes: short counts' (the write picture)",
+    "what": "The picture says the kernel takes 400 then 100, but I could not tell from the text when a real write to a file would take less than it was offered. The lesson says rare, and I could not see the rule behind that."
    },
    {
-    "where": "withheld: about the hidden task",
-    "what": "withheld: about the hidden task"
+    "where": "read/tutorial.md, Step 5 'Why' paragraph about close()",
+    "what": "I understood that close() can report a late write error, but not how to tell that case apart from the one where write() already failed, beyond the rule to report write's error first."
    }
   ],
   "undefined_terms": [
-   "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "withheld: about the hidden task"
+   "tmpfs (explained only in passing as 'kept in memory')",
+   "ctest (used in check.sh output before it is explained)",
+   "AT_FDCWD (shown in strace output without explanation beyond 'relative to the current folder')",
+   "TiB (used without definition in the ASan paragraph)"
   ],
   "needed_but_not_taught": [
-   "withheld: about the hidden task",
+   "What errno value EIO means and when a write() returns 0 for a non-zero size; I had to pick a guard for that case myself (errno = EIO) without a lesson saying it.",
    "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "SAN=1 ./check.sh 01 cannot get past configure on this Pi: 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed and sudo asks for a password, so the sanitizer run was not done. Tests were not run under UBSan or Valgrind.",
-   "task/include/nk/ and code/netkit/include/nk/ are both empty, though already_know.md says library headers are there.",
-   "STUDENT.md refers to $COURSE_TMP and build-student-NN, which do not apply in this pack; I used BUILD_ROOT=/srv/coursebox/m01/haiku/build-lab as the card's skill instructs."
+   "SAN=1 ./check.sh 01 cannot run on this student account: valgrind is not installed and sudo asks for a password, so the memory checkers are unavailable and this lab was only tested without them. The lesson's 'Test it' section assumes the install works."
   ],
-  "explain_back": [
-   "Your program is not allowed to touch the disk or the pins itself. It sends the kernel a numbered request, and the kernel answers with a small number for each open file; that number belongs to your process alone, and after close the kernel may hand it out again.",
-   "A system call that answers -1 has failed, and the reason sits in errno until the next call overwrites it, so copy it first. An answer with fewer bytes than you asked for is only a partial result: keep calling until read gives 0, and after a short write carry on from the first byte that was not written.",
-   "C++ does not check array bounds or integer overflow, so a bug can look as if it works. Valgrind watches heap memory, UBSan watches arithmetic and plain array indexes, and strace shows every request, which is how a file that is never closed shows up."
-  ],
-  "task_notes": "withheld: about the hidden task",
-  "hardest_step": "withheld: about the hidden task"
+  "hardest_step": "The lab's TODO 3 / TODO 4 interplay: deciding how errno gets copied across complain() and close(), and the InputFailed vs OutputFailed exit-code logic. The tests passed on the first run, but I wrote the code from the hints and the lesson text rather than from having seen the loop run.",
+  "explain_back": "Every system call returns a count, and that count is the truth: read saying 10 when you asked 4096 means only that you got 10 for now, while 0 is the one answer that means the input is over. write works the same way in the other direction, so the program has to keep moving its pointer forward until every byte is accepted. Errors come back as -1 with the reason stored in errno, which has to be copied straight away because the next call can overwrite it.\n\nThe two tools in this module find mistakes the output hides. Valgrind watches heap memory and reports writes past a block, while UBSan watches arithmetic and plain arrays, and neither one is a proof that a program is correct. gdb lets you stop at a line and print the variables, which is the way to see what a bug actually did.\n\nFile descriptors are small numbers the kernel hands out, lowest free first, so a closed number can be reused and an old number can end up pointing at a different file. Every open needs a matching close, and strace shows whether they match. This is why the lab tests 100 files with only 20 descriptors free.",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "521795d56bf4496b962c77d0381c9792",
-  "pack": "sha256:8beb44f48de42818db38d4aee331387ca6dbbe3564a3109e6139b65eae786634",
-  "source": "sha256:05af9f1c40adfac032d9f0dc736e44e4a44f06051bcb6d517f51f122e9e2b1d7",
-  "revision": "3215cb1e267820b96241f10307e9fe5de1d32c33",
-  "graded": "2026-12-29T17:05:25-05:00",
+  "pack_id": "f2c9dd2402f449ad85429b0fc043b850",
+  "pack": "sha256:0d8ec0cbaf155eaf76efe5ba8d075ce7a3f342f9cd8c684278e8ed262044b6fe",
+  "source": "sha256:b581339bd67d85fca14becafe21c566b69e26e77dffc508e58fbe9788685d71b",
+  "revision": "3a4561c8d1f6ff5d618f2c2e3ca2d3adc6e4029e",
+  "graded": "2026-12-29T19:06:43-05:00",
   "handed_in": [
    "quiz",
    "task",
