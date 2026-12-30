@@ -157,7 +157,7 @@ It can also be wrong for you. Suppose a constructor opens a file into a plain `i
 
 ## Three limits
 
-- **A destructor must not throw.** If an exception tries to leave a destructor, the program is ended on the spot. So a guard can't report a failed `close`. When such a failure matters, close and check **before** the object ends. You will do that in the tutorial.
+- **A destructor must not throw.** If an exception tries to leave the destructor of a class like our guard, the program is ended on the spot. (C++ lets a class lift that ban. But if the destructor runs because of a first exception, a second one still ends the program.) So a guard can't report a failed `close`. When such a failure matters, close and check **before** the object ends. You will do that in the tutorial.
 - **Somebody has to catch.** If no `catch` fits, the program is ended, and the cleaning up may be skipped. So put one `try` around the work in `main`.
 - **Exceptions are for failures.** "The sensor file can't be opened" is one. "There is no new message yet" is an ordinary answer, and lesson 7 has a better tool for it.
 
@@ -169,7 +169,7 @@ terminate called after throwing an instance of 'std::runtime_error'
 Aborted
 ```
 
-The destructor of that object should have printed a line. On our Pi it never ran.
+The destructor of that object should have printed a line. On our Pi it never ran. **An exception that nobody catches can skip all the cleaning up**, and with it everything you have built in this lesson.
 
 > **Common mistake:** Catching an error, printing it, and carrying on as if nothing had happened. Catch where you can really do something about it. That is often only `main`, which prints the reason and returns 1.
 
@@ -197,4 +197,4 @@ The destructor of that object should have printed a line. On our Pi it never ran
 - `std::system_error` carries a saved `errno` and your own text. `std::runtime_error` carries only a text. Both can be caught as `std::exception`.
 - Destructors don't throw, and `main` holds one `catch`.
 
-A function can now fail with a reason and leave nothing open. But look at `open_or_throw` again: it returns a bare `int`, and for a moment nobody owns that file. It should return the guard itself, and that does not compile yet. Ownership has to learn to travel.
+A function can now fail with a reason and leave nothing open. But look at `open_or_throw` again: it returns a bare `int`, and for a moment nobody owns that file. It could build the guard directly for its caller, with `return FdGuard(fd);`. But that is as far as our guard goes. Once it has a name, it can't be returned, stored in a list or handed to another owner: none of that compiles. Ownership has to learn to travel.

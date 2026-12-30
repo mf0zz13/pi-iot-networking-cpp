@@ -13,11 +13,12 @@ You order a thermometer reading by post. An empty box arrives. You wouldn't writ
 | `return value;` | the box with a value in it |
 | `return std::nullopt;` | the empty box |
 | `if (result)` | is there something in it? |
+| `result.has_value()` | the same question, answered with `true` or `false` |
 | `*result` | the value inside |
 
 The caller sees in the signature that there may be nothing, and has to open the box to get at the number.
 
-> **Common mistake:** Reading `*result` without asking first. For an empty box that is undefined behaviour, and the compiler doesn't stop you. And mind what the question is: `if (result)` asks "is there something?", not "is it different from zero?". A box with a 0 in it counts as true.
+> **Common mistake:** Reading `*result` without asking first. For an empty box that is undefined behaviour, and the compiler doesn't stop you. And mind what the question is: `if (result)` asks "is there something?", not "is it different from zero?". A box with a 0 in it counts as true, and so does its `has_value()`.
 
 So now there are two ways to say "that did not work". This course uses them like this:
 
@@ -101,7 +102,7 @@ the byte 200, kept in a char, is 200 here
 Three of these answers deserve a second look:
 
 - `0` is a number. An `int` that uses 0 for "failed" could not tell it from `oops`.
-- `3000000000` is a fine number, but not in 32 bits.
+- `3000000000` is a fine number, but too large for `std::int32_t`. That type needs one of its 32 bits for the sign.
 - `+5` is refused. `std::from_chars` knows the minus sign and no plus. It doesn't skip spaces at the front either. That is why you trim first.
 
 > **Coming from C#:** `std::optional<std::int32_t>` is close to `int?`, and `parse_number` to `int.TryParse`. One difference: `.Value` on an empty `int?` throws. `*number` on an empty optional does not, it is undefined behaviour. If you want the exception, C++ has it as `number.value()`.

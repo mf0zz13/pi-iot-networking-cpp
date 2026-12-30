@@ -117,7 +117,7 @@ int main() {
 }
 ```
 
-`/dev/null` you know. `/dev/zero` is its counterpart for reading: it gives zero bytes for as long as you ask.
+`/dev/null` you know. `/dev/zero` is its counterpart for reading: it never ends, and every byte that you read from it has the value 0.
 
 Before you run it, follow the numbers yourself. The kernel always gives out the lowest free number. What will `log` be?
 

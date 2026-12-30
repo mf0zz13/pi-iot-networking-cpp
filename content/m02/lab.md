@@ -26,7 +26,7 @@ pi@sentinel:~/course/code $ nano m02-systems-cpp/lab/starter/include/nk/error.hp
 
 Three things in the code are new:
 
-- `explicit operator bool() const` is the function that runs when an object stands in an `if`. `explicit` stops it from turning the object into a number elsewhere. Without it, `int n = fd;` would compile and store 1, not the descriptor.
+- `explicit operator bool() const` is the function that runs when an object stands in an `if`. The `const` at its end is the one from `get()` in lesson 2. `explicit` stops it from turning the object into a number elsewhere. Without it, `int n = fd;` would compile and store 1, not the descriptor.
 - `[[noreturn]]` tells the compiler that a function never comes back, because it always throws.
 - `::close` with two colons in front means "the `close` outside every namespace and class": the system call.
 
@@ -44,11 +44,24 @@ Three things in the code are new:
 5. An empty object never calls `close`, not even `close(-1)`. That holds for `reset` and for the destructor.
 6. `reset(fd.get())` changes nothing. The descriptor stays open.
 7. `close` is called once per descriptor and never repeated, even if it returns -1.
-8. The destructor closes what the object owns, also when an exception ends the block.
+8. The destructor closes what the object owns, also descriptor 0, and also when an exception ends the block.
 9. Move construction hands the descriptor to the new object. Nothing is closed, and the source is empty.
-10. Move assignment closes what the target owned, takes over the source's descriptor, and leaves the source empty.
+10. Move assignment closes what the target owned, takes over the source's descriptor, and leaves the source empty. If the source was empty, both are empty afterwards.
 11. Moving an object into itself changes nothing.
 12. Copying stays impossible, and both `explicit` words stay.
+
+The same rules as a table. Say `fd` owns 5, unless it is empty:
+
+| Call | `close` is called for | Afterwards |
+|---|---|---|
+| `int n = fd.release();` | nothing | `fd` is empty, and **you** must close `n` |
+| `fd.reset(7);` | 5 | `fd` owns 7 |
+| `fd.reset(fd.get());` | nothing | `fd` still owns 5 |
+| `fd.reset(7);` on an empty `fd` | nothing | `fd` owns 7 |
+| `fd = std::move(other);`, `other` owns 7 | 5 | `fd` owns 7, `other` is empty |
+| `fd = std::move(other);`, `other` is empty | 5 | both are empty |
+
+The constructor and `reset` take over the number that they are given. You must not close it yourself any more.
 
 Why requirement 7? On Linux a descriptor is gone after `close`, even when `close` reports an error. Its number may already belong to another file, and trying again could close **that** one. It is lesson 1's stale number once more.
 
@@ -143,15 +156,23 @@ reading 5000 on descriptor 3: 36024
 
 The same descriptor number, first and last, and the whole run takes a fraction of a second. If the folder `build/m02` is missing, make it again with `cmake -S m02-systems-cpp -B build/m02`.
 
-Now break it. Put `//` in front of the line in your destructor, build again, and repeat:
+Now break it. Put `//` in front of the line in your destructor, build again, and ask for 100 readings:
 
 ```text
-pi@sentinel:~/course/code $ ./build/m02/lab_fdsoak
-reading 1 on descriptor 3: 36511
+pi@sentinel:~/course/code $ ./build/m02/lab_fdsoak 100
+reading 1 on descriptor 3: 32615
+reading 100 on descriptor 102: 32615
+```
+
+Two good readings and no error, and yet 100 files are open. **A descriptor number that climbs is the sign of a leak**, long before anything fails. How long it takes to fail depends on a limit. `ulimit -Sn` shows yours, often 1024. Set it to 1024 for one run. The parentheses start a second shell, and the limit ends with it:
+
+```text
+pi@sentinel:~/course/code $ (ulimit -Sn 1024; ./build/m02/lab_fdsoak)
+reading 1 on descriptor 3: 32615
 fdsoak: open /sys/class/thermal/thermal_zone0/temp: Too many open files
 ```
 
-A process may normally have 1024 descriptors open. Three were taken at the start, so reading 1022 found no free number. Repair the destructor, and build once more.
+Three descriptors were taken at the start, so reading 1022 found no free number. With a limit of 8192, the same broken program ends without any error. Repair the destructor, and build once more.
 
 On a PC without the sensor, give the program any small text file: `./build/m02/lab_fdsoak 5000 /etc/hostname`.
 

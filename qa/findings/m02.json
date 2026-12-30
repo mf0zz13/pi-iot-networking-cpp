@@ -25,7 +25,8 @@
       "claim": "The recovery instruction can delete an unrelated file: File exists does not prove that the learner created it in an interrupted run.",
       "evidence": "Line 145 recognizes 'a file that somebody else has put there'. Line 166 instead concludes 'an earlier run was broken off' and directs 'Delete the leftover with `rm /tmp/m02-scratch-1` and start again.' With the prefix redirected to a private directory, an unrelated pre-existing file 2 containing 'already here' produced the same File exists condition and the demo correctly left it intact.",
       "suggestion": "Remove the unconditional rm. Use a fresh private directory or unique names for each run, and explain that a collision means stop, not permission to delete. Keep the example and quiz 1 consistent.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced in a private folder: the demo stops with 'File exists' and leaves the other file alone. The rm instruction is gone. Lesson 5 now says that the name is taken, that the message cannot tell whose file it is, and not to delete it. The demo takes a folder as an argument (scratch_file FOLDER, default /tmp), and the lesson sends the reader to ~/bench/scratch. Tried: a foreign m02-scratch-1 survives, and the run in an empty folder works. Quiz 1, which rested on a leftover, is replaced."
     },
     {
       "id": "02-02",
@@ -34,7 +35,8 @@
       "claim": "The timing command silently replaces any writable file already named /tmp/total.",
       "evidence": "The command ends in '-o /tmp/total'. Repeated with only the paths relocated under COURSE_TMP: an existing total contained 'practice notes'; g++ -std=c++20 bench/total.cpp -o total returned 0 and the first bytes became b'\\x7fELF'.",
       "suggestion": "Use the module's designated build directory and a named build product, not an unrelated shared temporary pathname.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: an existing file 'total' became an ELF file. The command now writes to ~/bench/total_timed, in the student's own practice folder. No other command of the module compiles into /tmp."
     },
     {
       "id": "02-03",
@@ -43,7 +45,8 @@
       "claim": "The rule that an int fd parameter always borrows reverses the ownership contract of the lab's constructor and reset.",
       "evidence": "Lesson 6 says 'a plain `int fd` parameter always means \"borrowed\"' and lab-review ends with 'When you see `int fd` in a parameter list, read \"borrowed\".' Yet the same walkthrough has `explicit UniqueFd(int fd = -1)` and `void reset(int fd = -1)` and says of reset(7) 'closes 5, now owns 7'. A caller following the table's 'You still close it' would close an owned descriptor twice.",
       "suggestion": "Scope this convention to ordinary operations like read_text. Name adoption by the owner constructor and reset explicitly, and contrast get with release at the call site.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with strace: after o.reset(a) and the caller's own close(a), close(3) runs twice and the second gives EBADF. Lesson 6 limits the rule to ordinary functions, names the owner's constructor and reset as the exception (FdGuard from lesson 2 as the example), and has a table for get() against release() at the call. Also changed: its first answer and recap, lab.md after the requirements, lab-review at TODO 4 and in the last paragraph."
     },
     {
       "id": "02-04",
@@ -52,7 +55,8 @@
       "claim": "A C++20 factory can already return the noncopyable, nonmovable guard directly, contrary to the transition to lesson 4.",
       "evidence": "'It should return the guard itself, and that does not compile yet.' With the guard's destructor, both deleted copies and no move operations, `FdGuard make() { return FdGuard(open(\"/dev/null\", O_RDONLY)); }` and `auto x = make();` compiled even with g++ -std=c++20 -fno-elide-constructors and printed 'returned guard: 3'.",
       "suggestion": "Contrast constructing the result directly with `FdGuard file(...); return file;` or transferring an existing guard to a second owner. The latter cases motivate move support without denying guaranteed direct construction.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with -fno-elide-constructors: 'return FdGuard(open(...))' compiles and prints 3, 'FdGuard file(...); return file;' does not. The end of lesson 3, the start of lesson 4, both bullets on 'when you don't write std::move', answer 3 of lesson 4 and the remark in tutorial step 1 now make this distinction. Quiz 3 asks for it."
     },
     {
       "id": "02-05",
@@ -61,7 +65,8 @@
       "claim": "Quiz 10 marks an exact zero as mandatory even though the first timestamp includes the time to open, read and close the sensor.",
       "evidence": "The code calls `read_text(sensor_path_)` before `steady_clock::now() - start_`. Ran ./templog 2 twice.csv then strace -e trace=read -e inject=read:delay_enter=25ms:when=5+ ./templog 2 twice.csv. Both succeeded; rows were 0,37972 / 1000,37972 / 26,38459 / 1027,37972. The third line starts with 26, not any offered answer.",
       "suggestion": "Ask what the elapsed time is relative to. The stopwatch restarts; a reading near zero is typical but not guaranteed. Retain the measured timestamps.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with 25 ms added to the reads: the third line began with 25. Question 10 is replaced. Tutorial step 4 says that a second run counts from its own start, that the first number is usually 0, and why it can be a few milliseconds. The recorded times are unchanged."
     },
     {
       "id": "02-06",
@@ -70,7 +75,8 @@
       "claim": "Counting the printed deletion lines cannot verify cleanup because remove announces success before an unchecked unlink.",
       "evidence": "'Count the deletions: three files, three lines.' In a private copy changing only the path prefix, strace -e trace=unlinkat,unlink -e inject=unlinkat:error=EIO:when=1 ./scratch showed the first unlinkat returning -1 EIO (Input/output error) (INJECTED). All three 'deleting' lines appeared, exit was 0, and m02-scratch-1 remained.",
       "suggestion": "Distinguish attempts from successful removals. Check unlink and report failures without throwing from cleanup; show how to confirm the files are gone.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with an injected EIO. remove() now prints 'deleted' only after unlink has succeeded; otherwise it prints 'NOT deleted', the path and the reason to standard error, and does not throw. Same injection again: 'NOT deleted: .../m02-scratch-1: Input/output error', two 'deleted' lines. Lesson 5 shows the new code and output, and 'On the bench' asks the disk itself with ls. The visual does not quote these lines."
     },
     {
       "id": "02-07",
@@ -79,7 +85,8 @@
       "claim": "The quiz and leak exercise assume initial descriptor numbers and a soft limit that the commands do not establish, so the supposedly broken version can print two normal readings and exit successfully.",
       "evidence": "Both readers missed Q11. With only the destructor body removed, soft limit 1024 gave one reading and 'Too many open files', exit 1; at 8192 the same binary printed 'reading 1 on descriptor 3: 35050' and 'reading 5000 on descriptor 5002: 36024', exit 0. Here ulimit -Sn reported 4096. For Q6 the five-call guard variant with 3</dev/null ended at 9, not the keyed 8.",
       "suggestion": "State the initial open descriptors and limit in numerical questions. For the exercise inspect ulimit -Sn, explain rising numbers even without failure, or set a known supported limit only in a subshell.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: 1024 gives an error, 8192 two readings and exit 0; the guard with five calls ends at 8 or, with descriptor 3 open, at 9. The lab now first runs the broken program with 100 readings, where the climbing number (3, then 102) shows the leak under any usual limit. Then it sets the limit to 1024 for one run in a subshell and says what a limit of 8192 does. Old questions 6 and 11 are gone; the new ones state the open descriptors or the limit where they matter."
     },
     {
       "id": "02-08",
@@ -88,7 +95,8 @@
       "claim": "The current assessment misses the required post-reading score and gives little direct evidence about the ownership operations the student implemented.",
       "evidence": "box.py grade 02: blind 4/12, Luna 3/12 (0/4 applied; missed 1, 2, 5, 6, 7, 8, 10, 11, 12), Haiku 11/12. The ready check requires at least 10 for each reader. Luna passed the lab and explained the reused-number hazard. Q9 asks how many checks pass after TODO 1; none asks the student to trace release, reset, self-move or errno capture. The scores alone do not establish why Luna missed these questions.",
       "suggestion": "Rehearse the missed decisions with short changed examples and replace incidental run-count recall with traces of who owns what and what gets closed. Correct the environment-dependent questions and re-grade fresh readers without lowering the threshold.",
-      "status": "open"
+      "status": "fixed",
+      "response": "The scores are as reported. Eleven questions are new; 3 is kept, as number 2. They ask who owns what and what gets closed (3, 7, 9, 10), when errno must be used (8), what silence of the tools means (1, 2), what a leak looks like (6), what an uncaught exception skips (4), how repeat catches up (5), skip or fail (12), and which header a later lab uses (11). The points stand out more where they are taught: a table of calls in lab.md, get/release in lesson 6, a section on views in lesson 6, a new 'Check yourself' on the schedule in lesson 9, marked sentences in lessons 3 and 9 and in the lab. The situation behind every question was run on the studio Pi. Why Luna missed nine questions is not known to me, and whether both readers now reach 10 and the blind student stays at 6 or less is open until the new round."
     },
     {
       "id": "02-09",
@@ -97,7 +105,8 @@
       "claim": "The advertised full pass accepts both a destructor that leaks descriptor zero and a move assignment that keeps the target when the source is empty.",
       "evidence": "Compiled two private solution variants separately against test_unique_fd. `~UniqueFd() { if (fd_ > 0) reset(); }` scored 15/15; `if (this != &other && other) reset(other.release());` in move assignment also scored 15/15. The zero cases remove ownership before destruction; the assignment tests do not move an empty object onto a full one. Requirements 4, 8 and 10 say otherwise.",
       "suggestion": "Let an owner of 0 reach scope exit and count that close. Assign from a distinct empty source to a full target and check both states and exactly one close. Keep the walkthrough, progress table and quiz in sync if totals change.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: both variants scored 15/15. The scope test now lets an owner of 0 reach the end of its block and counts the close. The move assignment test moves an empty object into a full one and checks both states and one close. Both variants now score 14/15, with a message that names the cause. The number of checks is still 15, and the progress table was measured again after each TODO: unchanged. Requirements 8 and 10 name both cases, and lab-review has both wrong versions. The wrong versions that the walkthrough names still fail the tests it names."
     },
     {
       "id": "02-10",
@@ -106,7 +115,8 @@
       "claim": "fdsoak accepts malformed counts and its loop overflows a signed int after the last valid INT_MAX reading.",
       "evidence": "`./lab_fdsoak 2x /etc/hostname ignored` printed two readings and exited 0. The code uses atoi and `for (int i = 1; i <= readings; ++i)`. To exercise just the final iteration of the UBSan build: gdb -batch -ex 'break fdsoak.cpp:38' -ex 'run 2147483647' -ex 'set var i = readings' -ex continue ./good reported `fdsoak.cpp:37:5: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'`.",
       "suggestion": "Check argument count and parse the whole positive number with from_chars. Stop after the final reading before incrementing, as repeat.hpp does, or use a zero-based loop.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced both. Both copies of fdsoak now parse the whole text with from_chars, refuse less than 1, too large and more than two arguments (usage, exit 2), and count from 0. Tried 2x, 0, -1, 99999999999, an empty text and three arguments. The last reading at INT_MAX under UBSan, with the counter set in gdb: 'reading 2147483647', normal exit, no report."
     },
     {
       "id": "02-11",
@@ -115,7 +125,8 @@
       "claim": "The lab program reports success even when neither of the readings it is supposed to display reaches stdout.",
       "evidence": "`./lab_fdsoak 2 /etc/hostname >/dev/full; echo $?` printed 0. Both copies write with std::cout and return 0 without flushing and checking it. Tutorial lines 311–319 call exactly this result 'a lie: the reading was lost, and the program reports success.'",
       "suggestion": "Flush and check stdout before claiming success, report an error and exit nonzero. Exercise /dev/full with the PC stand-in as well.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. Both copies flush after each line shown and throw if std::cout has failed. '> /dev/full' now gives 'cannot write to standard output' and exit 1, also with /etc/hostname as the stand-in."
     },
     {
       "id": "02-12",
@@ -124,7 +135,8 @@
       "claim": "The summary and tutorial turn permission to move into a guarantee that std::move itself empties every source.",
       "evidence": "Line 36 says 'moves nothing by itself'; the table promises emptiness only for unique_ptr, unspecified contents for string/vector and an unchanged int. Yet line 126 says 'A move empties an object' and the tutorial labels `std::move(log)` 'log is empty now' before showing the recipient. moved_from printed 'fd is still 3, taken is 3'. Luna also flagged the int case.",
       "suggestion": "Keep the table's distinction throughout. Mark log empty when the receiving unique_ptr is constructed, and say not to rely on moved-from contents unless the type specifies them.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Agreed. Lesson 4's 'Common mistake' and its first answer no longer promise an empty source, except for unique_ptr, whose type promises it. The table was right and is unchanged. The tutorial's owner trace says that std::move(log) allows the taking, and that main's log is empty once the parameter has taken it."
     },
     {
       "id": "02-13",
@@ -133,7 +145,8 @@
       "claim": "The two borrowing rules leave out invalidation of a view while its owner is still alive.",
       "evidence": "The opening promises 'the one way in which borrowing goes wrong' and the recap says 'A view must not outlive the owner.' The lesson accepts vectors, and lab-review describes moving their elements to a larger block. A C++20 probe saved v->data() from a live vector, called v->reserve(v->capacity()+1) and printed 'owner still alive, storage changed=1'. No old element was read.",
       "suggestion": "Say the actual elements must stay alive and at the same addresses for every use. Show that a span must be taken again after reallocation, even with the same vector variable.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. Lesson 6 has a short section, 'When the owner moves its data': a span into a vector that grows, with what Valgrind said when the four lines were run. The opening, the two rules, the C# box and the recap now ask for 'alive and in place'. lab-review points back to it where the vector grows."
     },
     {
       "id": "02-14",
@@ -142,7 +155,8 @@
       "claim": "The long-string example is generalized into two unreliable rules: every copied string uses the heap and Valgrind always diagnoses a dangling view.",
       "evidence": "'Every copied text means a trip to the heap' and 'Valgrind finds it when one does.' For `std::string a=\"48212\"; std::string b=a;` both data addresses fell inside their own string objects ('copies within their own strings: 1 1'). Compiled the lesson's Q3 two-statement `trim(std::string(\"  hot  \"))` example with g++ -std=c++20 -g; valgrind -q --error-exitcode=99 ./text printed hot with no diagnostic and exited 0, unlike the long log_name example.",
       "suggestion": "Explain that short text may live inside the string itself. Scope the freed-heap diagnostic to this run and repeat module 01's warning that silence does not establish safety.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: strings of up to 15 characters lie inside the object here, and the short view gives no report under Valgrind. Lesson 6 says so in a marked paragraph, with module 01's rule that silence is no proof. The Pi box, answer 3 and the recap are limited accordingly. Quiz 1 asks for it."
     },
     {
       "id": "02-15",
@@ -151,7 +165,8 @@
       "claim": "The stated requirement to list every local variable a lambda uses is contradicted by the demo's own constant and the later capture-default example.",
       "evidence": "'A local variable that is not in the brackets can't be used inside.' With the demo's `const int last=4; int sum=0; auto f=[&sum](int i){sum+=i;return i<last;};` g++ -std=c++20 accepted the missing last and f(3) printed 'last not listed: 1'. Line 164 also says `[&]` compiles. Line 27 shows a capture that actually owns its resource, unlike the broad 'keeps nothing alive' on line 31.",
       "suggestion": "Teach explicit listing as the course convention. Use a runtime value to demonstrate a required capture, and distinguish owned copies from references that cannot extend the original's lifetime.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. The demo's 'last' is now an ordinary int, which really must be captured: without it g++ says ''last' is not captured'. The lesson shows that, mentions the const int exception and [&], and calls the full list this module's convention. The C# box separates what a lambda holds itself from references."
     },
     {
       "id": "02-16",
@@ -160,7 +175,8 @@
       "claim": "The promise that every failure goes through catch and gives a message does not hold when the stdout reader goes away.",
       "evidence": "'No lost reading without a message' is the step 5 goal and the recap says 'One `catch` turns every failure into a message with a reason.' `strace -e trace=close,write -o pipe.trace ./templog 2 drain2.csv | true` recorded `write(1, \"0 ms: 33.589 C\\n\", 15) = -1 EPIPE (Broken pipe)` then `+++ killed by SIGPIPE +++`. The logger's status was 141, log empty, no catch message.",
       "suggestion": "Limit these statements to exceptions and checked I/O failures, with the broken-pipe exception already noted in module 01. No need for an early signals lesson.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: SIGPIPE, exit 141, no message. The introduction, the goal of step 5 and the closing list now speak of reported failures and exceptions, and the list names the reader that goes away, with a pointer to picat in module 01."
     },
     {
       "id": "02-17",
@@ -169,7 +185,8 @@
       "claim": "The good rule not to throw from cleanup is explained as an unconditional language rule about all destructors.",
       "evidence": "'If an exception tries to leave a destructor, the program is ended on the spot.' A C++20 probe `struct D { ~D() noexcept(false) {throw 1;} }; try {D d;} catch(int){...}` on normal scope exit printed 'caught destructor exception'. The course guards do not have that exception specification.",
       "suggestion": "Keep the practice rule. Say that these guards have nonthrowing destructors and that throwing out of cleanup during unwinding would terminate the program.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. Lesson 3 now speaks of a class like our guard, says that C++ lets a class lift the ban, and that a second exception during unwinding still ends the program (tried: abort). The rule stays."
     },
     {
       "id": "02-18",
@@ -178,7 +195,8 @@
       "claim": "The number 3000000000 does fit in 32 bits, just not in the signed destination used here.",
       "evidence": "The lesson says 'not in 32 bits'. A C++20 std::from_chars probe using std::uint32_t instead of std::int32_t printed 'uint32: 3000000000 success=1'.",
       "suggestion": "Say 'not in a signed 32-bit integer' and name the destination type.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. The lesson now says 'too large for std::int32_t' and that one of its 32 bits is needed for the sign."
     },
     {
       "id": "02-19",
@@ -187,7 +205,8 @@
       "claim": "The helper can return a negative number of calls despite promising to return how many calls it actually made.",
       "evidence": "The loop starts at 1 and falls through to `return count;`. The C++20 probe `pace::repeat(-1,std::chrono::seconds(1),f)` ran no iterations and printed 'negative count returns -1'. The tutorial caller validates its count, but this public helper states no precondition.",
       "suggestion": "Document a nonnegative precondition or handle nonpositive counts before the loop. Keep the two copies and printed code aligned.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. repeat returns 0 for a count below 1, without a call, and its comment says so. Both copies and the listing in lesson 9 are equal. Tried -1, 0 and 2."
     },
     {
       "id": "02-20",
@@ -196,7 +215,8 @@
       "claim": "A PC reader who follows the stand-in instructions loses the only sensor file just before the long descriptor inspection.",
       "evidence": "Line 21 directs PC readers to use fake_temp wherever the sensor is named. Step 6 runs `rm fake_temp` and verifies ENOENT. Step 7 immediately asks for `./templog 60 log.csv` on the real sensor. With the PC substitution still in effect, `./templog 1 '' fake_temp` failed with 'open fake_temp: No such file or directory', leaving no running process to inspect.",
       "suggestion": "Give a PC branch: recreate fake_temp and run `./templog 60 log.csv fake_temp`, or explicitly defer this step until a Pi is available.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced. Step 7 has the PC way: make fake_temp again and start './templog 60 log.csv fake_temp'."
     },
     {
       "id": "02-21",
@@ -205,7 +225,8 @@
       "claim": "The slow-first-job simulation marks the 604 ms call as on time while the text alternative calls it late.",
       "evidence": "The alternative says '300, 150 and 4 ms late' and puts calls 5 and 6 back on their marks. The data for call 4 say `start: 604, dur: 50, late: 4, onTime: true`. Step 4 of the second case showed its solid on-time bar rather than the dashed late style. The prose says 'From call 4 on, everything is back on schedule.'",
       "suggestion": "Use the late style through call 4 and say exactly on the mark again at call 5, or explicitly explain and apply a tolerance everywhere.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Call 4 is now drawn as late (dashed) in the visual. Status line, description and lesson say 4 ms late, and on the mark again from call 5. Looked at in a browser at 324 px light and 760 px dark; visuals.py check 02 passes."
     },
     {
       "id": "02-22",
@@ -214,7 +235,8 @@
       "claim": "Following the caption to the end of case one leaves no enabled Play or Step button when the learner switches to case two.",
       "evidence": "'Look at the first case to the end, then at the second.' At 360 and 1100 px, switching cases at the end left Step disabled. switchCase retains `step`; both buttons are disabled at MAX_STEP. Reset sets `currentCase = 0`, switching back to the first case.",
       "suggestion": "If preserving the current time is intentional for comparison, tell the learner to Reset first, then select the second case and play. Otherwise restart a newly selected case when already at the end.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced by reading switchCase. Choosing the other case after the last step now starts it from the beginning, with Step and Play enabled; in the middle of a run the switch keeps the moment, for comparison. The caption says to play the first case, then the second. Checked at 324 and 760 px. move-assignment.html keeps its behaviour on purpose: its caption asks to switch at the end and compare the disk."
     },
     {
       "id": "02-23",
@@ -224,7 +246,8 @@
       "evidence": "Module 01 lesson 5 line 159 uses 'read returns 0' for end of input. `od -N 4 -An -tu1 /dev/zero` gave 0 0 0 0; `strace -e trace=read ./build/m02/borrow < /dev/zero` showed read(0,...,64) = 64, not 0.",
       "suggestion": "Say 'it supplies bytes whose value is zero for as long as you ask'.",
       "from": "second reader",
-      "status": "open"
+      "status": "fixed",
+      "response": "Changed to: it never ends, and every byte that you read from it has the value 0."
     },
     {
       "id": "02-24",
@@ -234,7 +257,8 @@
       "evidence": "The class has `int get() const { return fd_; }` and the example calls it on `const FdGuard fd(...)`. The lab revisits `explicit operator bool() const` but explains explicit and the conversion only. No explanation of this suffix appears in the preceding module or lessons.",
       "suggestion": "Introduce get as a read-only operation on the guard, callable even when the guard is const.",
       "from": "second reader",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 2 explains the const after the parentheses where get() first appears. lab.md refers back to it at operator bool."
     },
     {
       "id": "02-25",
@@ -244,7 +268,8 @@
       "evidence": "Lesson 8 introduces `return numbers::parse(text).has_value();`. Lesson 7 teaches `if (result)`, `*result` and `.value()` but not `.has_value()`; this is its first use in the lessons.",
       "suggestion": "Add it to the optional table as a true/false presence test, true even for a stored zero.",
       "from": "second reader",
-      "status": "open"
+      "status": "fixed",
+      "response": "has_value() is in the table of lesson 7, and the remark about a stored 0 covers it."
     },
     {
       "id": "02-26",
@@ -254,7 +279,8 @@
       "evidence": "Lesson 9 uses `auto due = std::chrono::steady_clock::now()` and `const auto start = ...` and explains durations. The tutorial switches to `std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();` without connecting the named type to now().",
       "suggestion": "Say that now() returns an instant, start_ records one as the recorder is built, and subtracting two such instants gives a duration.",
       "from": "second reader",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 9 introduces the instant, its type time_point and the difference of two instants. Tutorial step 4 explains start_, including the '= ...' behind a member."
     }
   ]
 }

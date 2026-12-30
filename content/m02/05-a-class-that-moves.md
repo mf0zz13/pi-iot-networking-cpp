@@ -45,14 +45,19 @@ Follow `b = std::move(c)` for two files. Only the path moves from object to obje
 file: move-assignment.html
 caption: The four jobs of the table, and then the end of both objects. Switch to "Step 2 forgotten" and look at the disk.
 text: On the left is what the objects b and c hold, a path each, and which job is running. On the right is what is on the disk. At first b has the path /tmp/m02-scratch-1, c has the path /tmp/m02-scratch-2, and both files exist. You choose whether all four steps are done or step 2 is forgotten. There are six steps.
-  With all four steps:
+  First version, all four steps done:
   Step 1, is it me? b and c are two different objects, so the work goes on.
   Step 2, finish with mine: file 1 is deleted from the disk. The path in b is now out of date.
   Step 3, take the path: b now has the path of file 2. The file itself has not moved. What is left in c is shown as a question mark, because nobody promises what it is.
   Step 4, empty the source: the path of c is empty for certain.
   Step 5, c ends: its path is empty, so nothing is deleted.
   Step 6, b ends: file 2 is deleted. Two files, two deletions, and nothing is left behind.
-  With step 2 forgotten, nothing is deleted in step 2, and nobody is told. In step 3 the new path replaces the old one, so no object knows file 1 any more; it is marked "no owner". Steps 4 and 5 are the same as before. In step 6 b deletes file 2, and file 1 stays on the disk. The objects on the left look the same in both versions from step 3 on. Only the disk shows the mistake.
+  Second version, step 2 forgotten:
+  Step 2: nothing is deleted, and nobody is told. Both files are still on the disk.
+  Step 3: the path of file 2 replaces the path of file 1 in b. Now no object knows file 1 any more, and it is marked "no owner".
+  Steps 4 and 5: as before.
+  Step 6: b deletes file 2. File 1 stays on the disk.
+  From step 3 on, the objects on the left look the same in both versions. Only the disk shows the mistake.
   The picture is a simulation.
 ```
 
@@ -62,9 +67,11 @@ text: On the left is what the objects b and c hold, a path each, and which job i
 
 ```cpp
 // A class that can be handed over: it owns one file on disk and deletes it at the end.
+//   scratch_file [FOLDER]     makes its files in FOLDER, or in /tmp
 #include <fcntl.h>
 #include <unistd.h>
 #include <cerrno>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <system_error>
@@ -106,21 +113,26 @@ class ScratchFile {
  private:
   void remove() noexcept {
     if (path_.empty()) return;  // empty means "I own nothing"
-    std::cout << "  deleting " << path_ << "\n";
-    unlink(path_.c_str());  // the system call that deletes a file
+    if (unlink(path_.c_str()) == 0) {  // the system call that deletes a file
+      std::cout << "  deleted " << path_ << "\n";
+    } else {
+      const int error = errno;  // a destructor calls us: report the failure, do not throw
+      std::cerr << "  NOT deleted: " << path_ << ": " << std::strerror(error) << "\n";
+    }
   }
 
   std::string path_;
 };
 
-ScratchFile make_scratch(int number) {
-  ScratchFile file("/tmp/m02-scratch-" + std::to_string(number));
+ScratchFile make_scratch(const std::string& folder, int number) {
+  ScratchFile file(folder + "/m02-scratch-" + std::to_string(number));
   return file;  // ownership leaves with the return value
 }
 
-int main() {
+int main(int argc, char** argv) {
+  const std::string folder = argc > 1 ? argv[1] : "/tmp";
   try {
-    ScratchFile a = make_scratch(1);
+    ScratchFile a = make_scratch(folder, 1);
     std::cout << "a owns '" << a.path() << "'\n";
 
     // ScratchFile b = a;          // does not compile: copying is deleted
@@ -128,11 +140,11 @@ int main() {
     std::cout << "a owns '" << a.path() << "', b owns '" << b.path() << "'\n";
 
     std::cout << "assigning file 2 to b:\n";
-    b = make_scratch(2);
+    b = make_scratch(folder, 2);
 
     std::vector<ScratchFile> files;
     files.push_back(std::move(b));
-    files.push_back(make_scratch(3));
+    files.push_back(make_scratch(folder, 3));
     std::cout << "end of the block:\n";
   } catch (const std::system_error& e) {
     std::cerr << "scratch_file: " << e.what() << "\n";
@@ -143,7 +155,7 @@ int main() {
 ```
 
 - `O_EXCL` in the constructor is ownership thinking again. Without it, `open` would accept a file that somebody else has put there, and our destructor would delete it.
-- `remove()` checks for the empty state, so a moved-from object ends without harm. All deleting goes through this one function.
+- `remove()` checks for the empty state, so a moved-from object ends without harm. All deleting goes through this one function. It says `deleted` only after `unlink` has succeeded. If `unlink` fails, it prints the reason and doesn't throw, because the destructor calls it.
 - `other.path_.clear()` looks unnecessary, because a moved-from string is *often* empty. But "often" is not a promise (lesson 4), so we make sure.
 - `this` is the address of the current object, and `&other` is the address of the other one. If they are equal, there is only one object.
 - `return *this;` returns the object itself, as every assignment operator does.
@@ -155,15 +167,20 @@ pi@sentinel:~/course/code $ ./build/m02/scratch_file
 a owns '/tmp/m02-scratch-1'
 a owns '', b owns '/tmp/m02-scratch-1'
 assigning file 2 to b:
-  deleting /tmp/m02-scratch-1
+  deleted /tmp/m02-scratch-1
 end of the block:
-  deleting /tmp/m02-scratch-2
-  deleting /tmp/m02-scratch-3
+  deleted /tmp/m02-scratch-2
+  deleted /tmp/m02-scratch-3
 ```
 
-Count the deletions: three files, three lines, although the program had more `ScratchFile` objects than that. The hollow ones ended silently. File 1 went at the assignment, because `b` had to finish with it before taking file 2.
+Count the deletions: three files, three lines, each printed after `unlink` reported success. That is all, although the program had more `ScratchFile` objects than that. The hollow ones ended silently. File 1 went at the assignment, because `b` had to finish with it before taking file 2.
 
-If you see `create /tmp/m02-scratch-1: File exists`, an earlier run was broken off. Delete the leftover with `rm /tmp/m02-scratch-1` and start again.
+If you see `create /tmp/m02-scratch-1: File exists`, that name is taken. The program has stopped and has not touched the file. **Don't delete it to get on.** It may be left from a run that was broken off, or it may belong to something else, and the message can't tell you which. Give the demo a folder of its own instead:
+
+```text
+pi@sentinel:~/course/code $ mkdir -p ~/bench/scratch
+pi@sentinel:~/course/code $ ./build/m02/scratch_file ~/bench/scratch
+```
 
 Now ask for a copy. Make your own version, as in module 01:
 
@@ -177,9 +194,9 @@ Remove the `//` in front of `ScratchFile b = a;` and delete the line below it. C
 
 ```text
 $ g++ -std=c++20 ~/bench/scratch_file.cpp -o ~/bench/scratch_file
-…scratch_file.cpp:63:21: error: use of deleted function
+…scratch_file.cpp:70:21: error: use of deleted function
   'ScratchFile::ScratchFile(const ScratchFile&)'
-   63 |     ScratchFile b = a;
+   70 |     ScratchFile b = a;
       |                     ^
 ```
 
@@ -198,7 +215,7 @@ This order suits descriptors. A number can be compared: is `old` a real descript
 
 > **Common mistake:** Writing special functions for every class. You need them only in the few classes that own a raw resource directly. A class whose members are strings, vectors, `unique_ptr`s or `ScratchFile`s needs none: the compiler moves and destroys each member correctly. Let one class own one thing, and build the rest from those.
 
-> **On the bench:** Run `ls /tmp/m02-scratch*` after the program. `ls` complains that there is no such file, and that is the result you want.
+> **On the bench:** The program has told you what `unlink` answered. Now ask the disk: run `ls /tmp/m02-scratch*` after the program. `ls` complains that there is no such file, and that is the result you want.
 
 > **Pi 4B limit:** `/tmp` is kept in memory on this system, so these files cost the microSD card nothing. For files that you create and delete all the time, that is the right place: every write to the card wears it a little.
 

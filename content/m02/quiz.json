@@ -2,31 +2,18 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "The demo `scratch_file` works with three files in /tmp: m02-scratch-1, -2 and -3. An earlier run was broken off, and m02-scratch-2 is still there. You start the program again. Which of the three files exist after it has ended?",
+  "q": "`trim` returns a view into the text that it is given. You run this under Valgrind on your Pi. What does Valgrind say about the second line?\n\nstd::string_view t = trim(std::string(\"  hot  \"));\nstd::cout << t;",
   "options": [
-   "None of them",
-   "Only file 1",
-   "Only file 2",
-   "Files 2 and 3"
+   "Invalid read, inside a block that was freed",
+   "Use of an uninitialised value",
+   "Nothing, although the view dangles",
+   "Nothing, because the view is still good"
   ],
   "answer": 2,
-  "explain": "O_EXCL makes open fail with \"File exists\", so nobody becomes the owner of the old file 2, and nobody deletes it. The exception ends the block, and the destructor of b deletes file 1. File 3 is never created (lesson 5; unwinding is lesson 3)."
+  "explain": "The string without a name ended with the first line, so t dangles. But a text of up to 15 characters lives inside the string object and never reaches the heap, so Valgrind has nothing to report. Silence is no proof (lesson 6, \"When the owner goes first\")."
  },
  {
   "id": 2,
-  "kind": "concept",
-  "q": "`pace::repeat(5, 1s, job)` starts. The first call of the job takes 2.5 s, every other call takes 0.1 s. When does call 3 start, counted from the start of call 1?",
-  "options": [
-   "After 2.0 s",
-   "After 2.6 s",
-   "After 3.0 s",
-   "After 4.5 s"
-  ],
-  "answer": 1,
-  "explain": "Call 2 was due at 1 s, so it starts at once, at 2.5 s. Call 3 was due at 2 s and follows without a pause, at 2.6 s. repeat catches up and leaves nothing out. Call 4 is back on schedule at 3 s (lesson 9, \"Until, not for\")."
- },
- {
-  "id": 3,
   "kind": "concept",
   "q": "The demo `dangling_view` returns a `std::string_view` of a `std::string` that is local to the function. You compile it on your Pi with `-Wall -Wextra -Wpedantic`. What does g++ say about it?",
   "options": [
@@ -36,123 +23,136 @@
    "error: cannot return a view of a local object"
   ],
   "answer": 0,
-  "explain": "The program is built without a warning, although it has a real memory bug. The output may even look right. Valgrind reports the read of freed memory, with the line (lesson 6, \"When the owner goes first\")."
+  "explain": "The program is built without a warning, although it has a real memory bug. The output may even look right. Here the text is long, so Valgrind reports the read of freed memory, with the line (lesson 6, \"When the owner goes first\")."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "`FdGuard` from lesson 2 has deleted copies and no move operations. Which of these two functions compiles?\n\nFdGuard first(int fd) { return FdGuard(fd); }\nFdGuard second(int fd) { FdGuard g(fd); return g; }",
+  "options": [
+   "Both of them",
+   "Only `second`",
+   "Neither of them",
+   "Only `first`"
+  ],
+  "answer": 3,
+  "explain": "In first, the guard has no name and is built directly in the caller's variable: nothing is copied or moved. In second, a guard with a name has to be handed over, and for that the class needs a move operation (lesson 4, \"The ticket changes hands\")."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "`trim` from lesson 6 takes a `std::string_view` and returns a smaller one. Which of the two outputs is safe?\n\nstd::string_view t = trim(std::string(\"  hot  \"));\nstd::cout << t;                              // first\nstd::cout << trim(std::string(\"  hot  \"));   // second",
+  "q": "An object in `main` has a destructor that prints a line. Then a function throws, and there is no `try` anywhere in the program. What did our Pi show in this case?",
   "options": [
-   "Both",
-   "Only the first",
-   "Neither",
-   "Only the second"
+   "The destructor's line, then the abort message",
+   "The abort message, without the destructor's line",
+   "The abort message, then the destructor's line",
+   "The destructor's line, without an abort message"
   ],
-  "answer": 3,
-  "explain": "A string without a name lives until the end of the whole statement. In the second output, the printing is part of that statement. In the first, the string ended one line earlier, so t dangles (lesson 6, question 3 of \"Check yourself\"; step 2 of the tutorial)."
+  "answer": 1,
+  "explain": "If no catch fits, the program is ended, and the cleaning up may be skipped. On our Pi the destructor never ran. That is why main holds one try around the work (lesson 3, \"Three limits\")."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "What number does the demo `total` print at the end of this call?\n\n./build/m02/total 5 \" 8 \" +3",
+  "q": "A program takes a reading every second with `pace::repeat(60, 1s, job)`. One reading hangs for 3.5 seconds, all the others are quick. What happens to the readings after it?",
   "options": [
-   "16",
-   "13",
-   "8",
-   "5"
+   "The ones that were missed are left out",
+   "They follow at once until the schedule is reached",
+   "They all come 2.5 seconds late, until the program ends",
+   "The next one waits a full second first"
   ],
   "answer": 1,
-  "explain": "\" 8 \" is trimmed first and counts. \"+3\" is skipped, because std::from_chars knows a minus sign but no plus (lesson 7, \"Run it\"; total is in lesson 8)."
+  "explain": "repeat sleeps until a moment, not for a length of time. The moments that have passed need no sleep, so the late calls follow without a pause, and then the schedule holds again. Nothing is left out (lesson 9, \"Until, not for\")."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "You change the demo `guard` so that it makes five calls by hand and then five calls with the guard, instead of three and three. Nothing else is different. Which number does its last line show?",
+  "q": "The destructor of your `UniqueFd` is empty by mistake, and a process may have 1024 descriptors. You run `./build/m02/lab_fdsoak 200`. What gives the mistake away?",
   "options": [
-   "3",
-   "5",
-   "6",
-   "8"
+   "The message \"Too many open files\"",
+   "The readings, which are wrong",
+   "The descriptor number, which has climbed",
+   "Nothing yet: 200 readings stay below the limit"
   ],
-  "answer": 3,
-  "explain": "Each call by hand loses one descriptor, so the next free number climbs from 3 to 8. The guard loses no more, but it does not bring the five lost ones back either (lesson 2, \"Run it\")."
+  "answer": 2,
+  "explain": "fdsoak opens the sensor anew for each reading and shows the descriptor of the first and the last one. In a healthy program both are 3. Here the last is 202, although the readings are fine and no call has failed (lab, \"On the bench\")."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "A stand-in sensor file, `dot`, holds the text 48.2 and a newline. There is no file new.csv yet. You run the finished `./templog 1 new.csv dot` from the tutorial. What do you find afterwards?",
+  "q": "`a` owns descriptor 3 and `b` owns descriptor 4. Both are of the lab's type `UniqueFd`, and 0, 1 and 2 are open. Which number does `c` hold at the end?\n\nb.reset(a.release());\nnk::UniqueFd c(open(\"/dev/null\", O_RDONLY));",
   "options": [
-   "Exit code 0, and new.csv is empty",
-   "Exit code 1, and new.csv is empty",
-   "Exit code 0, and new.csv holds 0,48200",
-   "Exit code 1, and there is no new.csv"
+   "4",
+   "3",
+   "5",
+   "-1"
   ],
   "answer": 0,
-  "explain": "48.2 is not a whole number, so parse returns an empty optional. For templog that is an ordinary answer: it prints \"unreadable value, skipped\" and goes on. The log had been opened, and so created, before the first sample (tutorial, steps 2 and 4)."
+  "explain": "release lets go of 3 without closing it. reset closes 4, which b owned, and b now owns 3. The kernel gives out the lowest free number, and that is 4 (the table in the lab, and lesson 1)."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "You have reached the end of step 4 of the tutorial. You run `./templog 1 > /dev/full` and then `echo $?`. What do you see?",
+  "q": "The open below fails because the file does not exist. What can go wrong with the exception?\n\nconst int fd = open(path.c_str(), O_RDONLY);\nif (fd < 0) {\n  std::cerr << \"cannot open \" << path << \"\\n\";\n  nk::throw_errno(\"open\");\n}",
   "options": [
-   "1, after a message about a full device",
-   "0, after a message about a full device",
-   "0, and no message",
-   "1, and no message"
+   "It is never thrown, because fd is not owned",
+   "Its type is std::runtime_error",
+   "It loses the text \"open\"",
+   "It gives a wrong reason"
   ],
-  "answer": 2,
-  "explain": "std::cout throws nothing and reports nothing by itself: the reading is lost and the program claims success. That is why step 5 adds the line with `if (!std::cout)`."
+  "answer": 3,
+  "explain": "throw_errno reads errno when it is called. The printing in between is allowed to change errno, and then the exception carries the reason of something else. Nothing may stand between the failed call and the use of errno (lesson 3; the comment above throw_errno in the lab)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "In the lab you have finished TODO 1 and nothing else. How many of its 15 checks does `test_unique_fd` pass now?",
+  "q": "Your finished `nk::UniqueFd` owns descriptor 5. You call `fd.reset(fd.get());`. What is true afterwards?",
   "options": [
-   "0",
-   "1",
-   "4",
-   "5"
+   "5 is closed, and `fd` is empty",
+   "5 is closed, and `fd` still holds 5",
+   "5 is open, and `fd` owns it",
+   "5 is open, and `fd` is empty"
   ],
   "answer": 2,
-  "explain": "TODO 1 belongs to the other test program, test_error. Four checks of test_unique_fd pass from the beginning, because an object that does nothing does nothing wrong either (\"Suggested path\" in the lab)."
+  "explain": "Requirement 6 of the lab: reset(fd.get()) changes nothing. reset compares the old number with the new one and closes only if they differ. Otherwise the owner would hold a stale number."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "You run the finished `./templog 2 log.csv` twice, one run after the other. The file did not exist before. What does its third line begin with?",
+  "q": "The finished `templog` calls `recorder.finish()`, and the `close` of the log reports an error. `strace` shows the calls. How often does the program call `close` for the log?",
   "options": [
-   "The number 0",
-   "The number 1",
-   "The number 2000",
-   "The date and the time"
+   "Once, in the destructor",
+   "Once, in finish()",
+   "Twice, in finish() and in the destructor",
+   "Until close reports success"
   ],
-  "answer": 0,
-  "explain": "The first column is the time in milliseconds since the start of the run, from steady_clock. The second run appends its lines and starts again at 0. The date is left out, because the Pi's date may be wrong after power-up (tutorial, step 4)."
+  "answer": 1,
+  "explain": "finish puts -1 into the object before it looks at the answer of close. The destructor still runs, finds -1 and does nothing. A second close could hit somebody else's file, because the number is gone even when close reports an error (tutorial, step 5)."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "You take the line out of the destructor of your finished `UniqueFd`, build again, and start `lab_fdsoak` without arguments. What does it print?",
+  "q": "You left your `unique_fd.hpp` from this lab half finished. Now you build the lab of module 03, which includes `nk/unique_fd.hpp`. Which version does it get?",
   "options": [
-   "About 1000 lines with readings, then an error",
-   "One line with a reading, then an error",
-   "Two lines with readings, and no error",
-   "Only an error, and no reading"
+   "The finished one from `netkit/include`",
+   "Yours, from the lab folder of module 02",
+   "None: the compiler does not find the file",
+   "Both, and the linker refuses to choose"
   ],
-  "answer": 1,
-  "explain": "fdsoak shows only the first and the last of its 5000 readings. Reading 1 appears. Then every reading loses a descriptor, and at reading 1022 the kernel answers \"Too many open files\", long before the last one (\"On the bench\" in the lab)."
+  "answer": 0,
+  "explain": "The compiler looks in the include folder of the lab that is being built, and then in netkit/include. Module 03's lab has no unique_fd.hpp, so the finished one is used. Your half-finished header does no harm there (lesson 8, \"Where the compiler looks\")."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "The finished `./templog 60 log.csv` is running on the real sensor. From a second terminal you list its open descriptors. What do you almost always see besides 0, 1 and 2?",
+  "q": "`templog 20 log.csv fake_temp` is running. For three seconds the sensor file holds `oops`, then a good number again. What does `log.csv` have for these three seconds?",
   "options": [
-   "3 for the sensor, 4 for the log",
-   "3 for the log, 4 for the sensor",
-   "3 for the sensor, nothing else",
-   "3 for the log, nothing else"
+   "Three lines with the time and a 0",
+   "Three lines with the last good value",
+   "Nothing, because templog has ended by then",
+   "Nothing, but the later readings are there"
   ],
   "answer": 3,
-  "explain": "The recorder owns the log and keeps it open for the whole run. read_text opens the sensor anew for each reading and closes it at once, so it is almost never in the list (tutorial, step 7)."
+  "explain": "A text that is no number is an ordinary answer here: parse returns an empty optional, and the reading is skipped on the screen and left out of the log. templog goes on. Only a real failure, such as a missing sensor file, ends it (tutorial, step 6)."
  }
 ]

@@ -1,6 +1,6 @@
 # Tutorial: templog, a temperature logger that cleans up after itself
 
-In module 01 you built `cputemp`, with raw calls, an `if` after each one, and every `close` written by hand. Now you build its successor with the tools of this module. `templog` reads the temperature once a second, shows it, and appends it to a log. All its failures end up in a single `catch`.
+In module 01 you built `cputemp`, with raw calls, an `if` after each one, and every `close` written by hand. Now you build its successor with the tools of this module. `templog` reads the temperature once a second, shows it, and appends it to a log. Every failure that a call reports ends up in a single `catch`.
 
 You need an SSH session to the Pi and about 45 minutes. Nothing is wired; the sensor is the one inside the processor, and the breadboard comes out in module 03. Type the code into one file, step by step:
 
@@ -105,7 +105,7 @@ Look at the constructor. If `open` fails, it throws. So an `OpenFile` either has
 
 As in `cputemp`, one `read` is enough for a sensor, because the kernel builds the whole text for one request. If the buffer is full, there may be more behind it, so we refuse.
 
-`OpenFile` has deleted copies and no move functions. For this program that is enough. If you catch yourself wishing you could return one from a function, keep the thought for the lab.
+`OpenFile` has deleted copies and no move functions. For this program that is enough. If you catch yourself wishing you could hand one on to another owner, keep the thought for the lab.
 
 ## Step 2: Text that may not be a number
 
@@ -236,6 +236,8 @@ class Recorder {
 
 A log needs a time, so each line now starts with the milliseconds since the start, not with the number of the call. We don't use the date, because the Pi's date may be wrong after power-up. In the file, the second column is the sensor's own whole number, in thousandths of a degree.
 
+The last line of the class holds that start. `steady_clock::now()` returns an instant, and `std::chrono::steady_clock::time_point` is the type of an instant (lesson 9). A member with `= …` behind it gets this value when the object is made. So `start_` is the moment in which the recorder begins, and `now() - start_` in `sample()` is the time since then.
+
 Delete the line with `const std::string sensor_path`. The path becomes an argument with a default value. This is the new `main`:
 
 ```cpp
@@ -278,15 +280,15 @@ pi@sentinel:~/bench $ cat log.csv
 2000,36511
 ```
 
-A second run adds its lines below, because of `O_APPEND`, and its time starts again at 0.
+A second run adds its lines below, because of `O_APPEND`, and its time counts from its own start again. The first number of a run is usually 0. It can be a few milliseconds, because the sensor is read before `sample()` looks at the clock.
 
 **Why.** Follow the owner of the log through the program:
 
 ```text
 make_unique<OpenFile>(...)    a new object on the heap
   -> log                      owned by main's variable
-  -> std::move(log)           main lets go: log is empty now
-  -> parameter of Recorder    owned for a moment
+  -> std::move(log)           main allows the taking
+  -> parameter of Recorder    has taken it: main's log is empty
   -> log_(std::move(log))     owned by the recorder
 ```
 
@@ -300,7 +302,7 @@ Why the detour over the heap? `OpenFile` has no move functions, so the object it
 
 ## Step 5: Failures that come late
 
-**Goal:** no lost reading without a message.
+**Goal:** a write or a `close` that fails is reported.
 
 Try the pretend full disk from module 01, first as the log, then as the screen:
 
@@ -368,7 +370,7 @@ templog: close log: Input/output error
 
 (If it hits another `close` on yours, try 6 or 8.)
 
-**Why.** `finish` empties the object **before** it looks at the answer. So the destructor, which still runs afterwards, finds -1 and does nothing. Without that, a failed `close` would be followed by a second one with a stale number.
+**Why.** `finish` empties the object **before** it looks at the answer. So the destructor, which still runs afterwards, finds -1 and does nothing. The trace shows it: `close(3)` stands there **once**, although it failed. Without that, a failed `close` would be followed by a second one with a stale number.
 
 The destructor remains the safety net for every way out that you did not plan. `finish` is for the one way that you did plan, where a failure must be heard.
 
@@ -402,7 +404,7 @@ The first terminal shows something like this. How many lines of each kind you ge
 templog: open fake_temp: No such file or directory
 ```
 
-`echo $?` prints 1. The odd reading was skipped, and the missing sensor ended the program with a reason. Was the log closed? Ask `strace`, now that the sensor is gone:
+`echo $?` prints 1. The odd readings were skipped: they are on the screen, and `log.csv` has no line for them. The missing sensor ended the program with a reason. That is the difference between "nothing" as an ordinary answer and a failure. Was the log closed? Ask `strace`, now that the sensor is gone:
 
 ```text
 $ strace -e trace=openat,close ./templog 1 log.csv fake_temp
@@ -420,7 +422,7 @@ templog: open fake_temp: No such file or directory
 
 **Goal:** look at the running logger from outside, on the real sensor.
 
-Start a longer run in the first terminal: `./templog 60 log.csv`. In the second one, ask the kernel which files the process has open. `pgrep -n` prints the process number of the newest program with this name, and the shell puts it into the command:
+Start a longer run in the first terminal: `./templog 60 log.csv`. (On a PC, step 6 has removed your stand-in sensor. Make it again with `echo 48200 > fake_temp`, and start `./templog 60 log.csv fake_temp`.) In the second one, ask the kernel which files the process has open. `pgrep -n` prints the process number of the newest program with this name, and the shell puts it into the command:
 
 ```text
 pi@sentinel:~ $ ls -l /proc/$(pgrep -n templog)/fd
@@ -433,7 +435,7 @@ You see the numbers 0, 1 and 2, which lead to your terminal, and 3, which leads 
 ## What you built
 
 - One class owns a descriptor. Everything above it is free of `close`.
-- One `catch` turns every failure into a message with a reason.
+- One `catch` turns every exception into a message with a reason. One way out doesn't pass through it: if the program that reads your output goes away, as in `./templog 5 | true`, Linux ends `templog` inside `write`, without a message. You met that with `picat` in module 01.
 - The log's ownership travels from `main` into the recorder, and you can point at each handover.
 
 `OpenFile` has two weak spots. It only knows how to *open files*, but descriptors come from many other calls. And it can't be moved without a detour over the heap. In the lab you write the type that solves both. It starts in the course folder:

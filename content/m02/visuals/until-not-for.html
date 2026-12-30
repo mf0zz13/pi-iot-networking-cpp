@@ -450,7 +450,7 @@ button:focus-visible{
         { n: 1, start: 0, dur: 500, late: 0, onTime: true },
         { n: 2, start: 500, dur: 50, late: 300, onTime: false },
         { n: 3, start: 550, dur: 50, late: 150, onTime: false },
-        { n: 4, start: 604, dur: 50, late: 4, onTime: true },
+        { n: 4, start: 604, dur: 50, late: 4, onTime: false },
         { n: 5, start: 800, dur: 50, late: 0, onTime: true },
         { n: 6, start: 1000, dur: 50, late: 0, onTime: true }
       ],
@@ -464,7 +464,7 @@ button:focus-visible{
         "Call 1 is still busy. Call 2 is due now and has to wait.",
         "Call 1 is still busy, and now call 3 is due as well.",
         "Call 1 ended at 500. Left, calls 2 and 3 follow without a pause. Right, the program sleeps its 200 ms all the same.",
-        "Left, call 4 follows at 604, and call 5 is back on its mark. Right, call 2 comes only at 700.",
+        "Left, call 4 follows at 604, still 4 ms late. Call 5 is on its mark again. Right, call 2 comes only at 700.",
         "sleep_until has caught up and left nothing out. sleep_for has reached call 3, and its delay stays."
       ]
     }
@@ -838,6 +838,9 @@ button:focus-visible{
       finishMoveState();
     }
     stopLoop();
+    if (step >= MAX_STEP) {
+      step = 0; // this run is over: the other case starts from the beginning
+    }
     currentCase = caseIdx;
     clockMs = step * STEP_MS;
     draw(currentCase, clockMs, step);

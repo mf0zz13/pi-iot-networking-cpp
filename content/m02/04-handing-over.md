@@ -1,6 +1,6 @@
 # Handing over: moves, and what they leave behind
 
-**Where we are.** The guard from lessons 2 and 3 closes its file on every way out, but it can't leave the block it was born in. A function that opens a file for you has to be able to hand it over. This lesson shows what handing over means in C++, with types that can do it already. In lesson 5 you teach it to a class of your own.
+**Where we are.** The guard from lessons 2 and 3 closes its file on every way out, but it can't pass the file on. A function can build a guard directly for its caller, and that is all. A function that opens a file, checks it and then wants to hand it over is stuck. This lesson shows what handing over means in C++, with types that can do it already. In lesson 5 you teach it to a class of your own.
 
 ## Why there must not be a copy
 
@@ -37,8 +37,8 @@ std::unique_ptr<int> second = std::move(first);
 
 Why do you have to say it? Because `first` has a name, and you could use it again on the next line. C++ takes nothing from an object with a name unless you allow it. There are two cases in which you don't write `std::move`:
 
-- **The object has no name,** such as the result of a function call. It is about to end anyway.
-- **`return file;` with a local variable.** The compiler knows that `file` ends here, and hands it over by itself.
+- **The object has no name,** such as the result of a function call. Nobody could use it afterwards. Often there is not even a move: with `return FdGuard(open(…));` the guard is built directly in the caller's variable. So this line compiles for our guard as it is.
+- **`return file;` with a local variable.** The compiler knows that `file` ends here, and hands it over by itself. For that the class needs a move operation. Our guard has none, and the compiler refuses.
 
 ## A ready-made owner: std::unique_ptr
 
@@ -113,7 +113,7 @@ The last row is the one to remember, because **a descriptor is an int**. `std::m
 
 > **Key term — std::exchange(x, value):** stores `value` in `x` and returns what was in `x` before. With `std::exchange(fd, -1)`, one side gets the number and the other is empty, in a single step.
 
-> **Common mistake:** Using an object after moving from it. The compiler does **not** stop you: the program is built, and works with a hollow object. Once you have written `std::move(x)`, treat `x` as empty.
+> **Common mistake:** Using an object after moving from it. The compiler does **not** stop you: the program is built, and works with a hollow object. Once you have handed `x` on, don't rely on what is in it, unless its type promises something.
 
 > **Coming from C#:** C# has no such state. Its assignment passes a reference around, and the object stays whole. The nearest thing is a disposed object that somebody still has a variable for.
 
@@ -123,7 +123,7 @@ The last row is the one to remember, because **a descriptor is an int**. `std::m
 
 1. After `second = std::move(first)`, does the destructor of `first` still run?
 
-<details><summary>Answer</summary>Yes, at the end of its block, as always. A move empties an object but does not end its life. So the empty state has to be harmless.</details>
+<details><summary>Answer</summary>Yes, at the end of its block, as always. A move does not end the life of the source. Here <code>first</code> is empty by then, because <code>unique_ptr</code> promises that, and its destructor has nothing to do. So the empty state has to be harmless.</details>
 
 2. `int a = 5; int b = std::move(a);`. What is `a` now?
 
@@ -131,7 +131,7 @@ The last row is the one to remember, because **a descriptor is an int**. `std::m
 
 3. A function ends with `return std::make_unique<int>(7);`. Why is there no `std::move`?
 
-<details><summary>Answer</summary>The result of <code>make_unique</code> has no name. Nobody could use it afterwards, so C++ takes from it without being asked.</details>
+<details><summary>Answer</summary>The result of <code>make_unique</code> has no name, so there is nothing that you would have to give up. C++ builds it directly in the caller's variable.</details>
 
 ## Recap
 

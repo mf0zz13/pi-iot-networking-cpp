@@ -89,6 +89,8 @@ All rules about closing live here, and nowhere else in the class. ("Another thre
 | owns 5, `reset(5)` | 5 | 5 | closes nothing, still owns 5 |
 | empty, `reset()` | -1 | -1 | nothing |
 
+`reset` takes over the number that you give it, and so does the constructor. After `fd.reset(n)` you must not close `n` yourself. Lesson 6's rule that a plain `int fd` is borrowed is for functions that are not owners.
+
 **Wrong version 1:** leaving out `old != fd`. Then `reset(5)` on an owner of 5 closes 5 and keeps the number: a stale number, held by the owner itself.
 
 **Wrong version 2:** leaving out `old >= 0`. The third row of the table then calls `close(-1)`. The kernel answers "Bad file descriptor", and nothing worse happens. But failing calls of your own making hide the real ones when you search a trace with `strace`. The test: "reset() called close(-1)".
@@ -112,6 +114,8 @@ Is it right to throw the answer of `close` away? For a sensor, or a file that yo
 `reset()` already means "close if you own something".
 
 **A wrong version:** `~UniqueFd() { ::close(fd_); }`. In the simple case it is fine. But every moved-from object ends with -1 inside, and then the program calls `close(-1)`. The test: "the destructor called close(-1)".
+
+**Another one:** `if (fd_ > 0) reset();`. The question is asked twice, and the second time wrongly: a descriptor 0 stays open. The test lets an owner of 0 reach the end of its block and counts.
 
 ## TODO 6: move construction
 
@@ -138,7 +142,7 @@ It has `std::move` in it, so it looks like a move. But moving an `int` copies it
         be open
 ```
 
-The second failure shows what it leads to. The vector grows and moves its elements to a larger block. The hollowed-out originals end, and close descriptors that the new elements still own.
+The second failure shows what it leads to. The vector grows and moves its elements to a larger block. The hollowed-out originals end, and close descriptors that the new elements still own. (A view into the vector from before would be worthless now too, as lesson 6 showed.)
 
 The compiler's own version, written as `= default`, does the same thing. That is why a class with a raw `int` resource needs these functions written by hand.
 
@@ -158,6 +162,8 @@ Read it from the inside out. `other.release()` empties the source and returns it
 **Wrong version 2:** `reset(); fd_ = other.release();` without the `if`. Follow a self-move through it. `reset()` closes the descriptor and stores -1. Then `release()` returns -1. The object has destroyed what it owned.
 
 **Wrong version 3:** `std::swap(fd_, other.fd_);`, which exchanges the two numbers. Nothing leaks, and you will see this in other people's code. But the target's old file now lives on in the source, until that ends. Requirement 10 wants it closed at once, and the source empty.
+
+**Wrong version 4:** `if (this != &other && other) reset(other.release());`. It looks careful: nothing to take, so do nothing. But then `fd = std::move(empty);` leaves the old file open in `fd`. An empty source is a handover too, and the target ends up empty.
 
 Something to notice: our line would survive a self-move even without the `if`. `release()` empties the object first, so `reset` finds nothing to close and puts the number back. All tests pass. We keep the check all the same, because it says openly what the reader would otherwise have to work out.
 
@@ -218,4 +224,4 @@ Count the calls to `::close`: one. Every descriptor that this class closes goes 
 - **Module 08** returns a descriptor together with the visitor's address, in a small struct. The struct can be moved without a line of extra code, because its members can.
 - **`throw_errno`** follows almost every system call from now on.
 
-One habit goes with them. When you see `int fd` in a parameter list, read "borrowed". When you see `UniqueFd`, read "owner". The compiler checks the second for you. The first stays a promise between you and the next reader.
+One habit goes with them. When you see `int fd` in the parameter list of an ordinary function, read "borrowed". When you see `UniqueFd`, read "owner". Only the owner's own constructor and `reset` take a plain number over. The compiler checks the second for you. The first stays a promise between you and the next reader.

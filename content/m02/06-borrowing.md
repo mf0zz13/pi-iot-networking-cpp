@@ -1,10 +1,10 @@
 # Borrowing: looking without owning
 
-**Where we are.** Since lesson 5, ownership can travel, and every file has exactly one owner. Now look at the other side. `read` fills a buffer, a parser looks at a text. They need access for the length of one call, and own nothing. This lesson makes that visible in the function's signature, and shows the one way in which borrowing goes wrong.
+**Where we are.** Since lesson 5, ownership can travel, and every file has exactly one owner. Now look at the other side. `read` fills a buffer, a parser looks at a text. They need access for the length of one call, and own nothing. This lesson makes that visible in the function's signature, and shows how borrowing goes wrong.
 
 ## Reading a library book
 
-You read a library book without buying it. Two rules apply. You don't throw it away when you are finished, and you can't go on reading after the library has taken it back. In C++ the same two rules hold: never release what you have borrowed, and never outlive the owner.
+You read a library book without buying it. Two rules apply. You don't throw it away when you are finished, and you can't go on reading once it is no longer there. In C++ the same two rules hold: never release what you have borrowed, and use it only while it is still there, in the same place.
 
 For descriptors, the parameter type says which it is. `UniqueFd` is the owner that you will write in this module's lab:
 
@@ -14,7 +14,14 @@ For descriptors, the parameter type says which it is. `UniqueFd` is the owner th
 | `void log_to(UniqueFd fd)` | I take it over. You must move it in. |
 | `UniqueFd open_log()` | I give it to you. Now you are the owner. |
 
-From here on, a plain `int fd` parameter always means "borrowed".
+So in an ordinary function, a plain `int fd` parameter means "borrowed". There is one exception, and you have met it: an **owner** takes a number over. After `FdGuard guard(fd);` the guard closes `fd`, and you must not. In the lab's `UniqueFd` there are two such places, the constructor and `reset(fd)`.
+
+At the call you can see which it is. `get()` shows the number, and `release()` gives it away:
+
+| Call | Who closes the descriptor? |
+|---|---|
+| `read_text(owner.get())` | still `owner`: `read_text` only borrows |
+| `other.reset(owner.release())` | now `other`, and `owner` is empty |
 
 ## A view: an address and a length
 
@@ -151,7 +158,7 @@ text: On the left is what the program holds: the string name in log_name(7), the
   The picture is a simulation. The address comes from the Valgrind report below, and the rubbish from a run without Valgrind.
 ```
 
-The compiler builds this without a warning. When we ran it, the first 16 characters were rubbish and the rest was right: `ture-log-7.csv` stood at the end. Yours may look different, or even correct. Valgrind doesn't depend on luck. Shortened, with `…` for what is left out:
+The compiler builds this without a warning. When we ran it, the first 16 characters were rubbish and the rest was right: `ture-log-7.csv` stood at the end. Yours may look different, or even correct. Valgrind shows what really happened. Shortened, with `…` for what is left out:
 
 ```text
 $ valgrind -q ./build/m02/dangling_view
@@ -169,9 +176,24 @@ Read it as in module 01. An invalid read, in line 12 of your file. "Inside a blo
 
 The repair is to return a `std::string`: give, don't lend. A good habit: use views as **parameters**, and think twice before you return one or store one in a class.
 
-> **Coming from C#:** In C# a reference keeps its object alive, so this can't happen there. In C++, a reference, a span and a string_view are all a promise made by **you** that the owner lives longer.
+**Valgrind does not find every dangling view.** It found this one because the name is long, and its characters were on the heap. On the Pi, a `std::string` keeps up to 15 characters inside the string object itself. We tried a short text, `std::string_view t = trim(std::string("  hot  "));`, and printed `t` on the next line. That view dangles as well, and Valgrind said nothing. As in module 01: a report is proof of a mistake, and silence is no proof that there is none.
 
-> **Pi 4B limit:** Views save work as well as memory. Every copied text means a trip to the heap, and a device that parses messages all day makes many. A `string_view` is 16 bytes on the Pi, however long the text is.
+## When the owner moves its data
+
+The owner can also be alive, and the view dangles all the same:
+
+```cpp
+std::vector<char> log(4, 'x');
+std::span<const char> view = log;
+log.push_back('y');               // no room left: log moves to a larger block
+std::cout << view[0] << "\n";     // view still points into the old one
+```
+
+A vector that grows may need a larger block. It moves its elements there and gives the old block back. Valgrind reported `Invalid read of size 1` for the last line. A `std::string` does the same when you append to it. So take a view when you need it, and take it again after anything that can change the owner's size.
+
+> **Coming from C#:** In C# a reference keeps its object alive, so this can't happen there. In C++, a reference, a span and a string_view are all a promise made by **you** that the owner lives longer and leaves its data where it is.
+
+> **Pi 4B limit:** Views save work as well as memory. Copying a text of more than 15 characters normally means a trip to the heap, and a device that parses messages all day makes many. A `string_view` is 16 bytes on the Pi, however long the text is.
 
 > **On the bench:** The second run above used the sensor inside your Pi's processor. Run it a few times. The number changes, and the size stays at 6 bytes: five digits and a newline.
 
@@ -179,7 +201,7 @@ The repair is to return a `std::string`: give, don't lend. A good habit: use vie
 
 1. A function is declared `void save(int fd, std::string_view line)`. After the call, who closes `fd`, and who owns the text?
 
-<details><summary>Answer</summary>The caller, both times. A plain <code>int fd</code> and a view are borrowed.</details>
+<details><summary>Answer</summary>The caller, both times. <code>save</code> is an ordinary function and no owner, so its <code>int fd</code> is borrowed. A view always is.</details>
 
 2. `trim` returns a view and is right. `log_name` returns a view and is wrong. What is the difference?
 
@@ -187,12 +209,12 @@ The repair is to return a `std::string`: give, don't lend. A good habit: use vie
 
 3. `std::string_view t = trim(std::string("  hot  "));` and then `std::cout << t;` on the next line. Is that safe?
 
-<details><summary>Answer</summary>No. The string has no name, so it ends at the end of the first line, and <code>t</code> dangles. Written as one statement, <code>std::cout &lt;&lt; trim(std::string("  hot  "));</code>, it is safe: an unnamed object lives until the whole statement is finished.</details>
+<details><summary>Answer</summary>No. The string has no name, so it ends at the end of the first line, and <code>t</code> dangles, even if Valgrind is silent about such a short text. Written as one statement, <code>std::cout &lt;&lt; trim(std::string("  hot  "));</code>, it is safe: an unnamed object lives until the whole statement is finished.</details>
 
 ## Recap
 
-- `int fd` as a parameter means borrowed. Taking over and giving away show in the type.
+- In an ordinary function, `int fd` means borrowed. Only an owner's constructor and `reset` take a number over.
 - `std::span` and `std::string_view` are an address and a length. They own nothing.
-- A view must not outlive the owner. Valgrind finds it when one does.
+- What a view points at must stay alive and stay in place. Valgrind finds many dangling views, but not all.
 
 `trim` can always answer. A function that turns a text into a number can't, because the text may be `oops`. What should it return then?

@@ -131,7 +131,7 @@ netkit's headers stand in a folder `nk`, and a program writes `#include "nk/uniq
 1. the `include` folder of the lab that is being built, such as `m02-systems-cpp/lab/starter/include`
 2. `netkit/include`, which holds the finished copies of all headers
 
-The first match wins. So a lab always tests **your** version of the header it is about, and takes everything else from the finished library.
+The first match wins. So a lab always tests **your** version of the header it is about, and takes everything else from the finished library. The labs of later modules don't contain this module's headers. So they use the finished `unique_fd.hpp`, whatever state yours is in.
 
 > **Common mistake:** Writing `using namespace std;` in a header. `using` makes names available without their prefix, which is comfortable in a `.cpp` file. But a header is pasted, so you would force it on everyone who includes it.
 
@@ -139,7 +139,7 @@ The first match wins. So a lab always tests **your** version of the header it is
 
 > **Pi 4B limit:** Header-only code is compiled again in every program, and the Pi's compiler is not fast. That is one reason why the headers of this course are short, and why `-j2` builds two programs at a time.
 
-> **On the bench:** Measure the price: `time g++ -std=c++20 m02-systems-cpp/demos/total.cpp -o /tmp/total`. `real` is what you waited. Almost all of it goes into `<iostream>` and the other standard headers, not into your two functions.
+> **On the bench:** Measure the price: `time g++ -std=c++20 m02-systems-cpp/demos/total.cpp -o ~/bench/total_timed`. `real` is what you waited. Almost all of it goes into `<iostream>` and the other standard headers, not into your two functions.
 
 ## Check yourself
 
@@ -149,7 +149,7 @@ The first match wins. So a lab always tests **your** version of the header it is
 
 2. The lab of this module contains `error.hpp`, and `netkit/include/nk` contains a finished `error.hpp` as well. Which one do your tests use?
 
-<details><summary>Answer</summary>Yours. The lab's include folder is searched first, and the first match wins.</details>
+<details><summary>Answer</summary>Yours. The lab's include folder is searched first, and the first match wins. In module 03 it is the other way round: that lab has no <code>error.hpp</code> of its own, so it gets the finished one.</details>
 
 3. Why may `numbers.hpp` return a `string_view` from `trim`, after everything lesson 6 said?
 

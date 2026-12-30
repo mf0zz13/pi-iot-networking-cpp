@@ -7,7 +7,7 @@ int main() {
   using namespace std::chrono_literals;  // lets us write 200ms
 
   int sum = 0;
-  const int last = 4;
+  int last = 4;  // the job says "enough" at this call
 
   const auto start = std::chrono::steady_clock::now();
   const int calls = pace::repeat(10, 200ms, [last, &sum](int i) {

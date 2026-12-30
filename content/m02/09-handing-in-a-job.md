@@ -14,7 +14,9 @@ In C++ that slip is a **lambda**: a function without a name, written where you n
    captures  parameters         body
 ```
 
-> **Key term — capture:** the local variables that a lambda takes along from its surroundings. `last` copies the value, now. `&sum` refers to the original variable. A local variable that is not in the brackets can't be used inside.
+> **Key term — capture:** the local variables that a lambda takes along from its surroundings. `last` copies the value, now. `&sum` refers to the original variable.
+
+If you leave out `last`, the compiler refuses: `'last' is not captured`. C++ has a few exceptions, such as a `const int` with a fixed value. There is also a short form, `[&]`, that captures whatever is needed. In this module we do without both. We list every local variable that a lambda uses, and then the brackets tell the whole story.
 
 To **store** a lambda, or to take one as a parameter, you need a type for it. `std::function<bool(int)>`, from `<functional>`, holds anything that can be called with an `int` and returns a `bool`.
 
@@ -28,7 +30,7 @@ Everything you have learned about ownership holds here without change:
 
 The last row has a consequence. What goes into a `std::function` must be copyable. A lambda that owns a `std::unique_ptr` is not, and the compiler refuses: `std::function target must be copy-constructible`.
 
-> **Coming from C#:** `std::function<bool(int)>` is close to `Func<int, bool>`. But the C# compiler captures variables silently and keeps them alive for as long as the lambda needs them. C++ makes you list them, and keeps nothing alive. A lambda with `[&sum]` that is called after `sum` has ended is lesson 6's dangling view again.
+> **Coming from C#:** `std::function<bool(int)>` is close to `Func<int, bool>`. But the C# compiler captures variables silently and keeps them alive for as long as the lambda needs them. A C++ lambda keeps alive only what it holds itself: a copy, or something that was moved into it. A reference keeps nothing alive. A lambda with `[&sum]` that is called after `sum` has ended is lesson 6's dangling view again.
 
 ## Time that has a unit
 
@@ -60,10 +62,12 @@ The library is `demos/repeat.hpp`:
 namespace pace {
 
 // Calls job(1), job(2), ... job(count) and returns how many calls it made.
-// Stops early when the job returns false. If a job takes longer than the interval, the next
-// calls follow without a pause until the schedule is reached again.
+// A count below 1 means no call at all. Stops early when the job returns false. If a job takes
+// longer than the interval, the next calls follow without a pause until the schedule is reached
+// again.
 inline int repeat(int count, std::chrono::milliseconds interval,
                   const std::function<bool(int)>& job) {
+  if (count < 1) return 0;
   auto due = std::chrono::steady_clock::now();
   for (int i = 1; i <= count; ++i) {
     if (!job(i)) return i;
@@ -89,7 +93,7 @@ int main() {
   using namespace std::chrono_literals;  // lets us write 200ms
 
   int sum = 0;
-  const int last = 4;
+  int last = 4;  // the job says "enough" at this call
 
   const auto start = std::chrono::steady_clock::now();
   const int calls = pace::repeat(10, 200ms, [last, &sum](int i) {
@@ -108,6 +112,7 @@ int main() {
 - `repeat` knows a pace and a job, and nothing else. It tells the job the number of the call, starting at 1.
 - The job answers with its return value: `true` for "go on", `false` for "enough". A call that answers `false` counts as well.
 - `[last, &sum]`: the lambda carries its own copy of `last` and changes the real `sum`. Both live in `main`, and `main` is still there while `repeat` runs.
+- `steady_clock::now()` returns an instant, a point in time. The name of its type is `std::chrono::steady_clock::time_point`. One instant minus another gives a duration, and that is what `elapsed` holds.
 - `std::this_thread::sleep_until` comes from `<thread>`, a header that module 12 explains. Here it only puts our program to sleep.
 
 ## Run it
@@ -147,16 +152,16 @@ And if one call takes longer than the interval? Then `due` is already in the pas
 6 at 1000
 ```
 
-Calls 2, 3 and 4 follow each other without a pause. From call 4 on, everything is back on schedule. `repeat` catches up; it leaves nothing out.
+Calls 2, 3 and 4 follow each other without a pause. Call 4 is only 4 ms late, and calls 5 and 6 start on their marks again. **`repeat` catches up, and it leaves nothing out.**
 
 With `sleep_for`, the same slow first call has another end. We tried that as well: call 2 started at 700 ms and call 3 at 950 ms. The delay stays for good.
 
 ```visual
 file: until-not-for.html
-caption: One step is 200 ms. Look at the first case to the end, then at the second.
+caption: One step is 200 ms. Play the first case to the end. Then choose the second and play that.
 text: Time runs from top to bottom, from 0 to 1000 ms. In the middle are the marks at which a call is due: 0, 200, 400, 600, 800 and 1000. On the left are the calls of a program that uses sleep_until, on the right those of a program that uses sleep_for. A field below says how late the latest call started. A line moves down by 200 ms with each step. There are two cases.
-  Every call takes 50 ms. On the left the calls 1 to 6 start at 0, 200, 400, 600, 800 and 1000, each on its mark. On the right they start at 0, 250, 500, 750 and 1000. Every job adds its own 50 ms to the delay. At 1000 ms the left program starts call 6, and the right one only call 5, a whole interval late.
-  The first call takes 500 ms. On both sides call 1 is still busy at 200 and at 400, when the calls 2 and 3 are due. On the left, calls 2, 3 and 4 then follow without a pause at 500, 550 and 604. They are 300, 150 and 4 ms late. Calls 5 and 6 are back on their marks at 800 and 1000. On the right the program sleeps its 200 ms all the same. Call 2 comes at 700, 500 ms late, and call 3 at 950, 550 ms late.
+  First case, every call takes 50 ms. On the left the calls 1 to 6 start at 0, 200, 400, 600, 800 and 1000, each on its mark. On the right they start at 0, 250, 500, 750 and 1000. Every job adds its own 50 ms to the delay. At 1000 ms the left program starts call 6, and the right one only call 5, a whole interval late.
+  Second case, the first call takes 500 ms. On both sides call 1 is still busy at 200 and at 400, when the calls 2 and 3 are due. On the left, calls 2, 3 and 4 then follow without a pause at 500, 550 and 604. They are 300, 150 and 4 ms late, and marked as late. Calls 5 and 6 are on their marks again, at 800 and 1000. On the right the program sleeps its 200 ms all the same. Call 2 comes at 700, 500 ms late, and call 3 at 950, 550 ms late.
   So sleep_until catches up and leaves nothing out, and with sleep_for the delay stays.
   The picture is a simulation. In the second case it uses the measured times from the text.
 ```
@@ -167,9 +172,9 @@ text: Time runs from top to bottom, from 0 to 1000 ms. In the middle are the mar
 
 ## Check yourself
 
-1. Which of these compiles: `pace::repeat(3, 1s, job)` or `pace::repeat(3, 1000, job)`?
+1. `pace::repeat(6, 1s, job)`. The first call of the job takes 3.5 s, every other call 0.1 s. When do the calls 2 to 5 start?
 
-<details><summary>Answer</summary>The first. One second turns into 1000 milliseconds by itself. A bare <code>1000</code> has no unit, and the compiler refuses it.</details>
+<details><summary>Answer</summary>After 3.5, 3.6, 3.7 and 4.0 s. Calls 2, 3 and 4 were due at 1, 2 and 3 s. Those moments have passed, so each call starts as soon as the one before it is finished. Call 5 is due at 4 s, and that is still ahead at 3.8 s. So <code>repeat</code> sleeps until then.</details>
 
 2. A function has a local `int x = 5;`. It puts a lambda into a `std::function` and returns it. Must the lambda capture `[x]` or `[&x]`?
 

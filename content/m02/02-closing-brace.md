@@ -141,6 +141,7 @@ bool first_byte_with_guard(const std::string& path, char& byte) {
 
 - `first_byte_with_guard` has no `close` at all. It has two ways out, and the closing brace is on both.
 - The guard may hold -1, the answer of a failed `open`. Then there is nothing to close. `>= 0` is the right question, because 0 is a real descriptor.
+- `int get() const`: the `const` after the parentheses belongs to the function. It promises that `get` only looks at the object and changes nothing. That is why we may call it on `fd`, which is declared `const` itself.
 - `explicit` again: without it, a function that expects an `FdGuard` could be called with a plain `3`. The compiler would build a guard on the way, and descriptor 3 would be closed at the end of that call.
 
 The rest of the program calls each version three times on the folder `/tmp`. A folder can be opened, but `read` refuses. After each call it opens `/dev/null`, notes the number and closes it again. The kernel gives out the lowest free number, so if this number climbs, something has stayed open.
