@@ -1,4 +1,6 @@
 // Tests for discovery.hpp (TODO 5 to 8). The finder is tested against made-up answers.
+#include <unistd.h>
+
 #include <chrono>
 #include <stop_token>
 #include <string>
@@ -11,6 +13,8 @@
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 using Kind = DiscoveryKind;
+
+static constexpr unsigned time_limit = 25;   // seconds for one test, see watchdog.hpp
 
 // Raw bytes, written by hand, so that these tests do not depend on your encoder.
 static const nk::Bytes question_bytes{0x4E, 0x44, 1, 1, 0x00, 0x00, 0x01, 0x02};
@@ -181,13 +185,17 @@ TEST_CASE("TODO 8: the same service counts once, another port counts as another 
 
 TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
   std::vector<FoundDevice> found;
-  // A slow machine, or a memory checker, may not get through 120 answers in 200 ms. That is no
-  // mistake of yours, so there is a second try with more time.
-  for (const auto wait : {200ms, 5000ms}) {
+  // The answers wait in the finder's socket before it starts, so none comes too late. But a busy
+  // machine with a memory checker can need many seconds to read them. If some are still unread
+  // when the round is over, the time was too short. That is no mistake of yours, so there is
+  // another try with more time.
+  for (const auto wait : {200ms, 5000ms, 15000ms, 45000ms}) {
+    ::alarm(time_limit + static_cast<unsigned>(wait / 1s));
     Lan lan;
     for (std::uint8_t i = 0; i < 120; ++i) lan.deliver(with(answer_bytes, 9, i));
     found = lan.find(1, wait);
-    if (found.size() >= 100) break;
+    const bool unread = nk::udp_receive(lan.finder.get(), 0ms).has_value();
+    if (found.size() >= 100 || !unread) break;
   }
   expect_count(found, 100);
 }
@@ -253,4 +261,4 @@ TEST_CASE("TODO 8: one late datagram does not make the round longer") {
   }
 }
 
-int main() { return run_with_time_limit(25); }
+int main() { return run_with_time_limit(time_limit); }

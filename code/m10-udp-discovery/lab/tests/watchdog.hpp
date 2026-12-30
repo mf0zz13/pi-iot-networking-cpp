@@ -1,4 +1,5 @@
-// Ends a test program that hangs, and says why. After a failed run it also says what is still open.
+// Ends a test program when one of its tests hangs, and says why. After a failed run it also says
+// what is still open.
 #pragma once
 #include <signal.h>
 #include <unistd.h>
@@ -40,6 +41,7 @@ inline void show_open(const std::set<int>& open, const char* file, int first, in
   if (!list.empty()) std::cout << "  " << file << ": TODO " << list << "\n";
 }
 
+// `seconds` is the limit for each test, not for all of them together.
 inline int run_with_time_limit(unsigned seconds) {
   ::signal(SIGALRM, [](int) {
     const char text[] =
@@ -50,11 +52,11 @@ inline int run_with_time_limit(unsigned seconds) {
     (void)ignored;
     ::_exit(1);
   });
-  ::alarm(seconds);
 
   static std::set<int> open;
   for (auto& [name, body] : nktest::cases()) {
-    body = [name = name, body = std::move(body)] {
+    body = [name = name, body = std::move(body), seconds] {
+      ::alarm(seconds);   // starts the time again
       try {
         body();
       } catch (const nktest::Failure&) {

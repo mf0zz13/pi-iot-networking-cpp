@@ -1,10 +1,12 @@
 // Starts the finished responder program and asks it questions, over the loopback interface.
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <string>
 
@@ -13,6 +15,7 @@
 #include "watchdog.hpp"
 
 using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
 
 class Responder {
  public:
@@ -42,6 +45,12 @@ class Responder {
                             "Finish TODO 1 to 7 first"};
     }
     port_ = static_cast<std::uint16_t>(std::stoi(line.substr(start.size())));
+    try {
+      wait_for_first_answer();
+    } catch (...) {
+      stop();   // a constructor that throws gets no destructor call
+      throw;
+    }
   }
   ~Responder() { stop(); }
   Responder(const Responder&) = delete;
@@ -52,6 +61,33 @@ class Responder {
   }
 
  private:
+  // The first answer is the slowest: the responder announces itself before it listens, and a memory
+  // checker translates each piece of code when it runs for the first time. On a busy Pi that took
+  // up to 1.5 s, longer than find_devices waits in the tests below. So they start after it.
+  void wait_for_first_answer() {
+    const nk::UniqueFd fd = nk::udp_socket();
+    nk::udp_send(fd.get(), at("127.0.0.1"), encode_discovery({DiscoveryKind::Question, 1}));
+    const auto deadline = Clock::now() + 15s;
+    std::string line;
+    while (true) {
+      const auto left = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
+      pollfd waiter{output_.get(), POLLIN, 0};
+      if (::poll(&waiter, 1, static_cast<int>(std::max<std::int64_t>(left.count(), 0))) <= 0) {
+        throw nktest::Failure{"lab_responder runs, but did not answer a question within 15 s"};
+      }
+      char c = 0;
+      if (::read(output_.get(), &c, 1) != 1) {
+        throw nktest::Failure{"lab_responder ended when it was asked a question (its error message is above)"};
+      }
+      if (c != '\n') {
+        line += c;
+      } else if (line.starts_with("answered ")) {
+        return;
+      } else {
+        line.clear();   // the announcement, or a simulated LED
+      }
+    }
+  }
   void stop() {
     if (pid_ > 0) {
       ::kill(pid_, SIGKILL);
