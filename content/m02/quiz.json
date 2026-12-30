@@ -15,15 +15,15 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "The demo `dangling_view` returns a `std::string_view` of a `std::string` that is local to the function. You compile it on your Pi with `-Wall -Wextra -Wpedantic`. What does g++ say about it?",
+  "q": "The demo `maybe_number` ends with these two steps. What do you see on your Pi?\n\nconst char c = static_cast<char>(200);\nstd::cout << static_cast<int>(c);",
   "options": [
-   "Nothing at all",
-   "warning: reference to a local variable returned",
-   "warning: using a dangling pointer",
-   "error: cannot return a view of a local object"
+   "200",
+   "-56",
+   "127",
+   "72"
   ],
   "answer": 0,
-  "explain": "The program is built without a warning, although it has a real memory bug. The output may even look right. Here the text is long, so Valgrind reports the read of freed memory, with the line (lesson 6, \"When the owner goes first\")."
+  "explain": "Whether a char has a sign depends on the machine. On the Pi it has none, so 200 stays 200. A PC with an Intel or AMD processor would normally print -56. For bytes that are numbers, use std::uint8_t (lesson 7, \"A number that says how large it can be\")."
  },
  {
   "id": 3,
@@ -80,28 +80,28 @@
  {
   "id": 7,
   "kind": "applied",
-  "q": "`a` owns descriptor 3 and `b` owns descriptor 4. Both are of the lab's type `UniqueFd`, and 0, 1 and 2 are open. Which number does `c` hold at the end?\n\nb.reset(a.release());\nnk::UniqueFd c(open(\"/dev/null\", O_RDONLY));",
+  "q": "The demo `total` adds up its arguments in an `std::int64_t`. Which sum does this call print?\n\n./build/m02/total 7 4000000000",
   "options": [
-   "4",
-   "3",
-   "5",
-   "-1"
+   "7",
+   "4000000007",
+   "-294967289",
+   "2147483654"
   ],
   "answer": 0,
-  "explain": "release lets go of 3 without closing it. reset closes 4, which b owned, and b now owns 3. The kernel gives out the lowest free number, and that is 4 (the table in the lab, and lesson 1)."
+  "explain": "The sum has 64 bits, but each argument first goes through numbers::parse, which returns an std::optional<std::int32_t>. 4000000000 does not fit into 32 bits with a sign, so the box is empty and total skips the argument, with a message (lessons 7 and 8, \"Run it\")."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "The open below fails because the file does not exist. What can go wrong with the exception?\n\nconst int fd = open(path.c_str(), O_RDONLY);\nif (fd < 0) {\n  std::cerr << \"cannot open \" << path << \"\\n\";\n  nk::throw_errno(\"open\");\n}",
+  "q": "`./templog 20 log.csv fake_temp` from the tutorial is running. In a second terminal you delete the sensor file with `rm fake_temp`. What does templog do?",
   "options": [
-   "It is never thrown, because fd is not owned",
-   "Its type is std::runtime_error",
-   "It loses the text \"open\"",
-   "It gives a wrong reason"
+   "It goes on, because the file is still open",
+   "It skips readings until the file is back",
+   "It goes on with the last good value",
+   "It ends with a message at the next reading"
   ],
   "answer": 3,
-  "explain": "throw_errno reads errno when it is called. The printing in between is allowed to change errno, and then the exception carries the reason of something else. Nothing may stand between the failed call and the use of errno (lesson 3; the comment above throw_errno in the lab)."
+  "explain": "read_text opens the sensor anew for every reading, so the next open fails. A sensor that can't be opened is a failure and not an ordinary \"nothing\": the exception goes up to main, the log is closed on the way, and templog returns 1 (tutorial, steps 6 and 7)."
  },
  {
   "id": 9,
@@ -119,28 +119,28 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "The finished `templog` calls `recorder.finish()`, and the `close` of the log reports an error. `strace` shows the calls. How often does the program call `close` for the log?",
+  "q": "`./templog 3 log.csv` shows this line on the screen:\n\n1000 ms: 35.05 C\n\nWhich line does `log.csv` get for the same reading?",
   "options": [
-   "Once, in the destructor",
-   "Once, in finish()",
-   "Twice, in finish() and in the destructor",
-   "Until close reports success"
+   "1000,35.05",
+   "1000,35050",
+   "2,35.05",
+   "The date and the time, then 35.05"
   ],
   "answer": 1,
-  "explain": "finish puts -1 into the object before it looks at the answer of close. The destructor still runs, finds -1 and does nothing. A second close could hit somebody else's file, because the number is gone even when close reports an error (tutorial, step 5)."
+  "explain": "The log keeps the milliseconds since the start and the sensor's own whole number, in thousandths of a degree. The date is left out, because the Pi's date may be wrong after power-up (tutorial, step 4)."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "You left your `unique_fd.hpp` from this lab half finished. Now you build the lab of module 03, which includes `nk/unique_fd.hpp`. Which version does it get?",
+  "q": "You begin the lab and run `./check.sh 02` before you have changed anything. What does `test_unique_fd` report?",
   "options": [
-   "The finished one from `netkit/include`",
-   "Yours, from the lab folder of module 02",
-   "None: the compiler does not find the file",
-   "Both, and the linker refuses to choose"
+   "A few of its 15 checks pass already",
+   "None of its 15 checks passes",
+   "It ends at the first unfinished function",
+   "It can't be built yet"
   ],
   "answer": 0,
-  "explain": "The compiler looks in the include folder of the lab that is being built, and then in netkit/include. Module 03's lab has no unique_fd.hpp, so the finished one is used. Your half-finished header does no harm there (lesson 8, \"Where the compiler looks\")."
+  "explain": "The unfinished functions are noexcept, so they don't throw: they give a harmless wrong answer. An object that does nothing does nothing wrong either, and so 4 of the 15 checks pass from the beginning (lab, \"Requirements\" and \"Suggested path\")."
  },
  {
   "id": 12,

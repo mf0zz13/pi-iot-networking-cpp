@@ -87,6 +87,8 @@ total: skipped 'x'
 
 `" 8 "` was trimmed. The sum is far beyond 32 bits, and fits.
 
+That holds for the sum only. **Each argument must still fit into 32 bits**, because `parse` returns an `std::int32_t` or nothing. `total 5 3000000000` skips the second argument and prints 5.
+
 ## Take `inline` away
 
 One of the three rules only shows its worth in a program with **two** source files. Try it in `~/bench`:

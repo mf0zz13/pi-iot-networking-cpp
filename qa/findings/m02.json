@@ -354,7 +354,8 @@
       "claim": "The new quiz can still be answered without the module: the blind student scored 7 of 12, and the ready gate allows 6.",
       "evidence": "box.py grade 02, pack dd78536c, revision b9df9a2: blind 7/12, right on 2, 3, 4, 7, 8, 10 and 11; Luna 11/12 (missed 7), Haiku 11/12 (missed 9). Checker's own reading of those seven: each can be worked out from good general C++ and Linux knowledge plus the wording of the question, without a fact that only this module settles (the writer's card comment had already named 3, 7 and 8 as candidates).",
       "suggestion": "Replace or sharpen at least two or three of the seven, so that there is a margin below 6, with questions that turn on this module's own decisions and on the behaviour of its own programs. Keep the main ideas: both readers are at 11 and need 10. Don't run the blind student again on the same quiz to get a better number.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Five of the seven questions are replaced: 2, 7, 8, 10 and 11. The new ones turn on what this module's own programs do: maybe_number, total, templog (twice) and the untouched lab starter. 3 and 4 stay, because they carry main ideas of lessons 3 and 4. The other seven questions are unchanged. Lesson 8 has one new passage for question 7: each argument of total must fit into 32 bits, only the sum is wider. Every new key was run on the studio Pi with $COURSE_TMP/m02fix/quiz28.sh. No model has taken the new quiz, so the blind score is not known."
     }
   ]
 }
