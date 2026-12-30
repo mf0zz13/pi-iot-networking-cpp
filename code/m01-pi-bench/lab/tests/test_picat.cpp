@@ -24,7 +24,9 @@ namespace fs = std::filesystem;
 using Args = std::vector<std::string>;
 
 const std::string kPicat = LAB_BIN_DIR "/lab_picat";
-constexpr unsigned kMaxSeconds = 3;            // a picat that never ends is stopped after this
+// A picat that never ends is stopped after this. Under Valgrind (SAN=1 on the Pi) all goes slower.
+const bool kValgrind = std::string(std::getenv("LD_PRELOAD") ? std::getenv("LD_PRELOAD") : "").find("vgpreload") != std::string::npos;
+const unsigned kMaxSeconds = kValgrind ? 10 : 3;
 constexpr rlim_t kMaxOutput = 4 * 1024 * 1024;  // and one that writes without end, here
 
 [[noreturn]] void fail(const std::string& message) { throw nktest::Failure{message}; }
@@ -93,6 +95,10 @@ int exit_code_of(int status) {
     fail("picat kept on writing far more than it was given. "
          "Do you stop at read() == 0, and write only as many bytes as read() returned?");
   }
+  if (sig == SIGPIPE) {
+    fail("picat kept on writing after the test had read enough. "
+         "Do you write only as many bytes as read() returned?");
+  }
   fail(std::string("picat was killed: ") + strsignal(sig));
 }
 
@@ -111,7 +117,10 @@ int run_with_short_writes(pid_t pid, std::size_t max) {
   int status = 0;
   waitpid(pid, &status, 0);  // stopped at the start of picat
   if (!WIFSTOPPED(status)) return status;  // it could not even start
-  ptrace(PTRACE_SETOPTIONS, pid, 0, PTRACE_O_TRACESYSGOOD | PTRACE_O_EXITKILL);
+  // TRACEEXEC: Valgrind starts itself once more on the way to picat. Without this option that
+  // second start would look like a deadly signal.
+  ptrace(PTRACE_SETOPTIONS, pid, 0,
+         PTRACE_O_TRACESYSGOOD | PTRACE_O_EXITKILL | PTRACE_O_TRACEEXEC);
   bool lowered = false;
   unsigned long long wanted = 0;
   long deliver = 0;
@@ -120,6 +129,7 @@ int run_with_short_writes(pid_t pid, std::size_t max) {
     deliver = 0;
     if (waitpid(pid, &status, 0) < 0) fail("lost track of picat");
     if (!WIFSTOPPED(status)) return status;  // it ended
+    if (status >> 8 == (SIGTRAP | (PTRACE_EVENT_EXEC << 8))) continue;  // only news, no signal
     if (WSTOPSIG(status) != (SIGTRAP | 0x80)) {
       deliver = WSTOPSIG(status);  // an ordinary signal: pass it on
       continue;
@@ -202,9 +212,11 @@ void expect_output(const Result& r, const std::string& expected) {
 
 void expect_error(const Result& r, const std::string& expected) {
   if (r.err == expected) return;
-  const auto shown = [](const std::string& s) {
+  const auto shown = [](std::string s) {
     if (s.empty()) return std::string("(nothing)\n");
-    return s.size() > 300 ? s.substr(0, 300) + "...\n" : s;
+    if (s.size() > 300) s = s.substr(0, 300) + "...\n";
+    for (std::size_t at = 0; (at = s.find('\n', at) + 1) != 0 && at < s.size();) s.insert(at, 8, ' ');
+    return s;
   };
   fail("standard error is wrong. It said:\n        " + shown(r.err) + "        expected:\n        " +
        shown(expected));
@@ -349,10 +361,13 @@ TEST_CASE("when the output is full, says so once, stops at once, exit code 1") {
 
 TEST_CASE("an unknown option prints the usage line, copies nothing, exit code 2") {
   TempDir dir;
-  const Result r = picat({dir.file("a", "must not appear\n"), "-n"});
-  expect_output(r, "");
-  expect_error(r, "usage: picat [FILE...]\n");
-  expect_exit(r, 2);
+  const std::string a = dir.file("a", "must not appear\n");
+  for (const std::string option : {"-n", "--", "-verbose"}) {
+    const Result r = picat({a, option});
+    expect_output(r, "");
+    expect_error(r, "usage: picat [FILE...]\n");
+    expect_exit(r, 2);
+  }
 }
 
 TEST_CASE("closes every file it opens: 100 files with room for only 20 open at once") {

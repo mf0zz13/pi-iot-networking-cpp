@@ -1,29 +1,6 @@
-# From the terminal to a checked program: g++, warnings, CMake and check.sh
+# From a command to a checked program: g++, warnings, CMake and check.sh
 
-**Where we are.** In lesson 1 you logged into the Pi and compiled `hello_pi` by copying one long command. It worked, but you could not have written it yourself. This lesson takes that command apart, and gives you the tools you will use in every module: the terminal, the compiler, CMake and the course's own checker.
-
-## The terminal is a conversation
-
-You type the name of a program, then its **arguments**, separated by spaces. The program runs, prints something, and the prompt comes back. The program that reads your typing is called the **shell**.
-
-These commands are enough for the whole module:
-
-| Command | What it does |
-|---|---|
-| `pwd` | print the folder you are in |
-| `ls`, `ls -l` | list files; `-l` adds size, owner and date |
-| `cd course/code`, `cd ..`, `cd` | go into a folder, up one level, back home |
-| `mkdir bench` | make a folder |
-| `cp a b`, `mv a b`, `rm a` | copy, move or rename, delete (there is no recycle bin) |
-| `cat file` | print a whole file |
-| `less file` | page through a file; `q` leaves |
-| `nano file` | edit a file; Ctrl-O then Enter saves, Ctrl-X leaves |
-
-Keys worth learning today: **Tab** completes a name, **up arrow** brings back an earlier command, **Ctrl-C** stops a running program.
-
-Paths starting with `/` begin at the top of the disk: `/tmp/hello_pi`. Paths without it begin where you are now. `~` is your home folder, `.` is the current folder and `..` the one above it. To run a program in the current folder you type `./name`, because the shell looks for bare names only in the system's own folders.
-
-You can also edit on your laptop with VS Code and its Remote-SSH extension. The files stay on the Pi. Use whichever you like; the course only shows commands.
+**Where we are.** In lesson 2 you compiled `hello_pi` with a command that you copied, and nobody looked over your shoulder. This lesson takes the command apart and adds the flags that were missing. Then it gives you two helpers for every module: CMake, which types the commands for you, and the course's own checker.
 
 ## Every program has three channels and an exit code
 
@@ -40,7 +17,7 @@ When the shell starts a program, it connects three text channels. When the progr
                  exit code  0 = worked, not 0 = did not
 ```
 
-Both output channels normally end up on your screen. They are separate so you can send them to different places:
+Both output channels normally end up on your screen. They are separate so that you can send them to different places:
 
 | You type | Effect |
 |---|---|
@@ -81,24 +58,25 @@ int main(int argc, char** argv) {
 
 ## Compile it, piece by piece
 
-```text
-$ g++ -std=c++20 -Wall -Wextra -Wpedantic -g \
-    m01-pi-bench/demos/greet.cpp -o /tmp/greet
+At the end of lesson 2 you were in `~/bench`, and a new login starts in your home folder. So first go to the folder where the commands of the course start:
+
+```sh
+cd ~/course/code
 ```
 
-The `\` at the end of a line means "the command goes on". You can also type it all on one line.
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g m01-pi-bench/demos/greet.cpp -o /tmp/greet
+```
 
 | Piece | Meaning |
 |---|---|
 | `g++` | the GNU C++ compiler |
 | `-std=c++20` | use the C++20 language rules |
 | `-Wall -Wextra -Wpedantic` | warn about suspicious code |
-| `-g` | store line numbers and variable names, for the tools in lesson 5 |
+| `-g` | store line numbers and variable names, for the tools in lesson 6 |
 | `-o /tmp/greet` | the name of the finished program |
 
-> **Common mistake:** Treating a warning as noise, because the program was still built. The compiler is pointing at a line it believes you did not mean.
-
-Here is why the course always turns warnings on. Someone types `=` instead of `==` or `!=`, so the line in `greet.cpp` reads `if (argc = 2)`. Without the warning flags the compiler says nothing at all. With them:
+Here is why the course always turns the warnings on. Someone types `=` instead of `!=`, so the line reads `if (argc = 2)`. Without the three `-W` flags, the compiler says nothing at all. With them:
 
 ```text
 /tmp/greet_bad.cpp:7:12: warning: suggest parentheses around
@@ -107,7 +85,9 @@ Here is why the course always turns warnings on. Someone types `=` instead of `=
       |       ~~~~~^~~
 ```
 
-(The first line is wrapped here to fit a phone.) File, line, column, and a caret under the problem. The program was still built, and it is wrong: it prints the usage text whatever you type.
+(The first line is wrapped here to fit a phone.) You get the file, the line, the column, and a mark under the problem. The program was still built, and it is wrong: it prints the usage text whatever you type.
+
+> **Common mistake:** Treating a warning as noise, because the program was built anyway. The compiler is pointing at a line that it believes you did not mean.
 
 ## Run it
 
@@ -141,30 +121,40 @@ target_compile_options(greet PRIVATE -Wall -Wextra -Wpedantic -g)
 
 It says: which CMake version you need, the project's name and language, the C++ version, one program and its source file, and that program's flags. Using it takes two steps. Try them on this module's folder:
 
-```text
-pi@sentinel:~/course/code $ cmake -S m01-pi-bench -B build/m01
-pi@sentinel:~/course/code $ cmake --build build/m01 -j2
+```sh
+cmake -S m01-pi-bench -B build/m01
 ```
 
-The first step reads the folder after `-S` (source) and prepares the folder after `-B` (build). The second compiles whatever has changed since last time. The finished programs are now in `~/course/code/build/m01`: try `./build/m01/greet Ada`. You can delete `build` whenever you like, because everything in it can be made again.
+```sh
+cmake --build build/m01 -j2
+```
 
-If you open `m01-pi-bench/CMakeLists.txt`, you will find something shorter than the example. Its `include(../cmake/Course.cmake)` line pulls in rules that all modules share: the same C++ version and warnings, and one program for every `.cpp` file. So you never write a build file for a lab. The shared rules also have two switches, which you set with `-D` in the first step:
+The first step reads the folder after `-S` (source) and prepares the folder after `-B` (build). It has worked if its last line starts with `-- Build files have been written to`. The second step compiles. It counts up to `[100%]` and takes about half a minute the first time. After that it compiles only what has changed.
 
-| Switch | Default | Other value |
-|---|---|---|
-| `LAB` | `starter`: build your version of the lab | `-DLAB=solution`: build the reference solution |
-| `SAN` | `OFF` | `-DSAN=ON`: add the memory checkers from lesson 5 |
+The finished programs are now in `build/m01`. Try one:
 
-A lab program gets `lab_` in front of its name. This module's lab is called `picat`, so your version of it is `build/m01/lab_picat`.
+```text
+pi@sentinel:~/course/code $ ./build/m01/greet Ada
+Hello, Ada
+```
+
+You can delete `build` whenever you like, because everything in it can be made again. If the first step says `The source directory … does not exist`, you are not in `~/course/code`.
+
+`m01-pi-bench/CMakeLists.txt` itself is shorter than the example. Its line `include(../cmake/Course.cmake)` pulls in rules that all modules share: the same C++ version and warnings, and one program for every `.cpp` file. So you never write a build file for a lab. A lab program gets `lab_` in front of its name. This module's lab is called `picat`, so your version of it is `build/m01/lab_picat`.
 
 > **Pi 4B limit:** The Pi has four cores, but each compiler process needs its own memory, sometimes several hundred megabytes. `-j2` means two at a time. That keeps a 2 GB Pi from running out.
 
 ## check.sh: is my lab finished?
 
-Every lab has a starter with gaps, and tests that say what is missing. `./check.sh 01` does the two CMake steps for you, in a build folder of its own, and then runs the tests on your code in `m01-pi-bench/lab/starter`. The lab is untouched, so it fails now. Part of the output:
+Every lab has a starter with gaps, and tests that say what is missing. This script does the two CMake steps for you, in a build folder of its own, and then runs the tests on your code in `m01-pi-bench/lab/starter`:
+
+```sh
+./check.sh 01
+```
+
+**The first time it prints nothing for about half a minute**, because it is compiling. The lab is untouched, so it fails now, and it should. Part of the output:
 
 ```text
-pi@sentinel:~/course/code $ ./check.sh 01
 ...
   FAIL  an unknown option prints the usage line, copies nothing, exit code 2
         standard error is wrong. It said:
@@ -177,7 +167,7 @@ pi@sentinel:~/course/code $ ./check.sh 01
 0% tests passed, 1 tests failed out of 1
 ```
 
-Each failure names the behaviour, what your program did, and what was expected. If the code does not compile, you get the compiler's errors instead.
+Each failure names the behaviour, what your program did, and what was expected. If the code does not compile, you get the compiler's errors instead, and the words `BUILD FAILED`.
 
 The two counts at the end measure different things. The tests are run by **ctest**, a helper that comes with CMake. It counts test *programs*, and this module has one. That program makes 14 checks, and `0/14 passed` is its own count. Follow that number while you work.
 
@@ -186,15 +176,17 @@ When everything passes, the single checks are not listed. This is the reference 
 ```text
 pi@sentinel:~/course/code $ ./check.sh 01 solution
 ...
-1/1 Test #1: test_picat .......................   Passed    0.06 sec
+1/1 Test #1: test_picat .......................   Passed    0.14 sec
 
 100% tests passed, 0 tests failed out of 1
 
-Total Test time (real) =   0.06 sec
+Total Test time (real) =   0.14 sec
 14/14 passed
 ```
 
-The third form is `SAN=1 ./check.sh 01`, which tests your code with the memory checkers from lesson 5.
+There is a third form, `SAN=1 ./check.sh 01`. It tests your code with the memory checkers that you meet in lesson 6.
+
+> **Common mistake:** Trying the program by hand after the tests and wondering why it behaves like yesterday's. The script has a build folder of its own and never touches `build/m01`. So there are two copies of your program, and each is as new as its own last build. For the one in `build/m01`, that is your `cmake --build` line.
 
 > **On the bench:** Run `./check.sh 01` on the Pi now. A failing test run proves that the compiler, CMake and the course files all work. The breadboard stays in its bag.
 
