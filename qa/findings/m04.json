@@ -13,7 +13,8 @@
     "In scratch, ./check.sh 04 after successive TODOs: 0, 1, 2, 4, 6, 8, 10, 13 of 13; SAN=1 ./check.sh 04: 13/13. Reversing the pair produced test_bytes.cpp:86 'was 2c 01, expected 01 2c'. Lab encode: 07 01 2c 05 ff 38 05 70 6f 72 63 68. Decode requested red and green then off. Strict prefixes of lengths 0–11 refused, extra byte refused, lamps 8 refused, empty and 255-byte names checked.",
     "Independent C++ probes with default and signed char: 2,097,152 sign extensions across widths 1–32 against the signed 64-bit pencil rule and 10,000 u64 encodings against individual expected bytes plus round trips. Checked the four-digit dump offset wrapping to 0000 at byte 65536.",
     "python3 hermes/scripts/visuals.py check 04 passed all six. Opened 360 px starts in both themes and every step, read the scripts, compared with the prose and text alternatives, then checked settled states and branches in embedded views with touch at 360 and keyboard at 1100, including reduced motion. Restored the visual record. Checked 8d → 11 → 01, both widening orders, all 16 ring positions in both readings, memory copy versus shifts, gaps at 1 and 5, and finger at 1 after ff is refused versus 05 accepted. Worked examples, not purported measured runs. Checked motion separately (04-09).",
-    "Checker, db09694 (30 Dec): read the diff 82ce78e..db09694; built a clone (no warnings); check.sh 04 solution 13/13 and 6/6, starter 0/13 and 2/6; all full listings and ./build transcripts of lessons 1-10 match the demos; lab.md transcripts match lab_report; lab's test run sets NK_SIM=1 (code/cmake/Course.cmake:128). NK_SIM=1 and test doubles only: no real pins, no bench Pi, no x86 PC."
+    "Checker, db09694 (30 Dec): read the diff 82ce78e..db09694; built a clone (no warnings); check.sh 04 solution 13/13 and 6/6, starter 0/13 and 2/6; all full listings and ./build transcripts of lessons 1-10 match the demos; lab.md transcripts match lab_report; lab's test run sets NK_SIM=1 (code/cmake/Course.cmake:128). NK_SIM=1 and test doubles only: no real pins, no bench Pi, no x86 PC.",
+    "Bench card (30 Dec), on studio with NK_SIM=1 at 7b5f3a0: every demo, the finished tutorial program (steps 3-6 outputs, step 5 without the size check, also with -D_GLIBCXX_ASSERTIONS and under Valgrind), lab_report encode/od/decode/cut, the starter's 0/13 and 2/6, the three compiler claims of lessons 2, 6 and 8, and lesson 4's UBSan run on a pseudo-terminal (04-23). Not run: tutorial steps 1 and 2 in their partial form, the lab's per-TODO counts."
   ],
   "findings": [
     {
@@ -276,6 +277,15 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "Pack 23811d45a3ea, made at c6a1a72. Before grading, session logs: both readers received 100 % of the long lines of all 10 lessons, tutorial and lab, handed in the lab, and no path outside their room shows in the calls; the blind session read only its own room and compiled scratch programs in /tmp. Luna read the checker's card (t_7c467e71) after writing answers and report and wrote nothing afterwards. Graded once on 2026-12-30: blind 3/12, Luna 11/12, Haiku 12/12, both labs passed. All three passed the new task, the blind student too, so that result is no evidence of learning. evidence.py 04: blind, luna and haiku current. What the readers wrote about the hidden task is withheld from the two records; the full copies are outside git."
+    },
+    {
+      "id": "04-23",
+      "severity": "minor",
+      "where": "content/m04/04-int-inside.md:150-162 (UBSan transcript and the sentence below it)",
+      "claim": "The transcript shows the UBSan message above the program's normal output and says 'the normal output follows it'. At the SSH prompt the order is different.",
+      "evidence": "Studio (Pi 4B Rev 1.4, g++ 14.2.0), not the bench: built with the lesson's command, run on a pseudo-terminal with script -qec './int_inside 32' /dev/null: the eight lines of parts 1 and 2 come first, then 'm04-bytes/demos/int_inside.cpp:37:75: runtime error: shift exponent 32 is too large ...', then '1u << 32 is 1'. Only with stdout in a pipe (2>&1 | cat) does the message come first. A terminal is line-buffered; a pipe is not.",
+      "suggestion": "Show the order of a terminal: the first output lines (may be shortened with an ellipsis), the runtime error, then '1u << 32 is 1'. Replace the bracket by: '(The message is wrapped here. It appears just before the last line, when the program reaches that shift.)' Changing the lesson makes the student results out of date, so do it together with the next change that needs a retake, or decide that now.",
+      "status": "open"
     }
   ]
 }
