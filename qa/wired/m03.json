@@ -1,0 +1,393 @@
+{
+ "module": "03",
+ "checks": [
+  {
+   "id": "03-W01",
+   "place": "01-how-much-current.md › Read the rings › 1",
+   "what": "> **On the bench:** Nothing is connected yet. Sort your parts on the table, away from the Pi: three LEDs, and three resistors that you have checked, ring by ring, against the table. Hold up each LED and find its long leg.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W02",
+   "place": "02-strips-and-pins.md › Run it › 1",
+   "what": "> **On the bench:** Shut the Pi down with `sudo poweroff` and unplug it. Then put a finger on header pin 1 and count to 11, 13, 14, 15 and 16. Count on the board itself, and not only in the picture. Then take the breadboard and find the gap",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W03",
+   "place": "03-wire-the-board.md › First light, without writing code › 1",
+   "what": "`gpiochip0` is the kernel's name for the pins on your header, and `17=1` means: GPIO17 on. Expected on the Pi: the red LED lights up, and the command keeps running. It holds the pin until you stop it with Ctrl-C. Do the same with `27=1` and",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W04",
+   "place": "03-wire-the-board.md › First light, without writing code › 2",
+   "what": "Expected on the Pi: `\"23\"=inactive`. Hold the button down and run it again: `\"23\"=active`. Lesson 5 explains `-b` and `-l`.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W05",
+   "place": "03-wire-the-board.md › Run it › 1",
+   "what": "Expected on the Pi, with two seconds of light for each line:",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W06",
+   "place": "03-wire-the-board.md › Run it › 2",
+   "what": "> **On the bench:** Take a photo of the working circuit, from straight above. When something stops working in module 13, you can compare.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W07",
+   "place": "04-asking-for-a-pin.md › Run it › 1",
+   "what": "Expected on the Pi, while the red LED blinks five times:",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W08",
+   "place": "04-asking-for-a-pin.md › Run it › 2",
+   "what": "Now make it fail on purpose. Keep the pin busy with `gpioset -c gpiochip0 17=1` in one terminal, and start `blink` in a second one. Expected on the Pi:",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W09",
+   "place": "04-asking-for-a-pin.md › Run it › 3",
+   "what": "> **On the bench:** While `gpioset` holds the pin, type `gpioinfo -c gpiochip0 17` in a second terminal. The line shows GPIO17 as an output, and its consumer: the text from the form. Then run `strace -e trace=openat,ioctl,close ./build/m03/",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W10",
+   "place": "05-a-pin-that-listens.md › Run it › 1",
+   "what": "Expected on the Pi. During the ten seconds, press the button once for about a second:",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W11",
+   "place": "05-a-pin-that-listens.md › Run it › 2",
+   "what": "> **On the bench:** Run `pinctrl get 23` after the program. It shows `pu`: the kernel left the pull-up as your program had set it. Then `sudo reboot`, log in, and run it again. Expected on the Pi: `pd`, the wrong spring from the table.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W12",
+   "place": "06-edges-and-poll.md › Run it › 1",
+   "what": "Press the button twice, slowly. Expected on the Pi, with your own times:",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W13",
+   "place": "06-edges-and-poll.md › Run it › 2",
+   "what": "Now show that the notes really wait. Start the program again, and press **Ctrl-Z**. The shell answers with `Stopped`: your program is frozen, and can't look at anything. Press the button **ten times**. Then type `fg` (foreground), which let",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W14",
+   "place": "06-edges-and-poll.md › Run it › 3",
+   "what": "> **On the bench:** Run `gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23` and press the button. It makes the same request with a finished tool. If this tool sees your button and your own program doesn't, look at the code. If neither does, look",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W15",
+   "place": "07-one-press-many-edges.md › Let the kernel do it › 1",
+   "what": "> **On the bench:** Run `./build/m03/button_events 0`, without debouncing, and press a few times. Look for extra lines with gaps far below a millisecond or of a few. Some buttons bounce at each press, some only now and then, and mostly when",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W16",
+   "place": "08-a-panel-for-the-parts.md › The panels of our board › 1",
+   "what": "> **On the bench:** Nothing to press today. Look at `./build/m03/led_walk` again, though. `nk::GpioOutput led(wire.gpio)` *is* an `OutputPin`. You could hand that LED to any function that takes an `OutputPin&`.",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W17",
+   "place": "09-a-button-nobody-presses.md › Run it › 1",
+   "what": "Now `./build/m03/toggle real`. After the same lines it waits for your finger. Expected on the Pi: every press switches the green LED over, and letting go does nothing. After ten quiet seconds the LED goes off and the program ends.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W18",
+   "place": "09-a-button-nobody-presses.md › What a fake can't tell you › 1",
+   "what": "> **On the bench:** Run `./build/m03/toggle real` and press quickly, ten times. Look at the LED right after the tenth press: it must be off, as at the beginning. (Ten seconds later the program switches it off in any case.) If it is lit, one",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W19",
+   "place": "lab.md › On the bench › 1",
+   "what": "## On the bench",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W20",
+   "place": "lab.md › On the bench › 2",
+   "what": "Expected on the Pi: red, yellow and green light up in turn. Then each press lights one LED for as long as you hold the button, and the next press takes the next LED. When you let go, the program prints how long you held it, such as `held fo",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W21",
+   "place": "tutorial.md › Step 1: Three lights, real or pretended › 1",
+   "what": "**Run it.** Expected on the Pi: `./crossing` lights the green LED for two seconds. With the fakes, you see this:",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W22",
+   "place": "tutorial.md › Step 3: Wait for a press, but not for ever › 1",
+   "what": "1. Press as soon as the message appears. Expected on the Pi: `pressed`, at once.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W23",
+   "place": "tutorial.md › Step 3: Wait for a press, but not for ever › 2",
+   "what": "2. Don't press at all. Expected on the Pi: `nobody came`, after five seconds.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W24",
+   "place": "tutorial.md › Step 3: Wait for a press, but not for ever › 3",
+   "what": "3. Press and hold the button while the lights are still running, and let go after the message has appeared. Expected on the Pi: `nobody came`, after five seconds.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W25",
+   "place": "tutorial.md › Step 5: Run the crossing › 1",
+   "what": "Now on the breadboard, with `./crossing`. Expected on the Pi: a press during green ends it, but never before three seconds are over. A press during red changes nothing, neither in this round nor in the next.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:12-05:00"
+  },
+  {
+   "id": "03-W26",
+   "what": "Lesson 3, the plan: every hole of the table fits the real parts on a real breadboard (resistors 1b-5b, 8b-12b, 15b-19b; LEDs 5e/6e, 12e/13e, 19e/20e; button 24e, 24f, 26e, 26f across the gap; jumpers 6a, 13a, 20a, 26j), and the order parts, ground, signals can be followed as written",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:27-05:00"
+  },
+  {
+   "id": "03-W27",
+   "what": "Lesson 1 and 3, resistors: the rings of the resistors really used match the table for 330 ohm, with four or with five rings",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:28-05:00"
+  },
+  {
+   "id": "03-W28",
+   "what": "Lesson 3, header: seen on the board, signals on pins 11, 13, 15 and 16, ground rail on pin 14, and pins 1, 2, 3, 4, 5, 9 and 17 empty",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:29-05:00"
+  },
+  {
+   "id": "03-W29",
+   "what": "Lesson 3, step 7: with everything wired and the power just connected, all three LEDs stay dark and the SSH login works",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:30-05:00"
+  },
+  {
+   "id": "03-W30",
+   "what": "Lesson 3: after Ctrl-C on gpioset the LED stays lit, and 'gpioset -c gpiochip0 -t 0 17=0' switches it off and ends at once",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:31-05:00"
+  },
+  {
+   "id": "03-W31",
+   "what": "Lesson 3, fault table: a red LED turned round stays dark and works again when turned back; with the wire at pin 14 removed all three are dark. Power off before each change",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:31-05:00"
+  },
+  {
+   "id": "03-W32",
+   "what": "Lesson 4 and quiz 6, real kernel: SET_VALUES with mask 0 on a requested output returns -1 with EINVAL, and the LED does not change",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:32-05:00"
+  },
+  {
+   "id": "03-W33",
+   "what": "Lesson 4, real kernel: a line request with a spare field that is not zero is refused with EINVAL",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:33-05:00"
+  },
+  {
+   "id": "03-W34",
+   "what": "Lesson 5 and quiz 1: right after power-on, GPIO23 requested as input with ACTIVE_LOW and WITHOUT the pull-up reads 1 while the button is open (pull-down from power-on)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:34-05:00"
+  },
+  {
+   "id": "03-W35",
+   "what": "Lesson 6 and quiz 4: button_events without EDGE_RISING prints only 'released', at the moment the button is let go",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:34-05:00"
+  },
+  {
+   "id": "03-W36",
+   "what": "Lesson 7 and quiz 3: 'button_events 150' prints nothing for a tap that is clearly shorter than 150 ms, and both events for a long press",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:35-05:00"
+  },
+  {
+   "id": "03-W37",
+   "what": "Lesson 7: the time stamps with a debounce time of 5 ms come from the end of the quiet time; compare 'button_events 0' and 'button_events' for presses of the same kind",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T20:12:35-05:00"
+  }
+ ]
+}
