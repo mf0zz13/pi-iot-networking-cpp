@@ -52,7 +52,8 @@ inline UniqueFd request_line(const std::string& chip, unsigned line, const gpio_
   // TODO 4: open the chip, fill in a gpio_v2_line_request, and ask with ioctl.
   //         - one line, with the settings from `config`
   //         - the consumer name is "netkit"; `gpioinfo` shows it as the line's user
-  //         - if open or ioctl fails, call throw_errno and say what you were doing
+  //         - if open or ioctl fails, call throw_errno. Its text names the chip, and for a
+  //           failed request the line too. Make each text before the call it is for (module 02)
   //         - return the descriptor of the line; the chip's own descriptor must not leak
   (void)chip;    // delete these three lines
   (void)line;

@@ -2,24 +2,33 @@
 
 You are going to build a street crossing. The light shows green for the cars, then yellow, then red so that people can cross. A pedestrian can press the button to shorten the green. It is a small program with a real question in it: which presses count?
 
-You need the Pi with the circuit from lesson 2, exactly as it is. There is nothing new to wire.
+You need the Pi with the circuit from lesson 3, exactly as it is. There is nothing new to wire.
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), button on GPIO23 (pin 16), ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
 
-**No breadboard yet?** Put `NK_SIM=1` in front of the command, as in `NK_SIM=1 ~/crossing`. The program then uses the fakes, prints `[red] ON` in place of light, and presses its own button.
+**No breadboard yet?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./crossing`. It then uses the fakes and prints `[red] ON` in place of light. Do the same on any computer that is not this Pi.
 
-The program uses the finished `nk/gpio.hpp` from `netkit/include`. You will write that header yourself in the lab, so please don't read its code yet. All you need is lesson 5: `OutputPin`, `InputPin`, and the four classes behind them.
+The program uses the finished `nk/gpio.hpp` from `netkit/include`. You will write that header yourself in the lab, so please don't read its code yet. All you need is lessons 8 and 9: `OutputPin`, `InputPin`, and the four classes behind them.
 
-Work in your own file, `~/crossing.cpp`. If you get lost, the finished version is `m03-gpio/tutorial/crossing.cpp`. Compile with the same command every time:
+Work in your own file:
 
 ```text
-pi@sentinel:~/course/code $ g++ -std=c++20 -Wall -Wextra -Wpedantic -g \
-    -Inetkit/include ~/crossing.cpp -o ~/crossing
+pi@sentinel:~ $ mkdir -p ~/bench
+pi@sentinel:~ $ cd ~/bench
+pi@sentinel:~/bench $ nano crossing.cpp
 ```
+
+After **every** change, save and compile again with this command. It should print nothing:
+
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g -I ~/course/code/netkit/include crossing.cpp -o crossing
+```
+
+If the program behaves as before your change, you left this out. The finished version is `~/course/code/m03-gpio/tutorial/crossing.cpp`, in case you get lost.
 
 ## Step 1: Three lights, real or pretended
 
-**Goal.** Open the three LEDs behind the interface, and switch one on.
+**Goal.** Open the three LEDs behind the panel, and switch one on.
 
 ```cpp
 #include <poll.h>
@@ -65,9 +74,10 @@ int main() {
 }
 ```
 
-**Run it.** The green LED is on for two seconds. With `NK_SIM=1`:
+**Run it.** Expected on the Pi: `./crossing` lights the green LED for two seconds. With the fakes, you see this:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./crossing
 [green] ON
 [green] off
 ```
@@ -90,7 +100,7 @@ void show(Lights& lights, nk::OutputPin& wanted) {
 }
 ```
 
-In `main`, replace the three lines with `lights.green`:
+In `main`, replace the three lines below `Lights lights{…}`:
 
 ```cpp
     show(lights, *lights.green);
@@ -102,9 +112,21 @@ In `main`, replace the three lines with `lights.green`:
     lights.red->set(false);
 ```
 
-**Run it.** Green, yellow, red, one second each, then dark.
+**Run it.** Green, yellow, red, one second each, then dark:
 
-**Why.** `show` goes through the three pointers and switches off all but the wanted one, and only then switches that one on. The order is a choice. Off first means that two lights are never on together, not even for a moment. At a crossing, red and green together would be dangerous. On our board it also means that the pins never deliver more than one LED's 4 mA at a time. The budget would allow all three, but a rule you can keep for free is worth keeping.
+```text
+pi@sentinel:~/bench $ NK_SIM=1 ./crossing
+[green] ON
+[green] off
+[yellow] ON
+[yellow] off
+[red] ON
+[red] off
+```
+
+**Why.** `show` switches off all but the wanted LED, and only then switches that one on. The order is a choice. Off first means that two lights are never on together, not even for a moment. At a crossing, red and green together would be dangerous. The output shows it: each `off` stands before the next `ON`.
+
+`lights.red.get()` borrows the plain pointer from its owner. `&wanted` is the address of the lamp we want, so the comparison asks: is this the same lamp?
 
 ## Step 3: Wait for a press, but not for ever
 
@@ -136,11 +158,15 @@ To try it, put these lines at the end of the `try` block:
     }
 ```
 
-**Run it** three times. First press at once. Then don't press at all. The third time, press and hold the button while the lights are still running, and let go after the message has appeared. Expected on the Pi: `pressed` at once, then `nobody came` after five seconds, and `nobody came` again.
+**Run it** three times, on the board:
+
+1. Press as soon as the message appears. Expected on the Pi: `pressed`, at once.
+2. Don't press at all. Expected on the Pi: `nobody came`, after five seconds.
+3. Press and hold the button while the lights are still running, and let go after the message has appeared. Expected on the Pi: `nobody came`, after five seconds.
 
 **Why.** The third try shows why the function needs a loop. Letting go is an edge too, so it wakes `poll`. If we returned `true` whenever `poll` reports something, letting go would count as a press. So we fetch the events, look at each one, and go back to waiting.
 
-But waiting how long? Not five seconds again. That is why there is a `deadline`, a fixed point in time, and the rest is worked out anew in each turn. `ceil` rounds up to whole milliseconds. Rounding down would give 0 at the end, and the loop would spin without sleeping for the last fraction of a millisecond.
+But waiting how long? Not five seconds again. That is why there is a `deadline`, a fixed point in time, and the rest is worked out anew in each turn. `ceil` rounds up to whole milliseconds. Rounding down would give 0 at the end, and the function would give up a fraction of a millisecond too early.
 
 Remove the test lines again.
 
@@ -178,21 +204,17 @@ bool one_round(Lights& lights, nk::InputPin& button, const Times& times) {
 
 **Run it.** Compile only; there should be no warnings. You run it in the next step, once there is a button to pass in.
 
-**Why.** Follow a press through a round:
+**Why.** Green has two parts. The first, `min_green`, always runs in full. The second, `more_green`, ends early if somebody presses. Follow a press through a round with the times of the next step:
 
-```text
- | green, 3 s   | green, up to 5 s | yellow   | red      |
- | sleeping     | wait_for_press   | sleeping | sleeping |
-   press here:    press here:        press here:
-   waits in the   ends green         forgotten at
-   queue, ends    at once            the end of red
-   green after
-   3 s
-```
+| Pressed during | What the program is doing | What becomes of the press |
+|---|---|---|
+| the first 3 s of green | sleeping | it waits in the queue, and ends the green as soon as the 3 s are over |
+| the next 5 s of green | `wait_for_press` | it ends the green at once |
+| yellow or red | sleeping | it waits in the queue, and is forgotten at the end of red |
 
-During the first three seconds the program sleeps. The press isn't lost: the kernel puts it into its queue, and `wait_for_press` finds it at once. That is what we want. Cars get at least three seconds, and the pedestrian's wish is remembered.
+The first row is what we want. Cars get at least three seconds, and the pedestrian's wish is remembered.
 
-The same queue also works against us. Somebody presses during red, crosses, and is gone. Without `forget_old_presses`, that old press would cut the next green short, for nobody. A queue remembers everything. Which of it still matters is for you to decide.
+In the last row the same queue works against us. Somebody presses during red, crosses, and is gone. Without `forget_old_presses`, that old press would cut the **next** green short, for nobody. A queue remembers everything. Which of it still matters is for you to decide.
 
 ## Step 5: Run the crossing
 
@@ -227,23 +249,31 @@ void run() {
 }
 ```
 
-In `main`, the `try` block shrinks to one line, `run();`.
+In `main`, the `try` block shrinks to one line:
 
-**Run it.** With `NK_SIM=1`, the program presses the button before round 2. This is real output, with the LED lines left out:
+```cpp
+    run();
+```
+
+**Run it.** In the simulation, the program presses its own button before round 2. `2>/dev/null` throws away standard error, where the fakes print:
 
 ```text
-pi@sentinel:~/course/code $ NK_SIM=1 ~/crossing 2>/dev/null
+pi@sentinel:~/bench $ NK_SIM=1 ./crossing 2>/dev/null
 round 1: 12 s
 round 2: 7 s, a pedestrian pressed
 round 3: 12 s
 round 4: 12 s
 ```
 
-`std::chrono::round` turned the measured time into the nearest whole second. (`duration_cast` would cut 11.9 s down to 11.) `2>/dev/null` throws away standard error, where the fakes print. On the breadboard, press the button in different phases. A press during green ends it, but never before three seconds are over. A press during red changes nothing.
+Check the numbers with the table. Without a press: 3 + 5 + 1 + 3 = 12 s. With an early press the second part of green falls away: 3 + 1 + 3 = 7 s.
+
+Now on the breadboard, with `./crossing`. Expected on the Pi: a press during green ends it, but never before three seconds are over. A press during red changes nothing, neither in this round nor in the next.
 
 **Why.** `pretend` is a second, borrowed pointer to the fake button. The `unique_ptr` called `button` is the owner. We need the borrowed one because `InputPin` has no `press()`: the interface contains only what a real button can do as well.
 
-The program ends after four rounds, and the last line switches off the red LED. If you stop it earlier with Ctrl-C, that line never runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0` helps. In module 14 you will learn to tidy up after Ctrl-C.
+`std::chrono::round` turns the measured time into the nearest whole second. (`duration_cast` would cut 11.9 s down to 11.)
+
+The program ends after four rounds, and the last line switches off the red LED. If you stop it earlier with Ctrl-C, that line never runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0` helps, with 27 or 22 for the others. In module 14 you will learn to tidy up after Ctrl-C.
 
 > **Pi 4B limit:** The phases are measured in seconds, and nobody notices if one takes a few milliseconds more. We chose these times knowing that Linux is not real-time. A program that needed a pulse of exactly 20 microseconds would need another design.
 
@@ -251,7 +281,7 @@ The program ends after four rounds, and the last line switches off the red LED. 
 
 **Goal.** Check all of this in a fraction of a second, without a finger. The difficult case is the press *during red*. `one_round` is busy at that time, so who should press?
 
-The red LED. It is behind an interface, so we can put anything there, even an LED with a plan:
+The red LED. It is behind an interface, so we can put anything there, even an LED with a plan. Add this and the test above `run`:
 
 ```cpp
 // A fake with a plan: the moment this LED goes on, somebody presses the button.
@@ -325,14 +355,24 @@ int main(int argc, char** argv) {
 **Run it.**
 
 ```text
-pi@sentinel:~/course/code $ ~/crossing test
+pi@sentinel:~/bench $ ./crossing test
   ok    nobody presses: green runs its full time
   ok    a round ends with red alone
   ok    a press during green cuts it short
   ok    a press during red does not cut the next green
 ```
 
-Now delete the line `forget_old_presses(button);` and run the test again. The last check fails. Put the line back.
+A test that has never failed proves little. Put `//` in front of the line `forget_old_presses(button);`, compile, and run the test again:
+
+```text
+pi@sentinel:~/bench $ ./crossing test
+  ok    nobody presses: green runs its full time
+  ok    a round ends with red alone
+  ok    a press during green cuts it short
+  FAIL  a press during red does not cut the next green
+```
+
+It notices. Take the `//` away again.
 
 **Why.** `PresserLed` inherits everything from `FakeOutput` and changes one thing: when it goes on, it presses the button. `one_round` calls `set(true)` on something it believes to be a red LED. That is what the interface is for. And because the times are a parameter, the test needs milliseconds where the street needs seconds.
 
@@ -342,4 +382,8 @@ Now delete the line `forget_old_presses(button);` and run the test again. The la
 - A wait with a deadline that ignores the wrong events.
 - A conscious decision about old events in a queue. You will meet that question again with every network connection.
 
-In the lab, you open the box you have been using all the time, and write `nk/gpio.hpp` yourself.
+In the lab, you open the box you have been using all the time, and write `nk/gpio.hpp` yourself. It starts in the course folder:
+
+```sh
+cd ~/course/code
+```

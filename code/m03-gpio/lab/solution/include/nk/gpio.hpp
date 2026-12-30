@@ -45,8 +45,9 @@ namespace detail {
 // Asks the kernel for one GPIO line. We get a new descriptor that stands for this line only,
 // and the line stays ours (nobody else can use it) until that descriptor is closed.
 inline UniqueFd request_line(const std::string& chip, unsigned line, const gpio_v2_line_config& config) {
+  const std::string open_text = "open " + chip;   // before the call: making a text may change errno
   const UniqueFd chip_fd(::open(chip.c_str(), O_RDWR | O_CLOEXEC));
-  if (!chip_fd) throw_errno("open " + chip);
+  if (!chip_fd) throw_errno(open_text);
 
   gpio_v2_line_request request{};   // {} sets every field to zero; the kernel insists on that
   request.offsets[0] = line;
@@ -54,9 +55,8 @@ inline UniqueFd request_line(const std::string& chip, unsigned line, const gpio_
   request.config = config;
   constexpr std::string_view name = "netkit";   // `gpioinfo` shows this as the line's user
   name.copy(request.consumer, sizeof request.consumer - 1);
-  if (::ioctl(chip_fd.get(), GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
-    throw_errno("request GPIO" + std::to_string(line) + " on " + chip);
-  }
+  const std::string request_text = "request GPIO" + std::to_string(line) + " on " + chip;
+  if (::ioctl(chip_fd.get(), GPIO_V2_GET_LINE_IOCTL, &request) < 0) throw_errno(request_text);
   return UniqueFd(request.fd);
 }
 

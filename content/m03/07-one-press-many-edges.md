@@ -1,0 +1,192 @@
+# One press, many edges: bounce
+
+**Where we are.** Since lesson 6 the kernel notes every change of the button's wire, with its time. That is more honest than you want. A button is a piece of mechanics, and one press of your finger is not one change on the wire.
+
+## A ball on the floor
+
+Drop a ball. It doesn't land once. It hits the floor, jumps up, and hits it again, each time a little less, until it lies still.
+
+The two pieces of metal in a button do the same. When they meet, they spring apart and meet again, for a few thousandths of a second. When you let go, it can happen once more.
+
+> **Key term — contact bounce:** the rapid opening and closing of a contact each time it is switched.
+
+```text
+ what your finger does
+ released ------+
+                |
+ pressed        +-------------------------------
+
+ what the wire does
+ released ------+  +-+ +-+
+                |  | | | |
+ pressed        +--+ +-+ +----------------------
+                |<------>|
+                 up to a few milliseconds
+```
+
+Your finger pressed once. The kernel reports five edges. A program that switches an LED over at each press switches three times, and the LED ends up on or off by chance.
+
+## Wait until it is quiet
+
+You know the cure from the ball: don't count the jumps, wait until it lies still.
+
+> **Key term — debouncing:** reporting a change only after the level has stayed the same for a certain time.
+
+The rule has two parts. Every change on the wire starts the waiting time **again**. When the wire has been quiet for the whole time, the level is compared with the one that was reported last. If it is different, there is one event.
+
+So how long should the waiting time be? You can try that without a button.
+
+## See it in C++
+
+`demos/bounce.cpp` is a model. The changes on the wire are invented, and the rule is the one from above:
+
+```cpp
+// A model of a bouncing button. No hardware: the contact's changes are invented, the rule is real.
+//   bounce MILLISECONDS   debounce with this time; 0 reports every change
+#include <chrono>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std::chrono_literals;
+using std::chrono::microseconds;
+
+struct Change {
+  microseconds at;
+  bool closed;  // true: the two pieces of metal touch
+};
+
+double in_ms(microseconds t) { return static_cast<double>(t.count()) / 1000.0; }
+
+// The rule: every change starts the waiting time again. Only when the contact has been quiet for
+// the whole time is its level looked at, and reported if it is not the one we reported last.
+std::vector<Change> debounce(const std::vector<Change>& raw, microseconds quiet) {
+  std::vector<Change> reported;
+  bool last = false;  // the button starts open
+  for (std::size_t i = 0; i < raw.size(); ++i) {
+    const bool disturbed = i + 1 < raw.size() && raw[i + 1].at - raw[i].at < quiet;
+    if (disturbed || raw[i].closed == last) continue;
+    last = raw[i].closed;
+    reported.push_back({raw[i].at + quiet, last});
+  }
+  return reported;
+}
+
+int main(int argc, char** argv) {
+  if (argc != 2) {
+    std::cerr << "usage: bounce MILLISECONDS\n";
+    return 2;
+  }
+  try {
+    // One press of 90 ms by a finger. The contact bounces when it closes and when it opens.
+    const std::vector<Change> raw{{0us, true},       {300us, false},    {500us, true},
+                                  {1900us, false},   {3200us, true},    {90'000us, false},
+                                  {90'200us, true},  {91'000us, false}};
+    const std::chrono::milliseconds quiet(std::stoi(argv[1]));
+    const std::vector<Change> reported = debounce(raw, quiet);
+    std::cout << raw.size() << " changes on the wire, " << reported.size() << " reported\n"
+              << std::fixed << std::setprecision(1);
+    for (const Change& change : reported) {
+      std::cout << std::setw(8) << in_ms(change.at) << " ms  "
+                << (change.closed ? "pressed" : "released") << "\n";
+    }
+  } catch (const std::exception&) {
+    std::cerr << "bounce: '" << argv[1] << "' is not a number of milliseconds\n";
+    return 2;
+  }
+  return 0;
+}
+```
+
+- `raw` is one press of about 90 ms. The contact bounces for 3.2 ms when it closes, and for 1 ms when it opens. `300us` is 300 microseconds.
+- `disturbed` is the first part of the rule: the next change came before the time was up.
+- `raw[i].closed == last` is the second part: it is quiet, but nothing new.
+- An event is reported at the **end** of the quiet time, so its time stamp is late by that much.
+
+## Run it
+
+Four waiting times, one press:
+
+```text
+pi@sentinel:~/course/code $ ./build/m03/bounce 0
+8 changes on the wire, 8 reported
+     0.0 ms  pressed
+     0.3 ms  released
+     0.5 ms  pressed
+     1.9 ms  released
+     3.2 ms  pressed
+    90.0 ms  released
+    90.2 ms  pressed
+    91.0 ms  released
+pi@sentinel:~/course/code $ ./build/m03/bounce 1
+8 changes on the wire, 4 reported
+     1.5 ms  pressed
+     2.9 ms  released
+     4.2 ms  pressed
+    92.0 ms  released
+pi@sentinel:~/course/code $ ./build/m03/bounce 5
+8 changes on the wire, 2 reported
+     8.2 ms  pressed
+    96.0 ms  released
+pi@sentinel:~/course/code $ ./build/m03/bounce 100
+8 changes on the wire, 0 reported
+```
+
+| Waiting time | Result |
+|---|---|
+| 0 ms | every jump of the metal is an event |
+| 1 ms | too short: one jump lasted longer, and one press counts as two |
+| **5 ms** | one press, one release |
+| 100 ms | too long: the finger was gone again before the time was up |
+
+The last row surprises most people. The press doesn't come late, it doesn't come **at all**. After 100 quiet milliseconds the button is open, as it was before, so there is nothing to report. **Remember:** a press that is shorter than the debounce time is lost.
+
+Look at the time stamps for 5 ms. The metal touched at 0.0, and the event says 8.2: the last jump at 3.2, plus 5. The release at 91.0 is stamped 96.0. Both are late by the same 5 ms, counted from the last jump. So the time between them, 87.8 ms, is still a good measure for how long the finger was down.
+
+<!-- visual: a time line of the wire with a waiting-time bar that restarts at every change. The student chooses 1, 5 or 100 ms and steps through the eight changes; a list shows what is reported, and at what time. -->
+
+## Let the kernel do it
+
+You don't have to write this rule for your button. The kernel has it built in. The debounce time is a number, so it does not fit into a flag. It goes into `attrs`, a list of extra settings inside the config. This is the block from lesson 6:
+
+```cpp
+    request.config.num_attrs = 1;       // one extra setting...
+    request.config.attrs[0].mask = 1;   // ...for the first line of the request
+    request.config.attrs[0].attr.id = GPIO_V2_LINE_ATTR_ID_DEBOUNCE;
+    request.config.attrs[0].attr.debounce_period_us = debounce_ms * 1000;
+```
+
+- `num_attrs = 1` says how many entries of the list are used. If you forget it, the kernel doesn't look at the list, and doesn't complain either.
+- `mask = 1` says that the entry is for the first line of the request, as in lesson 4.
+- `attr.id` says which setting it is, and `attr.debounce_period_us` holds the value. The unit is **microseconds**.
+
+We use 5 ms: longer than most buttons bounce, and far too short for a finger. The Pi's kernel measures this time with a clock that ticks every 4 ms, so take the 5 ms as "about 5" and not as exact.
+
+> **Pi 4B limit:** Why let the kernel do it, and not your program? Your program may be asleep while the contact bounces. The kernel is there when the voltage changes, so its debouncing is better than anything you could do afterwards.
+
+> **Common mistake:** Curing bounce with a `sleep` after each press. The edges of the bounce are still in the queue. When the program wakes up, it finds them there and counts them.
+
+> **On the bench:** Run `./build/m03/button_events 0`, without debouncing, and press a few times. Look for extra lines with gaps far below a millisecond or of a few. Some buttons bounce at each press, some only now and then, and mostly when you press slowly or let go. Ten presses without a bounce don't prove that your button has none.
+
+## Check yourself
+
+1. You set the debounce time to 200 ms "to be on the safe side". A visitor taps the button for 80 ms. What does your program get?
+
+<details><summary>Answer</summary>Nothing, neither a press nor a release. When the wire has been quiet for 200 ms, the button is open, and that is what was reported last.</details>
+
+2. You raise the debounce time from 5 to 20 ms. What happens to the time stamps, and what to the measured length of a long press?
+
+<details><summary>Answer</summary>Each stamp comes about 15 ms later. The length stays the same, because the press and the release move by the same amount.</details>
+
+3. A program sets `attrs[0]` correctly and forgets `num_attrs`. How do you notice?
+
+<details><summary>Answer</summary>Not at the request, which succeeds. You notice when one press now and then counts twice. The debounce time was never used.</details>
+
+## Recap
+
+- One press makes a burst of edges, because metal bounces.
+- Debouncing waits until the wire is quiet. Too short a time lets jumps through, and too long a time swallows real presses.
+- The kernel does it for you: one entry in `attrs`, in microseconds, and `num_attrs = 1`.
+
+You can now test a button by pressing it. But who presses it 500 times, in the middle of the night, to check your latest change? For that, a program must be able to work with a button that isn't there.

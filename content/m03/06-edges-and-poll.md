@@ -1,0 +1,185 @@
+# The kernel takes notes: edges and poll
+
+**Where we are.** In lesson 5 your program looked at the button ten times a second. It missed short taps, and looking faster would keep the processor busy with nothing. The kernel is present whenever the voltage changes. So don't look. Let the kernel write it down, and sleep until there is something to read.
+
+## A note on the door
+
+You wait for a parcel. You could go to the window every minute. Or you sit down and read, and the bell calls you. And if you were in the shower, there is a note on the door: "9:42, parcel left with the neighbour". You learn what happened and when, even though you come late.
+
+The kernel can do both for a pin: it writes a note at every change, and it wakes you.
+
+> **Key term — edge:** the moment a signal changes. A **rising edge** goes from inactive to active, a **falling edge** goes back.
+
+Mind the words "inactive" and "active". With `ACTIVE_LOW`, active means pressed. So for our button a rising edge is a **press**, although the voltage on the wire falls at that moment:
+
+| Your finger | Voltage | With `ACTIVE_LOW`, the kernel reports |
+|---|---|---|
+| presses | falls to 0 V | rising edge |
+| lets go | rises to 3.3 V | falling edge |
+
+You ask for the notes with two more flags, `EDGE_RISING` and `EDGE_FALLING`. If you ask for one only, you get one kind only.
+
+## The notes wait in a queue
+
+Each note is a `gpio_v2_line_event`. You fetch it with an ordinary `read` on the line's descriptor. It holds the kind of edge and a time stamp in nanoseconds, taken from the kernel's monotonic clock (`steady_clock` in C++). So you know when the edge happened, even if your program looks much later.
+
+The notes queue up while you are busy. For one line, the kernel keeps 16 of them by default. If more arrive unread, it throws away the **oldest**, so the latest 16 remain:
+
+```text
+ 20 edges, nobody reads:
+
+   1  2  3  4 | 5  6  7  ...  18  19  20
+   thrown away|      what read gives you, 5 first
+```
+
+<!-- visual: the queue of 16. Edges arrive one by one while the program sleeps; number 17 pushes out number 1; then the program wakes up and reads from the oldest that is left. -->
+
+## poll: is there something to read?
+
+If no note is there, `read` waits until one comes. A program that waits like this can do nothing else, not even give up after a while. So before you read, ask whether there is something:
+
+```text
+ pollfd waiter{ fd, POLLIN, 0 };
+                |     |     |
+                |     |     the kernel answers here
+                |     "tell me when I can read"
+                whom to watch
+
+ poll(&waiter, 1, 10000)
+               |    |
+               |    wait at most this many milliseconds
+               how many descriptors to watch
+```
+
+| `poll` returns | Meaning |
+|---|---|
+| more than 0 | something is there: a `read` will not wait |
+| 0 | the time ran out |
+| -1 | error, see `errno` |
+
+While `poll` waits, your program sleeps and uses no processor time. With a timeout of 0 it only looks and doesn't wait at all.
+
+One error is harmless. `EINTR`, from module 01, means that the call was interrupted before anything happened. For `poll` and `read`, the right answer is to call again. The demo below is short and treats it like any other error. In the lab, `read` gets a loop that tries again.
+
+`poll` does not care what is behind the descriptor. Keep that in mind. From module 07 on, it will be a conversation across the network.
+
+## See it in C++
+
+`demos/button_events.cpp` prints each event and the time since the one before:
+
+```cpp
+// Prints every press and release of the button on GPIO23, with the time since the last one.
+//   button_events        with 5 ms of debouncing
+//   button_events 0      raw: see the contacts bounce
+#include <fcntl.h>
+#include <linux/gpio.h>
+#include <poll.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+#include <cstdint>
+#include <iomanip>
+#include <iostream>
+#include <string>
+#include <system_error>
+
+#include "nk/error.hpp"
+#include "nk/unique_fd.hpp"
+
+nk::UniqueFd request_button(unsigned line, std::uint32_t debounce_ms) {
+  const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
+  if (!chip) nk::throw_errno("open /dev/gpiochip0");
+  gpio_v2_line_request request{};
+  request.offsets[0] = line;
+  request.num_lines = 1;
+  request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP |
+                         GPIO_V2_LINE_FLAG_ACTIVE_LOW | GPIO_V2_LINE_FLAG_EDGE_RISING |
+                         GPIO_V2_LINE_FLAG_EDGE_FALLING;
+  if (debounce_ms > 0) {
+    request.config.num_attrs = 1;       // one extra setting...
+    request.config.attrs[0].mask = 1;   // ...for the first line of the request
+    request.config.attrs[0].attr.id = GPIO_V2_LINE_ATTR_ID_DEBOUNCE;
+    request.config.attrs[0].attr.debounce_period_us = debounce_ms * 1000;
+  }
+  if (ioctl(chip.get(), GPIO_V2_GET_LINE_IOCTL, &request) < 0) nk::throw_errno("request button");
+  return nk::UniqueFd(request.fd);
+}
+
+int main(int argc, char** argv) {
+  try {
+    const nk::UniqueFd button =
+        request_button(23, argc > 1 ? static_cast<std::uint32_t>(std::stoul(argv[1])) : 5);
+    std::cout << "press the button; 10 quiet seconds end the program" << std::endl;
+    std::uint64_t previous_ns = 0;
+    for (;;) {
+      pollfd waiter{button.get(), POLLIN, 0};
+      const int ready = poll(&waiter, 1, 10'000);  // sleep until an event, or 10,000 ms
+      if (ready < 0) nk::throw_errno("poll");
+      if (ready == 0) break;  // the time ran out
+
+      gpio_v2_line_event event{};
+      if (read(button.get(), &event, sizeof event) < 0) nk::throw_errno("read event");
+      const bool pressed = event.id == GPIO_V2_LINE_EVENT_RISING_EDGE;
+      const double gap_ms =
+          previous_ns == 0 ? 0.0 : static_cast<double>(event.timestamp_ns - previous_ns) / 1e6;
+      previous_ns = event.timestamp_ns;
+      std::cout << (pressed ? "pressed " : "released") << std::fixed << std::setprecision(3)
+                << std::setw(12) << gap_ms << " ms later" << std::endl;
+    }
+    std::cout << "done\n";
+  } catch (const std::exception& e) {
+    std::cerr << "button_events: " << e.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
+```
+
+- `config.flags` joins five flags with `|`: input, pull-up, active-low, and both edges.
+- The block with `debounce_ms` deals with a fault of real buttons. It is the subject of lesson 7.
+- `poll` comes before every `read`. When it returns 0, ten seconds were quiet, and the program ends.
+- `event.id == GPIO_V2_LINE_EVENT_RISING_EDGE` is the question "was it pressed?". There is no `!` anywhere: `ACTIVE_LOW` has done the turning.
+- The gap is worked out from the two time stamps, and not from the moment at which the program prints.
+
+## Run it
+
+Press the button twice, slowly. Expected on the Pi, with your own times:
+
+```text
+pi@sentinel:~/course/code $ ./build/m03/button_events
+press the button; 10 quiet seconds end the program
+pressed        0.000 ms later
+released     187.383 ms later
+pressed      648.361 ms later
+released     197.826 ms later
+done
+```
+
+Now show that the notes really wait. Start the program again, and press **Ctrl-Z**. The shell answers with `Stopped`: your program is frozen, and can't look at anything. Press the button **ten times**. Then type `fg` (foreground), which lets the program go on. Expected on the Pi: the notes appear all at once, and their gaps are the gaps between your presses.
+
+Count the lines. Ten presses are 20 edges, and you get **16 lines**. The first two presses are missing. **Remember:** a program that comes late gets the latest 16 edges, not the first ones and not all of them.
+
+> **Pi 4B limit:** Linux decides when your program runs, so a program can always come late. The kernel's part, which writes the note and the time, runs when the voltage changes. That is why you measure with the time stamp in the note, and never with a clock that you read afterwards.
+
+> **On the bench:** Run `gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23` and press the button. It makes the same request with a finished tool. If this tool sees your button and your own program doesn't, look at the code. If neither does, look at the wires.
+
+## Check yourself
+
+1. Your program sleeps for two seconds. Meanwhile somebody presses and lets go. Is the press lost?
+
+<details><summary>Answer</summary>No. The kernel has two notes in its queue, with the times at which it happened. The next <code>poll</code> returns at once. Whether you still <em>want</em> a press from two seconds ago is a decision for your program.</details>
+
+2. `poll(&waiter, 1, 0)` returns 0. What do you know?
+
+<details><summary>Answer</summary>That no event is waiting right now. It is not an error. A <code>read</code> at this moment would wait until the next press.</details>
+
+3. The request has `ACTIVE_LOW` and `EDGE_RISING`, but `EDGE_FALLING` was forgotten. What arrives when you press and let go?
+
+<details><summary>Answer</summary>One event, for the press. Rising means from inactive to active, and active is pressed. The release is never reported.</details>
+
+## Recap
+
+- The kernel notes each edge with its time. With `ACTIVE_LOW`, rising means pressed.
+- 16 notes wait for one line. When more come, the oldest are lost.
+- `poll` sleeps until something can be read, or until the time is up.
+
+In the output above, each press gave exactly one event. That was the work of the block with `debounce_ms`. Without it, one press can give five.
