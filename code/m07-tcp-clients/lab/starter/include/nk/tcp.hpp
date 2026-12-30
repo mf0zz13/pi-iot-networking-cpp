@@ -46,7 +46,8 @@ inline UniqueFd tcp_connect(const std::string& host, std::uint16_t port) {
   //         SOCK_STREAM | SOCK_CLOEXEC, and connect it with detail::connect_socket() (above).
   //         The first success is the result. If one step fails, remember its errno value and
   //         try the next address. When none is left:
-  //         put the remembered value back into errno, then throw_errno("connect to HOST:PORT").
+  //         make the text "connect to HOST:PORT", THEN put the remembered value back into
+  //         errno, then throw_errno(text).
   throw std::logic_error("TODO 5: tcp_connect to " + host + ':' + std::to_string(port));
 }
 

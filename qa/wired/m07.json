@@ -1,0 +1,197 @@
+{
+ "module": "07",
+ "checks": [
+  {
+   "id": "07-W01",
+   "place": "01-your-first-call.md › The whole conversation with the kernel › 1",
+   "what": "Lesson 1: './build/m07/hello_tcp LAPTOP 9000' on the Pi: the sentence appears in nc on a laptop. With the laptop's firewall in the way: 'Connection timed out' after more than 2 minutes",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W02",
+   "place": "02-an-address-in-bytes.md › Run it › 1",
+   "what": "Lesson 2: address_bytes with the laptop's address and port 5000 shows 13 88 in bytes 3 and 4, and the address in the next four",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W03",
+   "place": "03-one-name-several-addresses.md › Run it › 1",
+   "what": "Lesson 3: phone_book sentinel.local on the Pi itself gives its address in the home network (seen so for studio.local on the studio Pi, IPv4 only). Note whether an IPv6 line appears",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W04",
+   "place": "04-an-address-to-keep.md › Writing it down for people › 1",
+   "what": "Lesson 4: keep_address example.com 443 prints family 10 with 28 bytes and family 2 with 16 bytes, port 443",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W05",
+   "place": "05-try-the-next-one.md › Run it › 1",
+   "what": "Lesson 5: try_each sentinel.local 22 says connected; with port 9000 and no listener it says Connection refused and names the last reason",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W06",
+   "place": "06-one-recv-is-not-one-message.md › What is going on › 1",
+   "what": "Lesson 6: a thought experiment about the green LED. Check experiment 3 once with nc on a laptop in place of nc on the Pi: 5, 2, 5 and 3 bytes",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W07",
+   "place": "07-the-end-of-the-stream.md › Finished, or broken off? › 1",
+   "what": "Lesson 7: the laptop sends 'red on', then a whole text file, with nc (-N on Linux); collect on the Pi reports as many bytes as ls -l. On macOS and Windows note whether Ctrl-C is needed",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W08",
+   "place": "08-silence.md › What this limit doesn't cover › 1",
+   "what": "Lesson 8: patience with 5000 ms on the Pi, nc on the laptop, then the laptop's Wi-Fi off or its cable out: three times 'nothing', then it gives up. chunks waits for ever",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W09",
+   "place": "09-interrupted.md › Run it › 1",
+   "what": "Lesson 9: patience against nc on a laptop, Ctrl-Z and a quick fg: 'recv: Interrupted system call', however short the pause",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W10",
+   "place": "10-accepted-is-not-delivered.md › Giving up in the middle › 1",
+   "what": "Lesson 10: big_send to a laptop whose nc is paused: send #1 takes a part and needs 2 seconds. Note the number. After fg all 8388608 bytes arrive",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W11",
+   "place": "11-the-peer-that-left.md › All errors on one page › 1",
+   "what": "Lesson 11: gone ... error against a laptop: Ctrl-C there gives 'send: Broken pipe'; with the laptop's Wi-Fi off all 30 lines are 'sent' (seen so in the software network)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W12",
+   "place": "lab.md › On the bench › 1",
+   "what": "Lab: lab_ask with a question to nc on a laptop. Yellow while waiting, green when the answer has come; without an answer red after 10 seconds. lab_ask example.com 80 prints a web page and 'the other side has finished'",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W13",
+   "place": "tutorial.md › Step 3: Send readings, and lose the program › 1",
+   "what": "Tutorial, step 3: after Ctrl-C in nc on the laptop the program is gone (exit code 141) and the GREEN LED IS STILL ON. PREDICTION, from module 03 and from persist_gpio_outputs=Y on the studio Pi. Quiz question 9 rests on it",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:44-05:00"
+  },
+  {
+   "id": "07-W14",
+   "what": "Tutorial, step 2: tempsend to a laptop that listens: yellow only flashes, then green for 3 seconds, then dark. Without nc on the laptop: red for 3 seconds, then dark",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:45-05:00"
+  },
+  {
+   "id": "07-W15",
+   "what": "Tutorial, step 3: the real TMP102 value climbs when somebody breathes on the sensor, and a line says button=down while the button is held",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:45-05:00"
+  },
+  {
+   "id": "07-W16",
+   "what": "Tutorial, step 4: Ctrl-C in nc on the laptop: at most 4 seconds later green goes off and red comes on for 3 seconds. Exit code 1",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:46-05:00"
+  },
+  {
+   "id": "07-W17",
+   "what": "Tutorial, step 5: typing hello on the laptop brings a hexdump and a new reading at once; Ctrl-C there switches green off at once, and red stays dark",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:47-05:00"
+  },
+  {
+   "id": "07-W18",
+   "what": "Tutorial, step 6: nc on the laptop paused with Ctrl-Z for five lines, then fg: green stays on, and all five lines arrive in one go",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:47-05:00"
+  },
+  {
+   "id": "07-W19",
+   "what": "Tutorial and lessons with a Windows laptop (ncat -l 9000 from Nmap) and with macOS (nc -l 9000): the Pi gets through, and Ctrl-C there ends the conversation. Note differences, also for -N and Ctrl-D",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T07:32:48-05:00"
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+# The peer that left
+
+**Where we are.** Your `send` loop from lesson 10 copes with a peer that is slow. (The **peer** is whoever sits at the other end of a connection.) Now the peer hangs up while you are still talking. That happens every day. Somebody closes a laptop. What Linux does to your program then is one of the nastiest defaults in network programming.
+
+## Talking into a dead line
+
+You talk on the phone, and the other one has hung up. Your next sentence still goes out into the line. Only then do you hear the tone.
+
+It is the same with TCP. The first `send` after the hang-up **succeeds**. Your kernel takes the bytes, as always, and sends them off. The other machine answers: "there is nobody here". Now your kernel knows. The **next** `send` fails.
+
+And how it fails is the trap. By default the kernel doesn't only return an error. It also sends your program a signal, `SIGPIPE`, and the default reaction to that signal is to end the program. No exception, no message, no destructors.
+
+Who invented that? It was made for commands with `|` between them. In `cat huge.txt | head -1`, `head` leaves after one line, and `cat` should stop as well, quietly. For that it is exactly right. For a device it is a disaster: one closed laptop ends the whole program.
+
+## The switch
+
+`send` takes flags as its last argument. With `MSG_NOSIGNAL` there is no signal. The call returns -1, and `errno` is `EPIPE`, "Broken pipe". That is an ordinary error, and you know how to treat those.
+
+```text
+ peer hangs up
+     |
+ send #1 --> accepted (!)   ---> "nobody here"
+     |
+ send #2 --+-- flags 0 ............ SIGPIPE: the end
+           |
+           +-- MSG_NOSIGNAL ....... -1, EPIPE
+```
+
+<!-- visual: the same hang-up with flags 0 and with MSG_NOSIGNAL side by side, step by step: hang-up, send that succeeds, the answer "nobody here", the next send. Last step: one program is gone with the green LED still on, the other shows red. -->
+
+## See it in C++
+
+`demos/gone.cpp` sends a line each second, and you choose which kind of end you want:
+
+```cpp
+// Sends one line per second. End the other side, and see what a send to nobody does.
+//   gone IP PORT signal|error
+#include <sys/socket.h>
+
+#include <chrono>
+#include <exception>
+#include <iostream>
+#include <string>
+#include <thread>
+
+#include "call.hpp"
+
+int main(int argc, char** argv) {
+  const std::string mode = argc == 4 ? argv[3] : "";
+  if (mode != "signal" && mode != "error") {
+    std::cerr << "usage: gone IP PORT signal|error\n";
+    return 2;
+  }
+  const int flags = mode == "error" ? MSG_NOSIGNAL : 0;
+  try {
+    const nk::UniqueFd fd = call(argv[1], argv[2]);
+    for (int i = 1; i <= 30; ++i) {
+      const std::string line = "line " + std::to_string(i) + "\n";
+      if (::send(fd.get(), line.data(), line.size(), flags) < 0) nk::throw_errno("send");
+      std::cout << "sent line " << i << std::endl;
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+  } catch (const std::exception& problem) {
+    std::cout << problem.what() << "\n";
+    std::cout << "still alive: we can clean up, and call again later\n";
+    return 1;
+  }
+}
+```
+
+- The two modes differ in one number, `flags`. All the rest is the same.
+- The `catch` block prints "still alive". Watch in which mode you see it.
+- `std::endl` sends each line to the screen at once. If the program is ended by a signal, text that is still waiting inside it is lost.
+
+## Run it
+
+Window A: `nc -l 9000`. Window B, first **without** the flag. After the third line press Ctrl-C in window A:
+
+```text
+pi@sentinel:~/course/code $ ./build/m07/gone 127.0.0.1 9000 signal
+sent line 1
+sent line 2
+sent line 3
+sent line 4
+pi@sentinel:~/course/code $ echo $?
+141
+```
+
+The program is gone. The `catch` block has not run. The only trace is the exit code. Above 128 it means "ended by a signal", and the number of the signal is the rest: 141 − 128 = 13, and 13 is `SIGPIPE`.
+
+Look at line 4, too. `nc` had already ended by then, and `send` reported success.
+
+Now start `nc -l 9000` again, and do the same with the flag:
+
+```text
+pi@sentinel:~/course/code $ ./build/m07/gone 127.0.0.1 9000 error
+sent line 1
+sent line 2
+sent line 3
+sent line 4
+send: Broken pipe
+still alive: we can clean up, and call again later
+```
+
+> **Common mistake:** "I catch all exceptions in `main`, so nothing can happen to me." A signal is no exception. No `catch` sees it. This one has its own switch, and you have to know about it. (`write` on a socket has no flags, and so no switch. Use `send`.)
+
+> **Pi 4B limit:** A pin keeps its last state when the program behind it dies (module 03). So a program that `SIGPIPE` has ended can't switch on the red LED, and it leaves the green one **on**. The device looks healthy and is dead. In the tutorial you see it on your breadboard.
+
+## All errors on one page
+
+These are the values of `errno` that a client meets, and what they ask of you:
+
+| `errno` | From | It means | Do |
+|---|---|---|---|
+| `ECONNREFUSED` | `connect` | nobody listens there | next address, or later |
+| `EHOSTUNREACH`, `ENETUNREACH` | `connect` | no way there | next address, or later |
+| `ETIMEDOUT` | mostly `connect` | no answer at all | next address, or later |
+| `EAGAIN` | `recv`, `send` | your time limit is over | your decision |
+| `EINTR` | `recv`, `send` | a signal came in between | the same call again |
+| `EPIPE` | `send` | the peer is gone | close, call again later |
+| `ECONNRESET` | `recv`, `send` | the peer has cut the line | close, call again later |
+
+The last two mean the same for your program: this connection is over. Which one you get depends on details that you can't see from here. So handle both in the same way, and never only one of them.
+
+> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone` with its address and `error` on the Pi. End it once with Ctrl-C, and once by switching off the laptop's Wi-Fi. Which of the two does the Pi notice? (For the second one `gone` sends all its 30 lines without a complaint. That is lesson 8 again, from the other side.)
+
+## Check yourself
+
+1. A program ends without a message, and `echo $?` says 141. What do you look for?
+
+<details><summary>Answer</summary>141 − 128 = 13, <code>SIGPIPE</code>. Look for a <code>send</code> without <code>MSG_NOSIGNAL</code>, or for a <code>write</code> on a socket.</details>
+
+2. Why does the first `send` after the hang-up succeed?
+
+<details><summary>Answer</summary>The kernel only takes the bytes into its buffer. It learns that nobody is there from the answer to them, and that comes later.</details>
+
+3. The peer's goodbye had arrived long before you called `send`. Could the program have known?
+
+<details><summary>Answer</summary>Yes, with a <code>recv</code>. It would have returned 0. A program that only sends never looks, and notices the end late. The tutorial makes use of that.</details>
+
+## Recap
+
+- After a hang-up the first `send` still succeeds, and the next one fails.
+- Without `MSG_NOSIGNAL` that failure ends your program. With it, it is `EPIPE`.
+- `EPIPE` and `ECONNRESET` both mean: this connection is over.
+
+You have all the parts of a client that can be trusted. In the tutorial you put them on the breadboard. The Pi reports its temperature to your laptop, and three LEDs tell you how the conversation is going.

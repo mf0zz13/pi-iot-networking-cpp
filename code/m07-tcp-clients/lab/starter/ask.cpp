@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
     try {
       ask(bench, argv[1], static_cast<std::uint16_t>(port), argc == 4 ? argv[3] : "");
     } catch (const std::exception& problem) {
+      bench.green->set(false);
       bench.red->set(true);
       std::cerr << problem.what() << "\n";
       exit_code = 1;

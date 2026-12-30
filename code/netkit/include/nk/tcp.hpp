@@ -53,8 +53,9 @@ inline UniqueFd tcp_connect(const std::string& host, std::uint16_t port) {
     last_error = detail::connect_socket(fd.get(), address);
     if (last_error == 0) return fd;
   }
-  errno = last_error;
-  throw_errno("connect to " + host + ':' + std::to_string(port));
+  const std::string what = "connect to " + host + ':' + std::to_string(port);
+  errno = last_error;   // only now: making the text may change errno, and so may ~UniqueFd
+  throw_errno(what);
 }
 
 // After this, a send or receive that makes no progress for `timeout` fails with EAGAIN.
