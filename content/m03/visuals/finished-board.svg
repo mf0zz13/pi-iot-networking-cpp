@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 581.5" role="img" aria-labelledby="t" style="max-width:470px;margin:auto;background:var(--bg)">
+<title id="t">The finished board: five wires from the Pi, three LEDs with their resistors, one button, four jumpers</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+text{font:14.5px system-ui,sans-serif;fill:var(--ink)}
+.m{text-anchor:middle}.b{font-weight:700}.s{fill:var(--soft)}.r{fill:var(--red)}.t{font-size:16px}
+.tag{paint-order:stroke;stroke:var(--field);stroke-width:4px;stroke-linejoin:round}
+.board{fill:var(--field);stroke:var(--soft)}.header{fill:var(--field);stroke:var(--soft)}
+.holes{stroke:var(--soft);stroke-width:4;stroke-linecap:round;opacity:.55}
+.pin{fill:var(--bg);stroke:var(--soft)}.used{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.never{fill:var(--bg);stroke:var(--red);stroke-width:2;stroke-dasharray:4 2.5}
+.back{fill:none;stroke:var(--bg);stroke-width:7}.w{fill:none;stroke:var(--ink);stroke-width:2}.loop{fill:none;stroke:var(--red);stroke-width:4}
+.end{fill:var(--ink)}.part{fill:var(--bg);stroke:var(--ink);stroke-width:2}.cap{fill:var(--line);stroke:var(--ink);stroke-width:1.5}
+.led{fill:var(--bg);stroke-width:3}.red{stroke:var(--red)}.yellow{stroke:var(--yellow)}.green{stroke:var(--green)}
+.arrow{fill:var(--red);stroke:var(--bg);stroke-width:1.5}
+</style>
+<rect class="board" x="136" y="30" width="202" height="481.5" rx="6"/>
+<text x="146" y="48" class="m b">−</text>
+<text x="161" y="48" class="m b">+</text>
+<text x="186" y="48" class="m s">a</text>
+<text x="200.5" y="48" class="m s">b</text>
+<text x="215" y="48" class="m s">c</text>
+<text x="229.5" y="48" class="m s">d</text>
+<text x="244" y="48" class="m s">e</text>
+<text x="271" y="48" class="m s">f</text>
+<text x="285.5" y="48" class="m s">g</text>
+<text x="300" y="48" class="m s">h</text>
+<text x="314.5" y="48" class="m s">i</text>
+<text x="329" y="48" class="m s">j</text>
+<path class="holes" d="M146 62h.01M161 62h.01M186 62h.01M200.5 62h.01M215 62h.01M229.5 62h.01M244 62h.01M271 62h.01M285.5 62h.01M300 62h.01M314.5 62h.01M329 62h.01M146 79.5h.01M161 79.5h.01M186 79.5h.01M200.5 79.5h.01M215 79.5h.01M229.5 79.5h.01M244 79.5h.01M271 79.5h.01M285.5 79.5h.01M300 79.5h.01M314.5 79.5h.01M329 79.5h.01M146 97h.01M161 97h.01M186 97h.01M200.5 97h.01M215 97h.01M229.5 97h.01M244 97h.01M271 97h.01M285.5 97h.01M300 97h.01M314.5 97h.01M329 97h.01M146 114.5h.01M161 114.5h.01M186 114.5h.01M200.5 114.5h.01M215 114.5h.01M229.5 114.5h.01M244 114.5h.01M271 114.5h.01M285.5 114.5h.01M300 114.5h.01M314.5 114.5h.01M329 114.5h.01M146 132h.01M161 132h.01M186 132h.01M200.5 132h.01M215 132h.01M229.5 132h.01M244 132h.01M271 132h.01M285.5 132h.01M300 132h.01M314.5 132h.01M329 132h.01M146 149.5h.01M161 149.5h.01M186 149.5h.01M200.5 149.5h.01M215 149.5h.01M229.5 149.5h.01M244 149.5h.01M271 149.5h.01M285.5 149.5h.01M300 149.5h.01M314.5 149.5h.01M329 149.5h.01M146 167h.01M161 167h.01M186 167h.01M200.5 167h.01M215 167h.01M229.5 167h.01M244 167h.01M271 167h.01M285.5 167h.01M300 167h.01M314.5 167h.01M329 167h.01M146 184.5h.01M161 184.5h.01M186 184.5h.01M200.5 184.5h.01M215 184.5h.01M229.5 184.5h.01M244 184.5h.01M271 184.5h.01M285.5 184.5h.01M300 184.5h.01M314.5 184.5h.01M329 184.5h.01M146 202h.01M161 202h.01M186 202h.01M200.5 202h.01M215 202h.01M229.5 202h.01M244 202h.01M271 202h.01M285.5 202h.01M300 202h.01M314.5 202h.01M329 202h.01M146 219.5h.01M161 219.5h.01M186 219.5h.01M200.5 219.5h.01M215 219.5h.01M229.5 219.5h.01M244 219.5h.01M271 219.5h.01M285.5 219.5h.01M300 219.5h.01M314.5 219.5h.01M329 219.5h.01M146 237h.01M161 237h.01M186 237h.01M200.5 237h.01M215 237h.01M229.5 237h.01M244 237h.01M271 237h.01M285.5 237h.01M300 237h.01M314.5 237h.01M329 237h.01M146 254.5h.01M161 254.5h.01M186 254.5h.01M200.5 254.5h.01M215 254.5h.01M229.5 254.5h.01M244 254.5h.01M271 254.5h.01M285.5 254.5h.01M300 254.5h.01M314.5 254.5h.01M329 254.5h.01M146 272h.01M161 272h.01M186 272h.01M200.5 272h.01M215 272h.01M229.5 272h.01M244 272h.01M271 272h.01M285.5 272h.01M300 272h.01M314.5 272h.01M329 272h.01M146 289.5h.01M161 289.5h.01M186 289.5h.01M200.5 289.5h.01M215 289.5h.01M229.5 289.5h.01M244 289.5h.01M271 289.5h.01M285.5 289.5h.01M300 289.5h.01M314.5 289.5h.01M329 289.5h.01M146 307h.01M161 307h.01M186 307h.01M200.5 307h.01M215 307h.01M229.5 307h.01M244 307h.01M271 307h.01M285.5 307h.01M300 307h.01M314.5 307h.01M329 307h.01M146 324.5h.01M161 324.5h.01M186 324.5h.01M200.5 324.5h.01M215 324.5h.01M229.5 324.5h.01M244 324.5h.01M271 324.5h.01M285.5 324.5h.01M300 324.5h.01M314.5 324.5h.01M329 324.5h.01M146 342h.01M161 342h.01M186 342h.01M200.5 342h.01M215 342h.01M229.5 342h.01M244 342h.01M271 342h.01M285.5 342h.01M300 342h.01M314.5 342h.01M329 342h.01M146 359.5h.01M161 359.5h.01M186 359.5h.01M200.5 359.5h.01M215 359.5h.01M229.5 359.5h.01M244 359.5h.01M271 359.5h.01M285.5 359.5h.01M300 359.5h.01M314.5 359.5h.01M329 359.5h.01M146 377h.01M161 377h.01M186 377h.01M200.5 377h.01M215 377h.01M229.5 377h.01M244 377h.01M271 377h.01M285.5 377h.01M300 377h.01M314.5 377h.01M329 377h.01M146 394.5h.01M161 394.5h.01M186 394.5h.01M200.5 394.5h.01M215 394.5h.01M229.5 394.5h.01M244 394.5h.01M271 394.5h.01M285.5 394.5h.01M300 394.5h.01M314.5 394.5h.01M329 394.5h.01M146 412h.01M161 412h.01M186 412h.01M200.5 412h.01M215 412h.01M229.5 412h.01M244 412h.01M271 412h.01M285.5 412h.01M300 412h.01M314.5 412h.01M329 412h.01M146 429.5h.01M161 429.5h.01M186 429.5h.01M200.5 429.5h.01M215 429.5h.01M229.5 429.5h.01M244 429.5h.01M271 429.5h.01M285.5 429.5h.01M300 429.5h.01M314.5 429.5h.01M329 429.5h.01M146 447h.01M161 447h.01M186 447h.01M200.5 447h.01M215 447h.01M229.5 447h.01M244 447h.01M271 447h.01M285.5 447h.01M300 447h.01M314.5 447h.01M329 447h.01M146 464.5h.01M161 464.5h.01M186 464.5h.01M200.5 464.5h.01M215 464.5h.01M229.5 464.5h.01M244 464.5h.01M271 464.5h.01M285.5 464.5h.01M300 464.5h.01M314.5 464.5h.01M329 464.5h.01M146 482h.01M161 482h.01M186 482h.01M200.5 482h.01M215 482h.01M229.5 482h.01M244 482h.01M271 482h.01M285.5 482h.01M300 482h.01M314.5 482h.01M329 482h.01M146 499.5h.01M161 499.5h.01M186 499.5h.01M200.5 499.5h.01M215 499.5h.01M229.5 499.5h.01M244 499.5h.01M271 499.5h.01M285.5 499.5h.01M300 499.5h.01M314.5 499.5h.01M329 499.5h.01"/>
+<rect class="header" x="13" y="120.5" width="51" height="234" rx="4"/>
+<path class="loop" d="M146 149.5V289.5"/>
+<path class="back" d="M26 263.5V250.5H84V62H186"/>
+<path class="loop" d="M26 263.5V250.5H84V62H186"/>
+<circle class="end" cx="186" cy="62" r="3.6"/>
+<path class="back" d="M26 289.5V276.5H100V184.5H186"/>
+<path class="w" d="M26 289.5V276.5H100V184.5H186"/>
+<circle class="end" cx="186" cy="184.5" r="3.6"/>
+<path class="back" d="M26 315.5V302.5H100V307H186"/>
+<path class="w" d="M26 315.5V302.5H100V307H186"/>
+<circle class="end" cx="186" cy="307" r="3.6"/>
+<path class="back" d="M51 315.5H84V464.5H186"/>
+<path class="w" d="M51 315.5H84V464.5H186"/>
+<circle class="end" cx="186" cy="464.5" r="3.6"/>
+<path class="back" d="M51 289.5H116V289.5H146"/>
+<path class="loop" d="M51 289.5H116V289.5H146"/>
+<circle class="end" cx="146" cy="289.5" r="3.6"/>
+<rect class="pin" x="16" y="125.0" width="20" height="17" rx="3"/>
+<text x="26" y="138.5" class="m n">1</text>
+<rect class="never" x="41" y="125.0" width="20" height="17" rx="3"/>
+<text x="51" y="138.5" class="m n">2</text>
+<rect class="pin" x="16" y="151.0" width="20" height="17" rx="3"/>
+<text x="26" y="164.5" class="m n">3</text>
+<rect class="never" x="41" y="151.0" width="20" height="17" rx="3"/>
+<text x="51" y="164.5" class="m n">4</text>
+<rect class="pin" x="16" y="177.0" width="20" height="17" rx="3"/>
+<text x="26" y="190.5" class="m n">5</text>
+<rect class="pin" x="41" y="177.0" width="20" height="17" rx="3"/>
+<text x="51" y="190.5" class="m n">6</text>
+<rect class="pin" x="16" y="203.0" width="20" height="17" rx="3"/>
+<text x="26" y="216.5" class="m n">7</text>
+<rect class="pin" x="41" y="203.0" width="20" height="17" rx="3"/>
+<text x="51" y="216.5" class="m n">8</text>
+<rect class="pin" x="16" y="229.0" width="20" height="17" rx="3"/>
+<text x="26" y="242.5" class="m n">9</text>
+<rect class="pin" x="41" y="229.0" width="20" height="17" rx="3"/>
+<text x="51" y="242.5" class="m n">10</text>
+<rect class="used" x="16" y="255.0" width="20" height="17" rx="3"/>
+<text x="26" y="268.5" class="m n b">11</text>
+<rect class="pin" x="41" y="255.0" width="20" height="17" rx="3"/>
+<text x="51" y="268.5" class="m n">12</text>
+<rect class="used" x="16" y="281.0" width="20" height="17" rx="3"/>
+<text x="26" y="294.5" class="m n b">13</text>
+<rect class="used" x="41" y="281.0" width="20" height="17" rx="3"/>
+<text x="51" y="294.5" class="m n b">14</text>
+<rect class="used" x="16" y="307.0" width="20" height="17" rx="3"/>
+<text x="26" y="320.5" class="m n b">15</text>
+<rect class="used" x="41" y="307.0" width="20" height="17" rx="3"/>
+<text x="51" y="320.5" class="m n b">16</text>
+<rect class="pin" x="16" y="333.0" width="20" height="17" rx="3"/>
+<text x="26" y="346.5" class="m n">17</text>
+<rect class="pin" x="41" y="333.0" width="20" height="17" rx="3"/>
+<text x="51" y="346.5" class="m n">18</text>
+<circle class="end" cx="26" cy="254.5" r="3.6"/>
+<circle class="end" cx="26" cy="280.5" r="3.6"/>
+<circle class="end" cx="26" cy="306.5" r="3.6"/>
+<circle class="end" cx="62" cy="289.5" r="3.6"/>
+<circle class="end" cx="62" cy="315.5" r="3.6"/>
+<path class="back" d="M186 149.5H146"/>
+<path class="loop" d="M186 149.5H146"/>
+<circle class="end" cx="186" cy="149.5" r="3.6"/>
+<circle class="end" cx="146" cy="149.5" r="3.6"/>
+<path class="back" d="M186 272H146"/>
+<path class="w" d="M186 272H146"/>
+<circle class="end" cx="186" cy="272" r="3.6"/>
+<circle class="end" cx="146" cy="272" r="3.6"/>
+<path class="back" d="M186 394.5H146"/>
+<path class="w" d="M186 394.5H146"/>
+<circle class="end" cx="186" cy="394.5" r="3.6"/>
+<circle class="end" cx="146" cy="394.5" r="3.6"/>
+<path class="back" d="M329 499.5V516.5H146V499.5"/>
+<path class="w" d="M329 499.5V516.5H146V499.5"/>
+<circle class="end" cx="329" cy="499.5" r="3.6"/>
+<circle class="end" cx="146" cy="499.5" r="3.6"/>
+<path class="loop" d="M200.5 62V132"/>
+<rect class="part" x="195" y="77" width="11" height="40" rx="3"/>
+<circle class="end" cx="200.5" cy="62" r="3.6"/>
+<circle class="end" cx="200.5" cy="132" r="3.6"/>
+<text x="210" y="110.2" class="tag">330 Ω</text>
+<path class="loop" d="M244 132H268M244 149.5H268"/>
+<circle class="led red" cx="268" cy="140.75" r="13"/>
+<circle class="end" cx="244" cy="132" r="3.6"/>
+<circle class="end" cx="244" cy="149.5" r="3.6"/>
+<text x="282.5" y="145.75" class="tag b">red</text>
+<text x="278.5" y="127.5" class="tag s">long leg</text>
+<path class="w" d="M200.5 184.5V254.5"/>
+<rect class="part" x="195" y="199.5" width="11" height="40" rx="3"/>
+<circle class="end" cx="200.5" cy="184.5" r="3.6"/>
+<circle class="end" cx="200.5" cy="254.5" r="3.6"/>
+<text x="210" y="232.7" class="tag">330 Ω</text>
+<path class="w" d="M244 254.5H268M244 272H268"/>
+<circle class="led yellow" cx="268" cy="263.25" r="13"/>
+<circle class="end" cx="244" cy="254.5" r="3.6"/>
+<circle class="end" cx="244" cy="272" r="3.6"/>
+<text x="282.5" y="268.25" class="tag b">yellow</text>
+<text x="278.5" y="250" class="tag s">long leg</text>
+<path class="w" d="M200.5 307V377"/>
+<rect class="part" x="195" y="322" width="11" height="40" rx="3"/>
+<circle class="end" cx="200.5" cy="307" r="3.6"/>
+<circle class="end" cx="200.5" cy="377" r="3.6"/>
+<text x="210" y="355.2" class="tag">330 Ω</text>
+<path class="w" d="M244 377H268M244 394.5H268"/>
+<circle class="led green" cx="268" cy="385.75" r="13"/>
+<circle class="end" cx="244" cy="377" r="3.6"/>
+<circle class="end" cx="244" cy="394.5" r="3.6"/>
+<text x="282.5" y="390.75" class="tag b">green</text>
+<text x="278.5" y="372.5" class="tag s">long leg</text>
+<rect class="part" x="239" y="457.5" width="37" height="49" rx="4"/><circle class="cap" cx="257.5" cy="482" r="11"/>
+<circle class="end" cx="244" cy="464.5" r="3.6"/>
+<circle class="end" cx="271" cy="464.5" r="3.6"/>
+<circle class="end" cx="244" cy="499.5" r="3.6"/>
+<circle class="end" cx="271" cy="499.5" r="3.6"/>
+<text x="280" y="477.7" class="tag b">button</text>
+<text x="351" y="67" class="m s">1</text>
+<text x="351" y="137" class="m s">5</text>
+<text x="351" y="154.5" class="m s">6</text>
+<text x="351" y="189.5" class="m s">8</text>
+<text x="351" y="259.5" class="m s">12</text>
+<text x="351" y="277" class="m s">13</text>
+<text x="351" y="312" class="m s">15</text>
+<text x="351" y="382" class="m s">19</text>
+<text x="351" y="399.5" class="m s">20</text>
+<text x="351" y="469.5" class="m s">24</text>
+<text x="351" y="504.5" class="m s">26</text>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(84 105) rotate(-90)"/>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(125 62) rotate(0)"/>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(166 149.5) rotate(180)"/>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(146 193.5) rotate(90)"/>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(96 289.5) rotate(180)"/>
+<text x="4" y="18" class="b t">The finished board</text>
+<text x="4" y="95.5" class="s">header of</text>
+<text x="4" y="112.5" class="s">the Pi</text>
+<text x="4" y="374.5" class="s">… to 40</text>
+<text x="4" y="406.5" class="r b">2 and 4:</text>
+<text x="4" y="423.5" class="r">5 V, never</text>
+<path class="loop" d="M4 548.5h34"/>
+<path class="arrow" d="M-5 -5.5L6 0L-5 5.5Z" transform="translate(24 548.5) rotate(0)"/>
+<text x="48" y="553.5">the way of the current for the red LED:</text>
+<text x="48" y="571.5">pin 11, 330 Ω, LED, − rail, pin 14</text>
+</svg>

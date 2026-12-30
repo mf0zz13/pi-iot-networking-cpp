@@ -3,6 +3,7 @@
 #include <linux/gpio.h>
 #include <sys/ioctl.h>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string_view>
 #include <system_error>
@@ -11,7 +12,17 @@
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
 
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
+
 int main() {
+  if (simulated()) {
+    std::cerr << "blink: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
   try {
     // 1. Open the chip. This gives us somebody to ask, not a pin.
     const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
