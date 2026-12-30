@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does the short leg go?</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark;background:var(--bg)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:system-ui,sans-serif;
+  line-height:1.35;
+}
+.widget{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:6px;
+}
+.header{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:2px 8px;
+}
+h1{
+  margin:0;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.25;
+}
+.sim-tag{
+  font-size:13px;
+  font-weight:400;
+  color:var(--soft);
+  line-height:1.25;
+}
+.board{
+  width:100%;
+  background:var(--field);
+  border:1px solid var(--line);
+  border-radius:6px;
+  overflow:hidden;
+}
+.board-svg{
+  display:block;
+  width:100%;
+  height:auto;
+  font-family:system-ui,sans-serif;
+}
+.strip-pale{
+  fill:var(--line);
+  stroke:none;
+}
+.strip-pale.strip-selected{
+  stroke:var(--soft);
+  stroke-width:2.5;
+  stroke-dasharray:6 3;
+}
+.strip-pin{
+  fill:color-mix(in srgb,var(--blue) 22%,var(--field));
+  stroke:var(--blue);
+  stroke-width:1.25;
+}
+.strip-pin.strip-selected{
+  stroke-width:2.5;
+}
+.strip-gnd{
+  fill:color-mix(in srgb,var(--ink) 28%,var(--field));
+  stroke:var(--ink);
+  stroke-width:1.25;
+}
+.strip-gnd.strip-selected{
+  stroke-width:2.5;
+}
+.fields{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:5px;
+}
+.field{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:5px 10px;
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:6px;
+  font-size:13px;
+  line-height:1.3;
+}
+.field-label{
+  color:var(--soft);
+  font-weight:600;
+}
+.field-value{
+  color:var(--ink);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+}
+.field.loop-closed{
+  border-color:var(--green);
+}
+.field.loop-closed .field-value{
+  color:var(--green);
+}
+.status{
+  margin:0;
+  padding:7px 10px;
+  background:var(--field);
+  border:1px solid var(--line);
+  border-radius:6px;
+  font-size:13px;
+  line-height:1.35;
+  color:var(--ink);
+  min-height:68px;
+}
+.controls{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.controls-label{
+  font-size:13px;
+  font-weight:600;
+  color:var(--soft);
+  line-height:1.3;
+}
+.btn-row{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+button.choice{
+  min-height:44px;
+  padding:0 6px;
+  border:1.5px solid var(--ink);
+  border-radius:6px;
+  background:var(--bg);
+  color:var(--ink);
+  font:600 14px/1 system-ui,sans-serif;
+  cursor:pointer;
+  display:grid;
+  grid-template-columns:1em auto 1em;
+  align-items:center;
+  justify-content:center;
+  column-gap:2px;
+  touch-action:manipulation;
+}
+button.choice .mark{
+  display:inline-block;
+  width:1em;
+  text-align:center;
+  visibility:hidden;
+}
+button.choice[aria-pressed="true"]{
+  background:var(--ink);
+  color:var(--bg);
+}
+button.choice[aria-pressed="true"] .mark{
+  visibility:visible;
+}
+button.choice:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+@media (min-width:520px){
+  .widget{gap:10px;padding:14px 16px}
+  h1{font-size:17px}
+  .sim-tag{font-size:14px}
+  .field{font-size:14px;padding:6px 12px}
+  .status{font-size:14px;padding:8px 12px;min-height:70px}
+  .controls-label{font-size:14px}
+  button.choice{font-size:14px}
+}
+@media (min-width:600px){
+  .fields{grid-template-columns:1fr 1fr;gap:8px}
+  .status{min-height:56px}
+}
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="header">
+    <h1>Where does the short leg go?</h1>
+    <span class="sim-tag">Simulation</span>
+  </div>
+
+  <div class="board" id="board-wrap">
+    <svg id="board" class="board-svg" viewBox="0 0 322 276" role="img" aria-label="Breadboard rows 1 to 7, columns a to j and minus rail."></svg>
+  </div>
+
+  <div class="fields">
+    <div class="field">
+      <span class="field-label">the short leg's strip</span>
+      <span class="field-value" id="field-strip">-</span>
+    </div>
+    <div class="field" id="field-loop-box">
+      <span class="field-label">the loop</span>
+      <span class="field-value" id="field-loop">open</span>
+    </div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite" aria-atomic="true">The long leg stands in 5e, where the current arrives. Row 6 leads to GND. Choose a hole for the short leg.</p>
+
+  <div class="controls">
+    <div class="controls-label" id="choice-label">short leg in</div>
+    <div class="btn-row" role="group" aria-labelledby="choice-label">
+      <button type="button" class="choice" data-hole="5d" aria-pressed="false"><span class="mark" aria-hidden="true">✓</span><span>5d</span><span aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-hole="6e" aria-pressed="false"><span class="mark" aria-hidden="true">✓</span><span>6e</span><span aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-hole="6g" aria-pressed="false"><span class="mark" aria-hidden="true">✓</span><span>6g</span><span aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-hole="7e" aria-pressed="false"><span class="mark" aria-hidden="true">✓</span><span>7e</span><span aria-hidden="true"></span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var COLS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+  var LEFT_COLS = ['a', 'b', 'c', 'd', 'e'];
+  var RIGHT_COLS = ['f', 'g', 'h', 'i', 'j'];
+  var ROWS = [1, 2, 3, 4, 5, 6, 7];
+
+  var STATES = {
+    none: {
+      strip: '-',
+      loop: 'open',
+      lit: false,
+      selectedStrip: null,
+      status: 'The long leg stands in 5e, where the current arrives. Row 6 leads to GND. Choose a hole for the short leg.'
+    },
+    '5d': {
+      strip: 'row 5, a to e',
+      loop: 'open',
+      lit: false,
+      selectedStrip: 'L5',
+      status: 'Both legs stand on the same strip. The LED is bypassed, and nothing leads from row 5 to row 6.'
+    },
+    '6e': {
+      strip: 'row 6, a to e',
+      loop: 'closed',
+      lit: true,
+      selectedStrip: 'L6',
+      status: 'Two different strips, and row 6 leads to GND. The current must go through the LED.'
+    },
+    '6g': {
+      strip: 'row 6, f to j',
+      loop: 'open',
+      lit: false,
+      selectedStrip: 'R6',
+      status: 'Row 6, but beyond the gap. This strip is not joined to 6a to 6e, so it leads nowhere.'
+    },
+    '7e': {
+      strip: 'row 7, a to e',
+      loop: 'open',
+      lit: false,
+      selectedStrip: 'L7',
+      status: 'One row too far. The strip of row 7 leads nowhere.'
+    }
+  };
+
+  var boardWrap = document.getElementById('board-wrap');
+  var svg = document.getElementById('board');
+  var stripEl = document.getElementById('field-strip');
+  var loopEl = document.getElementById('field-loop');
+  var loopBoxEl = document.getElementById('field-loop-box');
+  var statusEl = document.getElementById('status');
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('button.choice'));
+
+  var chosenHole = null;
+  var lastWidth = 0;
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function make(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    var keys = Object.keys(attrs || {});
+    for (var i = 0; i < keys.length; i++) {
+      node.setAttribute(keys[i], String(attrs[keys[i]]));
+    }
+    if (text !== undefined) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function getLayout(rawWidth) {
+    var W = clamp(Math.round(rawWidth || 322), 320, 758);
+    var wide = W >= 520;
+    var railX, rowNumX, aX, dx, gap, stripPad, railHalfW, stripH, dy, row1Y, fromPinY, colHeaderY, toGndY, H, ledR, holeSize, fontSize;
+    var resW, resH, jumperLift, pinBend, toGndAnchor, toGndX;
+
+    if (wide) {
+      var u = clamp((W - 520) / 238, 0, 1);
+      railX = Math.round(88 + 6 * u);
+      rowNumX = Math.round(113 + 13 * u);
+      aX = Math.round(130 + 26 * u);
+      dx = 26 + 14 * u;
+      gap = 26 + 18 * u;
+      stripPad = 10 + 6 * u;
+      railHalfW = 10 + 2 * u;
+      stripH = 15;
+      dy = 36;
+      fromPinY = 19;
+      colHeaderY = 44;
+      row1Y = 70;
+      toGndY = 316;
+      H = 328;
+      ledR = 12 + 2 * u;
+      holeSize = 6;
+      fontSize = 14;
+      resW = 16;
+      resH = 48;
+      jumperLift = 30;
+      pinBend = 16;
+      toGndAnchor = 'middle';
+      toGndX = railX;
+    } else {
+      var v = clamp((W - 322) / 197, 0, 1);
+      railX = 28;
+      rowNumX = 46;
+      aX = 62;
+      dx = 17 + 16 * v;
+      gap = 16 + 14 * v;
+      stripPad = 8 + 3 * v;
+      railHalfW = 8;
+      stripH = 11;
+      dy = 30;
+      fromPinY = 17;
+      colHeaderY = 39;
+      row1Y = 60;
+      toGndY = 266;
+      H = 276;
+      ledR = 10.5 + 1.5 * v;
+      holeSize = 5;
+      fontSize = 13;
+      resW = 12;
+      resH = 44;
+      jumperLift = 25;
+      pinBend = 14;
+      toGndAnchor = 'start';
+      toGndX = 8;
+    }
+
+    var colX = {};
+    for (var i = 0; i < LEFT_COLS.length; i++) {
+      colX[LEFT_COLS[i]] = aX + i * dx;
+    }
+    var aeLeft = colX.a - stripPad;
+    var aeRight = colX.e + stripPad;
+    var fjLeft = aeRight + gap;
+    var fX = fjLeft + stripPad;
+    for (var j = 0; j < RIGHT_COLS.length; j++) {
+      colX[RIGHT_COLS[j]] = fX + j * dx;
+    }
+    var fjRight = colX.j + stripPad;
+    var gapCenter = (aeRight + fjLeft) / 2;
+    var ledX = Math.round((fjRight + W) / 2);
+
+    function rowY(r) {
+      return row1Y + (r - 1) * dy;
+    }
+
+    var ledY = wide ? rowY(3) + dy / 2 : rowY(3) + dy / 2;
+    var ledWordY = wide ? rowY(2) : rowY(2) - 1;
+    var ledStateY = wide ? rowY(2) + 18 : rowY(2) + 15;
+
+    return {
+      W: W,
+      H: H,
+      wide: wide,
+      railX: railX,
+      railHalfW: railHalfW,
+      rowNumX: rowNumX,
+      colX: colX,
+      aeLeft: aeLeft,
+      aeRight: aeRight,
+      fjLeft: fjLeft,
+      fjRight: fjRight,
+      gapCenter: gapCenter,
+      stripH: stripH,
+      dy: dy,
+      rowY: rowY,
+      fromPinY: fromPinY,
+      colHeaderY: colHeaderY,
+      toGndY: toGndY,
+      toGndX: toGndX,
+      toGndAnchor: toGndAnchor,
+      pinWireX: (rowNumX + aX) / 2,
+      pinBend: pinBend,
+      jumperLift: jumperLift,
+      resW: resW,
+      resH: resH,
+      ledX: ledX,
+      ledY: ledY,
+      ledR: ledR,
+      ledWordY: ledWordY,
+      ledStateY: ledStateY,
+      holeSize: holeSize,
+      fontSize: fontSize
+    };
+  }
+
+  function addLabel(parent, x, y, text, attrs) {
+    var base = {
+      x: x,
+      y: y,
+      'font-size': attrs.size,
+      'font-weight': attrs.weight || '600',
+      fill: attrs.fill || 'var(--ink)',
+      'text-anchor': attrs.anchor || 'start'
+    };
+    if (attrs.transform) {
+      base.transform = attrs.transform;
+    }
+    parent.appendChild(make('text', base, text));
+  }
+
+  function addHole(parent, cx, cy, size) {
+    var half = size / 2;
+    parent.appendChild(make('rect', {
+      x: cx - half,
+      y: cy - half,
+      width: size,
+      height: size,
+      rx: size > 5 ? 1 : 0.8,
+      fill: 'var(--ink)'
+    }));
+  }
+
+  function addEndDot(parent, cx, cy, r, fill) {
+    parent.appendChild(make('circle', {
+      cx: cx,
+      cy: cy,
+      r: r,
+      fill: fill,
+      stroke: 'var(--bg)',
+      'stroke-width': 1
+    }));
+  }
+
+  function render() {
+    var key = chosenHole || 'none';
+    var state = STATES[key];
+    var lit = state.lit;
+    var g = getLayout(boardWrap.clientWidth || 322);
+
+    stripEl.textContent = state.strip;
+    loopEl.textContent = state.loop;
+    loopBoxEl.className = lit ? 'field loop-closed' : 'field';
+    statusEl.textContent = state.status;
+
+    for (var b = 0; b < buttons.length; b++) {
+      var btn = buttons[b];
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-hole') === chosenHole ? 'true' : 'false');
+    }
+
+    var shortDesc = chosenHole ? 'short leg in ' + chosenHole : 'short leg hanging loose beside the board';
+    svg.setAttribute('viewBox', '0 0 ' + g.W + ' ' + g.H);
+    svg.setAttribute('aria-label',
+      'Breadboard rows 1 to 7, columns a to j and minus rail. Wire from the pin to 1a, 330 ohm resistor from 1b to 5b, LED long leg in 5e, ' +
+      shortDesc + ', jumper from 6a to the minus rail leading to GND. LED is ' + (lit ? 'lit.' : 'dark.')
+    );
+
+    while (svg.firstChild) {
+      svg.removeChild(svg.firstChild);
+    }
+
+    var stripsLayer = make('g');
+    var holesLayer = make('g');
+    var labelsLayer = make('g');
+    var partsLayer = make('g');
+    var ledLayer = make('g');
+
+    // 1. Metal strips under the holes
+    var railTop = g.rowY(1) - g.stripH / 2;
+    var railHeight = (g.rowY(7) - g.rowY(1)) + g.stripH;
+    stripsLayer.appendChild(make('rect', {
+      x: g.railX - g.railHalfW,
+      y: railTop,
+      width: g.railHalfW * 2,
+      height: railHeight,
+      rx: g.railHalfW,
+      'class': 'strip-gnd'
+    }));
+
+    for (var r = 1; r <= 7; r++) {
+      var y = g.rowY(r) - g.stripH / 2;
+      var leftId = 'L' + r;
+      var rightId = 'R' + r;
+      var leftCls = 'strip-pale';
+      if (r === 1 || r === 5) leftCls = 'strip-pin';
+      if (r === 6) leftCls = 'strip-gnd';
+      if (state.selectedStrip === leftId) leftCls += ' strip-selected';
+
+      var rightCls = 'strip-pale';
+      if (state.selectedStrip === rightId) rightCls += ' strip-selected';
+
+      stripsLayer.appendChild(make('rect', {
+        x: g.aeLeft,
+        y: y,
+        width: g.aeRight - g.aeLeft,
+        height: g.stripH,
+        rx: g.stripH / 2,
+        'class': leftCls
+      }));
+      stripsLayer.appendChild(make('rect', {
+        x: g.fjLeft,
+        y: y,
+        width: g.fjRight - g.fjLeft,
+        height: g.stripH,
+        rx: g.stripH / 2,
+        'class': rightCls
+      }));
+    }
+
+    // 2. Breadboard holes
+    for (var rh = 1; rh <= 7; rh++) {
+      var cy = g.rowY(rh);
+      addHole(holesLayer, g.railX, cy, g.holeSize);
+      for (var c = 0; c < COLS.length; c++) {
+        addHole(holesLayer, g.colX[COLS[c]], cy, g.holeSize);
+      }
+    }
+
+    // 3. Headers, row numbers and labels
+    addLabel(labelsLayer, g.railX, g.colHeaderY, '−', { size: g.fontSize, fill: 'var(--soft)', anchor: 'middle' });
+    for (var ch = 0; ch < COLS.length; ch++) {
+      var colName = COLS[ch];
+      addLabel(labelsLayer, g.colX[colName], g.colHeaderY, colName, { size: g.fontSize, fill: 'var(--soft)', anchor: 'middle' });
+    }
+    for (var rn = 0; rn < ROWS.length; rn++) {
+      var rowNum = ROWS[rn];
+      addLabel(labelsLayer, g.rowNumX, g.rowY(rowNum) + (g.wide ? 5 : 4.5), String(rowNum), {
+        size: g.fontSize,
+        fill: 'var(--soft)',
+        anchor: 'middle'
+      });
+    }
+
+    addLabel(labelsLayer, g.pinWireX - 6, g.fromPinY, 'from the pin', { size: g.fontSize, fill: 'var(--blue)', anchor: 'start' });
+    addLabel(labelsLayer, g.toGndX, g.toGndY, 'to GND', { size: g.fontSize, fill: 'var(--ink)', anchor: g.toGndAnchor });
+
+    var pinLabelX = g.colX.b + (g.wide ? 12 : 5);
+    addLabel(labelsLayer, pinLabelX, g.rowY(1) + g.dy / 2 + (g.wide ? 5 : 4.5), 'pin side', {
+      size: g.fontSize,
+      fill: 'var(--blue)',
+      anchor: 'start'
+    });
+    addLabel(labelsLayer, pinLabelX, g.rowY(4) + g.dy / 2 + (g.wide ? 5 : 4.5), 'pin side', {
+      size: g.fontSize,
+      fill: 'var(--blue)',
+      anchor: 'start'
+    });
+
+    addLabel(labelsLayer, g.aeLeft, g.rowY(6) + g.dy / 2 + 5, 'GND side', {
+      size: g.fontSize,
+      fill: 'var(--ink)',
+      anchor: 'start'
+    });
+
+    if (g.wide) {
+      addLabel(labelsLayer, g.railX - g.railHalfW - 8, g.rowY(4) + 5, 'GND side', {
+        size: g.fontSize,
+        fill: 'var(--ink)',
+        anchor: 'end'
+      });
+    } else {
+      addLabel(labelsLayer, 13, g.rowY(4), 'GND side', {
+        size: g.fontSize,
+        fill: 'var(--ink)',
+        anchor: 'middle',
+        transform: 'rotate(-90 13 ' + g.rowY(4) + ')'
+      });
+    }
+
+    addLabel(labelsLayer, g.colX.b + (g.wide ? 14 : 10), g.rowY(2) + g.dy / 2 + 5, '330 Ω', {
+      size: g.fontSize,
+      fill: 'var(--ink)',
+      anchor: 'start'
+    });
+
+    addLabel(labelsLayer, g.ledX, g.ledWordY, 'LED', {
+      size: g.fontSize,
+      fill: 'var(--ink)',
+      anchor: 'middle'
+    });
+    addLabel(labelsLayer, g.ledX, g.ledStateY, lit ? 'lit' : 'dark', {
+      size: g.fontSize,
+      fill: lit ? 'var(--red)' : 'var(--soft)',
+      anchor: 'middle'
+    });
+
+    // 4. Wires, resistor, jumper and LED legs
+    var wireStroke = lit ? 3.2 : 1.7;
+    var pinStroke = lit ? 3 : 2;
+    var resStroke = lit ? 2.5 : 1.5;
+    var dotR = lit ? (g.wide ? 4.8 : 4.2) : (g.wide ? 4.2 : 3.6);
+
+    // Wire from the pin into 1a
+    var pinPath = 'M ' + g.pinWireX + ' ' + (g.fromPinY + 5) +
+      ' L ' + g.pinWireX + ' ' + (g.rowY(1) - g.pinBend) +
+      ' Q ' + g.pinWireX + ' ' + g.rowY(1) + ' ' + g.colX.a + ' ' + g.rowY(1);
+    partsLayer.appendChild(make('path', {
+      d: pinPath,
+      fill: 'none',
+      stroke: 'var(--blue)',
+      'stroke-width': pinStroke,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    }));
+    addEndDot(partsLayer, g.colX.a, g.rowY(1), dotR, 'var(--blue)');
+
+    // Resistor 1b to 5b
+    partsLayer.appendChild(make('line', {
+      x1: g.colX.b,
+      y1: g.rowY(1),
+      x2: g.colX.b,
+      y2: g.rowY(5),
+      stroke: 'var(--ink)',
+      'stroke-width': wireStroke,
+      'stroke-linecap': 'round'
+    }));
+    partsLayer.appendChild(make('rect', {
+      x: g.colX.b - g.resW / 2,
+      y: g.rowY(3) - g.resH / 2,
+      width: g.resW,
+      height: g.resH,
+      rx: 2,
+      fill: 'var(--bg)',
+      stroke: 'var(--ink)',
+      'stroke-width': resStroke
+    }));
+    addEndDot(partsLayer, g.colX.b, g.rowY(1), dotR, 'var(--ink)');
+    addEndDot(partsLayer, g.colX.b, g.rowY(5), dotR, 'var(--ink)');
+
+    // Jumper 6a to "-" rail
+    var jumperPath = 'M ' + g.colX.a + ' ' + g.rowY(6) +
+      ' Q ' + ((g.railX + g.colX.a) / 2) + ' ' + (g.rowY(6) - g.jumperLift) +
+      ' ' + g.railX + ' ' + g.rowY(6);
+    partsLayer.appendChild(make('path', {
+      d: jumperPath,
+      fill: 'none',
+      stroke: 'var(--ink)',
+      'stroke-width': wireStroke,
+      'stroke-linecap': 'round'
+    }));
+    addEndDot(partsLayer, g.colX.a, g.rowY(6), dotR, 'var(--ink)');
+    addEndDot(partsLayer, g.railX, g.rowY(6), dotR, 'var(--ink)');
+
+    // LED long leg to 5e
+    var longLegPath = 'M ' + (g.ledX - g.ledR) + ' ' + g.ledY +
+      ' L ' + g.gapCenter + ' ' + g.ledY +
+      ' L ' + g.gapCenter + ' ' + g.rowY(5) +
+      ' L ' + g.colX.e + ' ' + g.rowY(5);
+    partsLayer.appendChild(make('path', {
+      d: longLegPath,
+      fill: 'none',
+      stroke: 'var(--ink)',
+      'stroke-width': wireStroke,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    }));
+    addEndDot(partsLayer, g.colX.e, g.rowY(5), dotR, 'var(--ink)');
+
+    // LED short leg
+    var legStartX = g.ledX;
+    var legStartY = g.ledY + g.ledR;
+    if (!chosenHole) {
+      var elbowY = legStartY + (g.wide ? 26 : 20);
+      var tipX = legStartX + (g.wide ? 28 : 20);
+      var tipY = legStartY + (g.wide ? 48 : 38);
+      partsLayer.appendChild(make('path', {
+        d: 'M ' + legStartX + ' ' + legStartY + ' L ' + legStartX + ' ' + elbowY + ' L ' + tipX + ' ' + tipY,
+        fill: 'none',
+        stroke: 'var(--ink)',
+        'stroke-width': wireStroke,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      partsLayer.appendChild(make('circle', {
+        cx: tipX,
+        cy: tipY,
+        r: g.wide ? 4.4 : 3.8,
+        fill: 'var(--field)',
+        stroke: 'var(--ink)',
+        'stroke-width': 1.8
+      }));
+    } else {
+      var targetRow = Number(chosenHole.charAt(0));
+      var targetCol = chosenHole.charAt(1);
+      var targetX = g.colX[targetCol];
+      var targetY = g.rowY(targetRow);
+      var channelY = targetRow === 7 ? g.rowY(6) + g.dy / 2 : g.rowY(5) + g.dy / 2;
+      var shortLegPath = 'M ' + legStartX + ' ' + legStartY +
+        ' L ' + legStartX + ' ' + channelY +
+        ' L ' + targetX + ' ' + channelY +
+        ' L ' + targetX + ' ' + targetY;
+      partsLayer.appendChild(make('path', {
+        d: shortLegPath,
+        fill: 'none',
+        stroke: 'var(--ink)',
+        'stroke-width': wireStroke,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      addEndDot(partsLayer, targetX, targetY, dotR + 0.3, 'var(--ink)');
+    }
+
+    // 5. LED body and rays when lit
+    if (lit) {
+      var rayAngles = [-140, -105, -70, -35, 0, 35, 135];
+      var r1 = g.ledR + (g.wide ? 3.5 : 3);
+      var r2 = g.ledR + (g.wide ? 9 : 6.5);
+      for (var a = 0; a < rayAngles.length; a++) {
+        var rad = rayAngles[a] * Math.PI / 180;
+        ledLayer.appendChild(make('line', {
+          x1: (g.ledX + Math.cos(rad) * r1).toFixed(1),
+          y1: (g.ledY + Math.sin(rad) * r1).toFixed(1),
+          x2: (g.ledX + Math.cos(rad) * r2).toFixed(1),
+          y2: (g.ledY + Math.sin(rad) * r2).toFixed(1),
+          stroke: 'var(--red)',
+          'stroke-width': g.wide ? 2.2 : 2,
+          'stroke-linecap': 'round'
+        }));
+      }
+      ledLayer.appendChild(make('circle', {
+        cx: g.ledX,
+        cy: g.ledY,
+        r: g.ledR,
+        fill: 'var(--red)',
+        stroke: 'var(--ink)',
+        'stroke-width': 1.8
+      }));
+    } else {
+      ledLayer.appendChild(make('circle', {
+        cx: g.ledX,
+        cy: g.ledY,
+        r: g.ledR,
+        fill: 'var(--field)',
+        stroke: 'var(--ink)',
+        'stroke-width': 1.8,
+        'stroke-dasharray': '4 3'
+      }));
+    }
+
+    svg.appendChild(stripsLayer);
+    svg.appendChild(holesLayer);
+    svg.appendChild(labelsLayer);
+    svg.appendChild(partsLayer);
+    svg.appendChild(ledLayer);
+  }
+
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () {
+      var hole = this.getAttribute('data-hole');
+      chosenHole = chosenHole === hole ? null : hole;
+      render();
+    });
+  }
+
+  function handleResize() {
+    var w = Math.round(boardWrap.clientWidth || 322);
+    if (w !== lastWidth) {
+      lastWidth = w;
+      render();
+    }
+  }
+
+  lastWidth = Math.round(boardWrap.clientWidth || 322);
+  render();
+
+  if (typeof ResizeObserver === 'function') {
+    var ro = new ResizeObserver(handleResize);
+    ro.observe(boardWrap);
+  } else {
+    window.addEventListener('resize', handleResize);
+  }
+})();
+</script>
+</body>
+</html>

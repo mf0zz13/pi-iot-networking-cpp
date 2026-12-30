@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shifts work on the value</title>
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 6px 8px;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .badge {
+    flex-shrink: 0;
+    min-width: 78px;
+    text-align: right;
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.15;
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    button:not(:disabled):hover {
+      background: var(--field);
+    }
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 2px;
+    text-align: center;
+  }
+
+  .choice[aria-pressed="true"] {
+    background: var(--field);
+  }
+
+  .choice .check {
+    flex: 0 0 12px;
+    text-align: center;
+    visibility: hidden;
+  }
+
+  .choice[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .zone {
+    border-radius: 6px;
+  }
+
+  /* Match total border + horizontal padding across both zones so card columns align straight down. */
+  .zone-memory {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 6px 10px 8px;
+  }
+
+  .zone-message {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 6px 9px 7px;
+  }
+
+  .zone-heading {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .zone-message .zone-heading {
+    margin-bottom: 3px;
+  }
+
+  .memory-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .row-label {
+    margin: 0 0 1px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .byte-row.no-pos .row-label {
+    margin-bottom: 2px;
+  }
+
+  .positions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .pos {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.15;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-highlight {
+    border: 2px solid var(--blue);
+  }
+
+  .card-empty {
+    border: 1px dashed var(--soft);
+    background: transparent;
+    color: transparent;
+  }
+
+  .card-wrong {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 5px,
+      var(--bg) 5px 10px
+    );
+    color: var(--ink);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+    padding: 3px 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .field-value {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .flight-card {
+    position: absolute;
+    margin: 0;
+    will-change: transform;
+  }
+
+  /* Overlap the two longest status lines invisibly so box height never shifts across steps or choices. */
+  .status-box {
+    display: grid;
+    align-items: start;
+    margin-top: 6px;
+    padding: 6px 9px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .status-sizer,
+  .status-text {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+
+  .status-sizer {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .controls button {
+    padding: 0 4px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (min-width: 520px) {
+    .visual {
+      padding: 14px 16px;
+    }
+
+    .header {
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+    }
+
+    .badge {
+      font-size: 14px;
+      min-width: 86px;
+    }
+
+    .choices {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .choice {
+      gap: 5px;
+      padding: 6px 10px;
+    }
+
+    .stage {
+      gap: 10px;
+    }
+
+    .zone-memory {
+      padding: 10px 17px 12px;
+    }
+
+    .zone-message {
+      padding: 10px 16px 12px;
+    }
+
+    .zone-heading,
+    .zone-message .zone-heading {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .memory-rows {
+      gap: 14px;
+    }
+
+    .byte-row {
+      display: grid;
+      grid-template-columns: 184px minmax(0, 1fr);
+      column-gap: 14px;
+      row-gap: 4px;
+      align-items: center;
+    }
+
+    .byte-row .positions {
+      grid-column: 2;
+      grid-row: 1;
+      margin-bottom: 0;
+    }
+
+    .byte-row .row-label {
+      grid-column: 1;
+      grid-row: 2;
+      margin-bottom: 0;
+      font-size: 14px;
+    }
+
+    .byte-row .cards {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .byte-row.no-pos .row-label {
+      grid-row: 1;
+    }
+
+    .byte-row.no-pos .cards {
+      grid-row: 1;
+    }
+
+    .positions,
+    .cards {
+      gap: 10px;
+    }
+
+    .pos {
+      font-size: 14px;
+    }
+
+    .card {
+      height: 44px;
+      font-size: 15px;
+    }
+
+    .fields {
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 8px 12px;
+      margin-top: 12px;
+    }
+
+    .field {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .controls {
+      gap: 10px;
+      margin-top: 10px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .byte-row {
+      grid-template-columns: 212px minmax(0, 1fr);
+      column-gap: 18px;
+    }
+
+    .positions,
+    .cards {
+      gap: 12px;
+    }
+
+    .card {
+      height: 50px;
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="visual">
+  <div class="header">
+    <h1 class="title">Shifts work on the value</h1>
+    <div class="badge" id="step-badge">Ready</div>
+  </div>
+
+  <div class="choices" role="group" aria-label="Way to write the message">
+    <button type="button" class="choice" data-choice="shifts" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span>with shifts</span></button>
+    <button type="button" class="choice" data-choice="copy" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span>with memcpy</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-memory" aria-labelledby="upper-heading">
+      <h2 class="zone-heading" id="upper-heading">The number in the Pi</h2>
+      <div class="memory-rows">
+        <div class="byte-row">
+          <div class="row-label">in memory, by position</div>
+          <div class="positions" aria-hidden="true">
+            <div class="pos">0</div>
+            <div class="pos">1</div>
+            <div class="pos">2</div>
+            <div class="pos">3</div>
+          </div>
+          <div class="cards">
+            <div class="card" data-row="memory"><span class="sr-only">position 0: </span>0d</div>
+            <div class="card" data-row="memory"><span class="sr-only">position 1: </span>0c</div>
+            <div class="card" data-row="memory"><span class="sr-only">position 2: </span>0b</div>
+            <div class="card card-highlight" data-row="memory"><span class="sr-only">position 3: </span>0a</div>
+          </div>
+        </div>
+
+        <div class="byte-row no-pos">
+          <div class="row-label">its value, 0x0a0b0c0d</div>
+          <div class="cards">
+            <div class="card card-highlight" data-row="value">0a</div>
+            <div class="card" data-row="value">0b</div>
+            <div class="card" data-row="value">0c</div>
+            <div class="card" data-row="value">0d</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-message" aria-labelledby="lower-heading">
+      <h2 class="zone-heading" id="lower-heading">The message</h2>
+      <div class="byte-row">
+        <div class="positions" aria-hidden="true">
+          <div class="pos">0</div>
+          <div class="pos">1</div>
+          <div class="pos">2</div>
+          <div class="pos">3</div>
+        </div>
+        <div class="cards">
+          <div class="card card-empty" data-row="message"></div>
+          <div class="card card-empty" data-row="message"></div>
+          <div class="card card-empty" data-row="message"></div>
+          <div class="card card-empty" data-row="message"></div>
+        </div>
+      </div>
+
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">written with</span>
+          <span class="field-value" id="written-with">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">read big-endian</span>
+          <span class="field-value" id="read-big-endian">-</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <div class="status-sizer" aria-hidden="true">memcpy takes the bytes as they lie. The message has the Pi's order, and whoever reads it big-endian gets another number.</div>
+    <div class="status-sizer" aria-hidden="true">The last byte needs no shift. The message is big-endian, and nobody looked at the memory or swapped anything.</div>
+    <p class="status-text" id="status" aria-live="polite"></p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause">Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const MEMORY_BYTES = ['0d', '0c', '0b', '0a'];
+  const VALUE_BYTES = ['0a', '0b', '0c', '0d'];
+
+  const MODES = {
+    shifts: {
+      totalSteps: 4,
+      readyStatus: "The same number twice: as it lies in the Pi's memory, and as a value.",
+      steps: [
+        {
+          fromRow: 'value',
+          moves: [{ from: 0, to: 0 }],
+          duration: 1200,
+          delayStep: 0,
+          pauseAfter: 3500,
+          writtenWith: 'number >> 24',
+          readBigEndian: '-',
+          status: 'number >> 24 brings the most significant byte down. It goes to place 0.'
+        },
+        {
+          fromRow: 'value',
+          moves: [{ from: 1, to: 1 }],
+          duration: 1200,
+          delayStep: 0,
+          pauseAfter: 2500,
+          writtenWith: 'number >> 16',
+          readBigEndian: '-',
+          status: 'number >> 16: the next byte of the value, to place 1.'
+        },
+        {
+          fromRow: 'value',
+          moves: [{ from: 2, to: 2 }],
+          duration: 1200,
+          delayStep: 0,
+          pauseAfter: 2500,
+          writtenWith: 'number >> 8',
+          readBigEndian: '-',
+          status: 'number >> 8: the third byte, to place 2.'
+        },
+        {
+          fromRow: 'value',
+          moves: [{ from: 3, to: 3 }],
+          duration: 1200,
+          delayStep: 0,
+          pauseAfter: 0,
+          writtenWith: 'number',
+          readBigEndian: '0x0a0b0c0d',
+          status: 'The last byte needs no shift. The message is big-endian, and nobody looked at the memory or swapped anything.'
+        }
+      ]
+    },
+    copy: {
+      totalSteps: 1,
+      readyStatus: 'The same number again. This time the bytes are copied as they lie in memory.',
+      steps: [
+        {
+          fromRow: 'memory',
+          moves: [
+            { from: 0, to: 0 },
+            { from: 1, to: 1 },
+            { from: 2, to: 2 },
+            { from: 3, to: 3 }
+          ],
+          duration: 1300,
+          delayStep: 100,
+          pauseAfter: 0,
+          writtenWith: 'memcpy',
+          readBigEndian: '0x0d0c0b0a',
+          status: "memcpy takes the bytes as they lie. The message has the Pi's order, and whoever reads it big-endian gets another number."
+        }
+      ]
+    }
+  };
+
+  const badgeEl = document.getElementById('step-badge');
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const memoryCards = Array.from(document.querySelectorAll('[data-row="memory"]'));
+  const valueCards = Array.from(document.querySelectorAll('[data-row="value"]'));
+  const messageSlots = Array.from(document.querySelectorAll('[data-row="message"]'));
+  const writtenEl = document.getElementById('written-with');
+  const readEl = document.getElementById('read-big-endian');
+  const statusEl = document.getElementById('status');
+  const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  let mode = 'shifts';
+  let step = 0;
+  let isPlaying = false;
+  let activeFlight = null;
+  let pauseTimer = null;
+  let lastStatus = '';
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function setStatus(text) {
+    if (text !== lastStatus) {
+      statusEl.textContent = text;
+      lastStatus = text;
+    }
+  }
+
+  function addSrText(parent, text) {
+    const span = document.createElement('span');
+    span.className = 'sr-only';
+    span.textContent = text;
+    parent.appendChild(span);
+  }
+
+  function renderSlot(el, index, value, isWrong) {
+    el.textContent = '';
+    if (value === null) {
+      el.className = 'card card-empty';
+      addSrText(el, 'place ' + index + ': empty');
+      return;
+    }
+    el.className = isWrong ? 'card card-wrong' : (value === '0a' ? 'card card-highlight' : 'card');
+    addSrText(el, 'place ' + index + ': ');
+    el.appendChild(document.createTextNode(value));
+    if (isWrong) {
+      addSrText(el, ' (wrong)');
+    }
+  }
+
+  function updateControls() {
+    const atEnd = step >= MODES[mode].totalSteps;
+    playBtn.disabled = atEnd || isPlaying;
+    pauseBtn.disabled = !isPlaying;
+    // nothing comes after the last movement
+    stepBtn.disabled = atEnd || (activeFlight !== null && activeFlight.targetStep === MODES[mode].totalSteps);
+    resetBtn.disabled = false;
+  }
+
+  function render() {
+    const config = MODES[mode];
+
+    for (const btn of choiceButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === mode ? 'true' : 'false');
+    }
+
+    if (step === 0) {
+      badgeEl.textContent = 'Ready';
+      writtenEl.textContent = '-';
+      readEl.textContent = '-';
+      setStatus(config.readyStatus);
+      for (let i = 0; i < 4; i++) {
+        renderSlot(messageSlots[i], i, null, false);
+      }
+    } else {
+      const stepData = config.steps[step - 1];
+      badgeEl.textContent = 'Step ' + step + ' of ' + config.totalSteps;
+      writtenEl.textContent = stepData.writtenWith;
+      readEl.textContent = stepData.readBigEndian;
+      setStatus(stepData.status);
+
+      if (mode === 'shifts') {
+        for (let i = 0; i < 4; i++) {
+          renderSlot(messageSlots[i], i, i < step ? VALUE_BYTES[i] : null, false);
+        }
+      } else {
+        for (let i = 0; i < 4; i++) {
+          renderSlot(messageSlots[i], i, MEMORY_BYTES[i], true);
+        }
+      }
+    }
+
+    updateControls();
+  }
+
+  function cancelAll() {
+    isPlaying = false;
+    clearPauseTimer();
+    if (activeFlight) {
+      const flight = activeFlight;
+      activeFlight = null;
+      for (const anim of flight.animations) {
+        try {
+          anim.cancel();
+        } catch (_) {}
+      }
+    }
+    flightLayer.textContent = '';
+  }
+
+  function schedulePause(delayMs) {
+    clearPauseTimer();
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (!isPlaying || activeFlight) return;
+      if (step < MODES[mode].totalSteps) {
+        startStep(step + 1);
+      }
+    }, delayMs);
+  }
+
+  function finishActiveFlight(continueIfPlaying) {
+    if (!activeFlight) return;
+    const flight = activeFlight;
+    activeFlight = null;
+    for (const anim of flight.animations) {
+      try {
+        anim.cancel();
+      } catch (_) {}
+    }
+    flightLayer.textContent = '';
+    step = flight.targetStep;
+
+    const config = MODES[mode];
+    const stepData = config.steps[step - 1];
+    if (step >= config.totalSteps) {
+      isPlaying = false;
+    }
+    render();
+
+    if (continueIfPlaying && isPlaying && step < config.totalSteps) {
+      schedulePause(stepData.pauseAfter);
+    }
+  }
+
+  function startStep(targetStep) {
+    const config = MODES[mode];
+    if (targetStep < 1 || targetStep > config.totalSteps) return;
+    clearPauseTimer();
+
+    const stepData = config.steps[targetStep - 1];
+    const sourceCards = stepData.fromRow === 'memory' ? memoryCards : valueCards;
+
+    // With reduced motion, snap to the state while keeping Play's reading pauses.
+    if (prefersReducedMotion()) {
+      step = targetStep;
+      if (step >= config.totalSteps) {
+        isPlaying = false;
+      }
+      render();
+      if (isPlaying && step < config.totalSteps) {
+        schedulePause(stepData.pauseAfter);
+      }
+      return;
+    }
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const animations = [];
+    const flight = { targetStep: targetStep, animations: animations };
+    activeFlight = flight;
+
+    stepData.moves.forEach(function (move, index) {
+      const fromEl = sourceCards[move.from];
+      const toEl = messageSlots[move.to];
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+
+      const clone = fromEl.cloneNode(true);
+      clone.classList.add('flight-card');
+      clone.style.left = (fromRect.left - stageRect.left) + 'px';
+      clone.style.top = (fromRect.top - stageRect.top) + 'px';
+      clone.style.width = fromRect.width + 'px';
+      clone.style.height = fromRect.height + 'px';
+      flightLayer.appendChild(clone);
+
+      if (typeof clone.animate === 'function' && fromRect.width > 0 && toRect.width > 0) {
+        const anim = clone.animate(
+          [
+            { transform: 'translate(0px, 0px)' },
+            { transform: 'translate(' + dx + 'px, ' + dy + 'px)' }
+          ],
+          {
+            duration: stepData.duration,
+            delay: index * stepData.delayStep,
+            easing: 'ease-in-out',
+            fill: 'both'
+          }
+        );
+        animations.push(anim);
+      }
+    });
+
+    updateControls();
+
+    if (animations.length === 0) {
+      finishActiveFlight(true);
+      return;
+    }
+
+    Promise.all(animations.map(function (anim) { return anim.finished; })).then(
+      function () {
+        if (activeFlight !== flight) return;
+        finishActiveFlight(true);
+      },
+      function () {
+        // Cancelled by Pause, Step, Reset, choice switch, or resize.
+      }
+    );
+  }
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener('click', function () {
+      cancelAll();
+      mode = btn.dataset.choice;
+      step = 0;
+      render();
+    });
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (isPlaying) return;
+    if (step >= MODES[mode].totalSteps && !activeFlight) return;
+    isPlaying = true;
+    clearPauseTimer();
+    if (activeFlight) {
+      updateControls();
+      return;
+    }
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    isPlaying = false;
+    clearPauseTimer();
+    if (activeFlight) {
+      finishActiveFlight(false);
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener('click', function () {
+    isPlaying = false;
+    clearPauseTimer();
+    if (activeFlight) {
+      finishActiveFlight(false);
+    }
+    if (step < MODES[mode].totalSteps) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    cancelAll();
+    step = 0;
+    render();
+  });
+
+  window.addEventListener('resize', function () {
+    if (activeFlight) {
+      finishActiveFlight(true);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

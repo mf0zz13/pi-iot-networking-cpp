@@ -1,0 +1,76 @@
+{
+ "student": "luna",
+ "module": "04",
+ "quiz": {
+  "module": "04",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   5
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "13/13; report 6/6",
+  "test_runs": 2,
+  "learned": [
+   "A byte is just eight switches, and hex lets us write four switches at a time. The spelling changes, not the value.",
+   "A message needs its own agreed layout and byte order; a struct's memory is only how one compiler arranged fields. Shifts let both ends build the same bytes without relying on the machine's storage order.",
+   "When data comes from outside, check the amount available before reading it. The same bits can also mean negative numbers, so the format's width and signedness matter."
+  ],
+  "explain_back": [
+   "A byte is eight switches, and hexadecimal groups those switches in pairs of four. Changing decimal to hex changes how we write the value, not the value itself.",
+   "A network message should define field positions and byte order rather than copy a C++ struct's memory. Shifting the numeric value into explicit bytes gives the sender and receiver an agreed representation.",
+   "Before using outside data, check that enough bytes remain so a made-up length cannot send the reader past the buffer. Bits intended as negative numbers need to be interpreted using the specified width and sign rule."
+  ],
+  "task_notes": "withheld: about the hidden task",
+  "confusing": [
+   {
+    "where": "read/04-int-inside.md \u2014 Surprise 2: the shift comes before the widening",
+    "what": "I had trouble tracking which type the left side of the shift had before the result was stored in the wider variable."
+   },
+   {
+    "where": "read/05-below-zero.md \u2014 The rule for your pencil",
+    "what": "The subtraction by 2 to the width made sense for four bits, but I had to slow down to apply it to the 16-bit temperature."
+   },
+   {
+    "where": "read/10-lengths-that-lie.md \u2014 The check that wraps",
+    "what": "I initially treated the size expressions like ordinary math and needed to trace why unsigned subtraction can wrap."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "withheld: about the hidden task"
+  ],
+  "errors_found": [],
+  "hardest_step": "withheld: about the hidden task"
+ },
+ "evidence": {
+  "pack_id": "23811d45a3ea4dd6838f3610e609e1f8",
+  "pack": "sha256:2ed43337fcc5f1aa0dc8eb4b24a4db677c2c28a7861cde8a36e2f319faf2bd29",
+  "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
+  "revision": "c6a1a7220c2fbeef3fcf2cb312da4a4beece293d",
+  "graded": "2026-12-30T16:37:54-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

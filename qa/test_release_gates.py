@@ -10,6 +10,7 @@ stay on this machine, and no C++ is compiled: the invented check.sh and compiler
 import importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = pathlib.Path(os.environ.get("SCRIPTS", REPO / "hermes/scripts")).resolve()
+sys.path.insert(0, str(REPO / "hermes/scripts")); import pretend_log
 TMP = pathlib.Path(os.environ.get("COURSE_TMP", pathlib.Path.home() / "course-work/tmp")); NN = "90"; CODE = f"code/m{NN}-demo"
 APPROVED = "https://github.com/mf0zz13/pi-iot-networking-cpp.git"; BASELINE = "qa/bench/baseline.json"
 
@@ -97,12 +98,12 @@ import pathlib, subprocess, sys
 home = pathlib.Path(__file__).resolve().parent.parent / "bench-home"
 sys.exit(subprocess.run(["/usr/bin/rsync", *[a.replace("bench:", str(home) + "/", 1) if a.startswith("bench:") else a for a in sys.argv[1:]]]).returncode)
 """
-# box.py with the compiler replaced. Works for the version on main and for the one on course/m20, which first tests its memory checkers.
+# box.py with the compiler replaced.
 FAKE_BOX = """import sys
 sys.path.insert(0, sys.argv.pop(1)); import box
 box.compile_task = lambda nn, answer, tag: ("works" in answer.read_text(), "it does not work")
 box.checkers = lambda: None
-{"pack": box.pack, "grade": box.grade}[sys.argv[1]](sys.argv[2])
+box.main(sys.argv[1:])
 """
 
 def write(root, files):
@@ -119,7 +120,7 @@ class Course(unittest.TestCase):
         for n in ("ssh", "rsync"): (self.dir / "bin" / n).chmod(0o755)
         write(self.work / f"exam/m{NN}", EXAM); (self.work / "tmp").mkdir(); (self.dir / "box").mkdir(); self.wiring(False, False)
         keep = {k: v for k, v in os.environ.items() if not k.startswith(("COURSE_", "GIT_", "HERMES_"))}
-        self.env = {**keep, "PATH": f"{self.dir}/bin:{os.environ['PATH']}", "COURSE_WORK": str(self.work), "COURSE_TMP": str(self.work / "tmp"), "COURSE_BOX": str(self.dir / "box"), "COURSE_BENCH": "bench",
+        self.env = {**keep, "PATH": f"{self.dir}/bin:{os.environ['PATH']}", "COURSE_WORK": str(self.work), "COURSE_TMP": str(self.work / "tmp"), "COURSE_BOX": str(self.dir / "box"), "COURSE_BENCH": "bench", "COURSE_PROFILES": str(self.dir / "profiles"),
                     "GIT_CONFIG_GLOBAL": str(self.dir / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1", "PYTHONDONTWRITEBYTECODE": "1"}
         write(self.main, COURSE); (self.main / "hermes/scripts").mkdir()
         for f in SCRIPTS.glob("*.py"): shutil.copy(f, self.main / "hermes/scripts")
@@ -136,7 +137,7 @@ class Course(unittest.TestCase):
         return r
     def git(self, *args, at=None, **kw): return self.do("git", *args, at=at, **kw).stdout.strip()
     def script(self, name, *args, at=None, **kw): at = at or self.tree; return self.do(sys.executable, at / "hermes/scripts" / name, *args, at=at, **kw)
-    def box(self, cmd, **kw): return self.do(sys.executable, self.dir / "box_driver.py", self.tree / "hermes/scripts", cmd, NN, at=self.tree, **kw)
+    def box(self, cmd, *who, **kw): return self.do(sys.executable, self.dir / "box_driver.py", self.tree / "hermes/scripts", cmd, NN, *who, at=self.tree, **kw)
     def wired(self, *args, **kw): return self.script("wired.py", *args, **kw)
     def pipeline(self, *args, **kw): return self.script("pipeline.py", *args, at=self.main, **kw)
     def wiring(self, leds, sensor): write(self.work, {"bench.json": json.dumps({"leds_wired": leds, "sensor_wired": sensor, "allow": []})})
@@ -152,7 +153,11 @@ class Course(unittest.TestCase):
             room = self.dir / f"box/m{NN}" / w; good = 12 - wrong if w != "blind" else 3
             write(room, {"answers.json": json.dumps({q["id"]: q["answer"] if i < good else (q["answer"] + 1) % 4 for i, q in enumerate(QUIZ)}), "task/answer.hpp": "// works\n" if task and w != "blind" else "// tried\n"})
             if w != "blind": write(room, {"student_report.json": "{}", f"{CODE}/lab/starter/lab.hpp": "// works\n" if lab else "// tried\n"})
-    def students(self, **kw): self.box("pack"); self.study(**kw); self.box("grade")
+            if w != "blind": self.log(w, pretend_log.everything(room))
+    def log(self, who, calls, **kw): return pretend_log.write(self.dir / "profiles", who, self.dir / f"box/m{NN}" / who, calls, **kw)
+    def students(self, code=0, **kw): self.box("pack"); self.study(**kw); return self.box("grade", code=code)
+    def edit_record(self, who, **fields): name = f"qa/students/m{NN}-{who}.json"; self.put(name, {**self.json(name), **fields})
+    def new_task(self): write(self.work / f"exam/m{NN}", {"task.md": "Do something else.\n"})      # so the next pack is another one, and everybody may try again
     def findings(self): self.put(f"qa/findings/m{NN}.json", {"checked": ["all"], "findings": []})
     def bench(self, code=0): return self.script("bench.py", "test", NN, code=code)
     def report(self, *more, code=0): return self.wired("report", NN, "--by", "course-checker", *more, code=code)
@@ -161,6 +166,141 @@ class Course(unittest.TestCase):
         self.students(); self.findings(); self.bench(); self.wired("scan", NN, "--write"); self.report(); self.commit("results")
     def gate(self, code, at=None):
         self.script("gate.py", NN, "--ready", code=code, at=at); g = self.json(f"qa/gates/m{NN}.json"); return {c["check"]: c["state"] for c in g["checks"] if c["state"] != "ok"}, g
+
+class Trial(Course):
+    """A trial of a reader counts only if the log shows all of read/ and the lab was handed in. The score never matters for that."""
+    LONG = "".join(f"Sentence {i} of a long lesson.\n" + ("\n```cpp\n}\n```\n\n" if i % 9 == 0 else "") for i in range(1, 200))
+    def setUp(self):
+        super().setUp(); write(self.tree, {f"content/m{NN}/02-long.md": "# Long\n\n" + self.LONG, f"content/m{NN}/03-last.md": "# Last\n\nOne more idea.\n\n## Recap\n\nThat was all.\n"})
+        meta = {**META, "lessons": [{"file": f, "minutes": 20} for f in ("01-idea.md", "02-long.md", "03-last.md")]}; self.put(f"content/m{NN}/meta.json", meta); self.commit("three lessons"); self.box("pack"); self.study(who=("blind", "haiku"))
+    def room(self, who="luna"): return self.dir / f"box/m{NN}" / who
+    def read(self, *names): return [pretend_log.whole(self.room() / "read" / n) for n in names]
+    def luna(self, calls=None, lab=True, wrong=0, **kw):
+        """Luna's trial: she hands in the quiz and the task, and the log holds these calls, or everything."""
+        real, self.log = self.log, lambda *a: None
+        try: self.study(who=("luna",), lab=lab, wrong=wrong)
+        finally: self.log = real
+        if not lab: shutil.copy(self.tree / f"{CODE}/lab/starter/lab.hpp", self.room() / f"{CODE}/lab/starter/lab.hpp")
+        return self.log("luna", pretend_log.everything(self.room()) if calls is None else calls, **kw)
+    def verdict(self, code, *args): return self.script("trial.py", NN, "luna", *args, code=code).stdout
+    def record(self, who="luna"): return self.json(f"qa/students/m{NN}-{who}.json")
+    def bytes(self, *who): return {w: (self.tree / f"qa/students/m{NN}-{w}.json").read_bytes() for w in who}
+    def rest(self): self.findings(); self.bench(); self.wired("scan", NN, "--write"); self.report(); self.commit("results")
+    def rows(self, code): open_, g = self.gate(code); return {k: v for k, v in open_.items() if "luna" in k}, g
+
+    def test_all_read_counts(self):
+        name = self.luna(); self.assertIn("luna   counts: read everything, lab handed in", self.verdict(0)); r = self.box("grade"); t = self.record()["trial"]
+        self.assertEqual((t["verdict"], t["session"], t["not_opened"], t["opened_in_part"], t["lab_handed_in"]), ("counts", name, [], {}, True)); self.assertNotIn("trial", self.record("blind"))
+        self.assertLess(r.stdout.index("haiku  trial counts"), r.stdout.index("quiz")); self.rest(); self.assertEqual(self.rows(0)[0], {})      # every verdict stands before the first score
+    def test_one_lesson_missing_is_void_whatever_the_score(self):
+        for wrong in (0, 9):
+            with self.subTest(wrong=wrong):
+                self.luna(self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"), wrong=wrong); self.assertIn("luna   void: not opened: read/03-last.md  [", self.verdict(1)); self.box("grade", "luna")
+                self.assertEqual((self.record()["trial"]["verdict"], self.record()["trial"]["not_opened"], self.record()["quiz"]["score"]), ("void", ["read/03-last.md"], 12 - wrong)); shutil.rmtree(self.tree / "qa/students")
+        self.luna(self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md")); self.box("grade"); self.rest(); open_, g = self.rows(2)
+        self.assertEqual(open_, {"student luna: lab passed": "no verdict", "student luna: quiz 10 of 12 or better": "no verdict"}); self.assertIn("void", next(c["detail"] for c in g["checks"] if "luna" in c["check"]))
+        for f in ("tutorial.md", "lab.md"): self.luna([c for c in pretend_log.everything(self.room()) if not c[1]["path"].endswith(f)]); self.assertIn(f"void: not opened: read/{f}  [", self.verdict(1))
+    def test_a_file_cut_off_by_the_tool_was_read_in_part(self):
+        long = self.room() / "read/02-long.md"; others = self.read("01-idea.md", "03-last.md", "tutorial.md", "lab.md"); n = len(long.read_text().splitlines()); text = long.read_text()
+        self.luna([*others, pretend_log.whole(long, cut=100)]); self.assertIn(f"void: opened in part: read/02-long.md (not shown: lines 101-{n})", self.verdict(1)); self.box("grade", "luna"); self.assertEqual(self.record()["trial"]["opened_in_part"], {"read/02-long.md": f"not shown: lines 101-{n}"})
+        self.luna([*others, pretend_log.whole(long, cut=100), pretend_log.whole(long, first=101)]); self.verdict(0)                               # read on where the tool stopped
+        self.luna([*others, pretend_log.whole(long, last=n - 1), pretend_log.whole(long, first=n)]); self.verdict(0)                              # the last line alone
+        self.luna([*others, pretend_log.shell("cat read/02-long.md", text)]); self.verdict(0); self.luna([*others, pretend_log.shell("cat -n read/02-long.md", "".join(f"{i:6}\t{l}\n" for i, l in enumerate(text.splitlines(), 1)))]); self.verdict(0)
+        cut = text[:2000] + "\n\n... [OUTPUT TRUNCATED - 9 chars omitted out of 99 total] ...\n\n" + text[-2000:]
+        self.luna([*others, pretend_log.shell("cat read/*", cut)]); self.assertIn("opened in part: read/02-long.md", self.verdict(1))
+        self.luna([*others, pretend_log.shell("head -c 20 read/02-long.md", text[:20])]); self.verdict(1)
+        self.luna([*self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"), pretend_log.shell("grep '^#' read/*.md", "# Last\n## Recap\n")]); self.assertIn("void: not opened: read/03-last.md  [", self.verdict(1))      # headings are not a lesson
+        self.luna([*self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"), pretend_log.shell("ls read", "03-last.md\n")]); self.assertIn("not opened: read/03-last.md", self.verdict(1))
+    def test_a_line_that_hermes_masked_was_shown(self):
+        """Hermes hides what looks like a secret, in read_file and in the shell. The reader read the line all the same. A line that is missing is still named."""
+        secret = {"Set-Cookie: user=admin": "Set-Cookie: ***", "Go to `http://good.example@evil.example/` and look.": "Go to `http://***@evil.example/` and look.", "key = abcdef0123456789wxyz;": "key = abcdef...wxyz;",
+                  "token ghp_0123456789 here": "token «redacted:ghp_…» here", "call +4915112345678 now": "call +491****5678 now", "a=one b=two, three": "a=*** b=***, three"}
+        name = f"content/m{NN}/03-last.md"; write(self.tree, {name: "# Last\n\nOne more idea.\n" + "".join(f"{l}\n" for l in secret) + "\nPairs: one,two,\nThat was all.\n"}); self.commit("secrets"); self.box("pack"); self.study(who=("blind", "haiku"))
+        last = self.room() / "read/03-last.md"; text = last.read_text(); others = self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md"); n = {l: i for i, l in enumerate(text.splitlines(), 1)}
+        def hide(t):
+            for l, m in {**secret, "Pairs: one,two,": "Pairs: ***,***,"}.items(): t = t.replace(l, m)
+            return t
+        def file(t, **kw): tool, asked, r = pretend_log.whole(last, **kw); return tool, asked, {**r, "content": t(r["content"])}
+        def cat(t, command="cat read/03-last.md"): return pretend_log.shell(command, t)
+        numbered = "".join(f"{i:6}\t{l}\n" for i, l in enumerate(text.splitlines(), 1))
+        for call in (file(hide), cat(hide(text)), cat(hide(numbered), "cat -n read/03-last.md")): self.luna([*others, call]); self.verdict(0)
+        for l, m in secret.items():      # gone, cut short, or with other words around the mask: not shown
+            for bad in ("", m[:-4], "x" + m, m + " x"):
+                for call in (file(lambda t: hide(t).replace(m, bad)), cat(hide(text).replace(m, bad))):
+                    with self.subTest(line=l, instead=bad, tool=call[0]): self.luna([*others, call]); self.assertIn(f"void: opened in part: read/03-last.md (not shown: lines {n[l]})", self.verdict(1))
+        for bad in ("One mo...idea.", "One more...idea."): self.luna([*others, file(lambda t: t.replace("One more idea.", bad))]); self.assertIn("(not shown: lines 3)", self.verdict(1))      # shortened, not masked
+        self.luna([*others, file(lambda t: t.replace("key = abcdef0123456789wxyz;", "key = abcdef012345...wxyz;"))]); self.assertIn("(not shown: lines 6)", self.verdict(1))      # a mask hides more than four letters
+        self.luna([*others, cat("Set-Cookie: ***\nGo to `http://***@evil.example/` and look.\n", "grep : read/*")]); self.assertIn("void: not opened: read/03-last.md  [", self.verdict(1))      # masked lines alone prove nothing
+    def test_a_note_after_the_answer(self):
+        """Hermes writes a warning after the JSON of an answer. The answer is still an answer."""
+        note = "\n\n[Tool loop warning: same_tool_failure_warning; count=3; try something else.]"; add = lambda calls: [(tool, asked, json.dumps(r) + note) for tool, asked, r in calls]
+        self.luna(add(pretend_log.everything(self.room()))); self.verdict(0); last = self.room() / "read/03-last.md"; others = self.read("01-idea.md", "02-long.md", "tutorial.md", "lab.md")
+        self.luna([*others, *add([pretend_log.shell("cat read/03-last.md", last.read_text())])]); self.verdict(0); self.luna([*others, *add([pretend_log.whole(last, cut=3)])]); self.assertIn("opened in part: read/03-last.md (not shown: lines 5-7)", self.verdict(1))
+        self.luna([*pretend_log.everything(self.room()), *add([("kanban_complete", {}, {"ok": True})])], finished=False); self.verdict(0)
+        for start in ("7 lessons\n", "{}\n"): self.luna([*others, ("terminal", {}, start + last.read_text())]); self.verdict(0)      # an answer that is no JSON stays a text
+    def test_no_lab_is_void(self):
+        self.luna(lab=False); self.assertIn("luna   void: no lab handed in", self.verdict(1)); self.box("grade"); self.assertEqual((self.record()["trial"]["verdict"], self.record()["quiz"]["score"], self.record()["lab_verified"]), ("void", 12, None))
+        self.rest(); self.assertEqual(set(self.rows(2)[0].values()), {"no verdict"})
+    def test_without_a_log_there_is_no_verdict(self):
+        def none(why):
+            self.assertIn("luna   no verdict: ", self.verdict(2)); self.assertIn(why, self.verdict(2)); r = self.box("grade", code=2); self.assertIn("not every reader has a verdict", r.stderr); self.assertNotIn("luna   quiz", r.stdout)
+            self.assertFalse((self.tree / f"qa/students/m{NN}-luna.json").exists()); self.assertEqual(self.record("haiku")["trial"]["verdict"], "counts")
+        self.luna(); db = self.dir / "profiles/course-luna/state.db"; db.unlink(); none("cannot be read")
+        db.write_bytes(b"not a database, but long enough to be looked at" * 40); none("cannot be read"); db.write_bytes(b""); none("cannot be read"); db.unlink()
+        self.luna(start=1000.0); none("no session of luna since the room was filled")
+        self.luna([]); none("holds no answer of any tool")
+        self.luna(finished=False); none("ended before the card was finished"); self.luna(finished=False, ended=False); none("still at work")
+        self.luna([*pretend_log.everything(self.room()), ("kanban_complete", {}, {"ok": False, "error": "the board did not answer"})], finished=False); none("ended before the card was finished")
+        self.luna(); self.edit_room("read/01-idea.md"); self.assertIn("is not what box.py put there", self.verdict(2))
+    def edit_room(self, name): f = self.room() / name; f.write_text(f.read_text() + "One more line.\n")
+    def test_only_the_last_trial_in_the_room_is_judged(self):
+        self.luna(finished=False); self.luna(self.read("lab.md")); self.assertIn("void", self.verdict(1))                                       # what an earlier run read, this reader does not know
+        first = self.luna(self.read("01-idea.md", "02-long.md", "03-last.md"), finished=False); self.luna(self.read("tutorial.md", "lab.md"), parent=first); self.verdict(0)      # one long session, continued by Hermes
+    def test_rerun_of_one_room(self):
+        self.luna(self.read("lab.md")); self.box("grade"); void = self.record(); others = self.bytes("blind", "haiku"); m = self.json(f"packs/m{NN}.json", at=self.work)
+        kept = {p: (p.read_bytes(), p.stat().st_mtime_ns) for w in ("blind", "haiku") for p in self.room(w).rglob("*") if p.is_file()}; mine = self.bytes("luna")
+        self.assertIn("filled again from pack", self.box("pack", "luna").stdout); after = self.json(f"packs/m{NN}.json", at=self.work); self.assertFalse((self.room() / "answers.json").exists()); self.assertEqual(self.bytes("luna"), mine)
+        self.assertEqual({k: v for k, v in after.items() if k != "filled"}, {k: v for k, v in m.items() if k != "filled"}); self.assertEqual({w: after["filled"][w] for w in ("blind", "haiku")}, {w: m["filled"][w] for w in ("blind", "haiku")})
+        self.assertIn("no session of luna since", self.verdict(2)); self.box("grade", "luna", code=2); self.assertEqual(self.bytes("luna"), mine)      # the void trial is not taken for the new one
+        self.luna(wrong=1); r = self.box("grade", "luna"); self.assertNotIn("haiku", r.stdout); self.assertEqual(self.bytes("blind", "haiku"), others); self.assertEqual(kept, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in kept})
+        new = self.record(); self.assertEqual((new["trial"]["verdict"], new["quiz"]["score"], new["evidence"]["pack_id"]), ("counts", 11, void["evidence"]["pack_id"]))
+        self.assertEqual(new["void_trials"], [{k: v for k, v in void.items() if k != "report"}]); self.box("grade", "luna"); self.assertEqual(len(self.record()["void_trials"]), 1); self.rest(); self.assertEqual(self.rows(0)[0], {})
+    def test_a_trial_that_counts_is_never_repeated(self):
+        self.luna(wrong=5); self.box("grade"); mine = self.bytes("luna"); self.assertIn("never repeated", self.box("pack", "luna", code=1).stderr); self.assertTrue((self.room() / "answers.json").exists())
+        self.box("pack"); self.study(); r = self.box("grade", code=2); self.assertIn("luna   not graded: luna has a trial with this pack that counts", r.stdout); self.assertEqual(self.bytes("luna"), mine)      # all rooms again from the same pack is no way around it
+    def test_two_void_trials_are_for_mike(self):
+        self.luna(lab=False); self.box("grade"); self.box("pack", "luna"); self.luna(lab=False); self.assertIn("block the card for Mike", self.box("grade", "luna").stdout); mine = self.bytes("luna")
+        self.assertEqual(len(self.record()["void_trials"]), 1); self.assertIn("block the card for Mike", self.box("pack", "luna", code=1).stderr); self.luna(); self.box("grade", "luna", code=2); self.assertEqual(self.bytes("luna"), mine)
+        self.new_task(); self.box("pack"); self.study(); self.box("grade"); self.assertEqual((self.record()["trial"]["verdict"], len(self.record()["void_trials"])), ("counts", 2))      # another pack, another trial. The void ones stay
+    def test_a_room_is_not_emptied_under_a_trial(self):
+        self.luna(self.read("lab.md")); self.assertIn("not on record yet", self.box("pack", "luna", code=1).stderr); self.box("grade"); self.box("pack", "luna")
+        self.luna(finished=False, ended=False); self.assertIn("still at work", self.box("pack", "luna", code=2).stderr); self.assertTrue((self.room() / "answers.json").exists())
+        self.luna(finished=False); self.box("pack", "luna"); self.box("pack", "blind", code=1); self.box("grade", "nobody", code=1)      # a provider's limit is no trial
+    def test_the_gate_wants_the_word_counts(self):
+        self.luna(); self.box("grade"); self.rest(); good = self.record(); t = good["trial"]
+        def says(state, **fields): self.put(f"qa/students/m{NN}-luna.json", {**good, **fields}); self.commit(); self.assertEqual(set(self.rows(2)[0].values()), {state}, fields)
+        says("no verdict", trial={**t, "verdict": "no verdict"}); says("no verdict", trial={**t, "verdict": "void"})
+        for v in (None, "counts", {}, {**t, "verdict": "Counts"}, {**t, "verdict": True}, {**t, "not_opened": ["read/lab.md"]}, {**t, "lab_handed_in": None}): says("malformed", trial=v)
+        del good["trial"]; says("missing"); self.assertIn("doesn't say whether luna read", self.script("evidence.py", NN).stdout)
+    def test_records_from_before_the_rule(self):
+        """main gets the rule after a module was published with records that know no trial. In every history HEAD is a branch of its own, as in a module's folder."""
+        self.luna(); self.box("grade"); self.rest(); self.gate(0); trial = self.tree / "hermes/scripts/trial.py"; rule = trial.read_text(); f = self.tree / f"qa/students/m{NN}-luna.json"; gate = self.tree / f"qa/gates/m{NN}.json"; passed = gate.read_text()
+        for w in ("luna", "haiku"): r = self.record(w); del r["trial"]; self.put(f"qa/students/m{NN}-{w}.json", r)
+        good = f.read_bytes(); other = good.replace(b'"score": 12', b'"score": 11'); self.assertNotEqual(good, other)
+        def git(*a): return self.git(*a, at=self.tree)
+        def step(message, record=good, with_rule=False, ready=passed):
+            f.write_bytes(record); gate.write_text(ready); trial.unlink(missing_ok=True)
+            if with_rule: trial.write_text(rule)
+            git("add", "-A"); git("commit", "-qm", message, "--allow-empty"); return git("rev-parse", "HEAD")
+        def luna(main): git("update-ref", "refs/heads/main", main); trial.write_text(rule); return next(l for l in self.script("evidence.py", NN).stdout.splitlines() if l.startswith("luna"))
+        def start(name): git("checkout", "-q", "-f", "--orphan", name)
+        start("a"); published = step("published"); self.assertEqual(luna(published), "luna   current")                                          # main has no rule yet
+        landed = step("the rule", with_rule=True); self.assertEqual(luna(landed), "luna   current"); self.assertEqual(self.gate(0)[0], {"wired checks done": "deferred"})
+        step("another record", other, True); self.assertIn("missing", luna(landed)); self.assertIn("missing", luna(git("rev-parse", "HEAD")))        # later than the rule, on a branch or on main
+        away = step("rule away", other); again = step("rule back", other, True); self.assertNotEqual(away, again); self.assertIn("missing", luna(again))      # nothing new gets in that way
+        start("b"); old = step("nothing published", ready="{}"); side = step("the rule, on its own branch", with_rule=True, ready="{}"); git("checkout", "-q", "-f", "--detach", old); published = step("published meanwhile")
+        merged = git("commit-tree", f"{side}^{{tree}}", "-p", published, "-p", side, "-m", "land the rule"); self.assertEqual(luna(merged), "luna   current"); self.assertIn("missing", luna(side))
+        start("c"); step("gate did not pass", ready=passed.replace('"passed": true', '"passed": false')); self.assertIn("missing", luna(step("the rule", with_rule=True)))
 
 class Evidence(Course):
     """A result counts only for the version it was made from."""
@@ -184,11 +324,11 @@ class Evidence(Course):
         self.ready(); (self.tree / f"qa/students/m{NN}-blind.json").unlink(); (self.tree / f"qa/bench/m{NN}-tests.json").unlink(); self.commit(); open_ = self.gate(2)[0]
         self.assertEqual((open_["blind quiz 6 of 12 or less"], open_["ordinary tests passed on the bench Pi"]), ("missing", "missing"))
     def test_wrong_answers_fail(self):
-        self.ready(); self.students(wrong=3, lab=False, task=False); self.commit(); open_ = self.gate(1)[0]
+        self.ready(); self.new_task(); self.students(wrong=3, task=False); self.edit_record("luna", lab_verified=False); self.commit(); open_ = self.gate(1)[0]
         self.assertEqual({open_[k] for k in ("student luna: lab passed", "student luna: quiz 10 of 12 or better", "a student passed the new task")}, {"failed"})
     def test_a_student_who_stopped_half_way_did_not_fail(self):
-        self.ready(); self.students(who=("blind", "luna")); self.commit(); open_ = self.gate(2)[0]
-        self.assertEqual({v for k, v in open_.items() if "haiku" in k}, {"no verdict"}); self.assertNotIn("a student passed the new task", open_)
+        self.ready(); self.new_task(); r = self.students(who=("blind", "luna"), code=2); self.assertIn("haiku  trial no verdict: no session", r.stdout); self.commit(); open_ = self.gate(2)[0]
+        self.assertEqual({v for k, v in open_.items() if "haiku" in k}, {"stale"}); self.assertNotIn("a student passed the new task", open_)
     def test_a_new_hidden_task_makes_old_results_stale(self):
         self.ready(); write(self.work / f"exam/m{NN}", {"hidden_test.cpp": "// another secret\n"}); self.box("pack"); self.assertEqual(self.gate(2)[0]["student luna: lab passed"], "stale")
     def test_the_same_pack_again_keeps_its_results(self): self.ready(); self.box("pack"); self.gate(0)

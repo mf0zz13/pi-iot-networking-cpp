@@ -74,6 +74,20 @@ TEST_CASE("GpioInput asks for pull-up, active-low, both edges and debounce") {
   CHECK(!button.read_event());
 }
 
+TEST_CASE("half an event, or a line that has gone, is an exception and not an event") {
+  nk::GpioInput button(23, 5ms, "/dev/null");
+  CHECK(::write(kernel_side.get(), "12345678", 8) == 8);
+  CHECK_THROWS(button.read_event(), std::runtime_error);
+  kernel_side.reset();
+  CHECK_THROWS(button.read_event(), std::runtime_error);
+  CHECK_THROWS(nk::detail::has_input(1000), std::runtime_error);   // not an open descriptor
+}
+
+TEST_CASE("a debounce time that does not fit into 32 bits is refused") {
+  CHECK_THROWS(nk::GpioInput(23, -1us, "/dev/null"), std::invalid_argument);
+  CHECK_THROWS(nk::GpioInput(23, 4'294'967'296us, "/dev/null"), std::invalid_argument);
+}
+
 TEST_CASE("a missing chip or a bad line throws") {
   CHECK_THROWS(nk::GpioOutput(17, "/dev/no-such-chip"), std::system_error);
   CHECK_THROWS(nk::GpioOutput(99, "/dev/null"), std::system_error);

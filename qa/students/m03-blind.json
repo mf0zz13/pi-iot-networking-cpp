@@ -1,0 +1,45 @@
+{
+ "student": "blind",
+ "module": "03",
+ "quiz": {
+  "module": "03",
+  "score": 5,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    2,
+    4
+   ],
+   "applied": [
+    1,
+    4
+   ],
+   "course": [
+    2,
+    4
+   ]
+  },
+  "wrong": [
+   1,
+   4,
+   5,
+   6,
+   8,
+   9,
+   10
+  ]
+ },
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "evidence": {
+  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
+  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
+  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
+  "revision": "93540000db436aa5973500fd45ec84837acaee96",
+  "graded": "2026-12-30T12:23:49-05:00",
+  "handed_in": [
+   "quiz",
+   "task"
+  ]
+ }
+}
