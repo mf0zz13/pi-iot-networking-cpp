@@ -17,7 +17,7 @@ Write the header that connects every later program of the course to your breadbo
 | `include/nk/gpio.hpp` | TODO 1 to 8 |
 | `bench_check.cpp` | nothing; a program that tries your header on the board |
 
-The interfaces, the class outlines, `detail::has_input` and the constructor of `FakeInput` are done. `detail` is a namespace for helpers that users of the header should leave alone. All commands start in `~/course/code`:
+The interfaces, the class outlines, `detail::has_input`, the constructor of `FakeInput` and the check of the debounce time in `GpioInput` are done. `detail` is a namespace for helpers that users of the header should leave alone. All commands start in `~/course/code`:
 
 ```text
 pi@sentinel:~ $ cd ~/course/code
@@ -38,8 +38,8 @@ Please leave `netkit/include/nk/gpio.hpp` closed until you are finished. It is t
 
 4. A new one is not pressed. `press()` and `release()` change what `pressed()` returns.
 5. Each *change* writes one `EdgeEvent` into the pipe, so that `poll` on `fd()` reports `POLLIN`. Pressing a button that is down, or releasing one that is up, makes no event.
-6. `read_event()` returns the events once each, oldest first, and `std::nullopt` when none waits.
-7. When the pipe is full, `write` fails with `EAGAIN`. The event is then dropped silently and not tried again, and `pressed()` still tells the truth. Any other error of `write` becomes an exception.
+6. `read_event()` returns the events once each, oldest first, and `std::nullopt` when none waits. If its `read` fails with `EINTR`, try again. Any other error becomes an exception, and so does a `read` that brings less than a whole event.
+7. When the pipe is full, `write` fails with `EAGAIN`. The event is then dropped silently and not tried again, and `pressed()` still tells the truth, right after a dropped press as well as after a dropped release. Any other error of `write` becomes an exception.
 
 **The helpers in `detail`**
 
@@ -50,9 +50,9 @@ Please leave `netkit/include/nk/gpio.hpp` closed until you are finished. It is t
 **`GpioOutput` and `GpioInput`**
 
 11. `GpioOutput` requests its line with `GPIO_V2_LINE_FLAG_OUTPUT` and no other flag. `set()` makes one `ioctl` with `mask` 1. A failed `ioctl` becomes an exception.
-12. `GpioInput` requests its line with input, pull-up, active-low and both edges, and no other flag. It has one attribute: the debounce time in microseconds, for the first line of the request.
+12. `GpioInput` requests its line with input, pull-up, active-low and both edges, and no other flag. It has one attribute: the debounce time in microseconds, for the first line of the request. A time below 0 or above 4,294,967,295 µs doesn't fit into the kernel's field. The given check refuses it with a `std::invalid_argument`, so leave it at the top.
 13. `GpioInput::read_event()` never waits. It returns `std::nullopt` when nothing is there. Otherwise it returns the oldest event, where a rising edge means `pressed`, with the kernel's time stamp unchanged.
-14. If its `read` fails with `EINTR`, try again. Any other error becomes an exception.
+14. For its `read`, requirement 6 holds as well: `EINTR` is repeated, and any other error, or less than a whole event, is an exception.
 
 > **Common mistake:** In TODO 4, storing the result of `open` in an `int`. All goes well until the request fails and throws. Then nobody closes the chip. Each number the kernel gives you goes into a `UniqueFd` at once.
 
@@ -62,15 +62,15 @@ Start with the fakes. They need no hardware knowledge, and they show you what th
 
 | After | Function | Tests passed |
 |---|---|---|
-| the start | – | 0/13 |
-| TODO 1 | `FakeOutput::set` | 2/13 |
-| TODO 2 | `FakeInput::change` (parts a and b) | 5/13 |
-| TODO 3 | `FakeInput::read_event` | 6/13 |
-| TODO 4 | `detail::request_line` | 8/13 |
-| TODO 5 | `detail::read_line` | 9/13 |
-| TODO 6 | `GpioOutput` (parts a and b) | 10/13 |
-| TODO 7 | `GpioInput` constructor | 11/13 |
-| TODO 8 | `GpioInput::read_event` | 13/13 |
+| the start | – | 0/16 |
+| TODO 1 | `FakeOutput::set` | 2/16 |
+| TODO 2 | `FakeInput::change` (parts a and b) | 5/16 |
+| TODO 3 | `FakeInput::read_event` | 7/16 |
+| TODO 4 | `detail::request_line` | 9/16 |
+| TODO 5 | `detail::read_line` | 10/16 |
+| TODO 6 | `GpioOutput` (parts a and b) | 12/16 |
+| TODO 7 | `GpioInput` constructor | 13/16 |
+| TODO 8 | `GpioInput::read_event` | 16/16 |
 
 Run `./check.sh 03` after each one. The starter throws in every unfinished function, so the tests tell you which TODO they are waiting for. When you fill in a function, delete its `throw`, and the `(void)` lines that say so. A `(void)name;` only stops the compiler from complaining about an unused name.
 
@@ -96,6 +96,10 @@ Two conditions joined with <code>&amp;&amp;</code>: the result is below 0, and <
 <code>detail::has_input(fd)</code> is there for you. It is a <code>poll</code> with a timeout of 0.
 </details>
 
+<details><summary>TODO 3 and 8: how do I repeat after EINTR?</summary>
+Keep the result of <code>read</code> in a variable of type <code>ssize_t</code>. <em>While</em> it is below 0 and <code>errno</code> is <code>EINTR</code>, call <code>read</code> again. After the loop there are two questions left: is it still below 0? And is it <code>sizeof event</code>?
+</details>
+
 <details><summary>TODO 4: where do I start?</summary>
 With parts 1 to 3 of <code>demos/blink.cpp</code>. Replace the fixed numbers and names by the parameters. <code>chip.c_str()</code> gives <code>open</code> the path, and <code>std::to_string(line)</code> turns the line number into text for the message.
 </details>
@@ -113,11 +117,7 @@ Which object owns the number that <code>open</code> gave you? If the answer is "
 </details>
 
 <details><summary>TODO 7: which fields?</summary>
-<code>request_button</code> in <code>demos/button_events.cpp</code> sets the same ones, but on <code>request.config</code>. Here you fill a <code>gpio_v2_line_config</code> of your own and pass it to <code>request_line</code>. <code>debounce.count()</code> is the number of microseconds; <code>static_cast&lt;std::uint32_t&gt;(...)</code> makes it fit the field.
-</details>
-
-<details><summary>TODO 8: how do I repeat after EINTR?</summary>
-Put <code>read</code> into the condition of a <code>while</code>: as long as the result is below 0, look at <code>errno</code>. If it is not <code>EINTR</code>, throw. If it is, the loop tries again.
+<code>request_button</code> in <code>demos/button_events.cpp</code> sets the same ones, but on <code>request.config</code>. Here you fill a <code>gpio_v2_line_config</code> of your own and pass it to <code>request_line</code>. <code>debounce.count()</code> is the number of microseconds; <code>static_cast&lt;std::uint32_t&gt;(...)</code> gives it the type of the field. A cast checks nothing. That the number fits is the work of the check above it.
 </details>
 
 ## Test it
@@ -134,7 +134,7 @@ The tests need no hardware and never touch a real pin. The test program brings i
         ACTIVE_LOW is missing: pressed and released would be swapped
 ```
 
-The lab is finished when both commands end with `13/13 passed`.
+The lab is finished when both commands end with `16/16 passed`. If the second one stops before the tests, with a message about Valgrind, module 01, lesson 6, has a table for that.
 
 ## On the bench
 
@@ -145,7 +145,7 @@ pi@sentinel:~/course/code $ cmake --build build/m03 -j2
 pi@sentinel:~/course/code $ ./build/m03/lab_bench_check
 ```
 
-Expected on the Pi: red, yellow and green light up in turn. Then each press lights one LED for as long as you hold the button, and the next press takes the next LED. When you let go, the program prints how long you held it, such as `held for 213 ms`. After five quiet seconds it ends with `all off`.
+Expected on the Pi: red, yellow and green light up in turn. Then each press lights one LED for as long as you hold the button, and the next press takes the next LED. When you let go, the program prints how long you held it, such as `held for 213 ms`. After five quiet seconds it ends with `all off`. A held button is not quiet: the five seconds begin when you let go. And if you hold the button already when the program asks for the pin, that press doesn't count: the first one it takes is your next.
 
 If the tests pass and the board stays dark, go to the table "Nothing lights up" in lesson 3 and begin with `gpioset`. If the folder `build/m03` is missing, make it again with `cmake -S m03-gpio -B build/m03`.
 

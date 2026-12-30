@@ -68,7 +68,7 @@ class CountingLamp : public Lamp {
   int calls_ = 0;
 };
 
-// Written once. It does not know which lamp it gets, and it cannot find out.
+// Written once. It needs nothing but the panel, and never asks which lamp is behind it.
 void flash(Lamp& lamp, int times) {
   for (int i = 0; i < times; ++i) {
     lamp.set(true);
@@ -181,7 +181,7 @@ Nothing in these lines mentions a pull-up, a mask, or the kernel. Two classes in
 
 2. `flash` gets a `CountingLamp`. Can it call `lamp.calls()`?
 
-<details><summary>Answer</summary>No. It knows only the panel, and <code>calls</code> isn't on it. That is the point: a function that can't ask which lamp it has can't treat one differently.</details>
+<details><summary>Answer</summary>No. It knows only the panel, and <code>calls</code> isn't on it. That is the point: a function that uses nothing but the panel works with every lamp, also with one that somebody writes next year.</details>
 
 3. Why does `InputPin` promise a descriptor, and not a function `wait()`?
 

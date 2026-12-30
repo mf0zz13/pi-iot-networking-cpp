@@ -119,7 +119,7 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "You take the `if (event->pressed)` out of `toggle.cpp`, so that every event switches the LED over. You build it, start it with `real`, press the button on the breadboard, hold it for two seconds and let go. What does the green LED do?",
+  "q": "You take the `if (event->pressed)` out of `toggle.cpp`, so that every event switches the LED over. You build it, start it with `real`, press the button on the breadboard, hold it for two seconds and let go. The green LED was off before. What does it do?",
   "options": [
    "It stays dark the whole time",
    "It is lit while you hold the button",
@@ -127,7 +127,7 @@
    "It goes on at the release and stays on"
   ],
   "answer": 0,
-  "explain": "Before it opens a real pin, the program tests its logic with fakes. The test counts 5 calls of set() where 3 are right, says so, and ends the program. Your button is never read (lesson 9, \"Now break it\")."
+  "explain": "Before it opens a real pin, the program tests its logic with fakes. The test counts 5 calls of set() where 3 are right, says so, and ends the program. Your button is never read, and the LED stays as it was: off (lesson 9, \"Now break it\")."
  },
  {
   "id": 11,
@@ -153,6 +153,6 @@
    "5 s, then 7 s"
   ],
   "answer": 2,
-  "explain": "min_green always runs in full, and then the waiting press ends the green: 3 + 1 + 3 = 7 s. The press during red is forgotten at the end of the round, so the next one takes 3 + 5 + 1 + 3 = 12 s (tutorial, steps 4 and 5)."
+  "explain": "min_green always runs in full, and then the waiting press ends the green: 3 + 1 + 3 = 7 s. The press during red is forgotten when red ends, so the next one takes 3 + 5 + 1 + 3 = 12 s (tutorial, steps 4 and 5)."
  }
 ]

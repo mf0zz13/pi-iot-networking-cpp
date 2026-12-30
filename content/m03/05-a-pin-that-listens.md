@@ -44,7 +44,7 @@ Look at the second row. Open and pressed look exactly the same. A program that f
 
 **Remember:** ask for the pull-up in every request. If you ask for nothing, you get whatever is set, and that is the wrong one after power-on, or the right one because the last program happened to leave it there.
 
-You saw both kinds in lesson 2. In the output of `pinctrl`, `pu` means pull-up and `pd` means pull-down.
+Both kinds stand in the output of `pinctrl -p` in lesson 2: `pu` means pull-up, and `pd`, as in the line of GPIO23, means pull-down.
 
 ## Pressed means low
 
@@ -84,6 +84,7 @@ text: On the left is the inside of the Pi: 3.3 V, the pull-up, the pin GPIO23, t
 #include <linux/gpio.h>
 #include <sys/ioctl.h>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string_view>
 #include <system_error>
@@ -91,6 +92,12 @@ text: On the left is the inside of the Pi: 3.3 V, the pull-up, the pin GPIO23, t
 
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
+
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
 
 nk::UniqueFd request_button(bool turned) {
   const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
@@ -112,6 +119,10 @@ int read_value(int line_fd) {
 }
 
 int main(int argc, char** argv) {
+  if (simulated()) {
+    std::cerr << "button_level: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
   try {
     const nk::UniqueFd button = request_button(argc > 1 && std::string_view(argv[1]) == "turned");
     std::this_thread::sleep_for(std::chrono::milliseconds(10));  // the spring is weak: give it a moment

@@ -65,9 +65,9 @@ The Pi has pins that a program can switch between 0 V and 3.3 V. They are called
 
 > **Pi 4B limit:** Design for at most **8 mA from one GPIO pin** and at most **50 mA from all GPIO pins together**. GPIO works at 3.3 V. A pin connected to 5 V can be destroyed, and the processor with it.
 
-You will read "16 mA per pin" in many tutorials. That number belongs to older Pis. Each pin has a setting called **drive strength**. It says how much current the pin can deliver while its voltage still counts as a clean 3.3 V. On older processors it went up to 16 mA. The Pi 4B has a different processor, the BCM2711. Its pins start at 4 mA and go no higher than 8 mA.
+You will read "16 mA per pin" in many tutorials. That number belongs to older Pis. Each pin has a setting called **drive strength**. It says how much current the pin can deliver while its voltage still counts as a clean 3.3 V. On older processors it went up to 16 mA. The Pi 4B has a different processor, the BCM2711. Its pins are set to 4 mA by default, and the setting goes no higher than 8 mA.
 
-Drive strength sounds like a safety limiter, and it is not one. A pin set to 4 mA does not stop at 4 mA. Connect it straight to GND, switch it on, and far more current flows than the pin was built for. Nothing in the Pi will step in. **The resistor is what protects the pin.**
+Drive strength sounds like a safety limiter, and it is not one. A pin set to 4 mA does not stop at 4 mA. **Never connect an output pin straight to GND, not even to try it.** Far more current would flow than the pin was built for, and nothing in the Pi would step in. **The resistor is what protects the pin.**
 
 > **Common mistake:** "It worked without a resistor." It may, for a while. The LED is bright, the pin is overloaded, and one day the pin does nothing any more.
 
@@ -159,17 +159,17 @@ You may meet LEDs labelled "pure green" with a drop of about 3 V. For those, 0.3
 
 ## Check yourself
 
-1. You have only 470 Ω resistors for the red LED. What current flows, and is it allowed?
+1. On paper: which current would flow through the red LED with 470 Ω, and is it inside the limit?
 
-<details><summary>Answer</summary>(3.3 − 2.0) V / 470 Ω = 0.0028 A, about 2.8 mA. That is allowed. The LED is a little dimmer. A larger resistor is always the safe direction.</details>
+<details><summary>Answer</summary>(3.3 − 2.0) V / 470 Ω = 0.0028 A, about 2.8 mA. That is inside the limit, and the LED is a little dimmer. A larger resistor is always the safe direction. On our board every LED gets 330 Ω all the same, so that yours behaves like the text.</details>
 
 2. A friend says: "The pin is set to 4 mA drive strength, so I can leave the resistor out." What is wrong?
 
 <details><summary>Answer</summary>Drive strength does not limit the current. It only describes how much the pin can deliver with a clean voltage. Without the resistor, nothing limits the current, and the pin is overloaded.</details>
 
-3. Somebody uses 180 Ω for one red LED. Is the pin inside its limit?
+3. Somebody wants to use 180 Ω for the red LED and says: "I worked it out, 7.2 mA." Would you wire it?
 
-<details><summary>Answer</summary>Yes. 1.3 V / 180 Ω = 7.2 mA, just under 8 mA. We stay at 330 Ω and keep a wide margin.</details>
+<details><summary>Answer</summary>No. The arithmetic is right for a drop of 2.0 V: 1.3 V / 180 Ω = 7.2 mA. But 2.0 V is a typical value, not a promise. An LED that keeps only 1.8 V leaves 1.5 V for the resistor, and 1.5 V / 180 Ω = 8.3 mA is over the limit. The resistor has a tolerance too. With 330 Ω the same LED takes 4.5 mA, and there is room for both.</details>
 
 ## Recap
 

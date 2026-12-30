@@ -91,20 +91,42 @@ Wait until the green light on the board has stopped blinking. Then pull the USB-
 
 Why this order? The signal wires lead straight to the processor. When they go in, everything behind them is finished, and the resistors are in place.
 
-**6. Check before you connect the power.** Put your finger on each point:
+**6. Check before you connect the power.** It is not enough to see that the right pins and holes are taken. If two wires are swapped, they still are. So follow each wire with your finger from one end to the other:
 
-- [ ] Header pins 1, 2, 4 and 17 are empty: no 3V3 and no 5V in use.
-- [ ] Exactly five wires leave the Pi: pins 11, 13, 14, 15, 16. Count from pin 1 again.
-- [ ] Pin 14 goes to the − rail and not to the + rail.
-- [ ] The signal wires sit in rows 1, 8 and 15, at the far end of the resistors, and not in the LED rows 5, 12 and 19.
+| From header pin | To | What must come next |
+|---|---|---|
+| 11 | 1a | the resistor from 1b to 5b, then the red LED |
+| 13 | 8a | the resistor from 8b to 12b, then the yellow LED |
+| 15 | 15a | the resistor from 15b to 19b, then the green LED |
+| 16 | 24a | the button, **without** a resistor |
+| 14 | the − rail | the four jumpers |
+
+> **Safety:** Look twice at 11 and 16. If these two are swapped, GPIO17 leads straight to the button. As soon as a program switches the "red LED" on, a press would connect a pin at 3.3 V to GND, with nothing in between.
+
+Then the rest, point by point:
+
+- [ ] No other wire leaves the Pi. Header pins 1, 2, 4 and 17 are empty: no 3V3 and no 5V in use.
+- [ ] The four jumpers start in 6a, 13a, 20a and 26j. None starts in an LED's upper row: 5, 12 or 19.
+- [ ] All four jumpers and the wire from pin 14 end on the **same** − rail. If its coloured line has a break, they are all on the same side of it.
 - [ ] Each resistor is 330 Ω. Four rings: orange, orange, brown, gold. Five rings: orange, orange, black, black, brown.
-- [ ] Each LED has its long leg on the resistor's side.
-- [ ] No part has both legs in the same row and on the same side.
+- [ ] Each LED has its long leg in the upper row (5e, 12e, 19e) and its short leg one row below (6e, 13e, 20e).
 - [ ] No bare metal touches other bare metal, and no loose wire lies on the Pi.
 
-**7. Now the power.** Plug in the USB-C cable. All three LEDs should stay dark, because these pins of the Pi start as inputs. An LED that shines already is not on the pin you think: unplug, and count again. Otherwise log in with SSH as usual. If you can't log in, unplug and go through the list again.
+**7. Now the power.** Plug in the USB-C cable. All three LEDs should stay dark, because these pins of the Pi start as inputs. Give the Pi a minute, then log in with SSH as usual.
+
+| What happens | What you do |
+|---|---|
+| something gets hot, smells or smokes | pull the plug **at once** |
+| an LED shines already | it is not on the pin you think. Log in, `sudo poweroff`, unplug, and follow the wires again |
+| the login fails, and nothing else is odd | wait two minutes and try again. Then use the table in module 01, "Log in with SSH" |
+
+A login that fails doesn't mean that Linux is off. The Pi may still be starting, or the network is slow. If you pull the plug while it writes, you can damage the microSD card. If you really can't get in, wait until the green light has been quiet for a while, and only then unplug and go through the list again.
 
 ## First light, without writing code
+
+> **Safety:** From here on, commands switch real pins. Run them only on this Pi, with this board. Another Linux computer may have a `/dev/gpiochip0` too, and its line 17 can be anything. The tools of this section know nothing about pretend parts.
+
+**No board in front of you?** Read this lesson and lessons 4 to 6 without running their programs. `bounce` in lesson 7, `panel` in lesson 8, `pipe_events` and `toggle` in lesson 9, the tutorial with `NK_SIM=1` and the tests of the lab need no pins, and run on any Linux computer.
 
 Test the wiring with a finished tool before you trust a program of your own. If it fails, the wiring is the reason, and not your code.
 
@@ -113,9 +135,24 @@ pi@sentinel:~ $ sudo apt install -y gpiod
 pi@sentinel:~ $ gpioset -c gpiochip0 17=1
 ```
 
-`gpiochip0` is the kernel's name for the pins on your header, and `17=1` means: GPIO17 on. Expected on the Pi: the red LED lights up, and the command keeps running. It holds the pin until you stop it with Ctrl-C. Do the same with `27=1` and `22=1`.
+`gpiochip0` is the kernel's name for the pins on your header, and `17=1` means: GPIO17 on. Expected on the Pi: the red LED lights up, and the command keeps running. It holds the pin until you stop it with Ctrl-C.
 
-After Ctrl-C the LED probably stays lit. The kernel takes the pin back, and what it does with it then is its own decision. To switch the LED off, set it to 0 and leave at once: `gpioset -c gpiochip0 -t 0 17=0`. **Remember:** giving a pin back does not switch it off. Whoever lights an LED also puts it out.
+After Ctrl-C the LED probably stays lit. The kernel takes the pin back, and what it does with it then is its own decision. To switch the LED off, set it to 0 and leave at once:
+
+```text
+pi@sentinel:~ $ gpioset -c gpiochip0 -t 0 17=0
+```
+
+Now yellow and green in the same way, always all three steps: on, Ctrl-C, off.
+
+```text
+pi@sentinel:~ $ gpioset -c gpiochip0 27=1
+pi@sentinel:~ $ gpioset -c gpiochip0 -t 0 27=0
+pi@sentinel:~ $ gpioset -c gpiochip0 22=1
+pi@sentinel:~ $ gpioset -c gpiochip0 -t 0 22=0
+```
+
+**Remember:** giving a pin back does not switch it off. Whoever lights an LED also puts it out.
 
 Now the button. This tool only listens:
 
@@ -145,7 +182,13 @@ Work from top to bottom, and change one thing at a time. **Shut down and unplug 
 | Button always `active` | both wires on legs of the same contact | use the diagonal legs, 24e and 26f |
 | Button always `inactive` | wire not on pin 16, or 26j has no way to the − rail | count again; check the jumper |
 
-**Still dark? Swap.** Power off. Swap the wires at header pins 11 and 13. Power on, and set 17 and then 27. If the fault stayed with the same LED, look at the LED's side: its wire, its resistor, the LED itself. If the fault moved to the other LED, look at the header pin. Put the wires back afterwards.
+**Still dark? Swap.** This tells you on which side the fault is.
+
+1. Stop every program that holds a pin, with Ctrl-C. Then `sudo poweroff`, wait until the green light has stopped blinking, unplug.
+2. Swap the two wires **at header pins 11 and 13**, and touch nothing else. Pin 16 still leads to 24a.
+3. Power on, and set 17 and then 27, each with its Ctrl-C and its `-t 0 …=0`. The colours are exchanged now: 17 is yellow and 27 is red.
+4. If the same LED is dark as before, look at its side: its wire, its resistor, the LED itself. If the fault moved to the other LED, look at the header pin.
+5. Before you do anything else, undo the swap: `sudo poweroff`, wait for the green light once more, unplug. Put the wires back, pin 11 to 1a and pin 13 to 8a, and go through step 6 again. Only then power on.
 
 ## See it in C++
 
@@ -154,8 +197,10 @@ Work from top to bottom, and change one thing at a time. **Shut down and unplug 
 ```cpp
 // Lights the three LEDs one after the other, so you can compare the board with the text.
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <vector>
@@ -168,7 +213,17 @@ struct Wire {
   unsigned header_pin;  // the place where the wire is plugged in
 };
 
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
+
 int main() {
+  if (simulated()) {
+    std::cerr << "led_walk: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
   const std::vector<Wire> wires{{"red", 17, 11}, {"yellow", 27, 13}, {"green", 22, 15}};
   try {
     for (const Wire& wire : wires) {
@@ -188,6 +243,7 @@ int main() {
 }
 ```
 
+- `simulated()` looks for `NK_SIM=1`, a setting that you can put in front of a command. In this course it means "no real pins". This program has nothing to pretend with, so it stops before it touches the chip. The tutorial explains `std::getenv`.
 - The `Wire` table holds both numbers. Only the GPIO number goes to the class. The header pin is printed for your eyes.
 - `nk::GpioOutput led(wire.gpio);` asks the kernel for the pin. If that fails, it throws a `std::system_error`, as you know it from module 02.
 - `led.set(false)` comes before the object ends. The class gives the pin back when it is destroyed, but it does **not** switch the LED off for you. It is the same with `gpioset`.
@@ -204,9 +260,14 @@ GPIO22 (header pin 15): the green LED is on
 all off
 ```
 
-If the text says red and yellow lights up, two wires are swapped. Power off, then fix it. On a computer without these pins you get one line instead: `led_walk: open /dev/gpiochip0: No such file or directory`.
+If the text says red and yellow lights up, two wires are swapped. Shut down and unplug, then fix it.
 
-> **Safety:** Run the programs that use real pins only on this Pi. Another Linux computer may have a `/dev/gpiochip0` too, and its line 17 can be anything. For such a computer, the later programs of the course have pretend parts, switched on with `NK_SIM=1`.
+With `NK_SIM=1` in front, the program leaves the pins alone, on every computer:
+
+```text
+pi@sentinel:~/course/code $ NK_SIM=1 ./build/m03/led_walk
+led_walk: NK_SIM=1 is set, and this program needs real pins
+```
 
 > **On the bench:** Take a photo of the working circuit, from straight above. When something stops working in module 13, you can compare.
 
@@ -218,7 +279,7 @@ If the text says red and yellow lights up, two wires are swapped. Power off, the
 
 2. The red LED works, but its wire is in 5a and not in 1a. What is wrong with that?
 
-<details><summary>Answer</summary>The current goes from row 5 straight into the LED, and the resistor is left out. Nothing limits the current. "It lights up" does not mean "it is wired correctly". Power off, and move the wire to 1a.</details>
+<details><summary>Answer</summary>The current goes from row 5 straight into the LED, and the resistor is left out. Nothing limits the current. "It lights up" does not mean "it is wired correctly". Shut down, unplug, and move the wire to 1a.</details>
 
 3. Why do the signal wires go in last?
 
@@ -226,7 +287,7 @@ If the text says red and yellow lights up, two wires are swapped. Power off, the
 
 ## Recap
 
-- Unplug first. Then parts, ground, signals, check, power.
+- Shut down and unplug first. Then parts, ground, signals, check, power. Checking means following each wire to both ends.
 - The signal wire goes to the far end of the resistor: rows 1, 8 and 15.
 - Test the wiring with `gpioset` and `gpioget` before you suspect your code. GPIO23 is never an output.
 

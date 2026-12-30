@@ -21,7 +21,7 @@ You ask for the notes with two more flags, `EDGE_RISING` and `EDGE_FALLING`. If 
 
 ## The notes wait in a queue
 
-Each note is a `gpio_v2_line_event`. You fetch it with an ordinary `read` on the line's descriptor. It holds the kind of edge and a time stamp in nanoseconds, taken from the kernel's monotonic clock (`steady_clock` in C++). So you know when the edge happened, even if your program looks much later.
+Each note is a `gpio_v2_line_event`. You fetch it with an ordinary `read` on the line's descriptor. It holds the kind of edge and a time stamp in nanoseconds, taken from the kernel's monotonic clock (`steady_clock` in C++). So you know when the kernel noted the edge, even if your program looks much later.
 
 The notes queue up while you are busy. For one line, the kernel keeps 16 of them by default. If more arrive unread, each new one takes the place of the **oldest**, so the latest 16 remain:
 
@@ -51,13 +51,23 @@ If no note is there, `read` waits until one comes. A program that waits like thi
 
 | `poll` returns | Meaning |
 |---|---|
-| more than 0 | something is there: a `read` will not wait |
+| more than 0 | there is news: look into `revents` |
 | 0 | the time ran out |
 | -1 | error, see `errno` |
 
 While `poll` waits, your program sleeps and uses no processor time. With a timeout of 0 it only looks and doesn't wait at all.
 
-One error is harmless. `EINTR`, from module 01, means that the call was interrupted before anything happened. For `poll` and `read`, the right answer is to call again. The demo below is short and treats it like any other error. In the lab, `read` gets a loop that tries again.
+Mind the first row. The number says how many descriptors have news, and not what the news is. That stands in the third field, `revents`, a row of switches like the flags in lesson 4:
+
+| Switched on in `revents` | Meaning |
+|---|---|
+| `POLLIN` | something is there: a `read` will not wait |
+| `POLLHUP`, `POLLERR` | the other end is gone, or broken |
+| `POLLNVAL` | this is no open descriptor |
+
+You asked for `POLLIN` only. The kernel reports the other three without being asked. Then no new event will come, and a program that looks only at the number would read again and again, and get nothing. So test the switch: `(waiter.revents & POLLIN) != 0`.
+
+One error is harmless. `EINTR`, from module 01, means that the call was interrupted before anything happened. For `poll` and `read`, the right answer is to call again. The demo below is short and treats it like any other error: it says so and ends. From lesson 9 on, our programs call again.
 
 `poll` does not care what is behind the descriptor. Keep that in mind. From module 07 on, it will be a conversation across the network.
 
@@ -67,21 +77,39 @@ One error is harmless. `EINTR`, from module 01, means that the call was interrup
 
 ```cpp
 // Prints every press and release of the button on GPIO23, with the time since the last one.
-//   button_events        with 5 ms of debouncing
-//   button_events 0      raw: see the contacts bounce
+//   button_events                with 5 ms of debouncing
+//   button_events MILLISECONDS   with this time; 0 is raw: see the contacts bounce
 #include <fcntl.h>
 #include <linux/gpio.h>
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include <charconv>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
-#include <string>
-#include <system_error>
+#include <optional>
+#include <stdexcept>
+#include <string_view>
 
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
+
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
+
+// The whole text must be a number of milliseconds, at most one minute. Otherwise: nothing.
+std::optional<std::uint32_t> parse_ms(std::string_view text) {
+  std::uint32_t value = 0;
+  const char* end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, value);
+  if (result.ec != std::errc{} || result.ptr != end || value > 60'000) return std::nullopt;
+  return value;
+}
 
 nk::UniqueFd request_button(unsigned line, std::uint32_t debounce_ms) {
   const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
@@ -103,9 +131,17 @@ nk::UniqueFd request_button(unsigned line, std::uint32_t debounce_ms) {
 }
 
 int main(int argc, char** argv) {
+  if (simulated()) {
+    std::cerr << "button_events: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
+  const std::optional<std::uint32_t> debounce_ms = parse_ms(argc > 1 ? argv[1] : "5");
+  if (!debounce_ms) {
+    std::cerr << "usage: button_events [MILLISECONDS]   from 0 to 60000\n";
+    return 2;
+  }
   try {
-    const nk::UniqueFd button =
-        request_button(23, argc > 1 ? static_cast<std::uint32_t>(std::stoul(argv[1])) : 5);
+    const nk::UniqueFd button = request_button(23, *debounce_ms);
     std::cout << "press the button; 10 quiet seconds end the program" << std::endl;
     std::uint64_t previous_ns = 0;
     for (;;) {
@@ -113,9 +149,12 @@ int main(int argc, char** argv) {
       const int ready = poll(&waiter, 1, 10'000);  // sleep until an event, or 10,000 ms
       if (ready < 0) nk::throw_errno("poll");
       if (ready == 0) break;  // the time ran out
+      if ((waiter.revents & POLLIN) == 0) throw std::runtime_error("the line brings no more events");
 
       gpio_v2_line_event event{};
-      if (read(button.get(), &event, sizeof event) < 0) nk::throw_errno("read event");
+      const ssize_t got = read(button.get(), &event, sizeof event);
+      if (got < 0) nk::throw_errno("read event");
+      if (got != sizeof event) throw std::runtime_error("read event: not a whole event");
       const bool pressed = event.id == GPIO_V2_LINE_EVENT_RISING_EDGE;
       const double gap_ms =
           previous_ns == 0 ? 0.0 : static_cast<double>(event.timestamp_ns - previous_ns) / 1e6;
@@ -132,9 +171,11 @@ int main(int argc, char** argv) {
 }
 ```
 
+- `parse_ms` is `parse_number` from module 02 with other limits. `value` is unsigned, so a minus sign is refused, and `1.5` or `5x` as well, because something is left over. One minute as the upper limit also makes sure that `debounce_ms * 1000` fits into 32 bits.
 - `config.flags` joins five flags with `|`: input, pull-up, active-low, and both edges.
 - The block with `debounce_ms` deals with a fault of real buttons. It is the subject of lesson 7.
-- `poll` comes before every `read`. When it returns 0, ten seconds were quiet, and the program ends.
+- `poll` comes before every `read`. When it returns 0, ten seconds were quiet, and the program ends. When it returns more, the program looks for `POLLIN` before it reads.
+- `got != sizeof event` is the question from module 01: did `read` bring everything? Half an event would be a wrong time and a wrong button.
 - `event.id == GPIO_V2_LINE_EVENT_RISING_EDGE` is the question "was it pressed?". There is no `!` anywhere: `ACTIVE_LOW` has done the turning.
 - The gap is worked out from the two time stamps, and not from the moment at which the program prints.
 
@@ -168,9 +209,9 @@ text: On the left is what the program button_events has: whether it is frozen or
   Step 6: it reads the other 15, from 6 to 20. It has printed 16 lines, and all places are empty.
 ```
 
-> **Pi 4B limit:** Linux decides when your program runs, so a program can always come late. The kernel's part, which writes the note and the time, runs when the voltage changes. That is why you measure with the time stamp in the note, and never with a clock that you read afterwards.
+> **Pi 4B limit:** Linux decides when your program runs, so a program can always come late. The kernel's part, which writes the note and the time, doesn't wait for your program. That is why you measure with the time stamp in the note, and never with a clock that you read afterwards.
 
-> **On the bench:** Run `gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23` and press the button. It makes the same request with a finished tool. If this tool sees your button and your own program doesn't, look at the code. If neither does, look at the wires.
+> **On the bench:** Run `gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23` and press the button. It makes the same request with a finished tool. If this tool sees your button and your own program doesn't, look at the code. If neither does, look at the wires. Stop `gpiomon` with Ctrl-C at the end. While it runs, it owns GPIO23, and the programs of the next lesson would get `Device or resource busy`.
 
 ## Check yourself
 
@@ -190,6 +231,6 @@ text: On the left is what the program button_events has: whether it is frozen or
 
 - The kernel notes each edge with its time. With `ACTIVE_LOW`, rising means pressed.
 - 16 notes wait for one line. When more come, the oldest are lost.
-- `poll` sleeps until something can be read, or until the time is up.
+- `poll` sleeps until there is news, or until the time is up. `POLLIN` in `revents` says that you can read.
 
 In the output above, each press gave exactly one event. That was the work of the block with `debounce_ms`. Without it, one press can give five.

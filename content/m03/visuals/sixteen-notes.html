@@ -624,7 +624,6 @@
     for (let n = firstWaiting; n <= base.arrived; n++) {
       slots[(n - 1) % PLACE_COUNT] = n;
     }
-    const waiting = firstWaiting <= base.arrived ? base.arrived - firstWaiting + 1 : 0;
     const oldest = firstWaiting <= base.arrived ? firstWaiting : null;
     return {
       badge: base.badge,
@@ -633,8 +632,6 @@
       lines: base.lines,
       first: base.first,
       last: base.last,
-      waiting: waiting + " of " + PLACE_COUNT,
-      oldest: oldest === null ? "-" : "note " + oldest,
       oldestNote: oldest,
       dropped: String(dropped),
       status: base.status,
@@ -645,6 +642,14 @@
   function setProgramMark(isRunning) {
     progStateEl.textContent = isRunning ? "running" : "frozen";
     progStateEl.classList.toggle("running", isRunning);
+  }
+
+  // The two fields under the places always say what the places show, also while a note is moving.
+  function updateQueueFields() {
+    const notes = slotEls.filter(function (el) { return el.classList.contains("filled"); })
+      .map(function (el) { return Number(el.textContent); });
+    waitingEl.textContent = notes.length + " of " + PLACE_COUNT;
+    oldestEl.textContent = notes.length === 0 ? "-" : "note " + Math.min.apply(null, notes);
   }
 
   function setSlot(el, noteNumber, isOldest) {
@@ -662,6 +667,7 @@
         "Place " + place + ", note " + noteNumber + (isOldest ? ", oldest" : "")
       );
     }
+    updateQueueFields();
   }
 
   function render(stepNumber) {
@@ -672,8 +678,6 @@
     linesEl.textContent = st.lines;
     firstEl.textContent = st.first;
     lastEl.textContent = st.last;
-    waitingEl.textContent = st.waiting;
-    oldestEl.textContent = st.oldest;
     droppedEl.textContent = st.dropped;
     statusEl.textContent = st.status;
     for (let i = 0; i < PLACE_COUNT; i++) {
@@ -814,6 +818,7 @@
 
     busy = true;
     updateButtons();
+    buttonCountEl.textContent = STATES[next].button;  // the press comes first, then its notes move
 
     if (next === 1) {
       const notes = [1, 2];
@@ -867,6 +872,7 @@
           launchClone(note, from, to.left, to.top, to.width, to.height, 1100, token, function () {
             setSlot(slotEls[idx], note, false);
             setSlot(slotEls[nextIdx], nextOldestNote, true);
+            droppedEl.textContent = String(note - PLACE_COUNT);
           });
         });
       }

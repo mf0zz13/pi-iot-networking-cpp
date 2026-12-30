@@ -174,7 +174,7 @@ Three numbers, and each time two different pins. The last one shows what is at s
 
 **Remember:** software takes the GPIO number, your fingers take the header pin number. When a text says only "pin", find out which one it means before you plug anything in.
 
-The Pi can tell you itself. `pinctrl -p` prints one line per header pin, in the order of the places. On our Pi 4B, the first lines are:
+The Pi can tell you itself. `pinctrl -p` prints one line per header pin, in the order of the places. Expected on the Pi, soon after power-on, for the first six pins and for our button:
 
 ```text
 $ pinctrl -p
@@ -184,9 +184,11 @@ $ pinctrl -p
  4: 5v
  5: ip    pu | hi // GPIO3 = input
  6: gnd
+...
+16: ip    pd | lo // GPIO23 = input
 ```
 
-We compared all 40 lines with the table in the program. Lesson 5 explains the `pu`. Use `pinctrl` only to look: it can also change pins, and it asks nobody.
+The number and the name are what you compare with the table in the program. Lesson 5 explains the `pu` and the `pd`. Use `pinctrl` only to look: it can also change pins, and it asks nobody.
 
 > **On the bench:** Shut the Pi down with `sudo poweroff` and unplug it. Then put a finger on header pin 1 and count to 11, 13, 14, 15 and 16. Count on the board itself, and not only in the picture. Then take the breadboard and find the gap, one row of five holes, and the − rail beside column a.
 

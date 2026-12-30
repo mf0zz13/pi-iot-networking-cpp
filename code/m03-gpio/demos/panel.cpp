@@ -23,7 +23,7 @@ class CountingLamp : public Lamp {
   int calls_ = 0;
 };
 
-// Written once. It does not know which lamp it gets, and it cannot find out.
+// Written once. It needs nothing but the panel, and never asks which lamp is behind it.
 void flash(Lamp& lamp, int times) {
   for (int i = 0; i < times; ++i) {
     lamp.set(true);

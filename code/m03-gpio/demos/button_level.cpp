@@ -5,6 +5,7 @@
 #include <linux/gpio.h>
 #include <sys/ioctl.h>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string_view>
 #include <system_error>
@@ -12,6 +13,12 @@
 
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
+
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
 
 nk::UniqueFd request_button(bool turned) {
   const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
@@ -33,6 +40,10 @@ int read_value(int line_fd) {
 }
 
 int main(int argc, char** argv) {
+  if (simulated()) {
+    std::cerr << "button_level: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
   try {
     const nk::UniqueFd button = request_button(argc > 1 && std::string_view(argv[1]) == "turned");
     std::this_thread::sleep_for(std::chrono::milliseconds(10));  // the spring is weak: give it a moment

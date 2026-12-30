@@ -55,7 +55,7 @@ One request can ask for up to 64 lines at once. We always ask for one. These are
 
 Everything else must be zero. The struct has spare fields for the future, and the kernel refuses the form if there is rubbish in them. The two braces in `gpio_v2_line_request request{};` set every field to zero.
 
-`config` is a struct inside the struct, of type `gpio_v2_line_config`. You can also fill one in separately and copy it into the form in one go: `request.config = config;`. In the header you will see field types such as `__u32` and `__u64`. They are the kernel's own names for `std::uint32_t` and `std::uint64_t`.
+`config` is a struct inside the struct, of type `gpio_v2_line_config`. You can also fill one in separately and copy it into the form in one go: `request.config = config;`. In the header you will see field types such as `__u32` and `__u64`. They are the kernel's own unsigned types with 32 and 64 bits, exactly as wide as `std::uint32_t` and `std::uint64_t`. (The compiler may still treat them as different types.)
 
 ## The values: which lines, and what
 
@@ -80,6 +80,7 @@ Reading a line back uses the same struct with `GPIO_V2_LINE_GET_VALUES_IOCTL`. Y
 #include <linux/gpio.h>
 #include <sys/ioctl.h>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string_view>
 #include <system_error>
@@ -88,7 +89,17 @@ Reading a line back uses the same struct with `GPIO_V2_LINE_GET_VALUES_IOCTL`. Y
 #include "nk/error.hpp"
 #include "nk/unique_fd.hpp"
 
+// NK_SIM=1 means: keep away from real pins. This program has no pretend ones, so it has to stop.
+bool simulated() {
+  const char* value = std::getenv("NK_SIM");
+  return value != nullptr && std::string_view(value) == "1";
+}
+
 int main() {
+  if (simulated()) {
+    std::cerr << "blink: NK_SIM=1 is set, and this program needs real pins\n";
+    return 2;
+  }
   try {
     // 1. Open the chip. This gives us somebody to ask, not a pin.
     const nk::UniqueFd chip(open("/dev/gpiochip0", O_RDWR | O_CLOEXEC));
@@ -125,6 +136,7 @@ int main() {
 }
 ```
 
+- `simulated()` is the check from lesson 3.
 - `O_RDWR | O_CLOEXEC`: the `|` joins two flags into one number. Each flag is one switch in the row, and the result has both switched on. `O_CLOEXEC` means: if this program ever starts another one, don't pass this descriptor on.
 - `consumer` is a plain array of 32 `char`, not a `std::string`. `name.copy(target, count)` copies at most `count` characters into it. We allow one less than the array's size, so a zero remains at the end. C code recognises the end of a text by that zero.
 - `&request` is the address of the struct, so the kernel can write its answer into it.
@@ -153,7 +165,7 @@ The key is already given out. This is module 02's ownership once more, enforced 
 
 > **Pi 4B limit:** Each change of the LED is one system call, and Linux decides when your program gets its next turn. After a `sleep_for` of 300 ms you may wake up a little later, never earlier. Linux is not a **real-time** system: it doesn't promise how much later. An LED does not mind. Work that needs exact microseconds does not belong in a loop like this one.
 
-> **On the bench:** While `gpioset` holds the pin, type `gpioinfo -c gpiochip0 17` in a second terminal. The line shows GPIO17 as an output, and its consumer: the text from the form. Then run `strace -e trace=openat,ioctl,close ./build/m03/blink`, and find the desk, the form and the key.
+> **On the bench:** While `gpioset` holds the pin, type `gpioinfo -c gpiochip0 17` in a second terminal. The line shows GPIO17 as an output, and its consumer: the text from the form. Then stop `gpioset` with Ctrl-C, or `blink` gets no key. Now run `strace -e trace=openat,ioctl,close ./build/m03/blink`, and find the desk, the form and the key.
 
 ## Check yourself
 

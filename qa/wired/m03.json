@@ -13,7 +13,7 @@
   },
   {
    "id": "03-W02",
-   "place": "02-strips-and-pins.md › Run it › 1",
+   "place": "02-strips-and-pins.md › Run it › 2",
    "what": "> **On the bench:** Shut the Pi down with `sudo poweroff` and unplug it. Then put a finger on header pin 1 and count to 11, 13, 14, 15 and 16. Count on the board itself, and not only in the picture. Then take the breadboard and find the gap",
    "needs": [
     "hands"
@@ -24,7 +24,7 @@
   {
    "id": "03-W03",
    "place": "03-wire-the-board.md › First light, without writing code › 1",
-   "what": "`gpiochip0` is the kernel's name for the pins on your header, and `17=1` means: GPIO17 on. Expected on the Pi: the red LED lights up, and the command keeps running. It holds the pin until you stop it with Ctrl-C. Do the same with `27=1` and",
+   "what": "Lesson 3, First light: 'gpioset -c gpiochip0 17=1' lights the red LED and keeps running until Ctrl-C. Then 27=1 the yellow and 22=1 the green one, each followed by Ctrl-C and by '-t 0 …=0', which leaves the LED dark. All three are dark at the end",
    "needs": [
     "leds",
     "hands"
@@ -89,7 +89,7 @@
   {
    "id": "03-W09",
    "place": "04-asking-for-a-pin.md › Run it › 3",
-   "what": "> **On the bench:** While `gpioset` holds the pin, type `gpioinfo -c gpiochip0 17` in a second terminal. The line shows GPIO17 as an output, and its consumer: the text from the form. Then run `strace -e trace=openat,ioctl,close ./build/m03/",
+   "what": "Lesson 4, On the bench: while 'gpioset -c gpiochip0 17=1' runs, 'gpioinfo -c gpiochip0 17' shows an output and the consumer. After Ctrl-C on gpioset, 'strace -e trace=openat,ioctl,close ./build/m03/blink' shows the open of /dev/gpiochip0, one line request that succeeds, ten SET_VALUES calls on the new descriptor, and both closes",
    "needs": [
     "leds"
    ],
@@ -132,7 +132,7 @@
   {
    "id": "03-W13",
    "place": "06-edges-and-poll.md › Run it › 2",
-   "what": "Now show that the notes really wait. Start the program again, and press **Ctrl-Z**. The shell answers with `Stopped`: your program is frozen, and can't look at anything. Press the button **ten times**. Then type `fg` (foreground), which let",
+   "what": "Lesson 6: button_events stopped with Ctrl-Z, ten slow presses, then fg: exactly 16 lines, starting with the press that is the third one, and gaps like those between the presses",
    "needs": [
     "leds",
     "hands"
@@ -143,7 +143,7 @@
   {
    "id": "03-W14",
    "place": "06-edges-and-poll.md › Run it › 3",
-   "what": "> **On the bench:** Run `gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23` and press the button. It makes the same request with a finished tool. If this tool sees your button and your own program doesn't, look at the code. If neither does, look",
+   "what": "Lesson 6, On the bench: 'gpiomon -c gpiochip0 -b pull-up -l -p 5ms 23' reports a press as rising and a release as falling. While it runs, button_events ends with 'Device or resource busy'. After Ctrl-C on gpiomon, button_events 0 starts",
    "needs": [
     "leds",
     "hands"
@@ -186,7 +186,7 @@
   {
    "id": "03-W18",
    "place": "09-a-button-nobody-presses.md › What a fake can't tell you › 1",
-   "what": "> **On the bench:** Run `./build/m03/toggle real` and press quickly, ten times. Look at the LED right after the tenth press: it must be off, as at the beginning. (Ten seconds later the program switches it off in any case.) If it is lit, one",
+   "what": "Lesson 9, On the bench: 'toggle real' and ten quick presses: right after the tenth the green LED is off. Ten quiet seconds later the program ends",
    "needs": [
     "leds",
     "hands"
@@ -208,7 +208,7 @@
   {
    "id": "03-W20",
    "place": "lab.md › On the bench › 2",
-   "what": "Expected on the Pi: red, yellow and green light up in turn. Then each press lights one LED for as long as you hold the button, and the next press takes the next LED. When you let go, the program prints how long you held it, such as `held fo",
+   "what": "Lab, On the bench, lab_bench_check with the solution's header: red, yellow, green in turn; then each press lights the next LED for as long as it is held, and the release prints 'held for N ms' that fits a stopwatch; after five quiet seconds 'all off'",
    "needs": [
     "leds",
     "hands"
@@ -263,7 +263,7 @@
   {
    "id": "03-W25",
    "place": "tutorial.md › Step 5: Run the crossing › 1",
-   "what": "Now on the breadboard, with `./crossing`. Expected on the Pi: a press during green ends it, but never before three seconds are over. A press during red changes nothing, neither in this round nor in the next.",
+   "what": "Tutorial step 5, ./crossing on the board: a press during green ends it, but never before 3 s; a press early in red, and in another round one in the last half second of red, change neither this round nor the next (12 s each)",
    "needs": [
     "leds",
     "hands"
@@ -293,7 +293,7 @@
   },
   {
    "id": "03-W28",
-   "what": "Lesson 3, header: seen on the board, signals on pins 11, 13, 15 and 16, ground rail on pin 14, and pins 1, 2, 3, 4, 5, 9 and 17 empty",
+   "what": "Lesson 3, step 6, on the unplugged board: each wire followed with a finger to BOTH ends: 11 to 1a, 13 to 8a, 15 to 15a, 16 to 24a, 14 to the − rail; jumpers 6a, 13a, 20a, 26j to the same connected − segment; pins 1, 2, 3, 4, 5, 9 and 17 empty. Never make the swap of 11 and 16 on the board",
    "needs": [
     "leds",
     "hands"
@@ -323,7 +323,7 @@
   },
   {
    "id": "03-W31",
-   "what": "Lesson 3, fault table: a red LED turned round stays dark and works again when turned back; with the wire at pin 14 removed all three are dark. Power off before each change",
+   "what": "Lesson 3, fault table: a red LED turned round stays dark and works again when turned back; with the wire at pin 14 removed all three are dark. Shut down and unplug before each change, and follow the wires again before power",
    "needs": [
     "leds",
     "hands"
@@ -333,9 +333,10 @@
   },
   {
    "id": "03-W32",
-   "what": "Lesson 4 and quiz 6, real kernel: SET_VALUES with mask 0 on a requested output returns -1 with EINVAL, and the LED does not change",
+   "what": "Lesson 4 and quiz 6, real kernel: SET_VALUES with mask 0 on a requested output returns -1 with EINVAL, and somebody sees that the LED does not change",
    "needs": [
-    "leds"
+    "leds",
+    "hands"
    ],
    "status": "waiting",
    "since": "2026-12-29T20:12:32-05:00"
@@ -381,7 +382,7 @@
   },
   {
    "id": "03-W37",
-   "what": "Lesson 7: the time stamps with a debounce time of 5 ms come from the end of the quiet time; compare 'button_events 0' and 'button_events' for presses of the same kind",
+   "what": "Lesson 7, open question: which moment does a debounced event carry? Copy button_events, and right after poll returns print steady_clock::now() minus event.timestamp_ns (both CLOCK_MONOTONIC). Run it with 50 ms while the program is waiting: about 0 to a few ms means the end of the quiet time, about 50 ms or more means the change on the wire. Gaps between events of different runs prove nothing",
    "needs": [
     "leds",
     "hands"
@@ -408,6 +409,114 @@
    ],
    "status": "waiting",
    "since": "2026-12-29T21:16:59-05:00"
+  },
+  {
+   "id": "03-W40",
+   "place": "02-strips-and-pins.md › Run it › 1",
+   "what": "The Pi can tell you itself. `pinctrl -p` prints one line per header pin, in the order of the places. Expected on the Pi, soon after power-on, for the first six pins and for our button:",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:37-05:00"
+  },
+  {
+   "id": "03-W41",
+   "what": "Lesson 2: soon after power-on, all 40 lines of 'pinctrl -p' name the same pins at the same places as the table in which_pin; GPIO2 and GPIO3 show pu, GPIO23 shows pd",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:39-05:00"
+  },
+  {
+   "id": "03-W42",
+   "what": "Lesson 3, 'Still dark? Swap.' followed as written with a working board: with the wires at header pins 11 and 13 exchanged, 17 lights yellow and 27 lights red; after the second shutdown and the restore, 17 is red and 27 is yellow again",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:40-05:00"
+  },
+  {
+   "id": "03-W43",
+   "what": "Walkthrough, TODO 5, real kernel: GET_VALUES with mask 0 on a requested line returns -1 with EINVAL",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:41-05:00"
+  },
+  {
+   "id": "03-W44",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without BIAS_PULL_UP, right after power-on, lab_bench_check takes the open button for pressed or reports presses that nobody made. GPIO23 stays an input",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:41-05:00"
+  },
+  {
+   "id": "03-W45",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without ACTIVE_LOW, the LED of lab_bench_check lights at the release",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:42-05:00"
+  },
+  {
+   "id": "03-W46",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without EDGE_RISING, lab_bench_check sees releases only: no LED lights, and it ends after five quiet seconds",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:43-05:00"
+  },
+  {
+   "id": "03-W47",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without EDGE_FALLING, lab_bench_check sees presses only and never prints how long. Since a press without a release counts as held, stop it with Ctrl-C and switch the LED off with gpioset",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:43-05:00"
+  },
+  {
+   "id": "03-W48",
+   "what": "Walkthrough, TODO 7, a temporary copy of the header: without num_attrs = 1 the request succeeds and debouncing is off: over many presses, extra events with short gaps, if this button bounces at all",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:44-05:00"
+  },
+  {
+   "id": "03-W49",
+   "what": "Lab, last stretch goal: while gpiomon holds GPIO23, lab_bench_check ends with 'bench_check: request GPIO23 on /dev/gpiochip0: Device or resource busy' and exit code 1, and no LED has lit",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:45-05:00"
+  },
+  {
+   "id": "03-W50",
+   "what": "Lab, On the bench: a press held for more than five seconds keeps its LED on, and the release prints the whole time; a button held before the program starts and let go afterwards prints nothing and lights nothing",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T00:29:45-05:00"
   }
  ]
 }

@@ -1,4 +1,4 @@
-// M03 — LEDs and buttons through the Linux GPIO character device (linux/gpio.h, uAPI v2).
+// M03 — LEDs and buttons through /dev/gpiochip0 (linux/gpio.h, version 2 of the interface).
 //
 // Eight functions are missing. The TODO numbers give the order to work in: first the fake
 // parts, which need no hardware, then the real pins.
@@ -68,9 +68,16 @@ inline bool read_line(int line_fd) {
   throw std::logic_error("TODO 5: read_line is not written yet");
 }
 
+// Can something be read right now? This only looks, and never waits.
 inline bool has_input(int fd) {
   pollfd waiter{fd, POLLIN, 0};
-  return ::poll(&waiter, 1, 0) > 0;   // timeout 0: only look, do not wait
+  while (::poll(&waiter, 1, 0) < 0) {   // timeout 0: only look
+    if (errno != EINTR) throw_errno("poll");
+  }
+  if ((waiter.revents & POLLIN) != 0) return true;
+  // Any other news is bad news: the other end is gone, or this is no open descriptor.
+  if (waiter.revents != 0) throw std::runtime_error("poll: nothing can be read here any more");
+  return false;
 }
 
 }  // namespace detail
@@ -108,10 +115,14 @@ class GpioInput : public InputPin {
   // reports a change only after the level has been stable for the `debounce` time.
   explicit GpioInput(unsigned line, std::chrono::microseconds debounce = std::chrono::milliseconds(5),
                      const std::string& chip = "/dev/gpiochip0") {
+    // The kernel's field has 32 bits. A cast alone would turn -1 into 71 minutes.
+    if (!std::in_range<std::uint32_t>(debounce.count())) {
+      throw std::invalid_argument("debounce time out of range: " + std::to_string(debounce.count()) + " us");
+    }
     // TODO 7: five flags and one attribute (the debounce time), then detail::request_line.
-    //         `debounce` is in microseconds already, and so is the kernel's field.
-    (void)line;   // delete these three lines
-    (void)debounce;
+    //         `debounce` is in microseconds already, and so is the kernel's field. The check above
+    //         has made sure that it fits.
+    (void)line;   // delete these two lines
     (void)chip;
     throw std::logic_error("TODO 7: the GpioInput constructor is not written yet");
   }
@@ -121,8 +132,8 @@ class GpioInput : public InputPin {
 
   std::optional<EdgeEvent> read_event() override {
     // TODO 8: nothing waiting? Return nullopt, without calling read().
-    //         Otherwise read one gpio_v2_line_event and translate it into an EdgeEvent.
-    //         If read() fails with EINTR, try again; any other error becomes an exception.
+    //         Otherwise read one gpio_v2_line_event, with the same care as in TODO 3, and
+    //         translate it into an EdgeEvent.
     throw std::logic_error("TODO 8: GpioInput::read_event is not written yet");
   }
 
@@ -173,7 +184,8 @@ class FakeInput : public InputPin {
 
   std::optional<EdgeEvent> read_event() override {
     // TODO 3: nothing waiting? Return nullopt. Otherwise read one EdgeEvent from the pipe.
-    //         A pipe transfers small writes in one piece, so we always get a whole event.
+    //         If read() fails with EINTR, try again; any other error becomes an exception.
+    //         So does a read() that brings less than a whole event.
     throw std::logic_error("TODO 3: FakeInput::read_event is not written yet");
   }
 

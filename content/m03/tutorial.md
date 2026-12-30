@@ -143,7 +143,7 @@ bool wait_for_press(nk::InputPin& button, milliseconds limit) {
     const auto left = std::chrono::ceil<milliseconds>(deadline - steady_clock::now());
     if (left <= 0ms) return false;
     pollfd waiter{button.fd(), POLLIN, 0};
-    if (poll(&waiter, 1, static_cast<int>(left.count())) < 0) nk::throw_errno("poll");
+    if (poll(&waiter, 1, static_cast<int>(left.count())) < 0 && errno != EINTR) nk::throw_errno("poll");
   }
 }
 ```
@@ -168,6 +168,8 @@ To try it, put these lines at the end of the `try` block:
 
 But waiting how long? Not five seconds again. That is why there is a `deadline`, a fixed point in time, and the rest is worked out anew in each turn. `ceil` rounds up to whole milliseconds. Rounding down would give 0 at the end, and the function would give up a fraction of a millisecond too early.
 
+The deadline also takes care of `EINTR` from lesson 6. If `poll` is interrupted, the loop turns once more and waits for what is left. The interruption neither ends the wait nor makes it longer.
+
 Remove the test lines again.
 
 ## Step 4: One round, and the press that came too late
@@ -190,6 +192,8 @@ void forget_old_presses(nk::InputPin& button) {
 
 // One round: green, yellow, red. Returns true if a pedestrian cut the green short.
 bool one_round(Lights& lights, nk::InputPin& button, const Times& times) {
+  lights.red->set(false);      // here the last red ends,
+  forget_old_presses(button);  // and every press up to now belongs to it
   show(lights, *lights.green);
   std::this_thread::sleep_for(times.min_green);
   const bool asked = wait_for_press(button, times.more_green);
@@ -197,7 +201,6 @@ bool one_round(Lights& lights, nk::InputPin& button, const Times& times) {
   std::this_thread::sleep_for(times.yellow);
   show(lights, *lights.red);
   std::this_thread::sleep_for(times.red);
-  forget_old_presses(button);  // whoever pressed during red has crossed already
   return asked;
 }
 ```
@@ -210,35 +213,68 @@ bool one_round(Lights& lights, nk::InputPin& button, const Times& times) {
 |---|---|---|
 | the first 3 s of green | sleeping | it waits in the queue, and ends the green as soon as the 3 s are over |
 | the next 5 s of green | `wait_for_press` | it ends the green at once |
-| yellow or red | sleeping | it waits in the queue, and is forgotten at the end of red |
+| yellow or red | sleeping | it waits in the queue, and is forgotten when red ends |
 
 The first row is what we want. Cars get at least three seconds, and the pedestrian's wish is remembered.
 
-In the last row the same queue works against us. Somebody presses during red, crosses, and is gone. Without `forget_old_presses`, that old press would cut the **next** green short, for nobody. A queue remembers everything. Which of it still matters is for you to decide.
+In the last row the same queue works against us. Somebody presses during red, crosses, and is gone. Without `forget_old_presses`, that old press would cut the **next** green short, for nobody. The queue keeps the latest 16 edges, however old they are. Which of them still matter is for you to decide.
+
+So where is the border between two rounds? The first three lines of `one_round` draw it: red goes off, the queue is emptied, green comes on. The order matters. If we emptied the queue at the end of the last round, while red is still lit, a press between that moment and the change of the light would slip through and count for the next green. Now every press that the kernel has reported before red is off belongs to the old round. (With debouncing, the report comes about 5 ms after the finger. Nobody at a crossing will notice.)
 
 ## Step 5: Run the crossing
 
-**Goal.** Four rounds with the real button. Add `run` above `main`:
+**Goal.** Four rounds, with the real button or with a pretend one.
+
+In the simulation nobody is there to press, and `one_round` is busy all the time. So who should press during green? The green LED. It is behind an interface, so we can put anything there, even an LED with a plan. Add this above `main`:
+
+```cpp
+// A fake with a plan: somebody presses the button while this LED is lit, right after it goes on
+// or right before it goes off.
+class PresserLed : public nk::FakeOutput {
+ public:
+  PresserLed(nk::FakeInput& button, const std::string& name = "", bool verbose = false)
+      : nk::FakeOutput(name, verbose), button_(button) {}
+
+  bool after_on = false;
+  bool before_off = false;
+
+  void set(bool on) override {
+    const bool goes_on = on && !get();
+    const bool goes_off = !on && get();
+    if (goes_off && before_off) tap();
+    nk::FakeOutput::set(on);
+    if (goes_on && after_on) tap();
+  }
+
+ private:
+  void tap() {
+    button_.press();
+    button_.release();
+  }
+  nk::FakeInput& button_;
+};
+```
+
+And below it, `run`:
 
 ```cpp
 void run() {
   Lights lights{open_led(17, "red"), open_led(27, "yellow"), open_led(22, "green")};
   std::unique_ptr<nk::InputPin> button;
-  nk::FakeInput* pretend = nullptr;  // only in simulation: a button we can press from here
+  PresserLed* pretend = nullptr;  // only in simulation: the green LED that can press the button
   if (simulated()) {
-    auto fake = std::make_unique<nk::FakeInput>();
-    pretend = fake.get();
-    button = std::move(fake);
+    auto fake_button = std::make_unique<nk::FakeInput>();
+    auto fake_green = std::make_unique<PresserLed>(*fake_button, "green", true);
+    pretend = fake_green.get();
+    lights.green = std::move(fake_green);
+    button = std::move(fake_button);
   } else {
     button = std::make_unique<nk::GpioInput>(23);
   }
 
   const Times times{3s, 5s, 1s, 3s};
   for (int round = 1; round <= 4; ++round) {
-    if (pretend != nullptr && round == 2) {
-      pretend->press();
-      pretend->release();
-    }
+    if (pretend != nullptr) pretend->after_on = (round == 2);
     const auto start = steady_clock::now();
     const bool asked = one_round(lights, *button, times);
     const auto took = std::chrono::round<std::chrono::seconds>(steady_clock::now() - start);
@@ -255,7 +291,7 @@ In `main`, the `try` block shrinks to one line:
     run();
 ```
 
-**Run it.** In the simulation, the program presses its own button before round 2. `2>/dev/null` throws away standard error, where the fakes print:
+**Run it.** In the simulation, the green LED presses the button as it goes on in round 2. `2>/dev/null` throws away standard error, where the fakes print:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./crossing 2>/dev/null
@@ -267,9 +303,11 @@ round 4: 12 s
 
 Check the numbers with the table. Without a press: 3 + 5 + 1 + 3 = 12 s. With an early press the second part of green falls away: 3 + 1 + 3 = 7 s.
 
-Now on the breadboard, with `./crossing`. Expected on the Pi: a press during green ends it, but never before three seconds are over. A press during red changes nothing, neither in this round nor in the next.
+Now on the breadboard, with `./crossing`. Expected on the Pi: a press during green ends it, but never before three seconds are over. A press during red changes nothing, neither in this round nor in the next. Try a press shortly before red ends, too.
 
-**Why.** `pretend` is a second, borrowed pointer to the fake button. The `unique_ptr` called `button` is the owner. We need the borrowed one because `InputPin` has no `press()`: the interface contains only what a real button can do as well.
+**Why.** `PresserLed` inherits everything from `FakeOutput` and changes one thing: at the right moment it presses the button. `one_round` calls `set(true)` on something that it believes to be a green LED. That is what the interface is for. It can also press right before it goes off, and step 6 needs that.
+
+`pretend` is a second, borrowed pointer to this LED. The `unique_ptr` in `lights` is the owner. We need the borrowed one to give the LED its plan, because `OutputPin` has no `after_on`: the interface contains only what a real LED can do as well.
 
 `std::chrono::round` turns the measured time into the nearest whole second. (`duration_cast` would cut 11.9 s down to 11.)
 
@@ -279,29 +317,9 @@ The program ends after four rounds, and the last line switches off the red LED. 
 
 ## Step 6: A test that presses at the right moment
 
-**Goal.** Check all of this in a fraction of a second, without a finger. The difficult case is the press *during red*. `one_round` is busy at that time, so who should press?
+**Goal.** Check all of this in a fraction of a second, without a finger. The difficult case is the press *during red*, and most of all the one at its last moment. No finger hits that reliably, and `PresserLed` does.
 
-The red LED. It is behind an interface, so we can put anything there, even an LED with a plan. Add this and the test above `run`:
-
-```cpp
-// A fake with a plan: the moment this LED goes on, somebody presses the button.
-class PresserLed : public nk::FakeOutput {
- public:
-  explicit PresserLed(nk::FakeInput& button) : button_(button) {}
-  void set(bool on) override {
-    nk::FakeOutput::set(on);
-    if (on) {
-      button_.press();
-      button_.release();
-    }
-  }
-
- private:
-  nk::FakeInput& button_;
-};
-```
-
-And the test itself, with very short times:
+Add the test above `run`, with very short times:
 
 ```cpp
 bool expect(bool ok, const std::string& what) {
@@ -309,29 +327,48 @@ bool expect(bool ok, const std::string& what) {
   return ok;
 }
 
+struct Result {
+  bool asked;
+  milliseconds took;
+};
+
+Result timed_round(Lights& lights, nk::InputPin& button, const Times& times) {
+  const auto start = steady_clock::now();
+  const bool asked = one_round(lights, button, times);
+  return {asked, std::chrono::floor<milliseconds>(steady_clock::now() - start)};
+}
+
 bool test_logic() {
-  const Times quick{5ms, 40ms, 5ms, 5ms};
+  const Times quick{5ms, 40ms, 5ms, 5ms};  // 55 ms without a press, 15 ms with an early one
   bool ok = true;
   {
     nk::FakeInput button;
     Lights lights{std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>(),
                   std::make_unique<nk::FakeOutput>()};
-    ok &= expect(!one_round(lights, button, quick), "nobody presses: green runs its full time");
+    const Result round = timed_round(lights, button, quick);
+    ok &= expect(!round.asked && round.took >= 55ms, "nobody presses: the round takes its full time");
     ok &= expect(lights.red->get() && !lights.yellow->get() && !lights.green->get(),
                  "a round ends with red alone");
   }
   {
     nk::FakeInput button;
-    Lights lights{std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>(),
-                  std::make_unique<PresserLed>(button)};
-    ok &= expect(one_round(lights, button, quick), "a press during green cuts it short");
+    auto green = std::make_unique<PresserLed>(button);
+    green->after_on = true;
+    Lights lights{std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>(), std::move(green)};
+    const Result round = timed_round(lights, button, quick);
+    ok &= expect(round.asked, "a press during green cuts it short");
+    ok &= expect(round.took >= 15ms, "but the first part of green runs in full");
   }
-  {
+  for (const bool late : {false, true}) {
     nk::FakeInput button;
-    Lights lights{std::make_unique<PresserLed>(button), std::make_unique<nk::FakeOutput>(),
-                  std::make_unique<nk::FakeOutput>()};
+    auto red = std::make_unique<PresserLed>(button);
+    red->after_on = !late;
+    red->before_off = late;
+    Lights lights{std::move(red), std::make_unique<nk::FakeOutput>(), std::make_unique<nk::FakeOutput>()};
     one_round(lights, button, quick);
-    ok &= expect(!one_round(lights, button, quick), "a press during red does not cut the next green");
+    const Result next = timed_round(lights, button, quick);
+    ok &= expect(!next.asked && next.took >= 55ms, late ? "nor does one at the last moment of red"
+                                                        : "a press during red does not cut the next green");
   }
   return ok;
 }
@@ -356,25 +393,43 @@ int main(int argc, char** argv) {
 
 ```text
 pi@sentinel:~/bench $ ./crossing test
-  ok    nobody presses: green runs its full time
+  ok    nobody presses: the round takes its full time
   ok    a round ends with red alone
   ok    a press during green cuts it short
+  ok    but the first part of green runs in full
   ok    a press during red does not cut the next green
+  ok    nor does one at the last moment of red
 ```
 
 A test that has never failed proves little. Put `//` in front of the line `forget_old_presses(button);`, compile, and run the test again:
 
 ```text
 pi@sentinel:~/bench $ ./crossing test
-  ok    nobody presses: green runs its full time
+  ok    nobody presses: the round takes its full time
   ok    a round ends with red alone
   ok    a press during green cuts it short
+  ok    but the first part of green runs in full
   FAIL  a press during red does not cut the next green
+  FAIL  nor does one at the last moment of red
 ```
 
-It notices. Take the `//` away again.
+Take the `//` away again. Now do the same with the line that sleeps for `times.min_green`:
 
-**Why.** `PresserLed` inherits everything from `FakeOutput` and changes one thing: when it goes on, it presses the button. `one_round` calls `set(true)` on something it believes to be a red LED. That is what the interface is for. And because the times are a parameter, the test needs milliseconds where the street needs seconds.
+```text
+pi@sentinel:~/bench $ ./crossing test
+  FAIL  nobody presses: the round takes its full time
+  ok    a round ends with red alone
+  ok    a press during green cuts it short
+  FAIL  but the first part of green runs in full
+  FAIL  a press during red does not cut the next green
+  FAIL  nor does one at the last moment of red
+```
+
+Take this one away too.
+
+**Why.** Because the times are a parameter, the test needs milliseconds where the street needs seconds. And it measures them. `asked` alone would not notice that green is missing its first part: the answer is still right, only much too early. The test asks for **at least** 55 or 15 ms, and not for exactly that much. Linux may wake a program later, never earlier, so a slow moment of your Pi can't make the test fail.
+
+What it doesn't check: a round that takes too long, or a finger that holds the button down. The third try in step 3 did the second one, by hand.
 
 ## What you built
 
