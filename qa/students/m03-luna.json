@@ -3,7 +3,7 @@
  "module": "03",
  "quiz": {
   "module": "03",
-  "score": 9,
+  "score": 6,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,68 +11,68 @@
     4
    ],
    "applied": [
-    2,
+    1,
     4
    ],
    "course": [
-    3,
+    1,
     4
    ]
   },
   "wrong": [
+   6,
    7,
    8,
-   10
+   9,
+   10,
+   12
   ]
  },
  "transfer_passed": true,
- "lab_verified": true,
+ "lab_verified": null,
  "report": {
-  "lab_passed": true,
-  "tests_passed": "16/16",
-  "test_runs": 3,
+  "lab_passed": false,
+  "tests_passed": "0/16 passed",
+  "test_runs": 2,
   "learned": [
-   "A GPIO pin has a job and a limit: an LED needs its own resistor, and even safe total current can hide an overloaded single pin.",
-   "For a button input, the pull-up makes released and pressed states different; active-low makes the program's pressed value intuitive, and the kernel can queue timed edges for poll.",
-   "An interface lets the same program logic use real hardware or fakes. Fakes can check the logic quickly, but cannot prove the wiring or kernel request is right."
+   "Current has to go around a full loop; a resistor keeps an LED from taking too much, and the Pi has per-pin as well as total limits.",
+   "The kernel can remember button edges with timestamps while the program is asleep, but its small queue drops the oldest notes when it fills.",
+   "Interfaces let the same program use real parts or pretend parts, which makes it easier to test behavior without touching hardware."
   ],
   "explain_back": [
-   "A pin is a signal connection, not a power outlet. Use a resistor with an LED and check both the current on each pin and the total.",
-   "A button input needs a known resting voltage, so the pull-up holds it high until the button grounds it. The kernel can flip that meaning, debounce the contact, and keep edge events so the program can sleep instead of repeatedly checking.",
-   "The program can speak to a simple interface instead of directly to a device. A fake can act like the device for tests, but real wiring and actual pin requests still need their own checks."
+   "Electricity needs a complete trip back to ground, and the resistor takes the voltage the LED doesn't use. We must check the current of each pin and the combined current, not rely on the pin's drive setting.",
+   "A button's voltage needs a pull-up so open and pushed are distinguishable, and active-low makes a low voltage count as pressed. The kernel can queue timestamped edges and poll lets code sleep until there is one, but bounce needs debouncing.",
+   "An interface says what an LED or button can do without saying whether it's real hardware or a fake. This lets application code stay the same while fake devices make repeatable tests possible."
   ],
-  "task_notes": "Lesson 7's quiet-time debounce rule helped: restart the candidate timer whenever the reading changes, and accept only after a stable interval. Lesson 8 helped with keeping the input and lamp behind interfaces. I initially had to reason out that the task's high voltage means open, so closed is !high; its examples require the interval to be measured from the first changed reading and output only when acceptance changes.",
   "confusing": [
    {
-    "where": "read/06-edges-and-poll.md — poll: is there something to read?",
-    "what": "I had to separate poll's positive return count from the event type, which is in revents."
+    "where": "read/04-asking-for-a-pin.md — The values: which lines, and what",
+    "what": "I got confused about which request fields have to be set explicitly and which are left zero."
+   },
+   {
+    "where": "read/06-edges-and-poll.md — The notes wait in a queue",
+    "what": "The queue replacement behavior took several re-reads to understand: old edges disappear, not new ones."
    },
    {
     "where": "read/07-one-press-many-edges.md — Wait until it is quiet",
-    "what": "I found it non-obvious why every bounce restarts the waiting period and why a long debounce can erase a short press."
-   },
-   {
-    "where": "read/08-a-panel-for-the-parts.md — Three words that catch mistakes",
-    "what": "I had to think through why a virtual destructor matters when deleting a derived object through a base pointer."
+    "what": "I initially mixed up the physical edge time and the later time after debounce."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [
-   "For the new task, I used the specification's definition of high/closed rather than a lesson-specific GPIO input interface; no outside material was used."
-  ],
+  "needed_but_not_taught": [],
   "errors_found": [],
-  "hardest_step": "Getting the new task's candidate state and timer reset behavior right without seeing its test."
+  "hardest_step": "withheld: about the hidden task",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "46b0263cf91d4915af9a3814e746ea95",
-  "pack": "sha256:e7e07ee2c51854251da3afaaaaad59aefcdba766cb1437dc6bf38ea99169752e",
-  "source": "sha256:0d270e6b23f661e8676bcacd17331203c027ed9c894fe9edcda86560e51deec1",
-  "revision": "681db2ae572b1125f865045c73cca9eeb4ce52ec",
-  "graded": "2026-12-30T02:41:26-05:00",
+  "pack_id": "ac10e85d3b3d4c4b91e0a6837330e7b0",
+  "pack": "sha256:505084a325cc6ac82b5539601f49af681716b2d36e117bf940af6435462408c8",
+  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
+  "revision": "e68db026ba895f3ba4dbaaf2514105325411d436",
+  "graded": "2026-12-30T03:54:24-05:00",
   "handed_in": [
    "quiz",
-   "task",
-   "lab"
+   "task"
   ]
  }
 }

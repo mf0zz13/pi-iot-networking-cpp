@@ -28,52 +28,53 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "16/16",
-  "test_runs": 1,
+  "test_runs": 2,
   "learned": [
-   "A GPIO output needs a resistor in line with the LED: the LED keeps about 2 V for itself and does not limit its own current, so with 330 ohm about 4 mA flows, inside the 8 mA per pin and 50 mA total limits. The resistor protects the pin; drive strength does not.",
-   "To use a pin you open /dev/gpiochip0, fill a zeroed gpio_v2_line_request struct, and ioctl it; the kernel gives back a line descriptor that owns the pin until it is closed. Values go through a struct with mask and bits, and mask must be set or the call fails with EINVAL.",
-   "A button needs a pull-up so an open button reads high; ACTIVE_LOW turns that round so pressed reads 1. The kernel queues edges with timestamps (16 at most, oldest lost), poll says when one waits, and debounce is set in microseconds so one press gives one event. Programs talk to OutputPin and InputPin, and FakeInput uses a pipe so poll still works in tests."
+   "A pin is one line of the kernel's chip: I ask for it with a filled-in struct and an ioctl, and I get back a new descriptor that owns that line until I close it.",
+   "Pressed means low on this board: the pull-up keeps an open button high, and the ACTIVE_LOW flag makes the kernel report pressed as 1, so a rising edge is a press.",
+   "The kernel keeps only the latest 16 unread edges and lets poll() on the line's descriptor say when something waits, so a late program gets the newest events, not all of them. Interfaces (OutputPin, InputPin) let one function run with real pins and with fakes, and a pipe gives a fake a real descriptor for poll."
   ],
   "confusing": [
    {
-    "where": "read/07-one-press-many-edges.md, heading 'Let the kernel do it'",
-    "what": "The text says it is not decided whether the kernel's debounced timestamp is the moment of the wire change or the end of the quiet time, and that it was not measured. I could not tell what timestamp a debounced event really carries, and that matters for measuring press length."
+    "where": "read/04-asking-for-a-pin.md, section 'The values: which lines, and what'",
+    "what": "I could follow the rule 'mask = 1' but not really why the kernel needs two numbers (mask and bits) for one line. I understood it only by copying the example."
    },
    {
-    "where": "read/03-wire-the-board.md, heading 'The button sits across the gap'",
-    "what": "I could follow the rule to use diagonal legs (24e and 26f), but the two drawings of the joined pairs were hard for me to picture, so I trusted the rule without seeing why the other pairing fails."
+    "where": "read/05-a-pin-that-listens.md, section 'The wrong spring' and 'Pressed means low'",
+    "what": "The table that says which of open or pressed reads which value with pull-up, pull-down and none took me a long time; I needed the 'Check yourself' answers to be sure of it."
    },
    {
-    "where": "read/04-asking-for-a-pin.md, heading 'The values: which lines, and what'",
-    "what": "It says mask is always 1 for one line and that 'Module 04 explains bits properly', but module 04 is not in my pack. I used mask = 1 and bits = 0 or 1 on trust, without knowing what the other 63 switches mean."
+    "where": "read/07-one-press-many-edges.md, section 'Let the kernel do it'",
+    "what": "The text says the kernel may stamp a debounced event at the change or at the end of the quiet time, and that it is not measured."
    }
   ],
   "undefined_terms": [
-   "std::in_range (used in the lab starter's GpioInput constructor, never explained)",
-   "ssize_t (used in every read/write example, never explained)",
-   "EAGAIN and EINTR were named in the lab as errno values to handle, but the difference from EINVAL was only shown in passing"
+   "std::in_range (used in the starter's GpioInput constructor)",
+   "std::chrono::ceil, std::chrono::floor and std::chrono::round (used in tutorial steps 3 to 5)",
+   "pipe2 with O_NONBLOCK, used before its flags are explained in full (the lesson gives the meaning only in one sentence)",
+   "the 'Valgrind' table in module 01, lesson 6, which the lab refers to, is not in my pack"
   ],
   "needed_but_not_taught": [
-   "std::in_range from <utility>: I used it to read the lab's range check and had to look up its meaning myself. (Looking it up would be outside the pack, so I did not; I worked it out from the context of the 32-bit field and the cast.)",
-   "The meaning of mask versus bits for several lines (module 04 is referenced but not in this pack). For the Turnstile I only needed the single-line case.",
-   "For the task (Turnstile): the lessons teach debouncing with a timer that restarts at each change (lesson 7) and the pull-up with pressed = LOW (lesson 5), but do not teach a counting rule for 'the first reading of a new state starts the settle time, and settle 0 accepts on the first tick'. I worked that rule out from the task text myself.",
-   "How to install Valgrind on this Pi without sudo, or where to find an unpacked copy, is not in the lessons. check.sh mentions it, but the course pack gives no way to get it."
+   "How to run SAN=1 when valgrind is not installed and sudo asks for a password. The check fails at configure time, so no test runs."
   ],
   "errors_found": [
-   "Running 'SAN=1 BUILD_ROOT=... ./check.sh 03' stops at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed on this Pi, and sudo asks for a password this session cannot give, so the second required command (SAN=1, 16/16) could not be run. The plain run passed 16/16.",
-   "Quiz question 11 says the GpioOutput has 'its LED switched on when it goes out of scope'. Lessons 3 and 4 say the destructor gives the pin back but does not switch the LED off. I answered from the lessons (the last option); the question's premise is misleading.",
-   "The bench check (lab_bench_check on the real board) was not run: I did not touch real GPIO pins in this session. Only the fake-pin tests were run."
+   "SAN=1 ./check.sh 03 stopped at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed here and sudo needs a password, so I could not run the second check. The first check (16/16) passed.",
+   "The lab's note refers to a table in module 01, lesson 6 for Valgrind problems; in my pack that lesson only says what Valgrind does, not how to fix a missing install."
   ],
-  "hardest_step": "The new task, Turnstile: deciding when a candidate state starts and how the 'at least settle has passed' rule works with settle = 0 and with a reading that goes back to the accepted state. I had to reason it out from the examples in task.md, and I checked it only against the two given examples with my own harness.",
-  "explain_back": "A resistor always goes in line with an LED, because the LED takes about 2 V for itself and does nothing to stop its own current; with 330 ohm about 4 mA flows, which keeps each pin under the 8 mA limit and the whole board under 50 mA. The resistor is what protects the pin, not the drive-strength setting. To talk to the hardware, the program opens /dev/gpiochip0, asks the kernel for a line with a zeroed request struct, and gets back a descriptor that owns that pin until it is closed; the value calls need the mask set or the kernel refuses them. A button needs the pull-up so an open button reads high, ACTIVE_LOW makes pressed read as 1, and the kernel queues the press and release edges with timestamps so poll can tell the program when one waits.",
-  "task_notes": "Lesson 5 (the pull-up, and pressed means the pin reads LOW, so closed is !high()) and lesson 7 (wait until the contact is quiet, restarting the wait at every change) helped most with the Turnstile. Lessons 8 and 9 helped with the two interfaces, InputLine and Lamp, and with the idea that a fake can stand in for a real part. What I missed: the lessons do not say what happens to the settle timer when the reading flips back to the accepted state before it runs out, or whether settle 0 should accept on the very first tick. I worked both out from the task text myself, and I did not look at the test."
+  "hardest_step": "withheld: about the hidden task",
+  "explain_back": {
+   "1_power_and_current": "An LED needs a closed loop back to GND and a resistor, because Ohm's law gives the current as volts across the resistor divided by ohms. With 330 ohms a red LED takes about 4 mA, and the Pi allows at most 8 mA per pin and 50 mA for all pins together. The resistor is what protects a pin; the drive-strength setting does not.",
+   "2_talking_to_the_kernel": "The kernel owns the pins, so my program opens /dev/gpiochip0, fills in a request struct and calls ioctl to get a descriptor for one line. Values are set and read with a mask and bits, and the kernel debounces the button and queues its edges so poll() can wait for them without me looking every 100 ms.",
+   "3_interfaces_and_fakes": "The program talks to OutputPin and InputPin, not to the pins, so the same code runs with real parts or with fakes. The fakes keep the same promises and show what a test needs, and a pipe gives the fake button a real descriptor for poll."
+  },
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "46b0263cf91d4915af9a3814e746ea95",
-  "pack": "sha256:e7e07ee2c51854251da3afaaaaad59aefcdba766cb1437dc6bf38ea99169752e",
-  "source": "sha256:0d270e6b23f661e8676bcacd17331203c027ed9c894fe9edcda86560e51deec1",
-  "revision": "681db2ae572b1125f865045c73cca9eeb4ce52ec",
-  "graded": "2026-12-30T02:42:35-05:00",
+  "pack_id": "ac10e85d3b3d4c4b91e0a6837330e7b0",
+  "pack": "sha256:505084a325cc6ac82b5539601f49af681716b2d36e117bf940af6435462408c8",
+  "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
+  "revision": "e68db026ba895f3ba4dbaaf2514105325411d436",
+  "graded": "2026-12-30T03:55:13-05:00",
   "handed_in": [
    "quiz",
    "task",

@@ -555,6 +555,15 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T02:53:41-05:00"
+  },
+  {
+   "id": "03-W55",
+   "what": "Lesson 9: on the bench Pi, './build/m03/fake_rules' prints the lines the lesson shows under its pi@sentinel prompt (so far run on studio only; it uses fakes, no wires needed, but bench.py run is closed until the LEDs are wired)",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:00:16-05:00"
   }
  ]
 }

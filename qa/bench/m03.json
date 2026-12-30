@@ -9,14 +9,15 @@
  "confirmed": [
   "bench.py test 03 with NK_SIM=1 (pretend hardware), reference solution at eff75ba: plain passed (1 s), memory checkers passed (7 s). The bench reused the build of the 00:35 run at 756d746 (same code fingerprint sha256:b094f3b7…), where the two runs took 41 s and 52 s; ctest ran again this time",
   "Board, system, compiler and OpenSSL series are those SYLLABUS.md names",
-  "NOT on the bench, on studio with NK_SIM=1: led_budget, which_pin 22/17/4, led_walk, bounce 0/1/5/100/20, panel, pipe_events, toggle, crossing, crossing test, the three edits of lesson 8, toggle without the if and both broken tutorial tests gave the outputs the lessons show; check.sh 03 gave 0/16 on the starter and 16/16 on the solution (without SAN=1)"
+  "bench.py test 03 again at e68db02 (one comment line changed in the lab's header, code fingerprint sha256:787bb50e…): NK_SIM=1, plain passed (44 s), memory checkers passed (56 s)",
+  "NOT on the bench, on studio with NK_SIM=1: led_budget, which_pin 22/17/4, led_walk, bounce 0/1/5/100/20, panel, pipe_events, toggle, fake_rules (new in lesson 9, run at 59cf7e1), crossing, crossing test, the three edits of lesson 8, toggle without the if and both broken tutorial tests gave the outputs the lessons show; check.sh 03 gave 0/16 on the starter and 16/16 on the solution (without SAN=1)"
  ],
  "changed": [],
  "module": "03",
  "by": "course-checker",
- "when": "2026-12-30T02:53:42-05:00",
- "source": "sha256:0d270e6b23f661e8676bcacd17331203c027ed9c894fe9edcda86560e51deec1",
- "revision": "eff75ba3ea24958e037a31b1ee89da3f65ffaf41",
+ "when": "2026-12-30T04:00:30-05:00",
+ "source": "sha256:e0eed942d21a8b5f91d1a57204c0b2f0a3aae774f4ea520cb1c6ad8436522e37",
+ "revision": "e68db026ba895f3ba4dbaaf2514105325411d436",
  "verdict": "wired checks deferred",
  "not_checked": [
   "03-W01: > **On the bench:** Nothing is connected yet. Sort your parts on the table, away from the Pi: three LEDs, and three resistors that you have checked, ring by ring, against the table. Hold up each LED and find its long leg.",
@@ -72,6 +73,7 @@
   "03-W51: Lesson 5, after the two runs: tap the button as briefly as possible, several times, while 'button_level turned' runs; some taps do not show up in the output (the program looks once every 100 ms)",
   "03-W52: Lesson 3: gpioset and gpioget run as user pi without sudo, 'ls -l /dev/gpiochip0' shows group gpio, and pinout or gpioinfo confirms that gpiochip0 is the chip of the 40-pin header",
   "03-W53: Lessons 1, 2, 3, 7, 8, 9 and tutorial steps 1, 2, 5, 6: led_budget, which_pin 22/17/4, NK_SIM=1 led_walk, bounce 0/1/5/100, panel, pipe_events, toggle, and NK_SIM=1 crossing and crossing test print on the bench Pi what the lessons show (no wires needed, but bench.py run is closed until the LEDs are wired)",
-  "03-W54: On the bench Pi, by hand: the edits of lesson 8 (override, 'Lamp plain;', no virtual destructor), lesson 9 'Now break it' and tutorial step 6 give the printed messages and FAIL lines; ./check.sh 03 on the untouched starter ends 0/16 and SAN=1 ./check.sh 03 on a finished lab ends 16/16"
+  "03-W54: On the bench Pi, by hand: the edits of lesson 8 (override, 'Lamp plain;', no virtual destructor), lesson 9 'Now break it' and tutorial step 6 give the printed messages and FAIL lines; ./check.sh 03 on the untouched starter ends 0/16 and SAN=1 ./check.sh 03 on a finished lab ends 16/16",
+  "03-W55: Lesson 9: on the bench Pi, './build/m03/fake_rules' prints the lines the lesson shows under its pi@sentinel prompt (so far run on studio only; it uses fakes, no wires needed, but bench.py run is closed until the LEDs are wired)"
  ]
 }

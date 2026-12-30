@@ -14,6 +14,7 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 4. Final reading test for modules 13, 14, 15, 16, 20 and 22.
 5. Small points from the final readers: module 04 uses `offsetof`, `std::endian`, `std::is_signed_v` and `std::invalid_argument` without teaching them; module 17 questions 8 and 11 and module 21 question 8 rest on inference; module 19 lesson 2 cites an ICMP code that module 18 does not list.
 6. **Nothing has run on wired hardware.** The software tests of modules 01, 02 and 10 have run on the bench Pi with pretend pins, nothing else. Check first: the wiring in modules 03 and 05, `i2cdetect` output, the router steps in module 19 lesson 5 (with a screen and keyboard attached), and the service and update steps in module 21.
+7. Module 03 has not passed the ready gate: in the third student round (30 December) one reader scored 6 of 12 and did not do the lab, after skipping lessons 8 and 9 and the tutorial. Mike decides whether that trial counts (card `t_6650f6c2`, finding 03-35).
 
 <!-- hardware status: begin. hermes/scripts/wired.py writes this block, nobody edits it -->
 
@@ -23,7 +24,7 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 |---|---|
 | 01 | NOT verified. wired checks: 16 waiting |
 | 02 | NOT verified. wired checks: 16 waiting |
-| 03 | NOT verified. wired checks: 54 waiting |
+| 03 | NOT verified. wired checks: 55 waiting |
 | 04 | NOT verified. no record yet |
 | 05 | NOT verified. no record yet |
 | 06 | NOT verified. no record yet |
