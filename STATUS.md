@@ -24,7 +24,7 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 | 01 | NOT verified. wired checks: 16 waiting |
 | 02 | NOT verified. wired checks: 16 waiting |
 | 03 | NOT verified. wired checks: 55 waiting |
-| 04 | NOT verified. no record yet |
+| 04 | NOT verified. wired checks: 16 waiting |
 | 05 | NOT verified. no record yet |
 | 06 | NOT verified. no record yet |
 | 07 | NOT verified. no record yet |
