@@ -397,6 +397,28 @@
    "claim": "module changed since the students took it",
    "evidence": "evidence.py 03 at edd20d5: blind, luna and haiku are stale, made from e90a9533bd.",
    "suggestion": "box.py pack 03, a new student round in the three rooms, box.py grade 03.",
+   "status": "closed",
+   "closed_by": "course-checker",
+   "closure_evidence": "box.py pack 03 sealed pack 46b0263cf91d at 681db2a; cards t_07b81519, t_28afbe32, t_d7384e4a all done and handed in; box.py grade 03 (Valgrind on PATH): blind quiz 5/12, reasons 12/12, task passed; Luna quiz 9/12, lab passed, task passed; Haiku quiz 11/12, lab passed, task passed. This closes only the staleness. Luna is below the ready gate's 10/12 (wrong: 7, 8, 10, as in round 1). Keys of 7, 8, 10 checked by running: fakes give off/2 entries and '[red] ON'/3 entries; toggle.cpp without the if exits 1 at its self-test, 0 gpiochip opens (NK_SIM=1). Lesson 9 states each rule outright, so no course finding was made of it."
+  },
+  {
+   "id": "03-33",
+   "severity": "minor",
+   "from": "course-checker",
+   "where": "code/m03-gpio/lab/starter/include/nk/gpio.hpp:119; content/m03/lab.md",
+   "claim": "The lab's given code uses std::in_range, which nothing before the lab explains.",
+   "evidence": "grep in_range over content/m01 to m03: only meta.json and lab-review.md (lines 241, 256), which is read after the lab. Added to the starter in 756d746. lab.md and the starter's comment say what the check is for, not what the function is. AUTHORING.md: a term never taught is taught in place. The Haiku student of round 2 had to guess it.",
+   "suggestion": "One comment line above the check in the starter (and the solution, if it is to match): std::in_range<T>(n), from <utility>, asks whether n fits into T. It changes code the students get, so their results become stale.",
+   "status": "open"
+  },
+  {
+   "id": "03-34",
+   "severity": "minor",
+   "from": "course-checker",
+   "where": "content/m03/quiz.json, question 11",
+   "claim": "The first sentence of question 11 can be read as if the destructor switched the LED on.",
+   "evidence": "'An nk::GpioOutput has its LED switched on when it goes out of scope.' The intended sense is that the LED is lit at that moment. The Haiku student of round 2 reported the other reading (and still answered correctly).",
+   "suggestion": "'The LED of an nk::GpioOutput is lit at the moment the object goes out of scope. What does the class do then?' Changing the quiz makes the student results stale.",
    "status": "open"
   }
  ]

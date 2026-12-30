@@ -29,46 +29,46 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "13/13",
-  "test_runs": 2,
+  "tests_passed": "16/16",
+  "test_runs": 3,
   "learned": [
-   "A new state needs to stay consistent for a quiet period before I should accept it. If an opposite reading comes first, the quiet timer starts over.",
-   "The GPIO code can sit behind an interface, so the main logic does not need to know whether a real pin or a fake is doing the work. A fake should obey the interface closely and expose enough history to catch mistakes.",
-   "A button can bounce and create several electrical changes from one physical press. Debouncing filters those changes, but a setting that is too long can hide a brief press."
+   "A GPIO pin has a job and a limit: an LED needs its own resistor, and even safe total current can hide an overloaded single pin.",
+   "For a button input, the pull-up makes released and pressed states different; active-low makes the program's pressed value intuitive, and the kernel can queue timed edges for poll.",
+   "An interface lets the same program logic use real hardware or fakes. Fakes can check the logic quickly, but cannot prove the wiring or kernel request is right."
   ],
+  "explain_back": [
+   "A pin is a signal connection, not a power outlet. Use a resistor with an LED and check both the current on each pin and the total.",
+   "A button input needs a known resting voltage, so the pull-up holds it high until the button grounds it. The kernel can flip that meaning, debounce the contact, and keep edge events so the program can sleep instead of repeatedly checking.",
+   "The program can speak to a simple interface instead of directly to a device. A fake can act like the device for tests, but real wiring and actual pin requests still need their own checks."
+  ],
+  "task_notes": "Lesson 7's quiet-time debounce rule helped: restart the candidate timer whenever the reading changes, and accept only after a stable interval. Lesson 8 helped with keeping the input and lamp behind interfaces. I initially had to reason out that the task's high voltage means open, so closed is !high; its examples require the interval to be measured from the first changed reading and output only when acceptance changes.",
   "confusing": [
    {
-    "where": "read/04-asking-for-a-pin.md — The values: which lines, and what",
-    "what": "I had to pause to understand that mask names the requested lines while bits contains their values; setting bits alone does not select a line."
-   },
-   {
-    "where": "read/06-edges-and-poll.md — The notes wait in a queue",
-    "what": "I initially mixed up the timestamp of an event with when my program finally reads it, and needed to keep the bounded queue behavior in mind."
+    "where": "read/06-edges-and-poll.md — poll: is there something to read?",
+    "what": "I had to separate poll's positive return count from the event type, which is in revents."
    },
    {
     "where": "read/07-one-press-many-edges.md — Wait until it is quiet",
-    "what": "The rule for restarting the settle period made sense, but I had to trace the example to see why a too-long interval can erase a short press entirely."
+    "what": "I found it non-obvious why every bounce restarts the waiting period and why a long debounce can erase a short press."
+   },
+   {
+    "where": "read/08-a-panel-for-the-parts.md — Three words that catch mistakes",
+    "what": "I had to think through why a virtual destructor matters when deleting a derived object through a base pointer."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
-   "For the new task's timer, I used chrono duration comparison and class member initialization; these are basic C++ ideas I already knew, but the task text did not teach them."
+   "For the new task, I used the specification's definition of high/closed rather than a lesson-specific GPIO input interface; no outside material was used."
   ],
   "errors_found": [],
-  "hardest_step": "Keeping the candidate state and its start time straight while implementing the nonblocking settle rule.",
-  "explain_back": [
-   "A new state needs to stay consistent for a quiet period before I should accept it. If an opposite reading comes first, the quiet timer starts over.",
-   "The GPIO code can sit behind an interface, so the main logic does not need to know whether a real pin or a fake is doing the work. A fake should obey the interface closely and expose enough history to catch mistakes.",
-   "A button can bounce and create several electrical changes from one physical press. Debouncing filters those changes, but a setting that is too long can hide a brief press."
-  ],
-  "task_notes": "Lesson 7's debounce lesson helped most: I translated its quiet-time idea to repeated readings and kept a candidate state plus its first-seen time. I initially missed that a reading matching the already-accepted state must cancel the pending candidate; I added that reset."
+  "hardest_step": "Getting the new task's candidate state and timer reset behavior right without seeing its test."
  },
  "evidence": {
-  "pack_id": "6121c669e39c45ca9aecd7814a5d6500",
-  "pack": "sha256:05ae0a176332f938efe8fb7b0d2883c31ed4d01e2c22104a786f31fbdf4b3126",
-  "source": "sha256:d3dc71681a7cc717829e426e70314d4acbd756e7b5ffc3706371acffad660077",
-  "revision": "e90a9533bd522895ae7b65c6a418ad84018336dd",
-  "graded": "2026-12-29T23:33:51-05:00",
+  "pack_id": "46b0263cf91d4915af9a3814e746ea95",
+  "pack": "sha256:e7e07ee2c51854251da3afaaaaad59aefcdba766cb1437dc6bf38ea99169752e",
+  "source": "sha256:0d270e6b23f661e8676bcacd17331203c027ed9c894fe9edcda86560e51deec1",
+  "revision": "681db2ae572b1125f865045c73cca9eeb4ce52ec",
+  "graded": "2026-12-30T02:41:26-05:00",
   "handed_in": [
    "quiz",
    "task",

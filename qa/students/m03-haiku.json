@@ -3,7 +3,7 @@
  "module": "03",
  "quiz": {
   "module": "03",
-  "score": 12,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
@@ -15,64 +15,65 @@
     4
    ],
    "course": [
-    4,
+    3,
     4
    ]
   },
-  "wrong": []
+  "wrong": [
+   10
+  ]
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "13/13",
+  "tests_passed": "16/16",
   "test_runs": 1,
   "learned": [
-   "Current through an LED comes from Ohm's law with the voltage left over after the LED's own drop, so a 330 ohm resistor on a red LED gives about 4 mA; the resistor is what protects the pin, and the Pi 4B limits are 8 mA per pin and 50 mA in total.",
-   "A line is requested from /dev/gpiochip0 with an ioctl that takes a struct; the answer is a new descriptor that owns the pin until it is closed, and the value is read or set through a mask and bits, with the pull-up and ACTIVE_LOW flags deciding what 1 means for a button.",
-   "A button bounces, so the kernel's debounce time decides which presses count, and poll on the line descriptor sleeps until an edge is queued; behind the OutputPin and InputPin interfaces a FakeInput can use a pipe so the logic is tested without hardware."
+   "A GPIO output needs a resistor in line with the LED: the LED keeps about 2 V for itself and does not limit its own current, so with 330 ohm about 4 mA flows, inside the 8 mA per pin and 50 mA total limits. The resistor protects the pin; drive strength does not.",
+   "To use a pin you open /dev/gpiochip0, fill a zeroed gpio_v2_line_request struct, and ioctl it; the kernel gives back a line descriptor that owns the pin until it is closed. Values go through a struct with mask and bits, and mask must be set or the call fails with EINVAL.",
+   "A button needs a pull-up so an open button reads high; ACTIVE_LOW turns that round so pressed reads 1. The kernel queues edges with timestamps (16 at most, oldest lost), poll says when one waits, and debounce is set in microseconds so one press gives one event. Programs talk to OutputPin and InputPin, and FakeInput uses a pipe so poll still works in tests."
   ],
-  "explain_back": [
-   "Each LED needs a resistor in line with it, because the LED keeps about 2 volts for itself and does not limit its own current. A 330 ohm resistor on the 1.3 volts that are left gives about 4 mA, and the pin must stay under 8 mA alone and 50 mA together.",
-   "The program asks the kernel for a pin through the chip file with one ioctl and a form, and gets back a descriptor that owns the pin until it is closed. For the button, the pull-up keeps the pin high while open, and ACTIVE_LOW makes a press read as 1.",
-   "A button sends a burst of edges on each press, so debouncing waits until the wire is quiet, and poll sleeps until an edge is waiting. The panel interfaces let the same logic run with a fake button that uses a pipe, so it can be tested without hardware."
-  ],
-  "task_notes": "Lesson 05 (pull-up, reading pressed as LOW) and lesson 07 (debounce: every change restarts the quiet time, only a settled level counts) helped most with the Turnstile; lesson 08 (interfaces, virtual functions, reference members) helped with the InputLine and Lamp panels. I missed the exact polling rule: the lessons debounce by kernel events and by a lookahead model, not by one reading per tick, so the 'every reading since the state first appeared' rule and the reset on a reading of the accepted state were my own reading of task.md. I checked only the two examples from task.md with my own scratch driver in build-lab, not the hidden test.",
   "confusing": [
    {
-    "where": "read/07-one-press-many-edges.md, '## See it in C++' (bounce.cpp, debounce())",
-    "what": "debounce() looks at raw[i + 1] before it decides, which needs the future; a live program cannot do that, and the text does not explain how the kernel or a tick-based loop avoids it."
+    "where": "read/07-one-press-many-edges.md, heading 'Let the kernel do it'",
+    "what": "The text says it is not decided whether the kernel's debounced timestamp is the moment of the wire change or the end of the quiet time, and that it was not measured. I could not tell what timestamp a debounced event really carries, and that matters for measuring press length."
    },
    {
-    "where": "read/09-a-button-nobody-presses.md, '## Check yourself' / toggle real experiment",
-    "what": "The text does not say what the green LED does at press and release when the if is removed; quiz question 10 did not match my reading (on at the press, off at the release), so I picked the closest option."
+    "where": "read/03-wire-the-board.md, heading 'The button sits across the gap'",
+    "what": "I could follow the rule to use diagonal legs (24e and 26f), but the two drawings of the joined pairs were hard for me to picture, so I trusted the rule without seeing why the other pairing fails."
    },
    {
-    "where": "read/lab.md, '## Test it'",
-    "what": "The text says the lab is finished when SAN=1 also ends with 13/13, but gives no fallback when valgrind and libc6-dbg are not installed; SAN=1 fails at configure on this Pi."
+    "where": "read/04-asking-for-a-pin.md, heading 'The values: which lines, and what'",
+    "what": "It says mask is always 1 for one line and that 'Module 04 explains bits properly', but module 04 is not in my pack. I used mask = 1 and bits = 0 or 1 on trust, without knowing what the other 63 switches mean."
    }
   ],
   "undefined_terms": [
-   "uAPI (in the lab header comment, before lesson 4 names version 2 of the interface)",
-   "settle (task term, given in task.md with no lesson explanation)",
-   "tick (task term for one reading at a time, not explained in any lesson)"
+   "std::in_range (used in the lab starter's GpioInput constructor, never explained)",
+   "ssize_t (used in every read/write example, never explained)",
+   "EAGAIN and EINTR were named in the lab as errno values to handle, but the difference from EINVAL was only shown in passing"
   ],
   "needed_but_not_taught": [
-   "A polling state machine: one reading per call, a candidate state that restarts on any reading of the accepted state, and a settle time measured from the first reading. The lessons teach debouncing from kernel events, not from readings taken at given times.",
-   "What to do when a sanitizer check needs packages that are not installed on the Pi."
+   "std::in_range from <utility>: I used it to read the lab's range check and had to look up its meaning myself. (Looking it up would be outside the pack, so I did not; I worked it out from the context of the 32-bit field and the cast.)",
+   "The meaning of mask versus bits for several lines (module 04 is referenced but not in this pack). For the Turnstile I only needed the single-line case.",
+   "For the task (Turnstile): the lessons teach debouncing with a timer that restarts at each change (lesson 7) and the pull-up with pressed = LOW (lesson 5), but do not teach a counting rule for 'the first reading of a new state starts the settle time, and settle 0 accepts on the first tick'. I worked that rule out from the task text myself.",
+   "How to install Valgrind on this Pi without sudo, or where to find an unpacked copy, is not in the lessons. check.sh mentions it, but the course pack gives no way to get it."
   ],
   "errors_found": [
-   "check.sh SAN=1 03 fails at cmake configure with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. I did not install anything; the normal run passed 13/13. (This failed configure is not counted in test_runs.)",
-   "read/07 bounce.cpp: its debounce() uses the next change as a lookahead, which a live program cannot use; the text presents it as the rule without saying so."
+   "Running 'SAN=1 BUILD_ROOT=... ./check.sh 03' stops at configure with 'SAN=1: ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed on this Pi, and sudo asks for a password this session cannot give, so the second required command (SAN=1, 16/16) could not be run. The plain run passed 16/16.",
+   "Quiz question 11 says the GpioOutput has 'its LED switched on when it goes out of scope'. Lessons 3 and 4 say the destructor gives the pin back but does not switch the LED off. I answered from the lessons (the last option); the question's premise is misleading.",
+   "The bench check (lab_bench_check on the real board) was not run: I did not touch real GPIO pins in this session. Only the fake-pin tests were run."
   ],
-  "hardest_step": "The Turnstile tick rule (task/answer.hpp): deciding when a new state is accepted, and when a reading resets the candidate, from the rule text alone."
+  "hardest_step": "The new task, Turnstile: deciding when a candidate state starts and how the 'at least settle has passed' rule works with settle = 0 and with a reading that goes back to the accepted state. I had to reason it out from the examples in task.md, and I checked it only against the two given examples with my own harness.",
+  "explain_back": "A resistor always goes in line with an LED, because the LED takes about 2 V for itself and does nothing to stop its own current; with 330 ohm about 4 mA flows, which keeps each pin under the 8 mA limit and the whole board under 50 mA. The resistor is what protects the pin, not the drive-strength setting. To talk to the hardware, the program opens /dev/gpiochip0, asks the kernel for a line with a zeroed request struct, and gets back a descriptor that owns that pin until it is closed; the value calls need the mask set or the kernel refuses them. A button needs the pull-up so an open button reads high, ACTIVE_LOW makes pressed read as 1, and the kernel queues the press and release edges with timestamps so poll can tell the program when one waits.",
+  "task_notes": "Lesson 5 (the pull-up, and pressed means the pin reads LOW, so closed is !high()) and lesson 7 (wait until the contact is quiet, restarting the wait at every change) helped most with the Turnstile. Lessons 8 and 9 helped with the two interfaces, InputLine and Lamp, and with the idea that a fake can stand in for a real part. What I missed: the lessons do not say what happens to the settle timer when the reading flips back to the accepted state before it runs out, or whether settle 0 should accept on the very first tick. I worked both out from the task text myself, and I did not look at the test."
  },
  "evidence": {
-  "pack_id": "6121c669e39c45ca9aecd7814a5d6500",
-  "pack": "sha256:05ae0a176332f938efe8fb7b0d2883c31ed4d01e2c22104a786f31fbdf4b3126",
-  "source": "sha256:d3dc71681a7cc717829e426e70314d4acbd756e7b5ffc3706371acffad660077",
-  "revision": "e90a9533bd522895ae7b65c6a418ad84018336dd",
-  "graded": "2026-12-29T23:35:50-05:00",
+  "pack_id": "46b0263cf91d4915af9a3814e746ea95",
+  "pack": "sha256:e7e07ee2c51854251da3afaaaaad59aefcdba766cb1437dc6bf38ea99169752e",
+  "source": "sha256:0d270e6b23f661e8676bcacd17331203c027ed9c894fe9edcda86560e51deec1",
+  "revision": "681db2ae572b1125f865045c73cca9eeb4ce52ec",
+  "graded": "2026-12-30T02:42:35-05:00",
   "handed_in": [
    "quiz",
    "task",
