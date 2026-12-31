@@ -1,0 +1,263 @@
+{
+ "module": "06",
+ "checks": [
+  {
+   "id": "06-W01",
+   "place": "01-four-envelopes.md › The practice network › 1",
+   "what": "Lesson 1: './build/m06/peel_frame' prints the five lines of the lesson. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W02",
+   "place": "02-is-there-a-link.md › Run it › 1",
+   "what": "Lesson 2: with a network cable to a modern router, './build/m06/link_info' shows eth0 with up, 1 and 1000 (100 with an old router). wlan0 shows ? for the speed. Note the real lines",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W03",
+   "place": "02-is-there-a-link.md › What a link doesn't tell you › 1",
+   "what": "Lesson 2: 'mktemp ~/carrier-XXXXXX' makes a new file, and the loop writes carrier into it for 30 seconds while the network cable is pulled for about 3 seconds. It goes on although the SSH window freezes",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W04",
+   "place": "02-is-there-a-link.md › What a link doesn't tell you › 2",
+   "what": "Lesson 2: that file holds ones, then zeros, then ones, and more zeros than seconds waited, because both sides need a moment to agree on a speed. Note the number of zeros and the seconds. With SSH through the cable, the window freezes and then continues",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W05",
+   "place": "03-who-has-this-address.md › Run it › 1",
+   "what": "Lesson 3: './build/m06/neighbours' lists the router and the computer of the SSH session; after a ping to an address that nobody has, a line 'asked on ..., nobody answered' appears. 'ip neigh' shows the states of the lesson's table (REACHABLE, STALE, DELAY, FAILED or INCOMPLETE)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W06",
+   "place": "04-one-number.md › In which order do the bytes lie? › 1",
+   "what": "Lesson 4: 'ip -br addr' shows the Pi's IPv4 address in one line per interface; one_number prints the hex number worked out on paper",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W07",
+   "place": "05-read-it-strictly.md › Moving along a text › 1",
+   "what": "Lesson 5: 'ping -c 1 127.1' and 'ping -c 1 0x7f.1' both go to 127.0.0.1 (seen so on the studio Pi)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W08",
+   "place": "06-near-or-far.md › A prefix that doesn't end at a dot › 1",
+   "what": "Lesson 6: same_network with the Pi's own address and mask in the first network says near for a laptop in the same network and far for 1.1.1.1",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W09",
+   "place": "07-edges-of-a-subnet.md › Run it › 1",
+   "what": "Lesson 7: with the obvious mask formula in the lab, 'SAN=1 ./check.sh 06' names file, line and 'shift exponent 32 is too large'",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W10",
+   "place": "08-the-next-hop.md › Run it › 1",
+   "what": "Lesson 8: default_route prints the real router (two lines with cable and Wi-Fi), pings to it and to 1.1.1.1 are answered, and 'ip route get 1.1.1.1' names the router behind via",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W11",
+   "place": "09-a-borrowed-address.md › Who does this on your Pi? › 1",
+   "what": "Lesson 9: 'nmcli -f IP4 device show eth0' (or wlan0). PREDICTION: compare names, order and layout of the lines (ADDRESS, GATEWAY, two ROUTE lines with dst, nh, mt, DNS) and the metric (100 for cable, 600 for Wi-Fi). Agents may not run nmcli: Mike runs it, and changes nothing",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W12",
+   "place": "09-a-borrowed-address.md › Two ways out › 1",
+   "what": "Lesson 9: 'ip route' shows 'proto dhcp' and a metric; 'ip addr show' has valid_lft, and it is smaller after a minute",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W13",
+   "place": "10-which-program.md › What a closed door tells you › 1",
+   "what": "Lesson 10: knocking at 'nc -l 9000' on the Pi from a laptop works (Test-NetConnection on Windows); with 'nc -l 127.0.0.1 9000' the laptop gets 'Connection refused'",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W14",
+   "place": "11-two-ways-to-send.md › See it in a window: Wireshark › 1",
+   "what": "Lesson 11: a reading sent from the Pi with nc -N arrives at a laptop that listens with 'nc -l 9000' (Linux or macOS). The Wireshark steps: 'sudo tcpdump -i lo -w - port 9000 > \"$file\"' says about 8 packets captured, scp fetches the file, and Wireshark shows a line with Len=11 and Length 77",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W15",
+   "place": "12-the-way-back.md › Who has to call first? › 1",
+   "what": "Lesson 12: the Pi's private address differs from the public one that a web page shows. Don't write the public one down",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W16",
+   "place": "lab.md › On the bench › 1",
+   "what": "Lab: with the finished header, 'lab_lanmap NETWORK --hosts | xargs ...' takes about 16 seconds for a /24, and lab_lanmap then lists router, laptop and phone, but not the Pi. Only in Mike's own network",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W17",
+   "place": "tutorial.md › Step 6: Break it › 1",
+   "what": "Tutorial, step 6: './link_lights eth0' on the breadboard with the network cable out for 15 seconds. LEDs: green, then red within two seconds, then, a few seconds after plugging in, green, most likely with yellow before it. The SSH window freezes and catches up. Note whether yellow shows, and how long. The button ends it, and all LEDs are dark. Also './link_lights lo 5': yellow for five seconds",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W18",
+   "place": "tutorial.md › Step 6: Break it › 2",
+   "what": "Tutorial, step 6: cable out and back in at once, so that the signal is gone for less than six seconds: red, then green, without yellow. Note the seconds without a signal",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:25-05:00"
+  },
+  {
+   "id": "06-W19",
+   "what": "Lesson 9, the card's focus: pull the network cable of a Pi that has its address from NetworkManager, and write down once a second for 40 seconds (into a file, started before): carrier, 'ip -4 -br addr show eth0' and 'ip route'. EXPECTED: carrier 0 at once; address and default route stay, marked linkdown, for about six seconds (carrier-wait-timeout in man NetworkManager.conf), then both are gone; after plugging in they come back when DHCP has answered. Note the real seconds",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:55-05:00"
+  },
+  {
+   "id": "06-W20",
+   "what": "Lesson 9: Pi with cable and Wi-Fi connected, cable pulled: 'ip route get 1.1.1.1' still names eth0 for about six seconds, then wlan0 with another source address. Seen so in the practice network, with the route removed by hand",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:56-05:00"
+  },
+  {
+   "id": "06-W21",
+   "what": "Tutorial, step 5: './link_lights eth0' without a limit lights green on the breadboard, a press of the button ends it, and the LED goes dark",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T04:52:56-05:00"
+  },
+  {
+   "id": "06-W22",
+   "place": "09-a-borrowed-address.md › Pull the cable › 1",
+   "what": "Lesson 9: the table with the three moments after the pull (at once, after about 6 seconds, cable back in). PREDICTION from the manual of NetworkManager. Done together with 06-W19, which says what to write down",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T00:56:26-05:00"
+  },
+  {
+   "id": "06-W23",
+   "what": "Tutorial, step 6, table row 'SSH through Wi-Fi, cable at hand': './link_lights eth0' running, then a cable from the router plugged into the Pi. LEDs: red, then green, most likely with yellow in between; SSH goes on working",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:11-05:00"
+  },
+  {
+   "id": "06-W24",
+   "what": "Tutorial, step 6, table row 'Wi-Fi, no cable': './link_lights eth0 5' lights red, './link_lights lo 5' yellow, './link_lights wlan0 5' green",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:12-05:00"
+  },
+  {
+   "id": "06-W25",
+   "what": "Lesson 9: cable pulled and put back at once, signal gone for less than six seconds, with the once-a-second log of 06-W19: eth0 keeps its address and default route, only carrier flickers and linkdown goes away again (text says 'should'; quiz-style question 3 of 'Check yourself' says the address does not change). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:13-05:00"
+  },
+  {
+   "id": "06-W26",
+   "what": "Lesson 10: './build/m06/listening_ports' on the Pi lists a line for port 22 (the SSH door). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:14-05:00"
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 // A map of your own network, on top of your header.
 //   lab_lanmap NETWORK/PREFIX --hosts    print every host address, one per line
 //   lab_lanmap NETWORK/PREFIX            print the neighbours the kernel knows in that network
-// Only for a network that is yours. It refuses public addresses and very large networks.
+// Only for a network that is yours. It takes private networks from /22 to /30, and refuses the rest:
+// public addresses, very large networks, and /31 and /32, where there is no shared network to map.
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -52,8 +53,8 @@ int main(int argc, char** argv) {
     std::cerr << "not a subnet: " << argv[1] << "\n";
     return 2;
   }
-  if (!is_private(*net) || net->usable_hosts() > 1022) {
-    std::cerr << net->to_string() << " is not a small private network. Map only your own.\n";
+  if (!is_private(*net) || net->usable_hosts() > 1022 || net->prefix > 30) {
+    std::cerr << net->to_string() << " is not a private network from /22 to /30. Map only your own.\n";
     return 1;
   }
   if (argc > 2 && std::string(argv[2]) == "--hosts") print_hosts(*net);
