@@ -137,6 +137,22 @@ pi@sentinel:~/course/code $ ./build/m07/phone_book 192.168.1.23
 IPv4  192.168.1.23
 ```
 
+But `getaddrinfo` reads numbers as generously as `ping` did in module 06, lesson 5. Compare it with your own strict reader, which sits in `hello_tcp`:
+
+```text
+pi@sentinel:~/course/code $ ./build/m07/phone_book 010.0.0.1
+IPv4  8.0.0.1
+pi@sentinel:~/course/code $ ./build/m07/hello_tcp 010.0.0.1 9000
+hello_tcp: "010.0.0.1" is not an IPv4 address
+```
+
+| You expect | Use | `010.0.0.1` |
+|---|---|---|
+| an IPv4 address, and nothing else | `Ipv4Addr::parse` | refused |
+| a host: a name or any address | `getaddrinfo` | 8.0.0.1, a stranger |
+
+So `getaddrinfo` looks something up. It doesn't check for you whether somebody has typed an address properly.
+
 And a name that doesn't exist. The ending `.invalid` is reserved for such tests:
 
 ```text

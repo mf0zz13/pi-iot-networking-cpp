@@ -36,11 +36,13 @@ The time goes into a `timeval`, an old struct with two numbers: whole seconds, a
 | 250 ms | 0 | 250000 |
 | no limit | 0 | 0 |
 
-The second number has to stay below one million. If it doesn't, `setsockopt` refuses, with "Numerical argument out of domain", and there is no limit at all.
+The two fields have types of their own, `time_t` for the seconds and `suseconds_t` for the microseconds. Both are whole numbers with a sign. In the lab you will see a `static_cast` to them. It only says that the conversion is meant.
+
+The second number has to stay below one million. If it doesn't, `setsockopt` refuses, with "Numerical argument out of domain", and changes nothing. The old limit stays. On a new socket that is no limit at all.
 
 You set the option once. From then on it holds for each call by itself, so every `recv` gets the full time again.
 
-When the time is over, `recv` returns -1, and `errno` is `EAGAIN`. You know that number from the full pipe in module 03. Its text is "Resource temporarily unavailable". Read it as "nothing here right now". **The connection is still in order.** You may ask again, and nothing that arrives later is lost.
+When the time is over, `recv` returns -1, and `errno` is `EAGAIN`. You know that number from the full pipe in module 03. Its text is "Resource temporarily unavailable". Read it as "nothing here right now". (Other programs often write `EWOULDBLOCK`. On Linux that is the same number.) **The connection is still in order.** You may ask again, and nothing that arrives later is lost.
 
 ## See it in C++
 
@@ -175,7 +177,17 @@ text: Two conversations stand side by side. In both of them the Pi waits in recv
 
 > **Common mistake:** Setting no limit, because it works. It does, on your desk, where nobody pulls cables. A device that waits for ever doesn't crash, and it writes no error into any log. It only stops doing its job, and nobody notices until somebody asks.
 
-> **On the bench:** A device without a screen has to show that it is waiting. In this course, yellow means "calling or waiting". A yellow LED that never goes out is a missing timeout that you can see from the door. Try the real thing today without any LED: run `nc -l 9000` on your laptop and `patience` with 5000 ms on the Pi. Then switch off the laptop's Wi-Fi, or pull its cable. What does `patience` print, and what would `chunks` do in its place?
+> **On the bench:** A device without a screen has to show that it is waiting. In this course, yellow means "calling or waiting". A yellow LED that never goes out is a missing timeout that you can see from the door. Try the real thing today without any LED: run `nc -l 9000` on your laptop and `patience` with 5000 ms on the Pi. Then cut the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses.
+>
+> Look before you cut. If you sit at this laptop with SSH, your windows freeze with it. Then let the Pi take notes, as in module 06, lesson 2:
+>
+> `notes=$(mktemp ~/patience-XXXXXX); echo "$notes"`
+>
+> `./build/m07/patience LAPTOP-ADDRESS 9000 5000 > "$notes" &`
+>
+> Cut the connection at once, wait 20 seconds, and connect the laptop again. Then `cat "$notes"`. If you had to log in again, use the name that you wrote down. If you'd rather not touch the network, pause `nc` with Ctrl-Z instead. `patience` hears the same silence.
+>
+> What does `patience` print, and what would `chunks` do in its place?
 
 ## Check yourself
 

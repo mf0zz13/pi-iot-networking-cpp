@@ -6,9 +6,13 @@
 
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+#include "call.hpp"   // for parse_number
 
 struct Kept {
   sockaddr_storage storage{};   // room for an address of any family
@@ -25,17 +29,14 @@ std::uint16_t port_of(const Kept& address) {
   return 0;
 }
 
-std::vector<Kept> look_up(const char* host, const char* port) {
+std::vector<Kept> look_up(const std::string& host, int port) {
   addrinfo hints{};
   hints.ai_family = AF_UNSPEC;
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_flags = AI_NUMERICSERV;
   addrinfo* list = nullptr;
-  const int code = ::getaddrinfo(host, port, &hints, &list);
-  if (code != 0) {
-    std::cerr << host << ": " << ::gai_strerror(code) << "\n";
-    return {};
-  }
+  const int code = ::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &list);
+  if (code != 0) throw std::runtime_error(host + ": " + ::gai_strerror(code));
   std::vector<Kept> result;
   for (const addrinfo* entry = list; entry != nullptr; entry = entry->ai_next) {
     Kept address;
@@ -55,8 +56,14 @@ int main(int argc, char** argv) {
   std::cout << "sockaddr " << sizeof(sockaddr) << " bytes, sockaddr_in " << sizeof(sockaddr_in)
             << ", sockaddr_in6 " << sizeof(sockaddr_in6) << ", sockaddr_storage "
             << sizeof(sockaddr_storage) << "\n";
-  for (const Kept& address : look_up(argv[1], argv[2])) {
-    std::cout << "family " << address.storage.ss_family << ", " << address.length
-              << " bytes, port " << port_of(address) << "\n";
+  try {
+    const int port = parse_number(argv[2], 1, 65535);   // getaddrinfo would not notice 70000
+    for (const Kept& address : look_up(argv[1], port)) {
+      std::cout << "family " << address.storage.ss_family << ", " << address.length
+                << " bytes, port " << port_of(address) << "\n";
+    }
+  } catch (const std::exception& problem) {
+    std::cerr << "keep_address: " << problem.what() << "\n";
+    return 1;
   }
 }

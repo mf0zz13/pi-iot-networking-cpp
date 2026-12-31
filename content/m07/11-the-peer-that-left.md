@@ -1,29 +1,31 @@
 # The peer that left
 
-**Where we are.** Your `send` loop from lesson 10 copes with a peer that is slow. (The **peer** is whoever sits at the other end of a connection.) Now the peer hangs up while you are still talking. That happens every day. Somebody closes a laptop. What Linux does to your program then is one of the nastiest defaults in network programming.
+**Where we are.** Your `send` loop from lesson 10 copes with a peer that is slow. Now the peer hangs up while you are still talking. That happens every day. Somebody closes a laptop. What Linux does to your program then is one of the nastiest defaults in network programming.
 
 ## Talking into a dead line
 
 You talk on the phone, and the other one has hung up. Your next sentence still goes out into the line. Only then do you hear the tone.
 
-It is the same with TCP. The first `send` after the hang-up **succeeds**. Your kernel takes the bytes, as always, and sends them off. The other machine answers: "there is nobody here". Now your kernel knows. The **next** `send` fails.
+It is often the same with TCP. Suppose the other program has read everything, and then ends. Your kernel gets the goodbye, but a goodbye only says "I won't send any more". So the next `send` still **succeeds**. Your kernel takes the bytes, as always, and sends them off. The other machine answers: "there is nobody here". Now your kernel knows, and a **later** `send` fails.
 
-And how it fails is the trap. By default the kernel doesn't only return an error. It also sends your program a signal, `SIGPIPE`, and the default reaction to that signal is to end the program. No exception, no message, no destructors.
+How many succeed before that? As many as you call before the answer is back. With a second between them it was one in our runs. Over a slow network it can be more. Don't build on a number.
+
+How it fails is the trap. By default the kernel doesn't only return an error. It also sends your program a signal, `SIGPIPE`, and the default reaction to that signal is to end the program. No exception, no message, no destructors.
 
 Who invented that? It was made for commands with `|` between them. In `cat huge.txt | head -1`, `head` leaves after one line, and `cat` should stop as well, quietly. For that it is exactly right. For a device it is a disaster: one closed laptop ends the whole program.
 
 ## The switch
 
-`send` takes flags as its last argument. With `MSG_NOSIGNAL` there is no signal. The call returns -1, and `errno` is `EPIPE`, "Broken pipe". That is an ordinary error, and you know how to treat those.
+`send` takes flags as its last argument. With `MSG_NOSIGNAL` there is no signal. The call only returns -1, and `errno` is `EPIPE`, "Broken pipe". That is an ordinary error, and you know how to treat those. The flag does nothing else. Any other error comes with it and without it.
 
 ```text
- peer hangs up
+ peer has read everything, and ends
      |
- send #1 --> accepted (!)   ---> "nobody here"
+ send ---> accepted (!)   ---> "nobody here"
      |
- send #2 --+-- flags 0 ............ SIGPIPE: the end
-           |
-           +-- MSG_NOSIGNAL ....... -1, EPIPE
+ a later send --+-- flags 0 ....... SIGPIPE: the end
+                |
+                +-- MSG_NOSIGNAL .. -1, EPIPE
 ```
 
 ## See it in C++
@@ -84,7 +86,7 @@ pi@sentinel:~/course/code $ echo $?
 141
 ```
 
-The program is gone. The `catch` block has not run. The only trace is the exit code. Above 128 it means "ended by a signal", and the number of the signal is the rest: 141 − 128 = 13, and 13 is `SIGPIPE`.
+The program is gone. The `catch` block has not run. The only trace is the exit code. When a signal has ended a program, the shell shows 128 plus the number of the signal: 141 − 128 = 13, and 13 is `SIGPIPE`. (That is a strong hint, and no proof. A program may also end with `return 141;`.)
 
 Look at line 4, too. `nc` had already ended by then, and `send` reported success.
 
@@ -100,19 +102,41 @@ send: Broken pipe
 still alive: we can clean up, and call again later
 ```
 
+## Three ways to leave
+
+In both runs `nc` had read everything before it ended. That isn't always so. We tried three ways to leave, each time with `MSG_NOSIGNAL`:
+
+| The other program | The next `send` | After that |
+|---|---|---|
+| has read everything, and ends | succeeds | `EPIPE` |
+| ends, and leaves something unread | `ECONNRESET` | `EPIPE` |
+| only stops sending, and goes on reading | succeeds, and the line arrives | the same again |
+
+You know the second row from lesson 7. There the line is cut at once, so not even one more `send` succeeded:
+
+```text
+sent line 4
+send: Connection reset by peer
+still alive: we can clean up, and call again later
+```
+
+For the third row, start `nc -N -l 9000`, and press Ctrl-D while `gone` is running. With that `nc` says goodbye, and still prints one line after the other. A `recv` would return 0 now, and yet your lines arrive.
+
+So the peer's goodbye doesn't tell you what the next `send` will do. Look at its result each time.
+
 > **Common mistake:** "I catch all exceptions in `main`, so nothing can happen to me." A signal is no exception. No `catch` sees it. This one has its own switch, and you have to know about it. (`write` on a socket has no flags, and so no switch. Use `send`.)
 
-> **Pi 4B limit:** A pin keeps its last state when the program behind it dies (module 03). So a program that `SIGPIPE` has ended can't switch on the red LED, and it leaves the green one **on**. The device looks healthy and is dead. A program that got `EPIPE` is still there, and can switch green off and red on. In the tutorial you see both on your breadboard.
+> **Pi 4B limit:** A program that `SIGPIPE` has ended can't switch green off, and can't switch red on. What the pin does then depends on the kernel version (module 03). If it keeps its last state, green stays on: the device looks healthy and is dead. A program that got `EPIPE` is still there, and can switch green off and red on. In the tutorial you try both on your breadboard.
 
 ```visual
 file: nobody-here.html
 caption: The same hang-up twice, with one flag of difference. At which step do the two sides part?
-text: Two runs stand side by side: on the left send gets the flags 0, on the right MSG_NOSIGNAL. Each side shows your program with the last result of send and a green and a red LED, below it the Pi's kernel, and at the bottom the laptop with nc. At the start both programs are running and green is on.
+text: Two runs stand side by side: on the left send gets the flags 0, on the right MSG_NOSIGNAL. Each side shows your program with the last result of send and a green and a red LED, below it the Pi's kernel, and at the bottom the laptop with nc. At the start both programs are running and green is on. nc has read everything up to line 3.
   Step 1: the laptop hangs up. Its goodbye, "that was all from me", reaches the Pi's kernel. The program doesn't look, because it only sends.
   Step 2: the program sends line 4. The kernel accepts it, and send reports a success, although nobody is there any more.
   Step 3: line 4 reaches the laptop, and the answer comes back: "nobody here". Now the kernel knows it. The program doesn't, and green is still on.
-  Step 4: the program sends line 5. On the left the kernel answers with SIGPIPE. send never returns, the program has ended with code 141, and the green LED stays on. On the right send returns -1 with EPIPE. The program is still alive, switches green off and red on.
-  Up to step 3 both sides are equal. The picture is a simulation. The LEDs show what we expect on the Pi.
+  Step 4: the program sends line 5. On the left the kernel answers with SIGPIPE. send never returns, and the program has ended with code 141. Nobody has switched green off, so it may still be on: the picture says "green on?". On the right send returns -1 with EPIPE. The program is still alive, switches green off and red on.
+  Up to step 3 both sides are equal. The picture is a simulation of the first row of the table.
 ```
 
 ## All errors on one page
@@ -121,7 +145,7 @@ These are the values of `errno` that a client meets, and what they ask of you:
 
 | `errno` | From | It means | Do |
 |---|---|---|---|
-| `ECONNREFUSED` | `connect` | nobody listens there | next address, or later |
+| `ECONNREFUSED` | `connect` | turned away: usually nobody listens there | next address, or later |
 | `EHOSTUNREACH`, `ENETUNREACH` | `connect` | no way there | next address, or later |
 | `ETIMEDOUT` | mostly `connect` | no answer at all | next address, or later |
 | `EAGAIN` | `recv`, `send` | your time limit is over | your decision |
@@ -131,15 +155,15 @@ These are the values of `errno` that a client meets, and what they ask of you:
 
 The last two mean the same for your program: this connection is over. Which one you get depends on details that you can't see from here. So handle both in the same way, and never only one of them.
 
-> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone` with its address and `error` on the Pi. End it once with Ctrl-C, and once by switching off the laptop's Wi-Fi. Which of the two does the Pi notice? (For the second one `gone` sends all its 30 lines without a complaint. That is lesson 8 again, from the other side.)
+> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone` with its address and `error` on the Pi. End it once with Ctrl-C, and once by cutting the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses. If you sit at this laptop with SSH, your windows freeze with it. Then let `gone` write into a file, as `patience` did in lesson 8, and read it afterwards. Which of the two does the Pi notice? (In our practice network `gone` sent all its 30 lines without a complaint after the cut. That is lesson 8 again, from the other side.)
 
 ## Check yourself
 
 1. A program ends without a message, and `echo $?` says 141. What do you look for?
 
-<details><summary>Answer</summary>141 − 128 = 13, <code>SIGPIPE</code>. Look for a <code>send</code> without <code>MSG_NOSIGNAL</code>, or for a <code>write</code> on a socket.</details>
+<details><summary>Answer</summary>Most likely signal 13, <code>SIGPIPE</code>, because 141 − 128 = 13. Look for a <code>send</code> without <code>MSG_NOSIGNAL</code>, or for a <code>write</code> on a socket.</details>
 
-2. Why does the first `send` after the hang-up succeed?
+2. In our two runs one more `send` succeeded after `nc` had ended. Why?
 
 <details><summary>Answer</summary>The kernel only takes the bytes into its buffer. It learns that nobody is there from the answer to them, and that comes later.</details>
 
@@ -149,8 +173,8 @@ The last two mean the same for your program: this connection is over. Which one 
 
 ## Recap
 
-- After a hang-up the first `send` still succeeds, and the next one fails.
-- Without `MSG_NOSIGNAL` that failure ends your program. With it, it is `EPIPE`.
+- After a hang-up a `send` can still succeed. How many do, and which error comes then, depends on how the peer left.
+- `SIGPIPE` ends your program without a word. With `MSG_NOSIGNAL` you get the error `EPIPE` in its place.
 - `EPIPE` and `ECONNRESET` both mean: this connection is over.
 
 You have all the parts of a client that can be trusted. In the tutorial you put them on the breadboard. The Pi reports its temperature to your laptop, and three LEDs tell you how the conversation is going.

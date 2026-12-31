@@ -92,14 +92,17 @@ void limit_waiting(int fd, std::chrono::seconds limit) {
 // Returns false when the laptop has finished.
 bool wait_for_reply(int fd) {
   nk::Bytes buffer(256);
-  const ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  while (received < 0 && errno == EINTR) {   // only a knock at the door: go on waiting
+    received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  }
   if (received == 0) return false;
   if (received > 0) {
     const auto count = static_cast<std::size_t>(received);
     std::cout << "got " << count << " bytes:\n" << nk::hexdump(nk::ByteView(buffer).first(count));
     return true;
   }
-  if (errno == EAGAIN || errno == EINTR) return true;   // silence is fine: nobody has to answer
+  if (errno == EAGAIN) return true;   // silence is fine: nobody has to answer
   nk::throw_errno("recv");
 }
 

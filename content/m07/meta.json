@@ -8,7 +8,7 @@
  "outcomes": [
   "you can call a program by address or by name, over IPv4 or IPv6",
   "you can read a socket address byte by byte, and spot a port that was not turned round",
-  "you can show why one recv is not one message, and receive something complete all the same",
+  "you can show why one recv is not one message, and collect everything until the end all the same",
   "you can tell data, the end, silence, an interruption and a broken connection apart",
   "you can send any amount of data completely, and say what a successful send does not promise",
   "you can keep a program alive when its peer hangs up, and show the state on three LEDs"
@@ -112,7 +112,7 @@
   {
    "file": "11-the-peer-that-left.md",
    "title": "The peer that left",
-   "minutes": 13,
+   "minutes": 15,
    "demo": "code/m07-tcp-clients/demos/gone.cpp"
   }
  ],

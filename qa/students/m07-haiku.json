@@ -1,0 +1,90 @@
+{
+ "student": "haiku",
+ "module": "07",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T02:32:36-05:00",
+  "session": "local-a2ad9990e07455b2f1bd354318bf3dcdbdaf9ef47e37de2d9e7e58071ce50a1f",
+  "started": "2026-12-31T02:23:39-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "07",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "11/11 and 25/25",
+  "test_runs": 1,
+  "explain_back": [
+   "A client makes four calls: socket to get a descriptor, connect to dial and wait for an answer, send and recv to move bytes, and close to hang up, and a UniqueFd closes the socket for you even when an exception leaves the function. Refused comes back at once, while silence can keep connect waiting for minutes, and a name can lead to several addresses that you should try in order.",
+   "The kernel reads an address through a fixed struct whose port and IPv4 bytes must be in network order, so htons and htonl are needed, and a sockaddr_storage with a separate length is what you keep. Copy those bytes before freeaddrinfo frees the list, and read the family first, because the struct you look at depends on it."
+  ],
+  "learned": [
+   "TCP is a byte stream: one recv may return any piece of what was sent, and only the total is certain, so a program has to frame its messages itself.",
+   "A send returning a number means the kernel took that many bytes, not that the peer has them, so you loop until nothing is left, and a closed peer shows up as EPIPE (or SIGPIPE unless you use MSG_NOSIGNAL)."
+  ],
+  "confusing": [
+   {
+    "where": "read/09-interrupted.md, '## For connect: don't ask again'",
+    "what": "I followed finish_connect, but I only half understood why POLLOUT plus SO_ERROR tells the result rather than a connection being made; the picture did not settle it for me."
+   },
+   {
+    "where": "read/06-one-recv-is-not-one-message.md, 'What is going on'",
+    "what": "The tape diagram and the picture described in words were hard to follow; I could not line the rows for experiments 2 and 3 up with the text."
+   },
+   {
+    "where": "lab.md, 'TODO 5' hints and tcp.hpp",
+    "what": "The lab does not say what tcp_connect should report when resolve returns zero addresses; I left it as errno 0 with the normal message, and was not sure that was intended."
+   }
+  ],
+  "undefined_terms": [
+   "EWOULDBLOCK (I treated it like EAGAIN without being told it is the same on Linux)",
+   "MSG_DONTWAIT (a per-call non-blocking send flag, not taught)",
+   "time_t and suseconds_t (types of the timeval fields; the lessons only said 'seconds' and 'microseconds')"
+  ],
+  "needed_but_not_taught": [
+   "A non-blocking send with MSG_DONTWAIT, and how to combine it with poll and a bounded wait so that a stuck peer cannot hang a call that has no time limit; the lessons only cover SO_SNDTIMEO.",
+   "What to do when a send is cut off half-way through a message on a live connection: lesson 10 says to start over on a new connection, but that does not fit a server that answers many orders on one connection.",
+   "The meaning of poll returning 0 versus -1 with a finite timeout; lesson 9 only used -1 (wait without a limit)."
+  ],
+  "errors_found": [
+   "None found in the parts I read. I did not run the demo programs, so I cannot say whether their output matches the text."
+  ],
+  "hardest_step": "Deciding what next() should do when a receipt cannot be sent in full: the task says a live machine must get every receipt whole and that the program must not hang, and the lessons do not show how to satisfy both at once. I chose a bounded 5-second poll and then stop sending receipts, which is my own choice and not something the lessons taught.",
+  "task_notes": "Lesson 6 (one recv is not one message: buffer pieces and look for the newline), lesson 7 (0 means no more, ECONNRESET means cut off, so a half order at 0 is cut_off), lesson 8 (EAGAIN from a time limit is a quiet state with nothing lost), lesson 10 (send returns what the kernel took, so loop) and lesson 11 (MSG_NOSIGNAL and EPIPE mean the peer is gone, so keep the complete orders) all helped. What I missed: I did not know about MSG_DONTWAIT or the poll-based bounded wait, I had to design the receipt handling myself, and I did not get a chance to test against the real hidden test; I only ran my own smoke test with a socketpair, which covered a half order, a quiet timeout, the receipts and a cut-off end."
+ },
+ "evidence": {
+  "pack_id": "44d1d3a0df364fffa2af7f016e2d998c",
+  "pack": "sha256:d94b1f146b43a3927302f66388bff67f8e221cfa7b3b1ea448543a3d155fc807",
+  "source": "sha256:8fa145167ed75b45c89f2d3b21a2932529c4b87711be1b7d97a279b6e6767834",
+  "revision": "61eedd6014ad48b98bbde27df53e27519d46bf46",
+  "graded": "2026-12-31T02:35:47-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

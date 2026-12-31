@@ -565,6 +565,7 @@
   let sent = 0;
   let pieces = [];
   let waiting = false;
+  let offered = 0;   // the room of the recv that waits: fixed at the call
   let room = 4096;
   let statusText = INITIAL_STATUS;
 
@@ -750,6 +751,7 @@
       const btn = choiceBtns[i];
       const selected = Number(btn.dataset.choice) === room;
       btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.disabled = waiting;   // the waiting recv has made its offer already
       setCheck(btn, selected);
     }
 
@@ -773,11 +775,11 @@
       return;
     }
 
-    // A waiting recv wakes at once and uses the room selected at the moment bytes arrive.
+    // A waiting recv wakes at once and takes no more than the room it offered when it was called.
     waiting = false;
     const start = getTotal();
     const available = sent - start;
-    const taken = Math.min(available, room);
+    const taken = Math.min(available, offered);
     const left = available - taken;
     pieces.push(taken);
     const k = pieces.length;
@@ -797,8 +799,9 @@
     const available = sent - start;
     if (available === 0) {
       waiting = true;
+      offered = room;
       const k = pieces.length + 1;
-      statusText = 'The tape is empty. recv #' + k + ' waits for at least one byte.';
+      statusText = 'The tape is empty. recv #' + k + ' has room for ' + offered + ', and waits for at least one byte.';
       render();
       return;
     }
@@ -819,6 +822,7 @@
   }
 
   function chooseRoom(value) {
+    if (waiting) return;
     room = value;
     render();
   }

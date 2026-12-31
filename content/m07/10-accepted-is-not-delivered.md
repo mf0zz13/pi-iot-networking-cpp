@@ -53,6 +53,8 @@ void send_and_show(int fd, nk::ByteView rest) {
       rest = rest.subspan(static_cast<std::size_t>(sent));   // step over what was accepted
     } else if (error == EAGAIN) {
       std::cout << "no room for 2 seconds, trying again" << std::endl;
+    } else if (error == EINTR) {
+      std::cout << "interrupted, trying again" << std::endl;   // lesson 9: nothing was accepted
     } else {
       errno = error;
       nk::throw_errno("send");
@@ -84,7 +86,8 @@ int main(int argc, char** argv) {
 - `rest` is a view of the bytes that the kernel has not taken yet. Making it shorter costs nothing, because a view copies nothing.
 - `rest = rest.subspan(sent)` steps over what was taken. The next `send` begins where the last one stopped.
 - The loop ends when `rest` is empty. It doesn't end because one `send` has succeeded.
-- This demo asks again after `EAGAIN`, to show you what happens. In the lab the caller decides about that.
+- After `EINTR` it calls again, as in lesson 9. Nothing was accepted, so `rest` stays as it is.
+- After `EAGAIN` it calls again, too, but for another reason. A knock at the door is no reason to stop. A time limit that is over may well be one, and somebody has to decide that. This demo decides to go on, to show you what happens. In the lab the caller decides.
 - `MSG_NOSIGNAL` is the subject of lesson 11.
 
 ## Run it
@@ -117,7 +120,7 @@ the kernel has accepted all 8388608 bytes
 
 Window A prints `8388608`. Nothing is missing. Without the loop, two thirds of the data would be gone, and nobody would have told you.
 
-Do it once more, and don't press Ctrl-Z this time:
+Do it once more. Start the same line in window A again, and don't press Ctrl-Z this time:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m07/big_send 127.0.0.1 9000
@@ -125,7 +128,17 @@ send #1: offered 8388608, accepted 8388608
 the kernel has accepted all 8388608 bytes
 ```
 
-If the other side reads, one `send` is enough, even for 8 MiB. That is why a missing loop survives so many tests.
+`nc` read so quickly that there was always new room before the two seconds were over. So one `send` was enough, even for 8 MiB. That is why a missing loop survives so many tests.
+
+It is no rule. The other side has to read, and it has to read **fast** enough. We tried a listener with a small buffer that took 16 KB every 10 ms, from beginning to end:
+
+```text
+send #1: offered 8388608, accepted 5578752
+send #2: offered 2809856, accepted 2809856
+the kernel has accepted all 8388608 bytes
+```
+
+Nobody was paused, and yet the first `send` left a third of the data behind.
 
 ```visual
 file: ten-parcels.html
@@ -138,7 +151,9 @@ text: Four rows stand below each other: your program with ten parcels, the send 
   Step 5: the other program wakes up and reads 1 to 3. That makes room: 4 to 6 move into the recv buffer, and send #3 brings 7 to 9 into the send buffer.
   Step 6: 10 follows, and send #3 returns 4. Your program has nothing left, but only six parcels have been read.
   Step 7: the last four arrive. Without the loop, 7 to 10 would never have been sent.
-  Reads, steps 1 to 3: the same beginning, but there is always new room. Step 4: one send returns 10, and at this moment six parcels have been read. Step 5: the last four arrive.
+  Reads, steps 1 and 2: the same beginning. 1 to 3 lie in the recv buffer, 4 to 6 in the send buffer, and send #1 waits.
+  Step 3 is the first difference: the other program takes 1 to 3. So 4 to 6 move into the recv buffer, and 7 to 9 into the send buffer. Only 10 is still in your program, and send #1 still waits.
+  Step 4: 10 finds room, and send #1 returns 10. At this moment six parcels have been read. Step 5: the last four arrive. One send was enough, because the other program made room before the time limit was over.
   So "accepted" comes first, and "delivered" comes later. Your program sees only the first. The picture is a simulation with round numbers. Real buffers are measured in bytes.
 ```
 

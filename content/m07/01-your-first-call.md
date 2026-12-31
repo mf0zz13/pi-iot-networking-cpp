@@ -32,10 +32,10 @@ In module 06 you met the word **socket** for one end of a conversation. For your
 
 ## See it in C++
 
-All demos of this module begin with a call. So the call is a function of its own, in `demos/call.hpp`:
+Most demos of this module begin with a call to an IPv4 address. So the call is a function of its own, in `demos/call.hpp`:
 
 ```cpp
-// One function that calls a program at an IPv4 address and a port. All demos of this module use it.
+// One function that calls a program at an IPv4 address and a port. Most demos that call somebody use it.
 #pragma once
 #include <arpa/inet.h>   // htons(), htonl()
 #include <netinet/in.h>  // sockaddr_in
@@ -86,8 +86,11 @@ inline nk::UniqueFd call(const std::string& ip, const std::string& port) {
 }
 ```
 
-`parse_number` is the strict reading from module 06. The new part is `call`:
+`parse_number` uses two checks from module 06: the whole text must be a number, and it must lie in the range. The third one is missing on purpose. In an IPv4 address a leading zero is dangerous, because other programs read `010` as 8. A port is always read as a decimal number, so `09000` is 9000 here.
 
+The new part is `call`:
+
+- The **peer** is whoever sits at the other end of a connection. You will meet the word in many error messages.
 - `sockaddr_in peer` is a form with three fields: the kind of address, the port, and the IP address. For now, take the lines that fill it in as they are. Lesson 2 opens the form and looks at every byte.
 - `socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0)` asks for IPv4 (`AF_INET`) and for TCP (`SOCK_STREAM`). You know the idea of `SOCK_CLOEXEC` from `O_CLOEXEC`: a program that we start later doesn't inherit the conversation.
 - `connect(...)` returns 0 if somebody answered, and -1 if not. And it **waits**. Your program stands still until the answer is there.
@@ -162,7 +165,7 @@ You know this answer from module 06, lesson 10, and the two others as well. Now 
 
 | `errno` | Text | After | What happened |
 |---|---|---|---|
-| `ECONNREFUSED` | Connection refused | at once | the machine answered: nobody listens at this port |
+| `ECONNREFUSED` | Connection refused | at once | an answer came back: no. Usually nobody listens at this port |
 | `EHOSTUNREACH` | No route to host | about 3 seconds | nobody in your network has this address |
 | `ETIMEDOUT` | Connection timed out | more than 2 minutes | silence: something swallowed the call |
 
@@ -188,7 +191,7 @@ The first lines, marked by `...`, are the start of the program. The two lines be
 
 > **Pi 4B limit:** The Pi has a cable and a radio, and your program names neither. The kernel looks into its route table and picks the way. So the same program works on the bench with a cable, and in a cupboard with Wi-Fi.
 
-> **On the bench:** Call your laptop. Run `nc -l 9000` there (on Windows, `ncat -l 9000` from the free program Nmap), and `./build/m07/hello_tcp` with the laptop's address on the Pi. For the first time, a sentence from your own code crosses the room. If you get "Connection timed out", it is the laptop's firewall.
+> **On the bench:** Call your laptop. Run `nc -l 9000` there (on Windows, `ncat -l 9000` from the free program Nmap), and `./build/m07/hello_tcp` with the laptop's address on the Pi. For the first time, a sentence from your own code crosses the room. If it doesn't work, the error tells you where to begin. "No route to host": check the laptop's address, and whether both are in the same network. "Connection refused": look on the laptop whether `nc` still listens, and at which port. "Connection timed out": no answer came at all. Check the address again, and then the laptop's firewall, which is the usual reason.
 
 ## Check yourself
 
@@ -196,9 +199,9 @@ The first lines, marked by `...`, are the start of the program. The two lines be
 
 <details><summary>Answer</summary>At the closing brace of <code>say_hello</code>. There <code>fd</code> goes out of scope, and <code>UniqueFd</code> closes the socket. That also happens if <code>send</code> fails and an exception leaves the function.</details>
 
-2. Your program prints "Connection refused". Is the other machine switched on?
+2. Your program prints "Connection refused". What do you know, and what do you check first?
 
-<details><summary>Answer</summary>Yes. It has answered. Only the program that should listen there is missing, or it listens at another port.</details>
+<details><summary>Answer</summary>Somebody has answered, so the way there and back works. Look at the other machine with <code>ss -tln</code>: usually the program is missing, listens at another port, or only at 127.0.0.1. If it stands there as it should, ask for a firewall. It can send the same answer (module 06, lesson 10).</details>
 
 3. Why does `call` return a `UniqueFd` and not an `int`?
 

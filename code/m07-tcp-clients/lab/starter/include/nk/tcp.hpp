@@ -65,7 +65,8 @@ inline void set_io_timeout(int fd, std::chrono::milliseconds timeout) {
 inline void send_all(int fd, ByteView data) {
   // TODO 7: call send() until no data is left, each time offering only what has not been
   //         accepted yet. EINTR: call again. Any other error: throw_errno("send").
-  //         A peer that has gone must give the error EPIPE, not kill the program.
+  //         A peer that has gone must give an error (EPIPE or ECONNRESET, whatever errno
+  //         says), and must not kill the program.
   throw std::logic_error("TODO 7: send_all, descriptor " + std::to_string(fd) + ", " +
                          std::to_string(data.size()) + " bytes");
 }

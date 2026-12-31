@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-- `buffer.first(count)` takes only what this call has brought. The buffer is used again and again, and behind the new bytes lie old ones.
+- `nk::ByteView(buffer).first(count)` takes only what this call has brought. A `Bytes` has no `first`, so we make a view of it first. The buffer is used again and again, and behind the new bytes lie old ones.
 - 0 bytes means that the other side has finished. Lesson 7 is about that.
 - `WAIT_MS` and `BUFFER_SIZE` are the two knobs that we turn now.
 
@@ -154,10 +154,11 @@ Forget the letters. TCP is a **paper tape** that comes out of a slot in the wall
         \                /
  the tape:   l e d = o n \n l e d = o f f \n
 
- exp. 1     |-------------|----------------|
- exp. 2     |------------------------------|
- exp. 3     |---------|---|---------|------|
-             each recv() tears off a piece
+ exp. 1     |----- 7 -----|------ 8 -------|
+ exp. 2     |------------- 15 -------------|
+ exp. 3     |--- 5 ---|-2-|--- 5 ---|- 3 --|
+             each recv() tears off a piece:
+             the numbers are its bytes
 ```
 
 Put experiments 2 and 3 together, a late start *and* a small buffer, and `recv` brings 5, 5 and 5 bytes. The second piece is `n`, the newline, and `led`: the end of one command and the beginning of the next.
@@ -165,7 +166,7 @@ Put experiments 2 and 3 together, a late start *and* a small buffer, and `recv` 
 ```visual
 file: paper-tape.html
 caption: You are the timing. Press recv before each send, then after both. Then offer room for only 5.
-text: Above are two buttons for the laptop, send("led=on\n") with 7 bytes and send("led=off\n") with 8 bytes. In the middle lies the tape in the Pi's kernel, with one cell for each of the 15 bytes. Below are the pieces that your program gets, each with the number of its recv and its number of bytes. You decide when to send, when to call recv, and whether there is room for 4096 bytes or for 5.
+text: Above are two buttons for the laptop, send("led=on\n") with 7 bytes and send("led=off\n") with 8 bytes. In the middle lies the tape in the Pi's kernel, with one cell for each of the 15 bytes. Below are the pieces that your program gets, each with the number of its recv and its number of bytes. You decide when to send, when to call recv, and whether there is room for 4096 bytes or for 5. The room is offered with the call, so you can't change it while a recv waits.
   Every recv takes from the front of the tape what is there, but no more than there is room for. If the tape is empty, the recv waits, and the next send ends the wait at once.
   Call recv before each send, with room for 4096: 7 and 8 bytes, one line for each recv, as in experiment 1.
   Send both lines first, then call recv: 15 bytes in one piece, as in experiment 2.

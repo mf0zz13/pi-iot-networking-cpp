@@ -1,6 +1,6 @@
 # The end of the stream
 
-**Where we are.** Lesson 6 showed that the tape has no marks. You can only tear off what is there. But all four experiments ended in the same way: `recv` returned 0. This is the only mark that TCP makes by itself. In this lesson you use it to receive something complete, and you see what it doesn't promise.
+**Where we are.** Lesson 6 showed that the tape has no marks. You can only tear off what is there. But all four experiments ended in the same way: `recv` returned 0. This is the only mark that TCP makes by itself. In this lesson you use it to collect everything that was sent, and you see what it doesn't promise.
 
 ## The last piece of tape
 
@@ -26,7 +26,7 @@ There is one way to get a 0 that is no end: offer a buffer with room for 0 bytes
 
 ## A message that ends with the call
 
-If the sender hangs up after its message, the 0 is the end mark of the message. The receiver collects everything until then, and it doesn't matter how the pieces were cut. Many simple services work like this. The price is one connection for each message.
+Two programs can agree on this rule: the sender hangs up after its message, and not before. Then the 0 is the end mark of the message. The receiver collects everything until then, and it doesn't matter how the pieces were cut. But the 0 only tells you that the sender has stopped. Whether it kept to the rule, you can't see from it. Many simple services work like this. The price is one connection for each message.
 
 ## See it in C++
 
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
 
 - The `while` does two things in one line: it calls `recv`, keeps the result, and goes on as long as it is above 0. This is a pattern that you will meet everywhere in network code.
 - `all +=` puts the pieces together. How big they were is forgotten.
-- After the loop, `received` is 0 or -1. Only one of them means that the message is complete, so the program has to look.
+- After the loop, `received` is 0 or -1. With 0 you have every byte that the other side sent before its end. With -1 the line broke, and something may be missing. So the program has to look.
 - The last loop asks three more times, to show that the 0 stays.
 
 ## Run it
@@ -116,23 +116,39 @@ asked again: 0
 
 The same 0. When a program ends, for whatever reason, its kernel closes the sockets for it and says the polite goodbye. So 0 means "nobody will send any more". It does **not** mean "the message was complete". If you need to know that, the message has to say how long it is. That is a reason for module 09.
 
-In the second case the other side leaves without having read your question. In window A start `nc -l 9000`, press Ctrl-Z to pause it, call it with a question from window B, and then kill it with `kill -9 %1`:
+In the second case the other side leaves without having read your question. In window A start `nc -l 9000`, and press Ctrl-Z to pause it. Then call it with a question from window B:
 
 ```text
 $ ./build/m07/collect 127.0.0.1 9000 "how warm is it?"
+```
+
+It waits. Now you kill `nc` in window A. `kill -9` ends a program without asking it, and whatever it hasn't saved is lost. So look first which job is the right one. `jobs -l` lists everything that this window has paused or put into the background. This is a window in which something else was already running:
+
+```text
+$ jobs -l
+[1]- 3208691 Running                 sleep 60 &
+[2]+ 3208692 Stopped                 nc -l 9000
+$ kill -9 %2
+```
+
+The number in brackets is the job's number, and `%2` means "job 2". **Take the number that stands beside `nc -l 9000` in your own list.** In a fresh window that is 1. If no line shows `nc -l 9000`, kill nothing, and begin again in a new window.
+
+Window B now says:
+
+```text
 cut off after 0 bytes: Connection reset by peer
 ```
 
-`nc` still had unread bytes when it died. Then the kernel doesn't say goodbye. It cuts the line: "whatever you have sent, nobody has read it". Your `recv` returns -1, and `errno` is `ECONNRESET`.
+`nc` still had unread bytes when it died. Then the kernel doesn't say goodbye. It cuts the line. Your `recv` returns -1, and `errno` is `ECONNRESET`.
+
+How much of your question had been read? In this run nothing, but we know that only because we had paused `nc`. The error itself doesn't say. In another test the other program read one single byte of the question before it ended, and `collect` printed the very same line. (The "0 bytes" in it counts the answer, not the question.) So after `ECONNRESET` the other program may have acted on a part of what you sent, or on none of it.
 
 | The other program | Your `recv` | Say to yourself |
 |---|---|---|
 | hangs up after its last byte | 0 | the end |
 | is killed in mid-sentence, and has read everything | 0 | the end, perhaps too early |
-| ends, and has not read everything | -1, `ECONNRESET` | broken off |
+| ends, and has left something unread | -1, `ECONNRESET` | broken off |
 | loses its power or its cable | *waits* | lesson 8 |
-
-(`kill -9 %1` ends the first program that this window has paused or put into the background. `-9` means: don't ask it.)
 
 The last row is the hardest one. Even if the whole message had arrived before the cable came out, your program would go on waiting. Nobody has told it that this was the end.
 
@@ -174,7 +190,7 @@ text: At the top is the laptop with two fields: what nc is doing, and whether it
 ## Recap
 
 - `recv` returns 0 at the end of the stream, behind all the data, and from then on always.
-- Collect until 0, and a message arrives whole, however it was cut.
+- Collect until 0, and you have every byte that was sent before the end, however it was cut.
 - 0 means "no more". It doesn't mean "complete". `ECONNRESET` means "cut off".
 
 The table has one row in which nothing happens. The cable is out, and your program waits. How long?

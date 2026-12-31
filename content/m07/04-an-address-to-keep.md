@@ -12,7 +12,9 @@ So we copy the bytes. But into what? An IPv4 form has 16 bytes and an IPv6 form 
 
 > **Key term — sockaddr_storage:** a struct that is large enough for the form of any family. It begins with the family, like all the others. The rest is empty room.
 
-Room alone isn't enough. `connect` wants to know how many bytes are in use. So an address that you keep always has two parts:
+Room alone isn't enough. `connect` wants to know how many bytes are in use. For such lengths the socket functions have a type of their own, `socklen_t`. On the Pi it is a whole number of 32 bits, without a sign.
+
+So an address that you keep always has two parts:
 
 ```text
  storage  [family|port|ip ......|      empty      ]
@@ -53,9 +55,13 @@ In a `sockaddr_storage` the family field is called `ss_family`. The port inside 
 
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
+
+#include "call.hpp"   // for parse_number
 
 struct Kept {
   sockaddr_storage storage{};   // room for an address of any family
@@ -72,17 +78,14 @@ std::uint16_t port_of(const Kept& address) {
   return 0;
 }
 
-std::vector<Kept> look_up(const char* host, const char* port) {
+std::vector<Kept> look_up(const std::string& host, int port) {
   addrinfo hints{};
   hints.ai_family = AF_UNSPEC;
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_flags = AI_NUMERICSERV;
   addrinfo* list = nullptr;
-  const int code = ::getaddrinfo(host, port, &hints, &list);
-  if (code != 0) {
-    std::cerr << host << ": " << ::gai_strerror(code) << "\n";
-    return {};
-  }
+  const int code = ::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &list);
+  if (code != 0) throw std::runtime_error(host + ": " + ::gai_strerror(code));
   std::vector<Kept> result;
   for (const addrinfo* entry = list; entry != nullptr; entry = entry->ai_next) {
     Kept address;
@@ -102,9 +105,15 @@ int main(int argc, char** argv) {
   std::cout << "sockaddr " << sizeof(sockaddr) << " bytes, sockaddr_in " << sizeof(sockaddr_in)
             << ", sockaddr_in6 " << sizeof(sockaddr_in6) << ", sockaddr_storage "
             << sizeof(sockaddr_storage) << "\n";
-  for (const Kept& address : look_up(argv[1], argv[2])) {
-    std::cout << "family " << address.storage.ss_family << ", " << address.length
-              << " bytes, port " << port_of(address) << "\n";
+  try {
+    const int port = parse_number(argv[2], 1, 65535);   // getaddrinfo would not notice 70000
+    for (const Kept& address : look_up(argv[1], port)) {
+      std::cout << "family " << address.storage.ss_family << ", " << address.length
+                << " bytes, port " << port_of(address) << "\n";
+    }
+  } catch (const std::exception& problem) {
+    std::cerr << "keep_address: " << problem.what() << "\n";
+    return 1;
   }
 }
 ```
@@ -112,6 +121,8 @@ int main(int argc, char** argv) {
 - `Kept` is a storage and a length, always together. In the lab this pair gets the name `SocketAddress`, and learns to print itself.
 - The copy happens **before** `freeaddrinfo`. Afterwards nobody needs the list.
 - `port_of` asks for the family, and has an answer for a family that it doesn't know. An empty `Kept` has the family 0, and so its port is 0.
+- `parse_number` from lesson 1 checks the port **before** the lookup. `AI_NUMERICSERV` only says "this is a number". It doesn't say that the number fits. Without our check, `keep_address localhost 70000` printed port 4464 and no error: 70000 needs 17 bits, and the form keeps 16 of them.
+- If the lookup fails, `look_up` throws. `main` prints the reason and returns 1, so a script can see the failure, too.
 - `look_up` returns a `std::vector` by value. That works, because a `Kept` has no pointers in it. It can be copied and moved like a number.
 
 There is one weak place. If `push_back` throws because the memory is full, `freeaddrinfo` is never reached. Module 02 taught the cure: a guard. In the lab a `unique_ptr` does that job, and that line is given to you.

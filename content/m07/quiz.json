@@ -28,7 +28,7 @@
  {
   "id": 3,
   "kind": "concept",
-  "q": "On the Pi, `/etc/hosts` lists 127.0.0.1 and ::1 for `localhost`. You call `getaddrinfo` for this name with `AF_UNSPEC` and leave `ai_socktype` at 0. How many entries does the list have?",
+  "q": "On the Pi, `/etc/hosts` lists 127.0.0.1 and ::1 for `localhost`. You call `getaddrinfo(\"localhost\", \"9000\", &hints, &list)`. In `hints`, `ai_family` is `AF_UNSPEC` and `ai_flags` is `AI_NUMERICSERV`, and everything else is 0. How many entries does the list have?",
   "options": [
    "2",
    "3",
@@ -106,15 +106,15 @@
  {
   "id": 9,
   "kind": "course",
-  "q": "In step 3 of the tutorial `tempsend` runs on the breadboard, and you press Ctrl-C in `nc` on the laptop. A few seconds later, which LEDs are on?",
+  "q": "In step 3 of the tutorial `tempsend` runs on the breadboard, with green on. You press Ctrl-C in `nc` on the laptop. Which LEDs does the program still switch before it is gone?",
   "options": [
-   "The red one",
-   "None of them",
-   "The yellow one",
-   "The green one"
+   "Green off, red on",
+   "Green off, red stays off",
+   "All three off",
+   "None at all"
   ],
   "answer": 3,
-  "explain": "The second send after the hang-up brings SIGPIPE, and the program is gone before it can switch anything. A pin keeps its last state, so green still says \"connected\". That is why step 4 adds MSG_NOSIGNAL."
+  "explain": "A send after the hang-up brings SIGPIPE, and the signal ends the program before any `catch` or clean-up runs. So nobody switches anything. Whether green then stays lit depends on the kernel version (module 03). That is why step 4 adds MSG_NOSIGNAL."
  },
  {
   "id": 10,

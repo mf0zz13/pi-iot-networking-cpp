@@ -20,6 +20,8 @@ void send_and_show(int fd, nk::ByteView rest) {
       rest = rest.subspan(static_cast<std::size_t>(sent));   // step over what was accepted
     } else if (error == EAGAIN) {
       std::cout << "no room for 2 seconds, trying again" << std::endl;
+    } else if (error == EINTR) {
+      std::cout << "interrupted, trying again" << std::endl;   // lesson 9: nothing was accepted
     } else {
       errno = error;
       nk::throw_errno("send");

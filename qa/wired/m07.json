@@ -125,7 +125,7 @@
   {
    "id": "07-W13",
    "place": "tutorial.md › Step 3: Send readings, and lose the program › 1",
-   "what": "Tutorial, step 3: after Ctrl-C in nc on the laptop the program is gone (exit code 141) and the GREEN LED IS STILL ON. PREDICTION, from module 03 and from persist_gpio_outputs=Y on the studio Pi. Quiz question 9 rests on it",
+   "what": "Tutorial, step 3: after Ctrl-C in nc on the laptop the program is gone (exit code 141), and red has not come on. Note whether the green LED is still on: the text says that it may be. PREDICTION: it is, from persist_gpio_outputs=Y on the studio Pi",
    "needs": [
     "leds",
     "hands"

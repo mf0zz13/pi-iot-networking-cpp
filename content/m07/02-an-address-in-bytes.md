@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
 ```
 
 - `sockaddr_in form{};` sets every byte to zero. The struct has eight bytes at the end that nobody uses, and nothing old should lie in them.
-- `form.sin_addr.s_addr` is a struct in a struct, for historical reasons. There is only this one number in it.
+- `form.sin_addr` is a struct in the struct, for historical reasons. It has a single field, `s_addr`, and that is the address as a 32-bit number.
 - `htonl(ip->value)`: your `Ipv4Addr` keeps the address in the Pi's own order, on purpose, so that it can calculate with it. This is the place to turn it round.
 - `show` looks at the form through a pointer to bytes. That is always allowed.
 - Nothing is called here. The program only shows forms.

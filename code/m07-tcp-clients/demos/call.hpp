@@ -1,4 +1,4 @@
-// One function that calls a program at an IPv4 address and a port. All demos of this module use it.
+// One function that calls a program at an IPv4 address and a port. Most demos that call somebody use it.
 #pragma once
 #include <arpa/inet.h>   // htons(), htonl()
 #include <netinet/in.h>  // sockaddr_in

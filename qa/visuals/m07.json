@@ -1,25 +1,25 @@
 {
  "module": "07",
  "passed": true,
- "when": "2026-12-30T08:15:59-05:00",
+ "when": "2026-12-31T03:14:24-05:00",
  "checked": {
   "four-endings.html": {
-   "sha256": "7508cb9661581c94a805d2af2fcc993f3ee15dbce3e2bb2bc2a78d86ae83ff49",
+   "sha256": "ee71a2a0792bbd9ed33c167fa78df90ffb04506a9cfdfd754e67b24f27d1c1d9",
    "problems": [],
    "notes": []
   },
   "nobody-here.html": {
-   "sha256": "884fa981d83613a6e7c1d9199c4f32f48b798268770b396800964d6bfd3cefb6",
+   "sha256": "f86aaa9addc301e81f3666e88da63ff93dabb5882f0d74a20a294195209e060f",
    "problems": [],
    "notes": []
   },
   "paper-tape.html": {
-   "sha256": "15e4dfe365cb068a73d778f931fdce63fd21c1c25cb87b0530e9f84853b26dc3",
+   "sha256": "36b067d7f7b17e8b888b88415dfb2ecf0bc5080c2904473c35d113d937311972",
    "problems": [],
    "notes": []
   },
   "ten-parcels.html": {
-   "sha256": "23c07c5ddf05d025dc2b7b8e09f6b2d514065341e895b55ae7df4ad07d4c5e24",
+   "sha256": "5bd3f288eac271b7b7e4b1489b0054fe3741627a63f6958475fc42f8988c9d4e",
    "problems": [],
    "notes": []
   },
@@ -30,10 +30,10 @@
   }
  },
  "made": {
-  "paper-tape.html": "gemini-helium-xhigh drafted, claude-opus-5-6 reworded one sentence and tested all 58 states against a second model",
-  "four-endings.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause and the margins",
+  "paper-tape.html": "gemini-helium-xhigh drafted, claude-opus-5-6 reworded one sentence, tested all 58 states against a second model, and fixed the room at the moment of the call (07-05)",
+  "four-endings.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause, the margins and the words on the cut card (07-09)",
   "two-silences.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected the speed of hello, the words at the laptop, the title and the resize",
-  "ten-parcels.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected the flight of the receipt and the resize",
-  "nobody-here.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause and the resize"
+  "ten-parcels.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected the flight of the receipt, the resize and the speed of step 2 (07-27)",
+  "nobody-here.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause, the resize, the speed of steps 3 and 4 (07-27) and the words about green (07-04)"
  }
 }

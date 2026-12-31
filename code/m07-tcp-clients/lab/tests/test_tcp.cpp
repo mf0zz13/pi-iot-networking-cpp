@@ -244,13 +244,14 @@ TEST_CASE("TODO 7: an interrupted send (EINTR) is repeated") {
 
 static volatile std::sig_atomic_t sigpipe_arrived = 0;
 
-TEST_CASE("TODO 7: the peer has gone: system_error EPIPE, and no SIGPIPE") {
+TEST_CASE("TODO 7: the peer has read everything and closed: system_error EPIPE, and no SIGPIPE") {
   const Watchdog watchdog("send_all hangs although the peer has gone.");
   std::signal(SIGPIPE, [](int) { sigpipe_arrived = 1; });   // note it instead of dying
   sigpipe_arrived = 0;
   Pair pair;
   pair.theirs.reset();
-  // The first send still succeeds. Its answer tells our kernel that nobody is there any more.
+  // Nothing was left unread, so our kernel has a goodbye and no reset. The first send still succeeds.
+  // Its answer tells our kernel that nobody is there any more, and from then on it is EPIPE.
   const auto problem = testpeer::problem_of([&] {
     for (int i = 0; i < 100; ++i) {
       nk::send_all(pair.mine.get(), nk::as_bytes("x"));

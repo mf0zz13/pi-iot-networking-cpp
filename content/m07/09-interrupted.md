@@ -47,14 +47,17 @@ For `send` it is the same. Each new call gets the full time limit again. So an i
                   |
                   |   the kernel goes on calling
                   v
- poll(POLLOUT) -- "I can write now": the attempt is over
+ poll(POLLOUT) -- the attempt is over, well or badly
                   |
                   v
- getsockopt(SO_ERROR) -- 0: connected
-                         otherwise: the errno value
+ getsockopt(SO_ERROR) -- puts the result into a variable:
+                         0           connected
+                         otherwise   the errno value
 ```
 
-`poll` you know. So far you asked it for `POLLIN`, "tell me when I can read". `POLLOUT` means "tell me when I can write". On a socket that is calling, that is the moment when the call has ended, well or badly. `SO_ERROR` is one more socket option, and this time you read it, with `getsockopt()`.
+`poll` you know. So far you asked it for `POLLIN`, "tell me when I can read". `POLLOUT` means "tell me when I needn't wait before writing". While a socket is calling, you would have to wait. When the call has ended, you needn't. That holds for a failed call, too: a `send` would come back at once, with an error. So `POLLOUT` says **that** the call has ended, and not **how**.
+
+The kernel keeps the how for you, in the socket. `SO_ERROR` is one more socket option, and this time you read it, with `getsockopt()`.
 
 ## See it in C++
 
@@ -129,6 +132,7 @@ int main(int argc, char** argv) {
 - `finish_connect` holds the two steps from the picture. `poll` itself can be interrupted as well, and it may be repeated.
 - The -1 in `poll` means "wait without a limit". The kernel ends the attempt by itself some time, so this wait has an end.
 - `getsockopt` fills in `result`. It wants the address of a length, because it may write less than there is room for.
+- Two different numbers can be 0 here. The one that `getsockopt` **returns** says whether we could read the option. The one that it writes into `result` says how the call ended. Only the second one tells you whether you are connected.
 - With `SO_SNDTIMEO` on the socket, even Ctrl-Z and `fg` interrupt a `connect`. Without it Linux goes on by itself, as with `recv`. We set it here only to be able to see the case.
 
 ## Run it
@@ -153,6 +157,24 @@ after 3065 ms: No route to host
 ```
 
 The same answer after the same three seconds. The interruption has cost nothing, and the kernel really went on calling while the program was stopped.
+
+`strace` shows the two steps in the interrupted run. The lines are shortened:
+
+```text
+connect(3, {… "192.168.1.99"}, 16)   = -1 EINTR
+ppoll([{fd=3, events=POLLOUT}], …)   = 1
+      revents=POLLOUT|POLLERR|POLLHUP
+getsockopt(3, SOL_SOCKET, SO_ERROR,
+      [EHOSTUNREACH], [4])           = 0
+```
+
+| Where | Value | It says |
+|---|---|---|
+| result of `poll` (here `ppoll`) | 1 | the wait is over. `POLLOUT` is there although the call has failed |
+| result of `getsockopt` | 0 | we could read the option |
+| written into `result` | `EHOSTUNREACH` | the call has failed: "No route to host" |
+
+If somebody listens at the other end, the third value is 0. Only then are you connected.
 
 You don't have to write `finish_connect` yourself in the lab. It is given there, inside a function called `connect_socket`. You should know why it is there.
 

@@ -12,7 +12,7 @@ Your finished device uses the same three meanings.
 
 Two decisions come before the first line of code.
 
-**The Pi calls, and the laptop waits.** `nc -l` on the laptop is all the server we need. Module 06, lesson 12 gave the reason: a device at home has to make the first call.
+**The Pi calls, and the laptop waits.** `nc -l` on the laptop is all the server we need. Here, inside one network, it would also work the other way round. We let the Pi call because your finished device will have to. Its server is on the internet, and from there nobody gets through to a device at home (module 06, lesson 12).
 
 **The line carries no clock time.** It looks like this: `n=1 up=0s temperature=21.4C button=up`. The part `up=` counts the seconds since the connection was made.
 
@@ -25,6 +25,8 @@ You need:
 - The laptop's IPv4 address: `ip -br addr` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows. We write 192.168.1.23.
 
 If the laptop asks whether `nc` may accept connections, allow it for your private network. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.
+
+**One `nc` for each run.** `nc -l 9000` takes a single call, and ends with it. So start it again before **every** run of `tempsend`. If you forget it, you get "Connection refused" and a red LED.
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, button on GPIO23 (pin 16), ground rail on pin 14. The sensor on pins 1, 3, 5 and 9. If you have to move a wire, `sudo poweroff` and unplug first.
 
@@ -208,7 +210,7 @@ connected
 | Yellow stays | Then | Look at |
 |---|---|---|
 | about 3 seconds | red, "No route to host" | the laptop's address; is it asleep? |
-| more than 2 minutes | red, "Connection timed out" | the laptop's firewall. Don't wait: Ctrl-C |
+| more than 2 minutes | red, "Connection timed out" | no answer at all. Don't wait: Ctrl-C. Check the address, then the laptop's firewall |
 
 `call` returns the `UniqueFd`, and `run` owns the connection from then on. If `connect` fails, the socket is closed on the way out.
 
@@ -279,7 +281,7 @@ pi@sentinel:~/bench $ echo $?
 
 **Why.** One more line was "sent", and then the program was gone, without a word. 141 is 128 + 13, and signal 13 is `SIGPIPE` (lesson 11). Red never came on, because a signal doesn't throw, and no `catch` sees it.
 
-Now look at the breadboard. Expected on the Pi: **green is still on.** A pin keeps its last state when its program dies (module 03). Your device says "connected, all is well", and there is no program any more. This is the worst kind of failure: one that looks like success.
+Now look at the breadboard. Expected on the Pi: red is dark, and **green may still be on.** Nobody has switched it off, and what a pin does without its program depends on the kernel version (module 03). If it is on, your device says "connected, all is well", and there is no program any more. This is the worst kind of failure: one that looks like success. If it is dark, the device says nothing at all. In neither case does it show the fault.
 
 ## Step 4: Survive the hang-up
 
@@ -289,7 +291,7 @@ Now look at the breadboard. Expected on the Pi: **green is still on.** A pin kee
     const ssize_t sent = ::send(fd, rest.data(), rest.size(), MSG_NOSIGNAL);
 ```
 
-**Run it** the same way, and press Ctrl-C on the laptop after the third line:
+**Run it** the same way: start `nc -l 9000` on the laptop again, then `tempsend`, and press Ctrl-C on the laptop after the third line:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
@@ -311,7 +313,7 @@ pi@sentinel:~/bench $ echo $?
 
 **Why.** Now it is an ordinary error. `send` returns -1, `throw_errno` throws, and `main` shows red.
 
-One thing is still not good. Line 4 went to nobody and looks like a success. The program notices the hang-up only at the send after that, so up to four seconds late.
+One thing is still not good. Line 4 went to nobody and looks like a success. The program noticed the hang-up only at the send after that, two to four seconds late in this run. On a slow network it can take longer (lesson 11).
 
 ## Step 5: Listen while you wait
 
@@ -330,14 +332,17 @@ void limit_waiting(int fd, std::chrono::seconds limit) {
 // Returns false when the laptop has finished.
 bool wait_for_reply(int fd) {
   nk::Bytes buffer(256);
-  const ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  while (received < 0 && errno == EINTR) {   // only a knock at the door: go on waiting
+    received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  }
   if (received == 0) return false;
   if (received > 0) {
     const auto count = static_cast<std::size_t>(received);
     std::cout << "got " << count << " bytes:\n" << nk::hexdump(nk::ByteView(buffer).first(count));
     return true;
   }
-  if (errno == EAGAIN || errno == EINTR) return true;   // silence is fine: nobody has to answer
+  if (errno == EAGAIN) return true;   // silence is fine: nobody has to answer
   nk::throw_errno("recv");
 }
 ```
@@ -360,7 +365,7 @@ And say goodbye behind the loop:
   std::cout << "the laptop hung up" << std::endl;
 ```
 
-**Run it.** After the second line, type `hello` and Enter on the laptop. Four seconds later, press Ctrl-C there:
+**Run it.** Start `nc -l 9000` on the laptop again, and then `tempsend`. After the second line, type `hello` and Enter on the laptop. Four seconds later, press Ctrl-C there:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
@@ -383,15 +388,18 @@ pi@sentinel:~/bench $ echo $?
 **Why.** Each result of `recv` has its own meaning here:
 
 - `EAGAIN` is the normal case: two seconds of silence, and time for the next reading.
-- Data ends the wait early. So every line that you type asks for a fresh reading. Look at `up=`: the third one came with `hello`, and not two seconds after the second.
+- `EINTR` is no silence. Somebody has only knocked (lesson 9), so the function goes on waiting, and no reading goes out early.
+- Data ends the wait early, and the next reading goes out at once. Look at `up=`: the third one came with `hello`, and not two seconds after the second. The program reacts to each `recv` that brings something. It doesn't count lines. Two lines that arrive together bring one reading, and a line of 300 characters brings two, because the buffer has room for 256.
 - 0 means that the laptop has finished. All LEDs go off at once, and red stays dark: hanging up is no fault. (If `nc` is ended before it has read everything, you get "Connection reset by peer" and a red LED. That is the second case of lesson 7.)
 
 `wait_for_reply` shows the bytes as a hexdump, and doesn't compare them with a command. That is on purpose. Lesson 6 showed that one `recv` is not one message. Commands have to wait for module 09, where you learn to find their edges.
 
 ## Step 6: Three experiments without new code
 
+Start `nc -l 9000` on the laptop again whenever `tempsend` has ended.
+
 1. **Pause the laptop.** While `tempsend` runs, press Ctrl-Z on the laptop. The Pi goes on: green stays on, and `sent:` keeps appearing. After five lines type `fg` on the laptop. They all arrive in one go. They were waiting in the laptop's kernel. (Windows has no Ctrl-Z like this. Use `nc` in a second SSH window.)
-2. **Type quickly.** Send two short lines from the laptop as fast as you can. Do you get two hexdumps or one? Both are right.
+2. **Type quickly.** Send two short lines from the laptop as fast as you can. Do you get two hexdumps or one? Both are right. And count the readings that follow: one for each hexdump, not one for each line.
 3. **Ask the green LED a hard question.** In the first experiment it said "connected" while nobody was reading. What exactly does it promise?
 
 It promises that nobody has hung up *as far as the Pi knows*. If somebody pulled the laptop's cable, green would stay on as well, for many minutes, because a cable says no goodbye (lesson 8). An honest LED needs a regular sign of life from the other side. That is a heartbeat, and you build it in module 14.

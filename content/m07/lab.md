@@ -43,7 +43,8 @@ Please leave `address.hpp` and `tcp.hpp` in `netkit/include/nk` closed until you
 3. **`resolve(host, port, socktype)`** asks `getaddrinfo` for both families, for the given `socktype`, and with the flag `AI_NUMERICSERV`.
    - If the code is `EAI_SYSTEM`, it throws with `throw_errno`. The text is `resolve HOST`.
    - For any other code it throws a `std::runtime_error` with the text `resolve HOST: REASON`. The reason comes from `gai_strerror`.
-4. It returns **every** address of the list, in the same order. Each `SocketAddress` has its own copy of the bytes, and the right `length`.
+   - `resolve` looks up a **host**, as in lesson 3. It takes every spelling that `getaddrinfo` takes, also `127.1`. Don't add a check of your own.
+4. It returns **every** address of the list, in the same order. Each `SocketAddress` has its own copy of the bytes, and the right `length`. (A lookup that succeeds gives at least one address. You needn't provide for an empty list.)
 
 **The conversation**
 
@@ -57,7 +58,7 @@ Please leave `address.hpp` and `tcp.hpp` in `netkit/include/nk` closed until you
    - After a partial send it goes on with the rest. After `EINTR` it calls again.
    - If `data` is empty, it doesn't call `send` at all.
    - Any other error is thrown, with `throw_errno("send")`. That includes `EAGAIN`: whoever has set a limit wants to be released.
-   - If the peer is gone, the result is the error `EPIPE`, and never the signal `SIGPIPE`.
+   - If the peer is gone, you get an ordinary error, and never the signal `SIGPIPE`. Throw whatever `errno` says, `EPIPE` or `ECONNRESET` (lesson 11). How many sends succeed before that is not your concern. In the test the peer has read everything and closed, and there it ends with `send: Broken pipe`.
 8. **`recv_some(fd, buffer)`** returns what **one** successful `recv` brings, also if the buffer isn't full. 0 means that the peer has finished. After `EINTR` it calls again. Any other error is thrown, with `throw_errno("recv")`, and that includes `EAGAIN`.
 
 ## Suggested path
@@ -137,7 +138,7 @@ Later it says what your code did:
 
 How can a test make the kernel take only 1000 bytes? The test program has its own `send`, `recv`, `socket`, `close` and `getaddrinfo`, and your header ends up calling those. They pass everything on to the real ones. But they can have a bad day.
 
-If one of your functions never returns, the test ends after ten seconds and says what to look at.
+If `tcp_connect`, `send_all` or `recv_some` never returns, the test ends after ten seconds and says what to look at. The other functions have no such guard, because nothing in them waits for a peer. If one of them hangs all the same, `check.sh` stops the whole test program after 60 seconds, or up to 180 with `SAN=1`.
 
 The lab is finished when both commands end with `11/11 passed` and `25/25 passed`.
 
@@ -158,7 +159,9 @@ connected to 192.168.1.23
 the other side has finished
 ```
 
-Type the answer on the laptop within ten seconds, and then press Ctrl-C there. Do it once more, and don't answer. After ten seconds `recv_some` gives up, red comes on, and you read `recv: Resource temporarily unavailable`.
+Type the answer on the laptop within ten seconds, and then press Ctrl-C there. Two seconds later all LEDs are off again.
+
+Do it once more, and don't answer. `nc` has ended with your Ctrl-C, so start `nc -l 9000` again first. After ten seconds `recv_some` gives up, red comes on for two seconds, and you read `recv: Resource temporarily unavailable`.
 
 Now leave the house. `example.com` is a web server for examples. In module 15 you learn its language. For today it is enough that it answers this question, and then hangs up:
 
@@ -169,7 +172,7 @@ HTTP/1.1 200 OK
 ...
 ```
 
-(The `$'…'` makes the shell turn `\r` and `\n` into the real characters.) A name, several addresses, a stream of unknown length, and an end: your two headers have spoken to the internet. Once or twice is enough; the server isn't there for load tests.
+(The `$'…'` makes the shell turn `\r` and `\n` into the real characters.) A name, several addresses, a stream of unknown length, and an end: your two headers have spoken to the internet. `ask.cpp` shows only plain characters and puts a dot for every other byte. What a stranger sends could otherwise be a command for your terminal. Once or twice is enough; the server isn't there for load tests.
 
 > **Pi 4B limit:** The time limits are in the hands of the caller, and there is no number in `tcp.hpp`. `ask.cpp` takes ten seconds, because a person has to type the answer. A device on weak Wi-Fi needs another number than one on a cable, and a library can't know that.
 

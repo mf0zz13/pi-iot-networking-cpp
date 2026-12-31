@@ -5,9 +5,11 @@
 
 #include <cerrno>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <string>
 
+#include "call.hpp"   // for parse_number
 #include "nk/unique_fd.hpp"
 
 std::string describe(const addrinfo& entry) {   // from lesson 3
@@ -30,6 +32,13 @@ int main(int argc, char** argv) {
     std::cerr << "usage: try_each HOST PORT\n";
     return 2;
   }
+  try {
+    parse_number(argv[2], 1, 65535);   // getaddrinfo would not notice 70000
+  } catch (const std::exception& problem) {
+    std::cerr << "try_each: " << problem.what() << "\n";
+    return 2;
+  }
+
   addrinfo hints{};
   hints.ai_family = AF_UNSPEC;
   hints.ai_socktype = SOCK_STREAM;
