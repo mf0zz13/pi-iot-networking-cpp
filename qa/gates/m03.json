@@ -1,11 +1,11 @@
 {
  "module": "03",
  "gate": "ready",
- "passed": false,
+ "passed": true,
  "hardware_verified": false,
- "revision": "9bfdf6333e2bacd92afe9b67de245d684fcff974",
+ "revision": "2dfd14d3a3fee67fd81436817cae5f78023890b3",
  "source": "sha256:ead2f40edb685e174847765af874bf7d55cbd80590969649893eaef314a2bf2f",
- "when": "2026-12-31T18:48:45-05:00",
+ "when": "2026-12-31T18:49:08-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -16,9 +16,9 @@
   },
   {
    "check": "solution under the memory checkers",
-   "ok": false,
-   "state": "no verdict",
-   "detail": "a memory checker is missing or cannot start"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "no files outside this module",
@@ -52,9 +52,9 @@
   },
   {
    "check": "everything is committed",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/bench/m03-tests.json, qa/bench/m03.json, qa/findings/m03.json, qa/students/m03-blind.json, qa/students/m03-haiku.json, qa/students/m03-luna.json, qa/wired/m03.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "the evidence can be read",
@@ -64,9 +64,9 @@
   },
   {
    "check": "the evidence is in the commit",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/students/m03-blind.json, qa/students/m03-luna.json, qa/students/m03-haiku.json, qa/findings/m03.json, qa/bench/m03.json, qa/bench/m03-tests.json, qa/wired/m03.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "student luna: lab passed",
@@ -154,9 +154,9 @@
   },
   {
    "check": "everything is still committed at the end",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/bench/m03-tests.json, qa/bench/m03.json, qa/findings/m03.json, qa/students/m03-blind.json, qa/students/m03-haiku.json, qa/students/m03-luna.json, qa/wired/m03.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "nothing changed while the gate ran",
