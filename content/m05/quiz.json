@@ -28,7 +28,7 @@
  {
   "id": 3,
   "kind": "concept",
-  "q": "The finished lab reads the temperature: `48`+write, `00`, `48`+read, and then the chip sends two bytes. This time `read_register` throws the error that the lab uses for \"nobody home\", because SDA stayed high in a ninth tick. Which tick can it have been?",
+  "q": "When the finished lab reads the temperature, the bytes are normally `48`+write, `00`, `48`+read, and then two from the chip. This time the read fails: `read_register` throws the error that the lab uses for \"nobody home\", because SDA stayed high in a ninth tick. Which tick can it have been?",
   "options": [
    "Any one after a byte from the Pi",
    "Any one after a byte from the chip",
@@ -45,8 +45,8 @@
   "options": [
    "Scripted chip: in none. TMP102: in none",
    "Scripted chip: in none. TMP102: in a few",
-   "Scripted chip: in a few. TMP102: in a few",
-   "Scripted chip: in nearly all. TMP102: in nearly all"
+   "Scripted chip: in a few. TMP102: in none",
+   "Scripted chip: in a few. TMP102: in a few"
   ],
   "answer": 1,
   "explain": "A question doesn't make a chip measure. A new value comes every 250 ms, by the chip's own clock, and eight quick questions take only a few milliseconds. The clock of the scripted chip starts together with the questions, so no update ever falls between them. The clock of the TMP102 has been running for long, so now and then one does (lesson 10, \"Many samples, one answer\" and \"Run it\")."

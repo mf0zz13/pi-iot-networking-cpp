@@ -440,7 +440,8 @@
       "claim": "One option of Q4 stands out, and it is the right one: it is the only one in which the two chips behave differently. The card asks that no option stands out.",
       "evidence": "Read at 4f5aece and counted by probe.sh: the options are none/none, none/few (key), few/few, nearly all/nearly all. The stem sets the scripted chip and the TMP102 side by side, so somebody who has read no lesson can pick the one answer that tells them apart.",
       "suggestion": "Let at least two options tell the chips apart. A balanced set is the four pairs of 'none' and 'a few' (a few / none is a learner who thinks the flickering script must vary and the real chip holds still). Stem, key and explanation can stay.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Agreed: only the key told the two chips apart. The options are now the four pairs of 'none' and 'a few', so two of them tell the chips apart and two don't. Stem, key and explanation are unchanged. Counted by $COURSE_TMP/quiz05c/fix.py."
     },
     {
       "id": "05-37",
@@ -449,7 +450,8 @@
       "claim": "The stem can be read as: this time the chip did send its two bytes, and then the error came. Then the three ticks after the Pi's bytes are ruled out, and no option is right.",
       "evidence": "Read at 4f5aece: 'The finished lab reads the temperature: 48+write, 00, 48+read, and then the chip sends two bytes. This time read_register throws ...'. The first sentence is in the same tense as the event, and nothing says that it describes what a read normally looks like.",
       "suggestion": "Mark the first sentence as the normal case, for example 'A read of the temperature normally goes: ...', and say that this time it does not end well. Options and key can stay.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Agreed. The stem now says that the bytes are 'normally' these, and then: 'This time the read fails'. Options, key and explanation are unchanged."
     }
   ]
 }
