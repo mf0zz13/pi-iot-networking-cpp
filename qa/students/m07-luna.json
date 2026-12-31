@@ -3,9 +3,9 @@
  "module": "07",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T02:32:36-05:00",
-  "session": "local-a535c4f4510aa3fbcb0bd820b9d32d6e00cd607891562501f80740b8d2a0259c",
-  "started": "2026-12-31T02:25:41-05:00",
+  "judged": "2026-12-31T03:50:40-05:00",
+  "session": "local-12d5c14f500ba3606dc7eab89b41388fcb430722efd652017151df3a6b4cb31e",
+  "started": "2026-12-31T03:44:55-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,15 +13,15 @@
  },
  "quiz": {
   "module": "07",
-  "score": 11,
+  "score": 7,
   "of": 12,
   "kinds": {
    "concept": [
-    4,
+    1,
     4
    ],
    "applied": [
-    3,
+    2,
     4
    ],
    "course": [
@@ -30,6 +30,10 @@
    ]
   },
   "wrong": [
+   1,
+   2,
+   3,
+   5,
    7
   ]
  },
@@ -37,50 +41,47 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "11/11 address checks and 25/25 TCP checks; both test programs passed",
+  "tests_passed": "36/36 (11/11 address, 25/25 tcp)",
   "test_runs": 2,
   "learned": [
-   "TCP gives the receiver an ordered stream of bytes, not the sender's send-sized chunks. To recognize a message, the program needs its own marker or length rule.",
-   "A receive can bring bytes, report the end, or fail, and a timeout is different from a real end. If a call is interrupted, some operations can be retried, but connect needs special handling.",
-   "A successful send means the local kernel accepted some bytes, not that the other program read them. Send loops must continue after partial progress, and MSG_NOSIGNAL turns a dead-peer signal into an error we can handle."
+   "A TCP socket gives me an ordered stream of bytes, not a queue of messages. I have to put boundaries such as newlines into the data and collect bytes until I find one.",
+   "A send result only says how many bytes my own kernel accepted. I must keep sending the remaining bytes, and a successful send still does not prove the other program read them.",
+   "A receive can bring some bytes, the end, or an error, and silence needs its own timeout decision. Signals can interrupt calls, while a peer disappearing can produce different errors depending on what happened."
   ],
   "explain_back": [
-   "TCP gives the receiver an ordered stream of bytes, not the sender's send-sized chunks. To recognize a message, the program needs its own marker or length rule.",
-   "A receive can bring bytes, report the end, or fail, and a timeout is different from a real end. If a call is interrupted, some operations can be retried, but connect needs special handling.",
-   "A successful send means the local kernel accepted some bytes, not that the other program read them. Send loops must continue after partial progress, and MSG_NOSIGNAL turns a dead-peer signal into an error we can handle."
+   "TCP gives you a stream of bytes in order, not one neat message for each send. So the programs need to agree on a marker, like a newline, and assemble each message themselves.",
+   "When send says it took some bytes, that means the local kernel accepted them, not that the other computer read them. If it took only part, send the rest, and use an answer from the other side when you need proof of delivery.",
+   "When recv returns 0, no more bytes are coming from that peer; it does not prove the message was complete. A timeout means only that the wait ran out, and EINTR means try the interrupted wait again."
   ],
   "confusing": [
    {
-    "where": "read/04-an-address-to-keep.md — Copy in, read out",
-    "what": "I had to stop and think about why the storage needs its own length as well as enough room."
-   },
-   {
     "where": "read/09-interrupted.md — For connect: don't ask again",
-    "what": "I got lost at how poll saying writable means the original connect finished, and why SO_ERROR has the actual result."
+    "what": "I had to slow down to separate poll saying the connection attempt is over from SO_ERROR saying whether it worked."
    },
    {
     "where": "read/10-accepted-is-not-delivered.md — Giving up in the middle",
-    "what": "I was unsure at first why retrying a whole message on the same connection after a partial send would mix the old prefix with the new copy."
+    "what": "It took a second read to see why retrying a whole message on the same stream after a partial send would duplicate bytes."
+   },
+   {
+    "where": "read/07-the-end-of-the-stream.md — Finished, or broken off?",
+    "what": "I had to keep apart a clean end (recv returns 0, even if a sender stopped early) and a reset (an error because unread bytes remained)."
    }
   ],
-  "undefined_terms": [
-   "The exact meaning of the socklen_t type was not separately defined; I inferred it stores the address length."
-  ],
+  "undefined_terms": [],
   "needed_but_not_taught": [
-   "I used the C++ string find, substr, erase, and append operations to retain bytes between calls for the new task; the task required this but the lessons did not explain those operations."
+   "For the new task I used std::string::find, substr, erase, and append to buffer newline-delimited input; the lessons explained stream framing but did not teach these particular string operations.",
+   "I used MSG_NOSIGNAL and std::string_view to send each receipt without terminating on SIGPIPE; the module demonstrated MSG_NOSIGNAL and string_view earlier modules taught the view type, but not this exact combination in the new task."
   ],
-  "errors_found": [
-   "My first lab command omitted the required 'starter' argument to check.sh, so it exited without running tests. I corrected the command and both test programs passed."
-  ],
-  "hardest_step": "Keeping partial input across calls while distinguishing timeout, clean EOF, and EOF with a half order; then trying to send each full receipt without losing the command result if the peer has left.",
-  "task_notes": "Lessons 6, 7, 8, 9, 10, and 11 helped: lesson 6 explains that recv boundaries are not message boundaries; lessons 7 and 8 distinguish EOF and timeout; lesson 9 covers EINTR; lessons 10 and 11 cover partial sends and MSG_NOSIGNAL. What I missed was a direct lesson example of accumulating bytes until a newline and preserving extra complete lines for the next call."
+  "errors_found": [],
+  "hardest_step": "I initially ran the lab check command and got no output with exit code 255; retrying the same command printed both suites passing. The new task compiled, but I did not have its test, and I am not fully sure about the intended behavior if a receipt send fails after an order has been removed from the buffer. Lesson 10 helped with sending all receipt bytes, and lesson 6 helped with buffering until newline.",
+  "task_notes": "Lessons 6 and 10 helped: I buffered stream bytes until newline and looped over partial sends for the receipt. I did not fully solve how to preserve/retry a receipt after a send error, or how to ensure sends cannot wait indefinitely if the caller set only a receive timeout; I only compiled the header because the task tests were not available to me."
  },
  "evidence": {
-  "pack_id": "44d1d3a0df364fffa2af7f016e2d998c",
-  "pack": "sha256:d94b1f146b43a3927302f66388bff67f8e221cfa7b3b1ea448543a3d155fc807",
-  "source": "sha256:8fa145167ed75b45c89f2d3b21a2932529c4b87711be1b7d97a279b6e6767834",
-  "revision": "61eedd6014ad48b98bbde27df53e27519d46bf46",
-  "graded": "2026-12-31T02:34:23-05:00",
+  "pack_id": "c90a2cec21364ed796e460033a418a5c",
+  "pack": "sha256:6c8b47c71291385a82acc2e1fbc232de74a6d52f08edc3e8678ffd3d07ca6af0",
+  "source": "sha256:6f4e8932a17e5ff9016d57b8f5f99b012a2b76a212b2e64f6c38340e1e42a4dd",
+  "revision": "6ac76458d1e4387946d796f9cf762e5ba20b3d3e",
+  "graded": "2026-12-31T03:52:00-05:00",
   "handed_in": [
    "quiz",
    "task",

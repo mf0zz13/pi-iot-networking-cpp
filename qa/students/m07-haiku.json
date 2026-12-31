@@ -3,9 +3,9 @@
  "module": "07",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T02:32:36-05:00",
-  "session": "local-a2ad9990e07455b2f1bd354318bf3dcdbdaf9ef47e37de2d9e7e58071ce50a1f",
-  "started": "2026-12-31T02:23:39-05:00",
+  "judged": "2026-12-31T03:50:40-05:00",
+  "session": "local-378315adbbe758c5324fb51c7e499885a560a93e15d9b82b962b65cc4a17990a",
+  "started": "2026-12-31T03:42:54-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -35,52 +35,51 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "11/11 and 25/25",
-  "test_runs": 1,
-  "explain_back": [
-   "A client makes four calls: socket to get a descriptor, connect to dial and wait for an answer, send and recv to move bytes, and close to hang up, and a UniqueFd closes the socket for you even when an exception leaves the function. Refused comes back at once, while silence can keep connect waiting for minutes, and a name can lead to several addresses that you should try in order.",
-   "The kernel reads an address through a fixed struct whose port and IPv4 bytes must be in network order, so htons and htonl are needed, and a sockaddr_storage with a separate length is what you keep. Copy those bytes before freeaddrinfo frees the list, and read the family first, because the struct you look at depends on it."
-  ],
+  "tests_passed": "36/36",
+  "test_runs": 2,
   "learned": [
-   "TCP is a byte stream: one recv may return any piece of what was sent, and only the total is certain, so a program has to frame its messages itself.",
-   "A send returning a number means the kernel took that many bytes, not that the peer has them, so you loop until nothing is left, and a closed peer shows up as EPIPE (or SIGPIPE unless you use MSG_NOSIGNAL)."
+   "A TCP connection is a byte stream: one recv returns only some of what was sent, and 0 is the one sure end. So a program has to mark where a message ends itself, for example with a newline or a length.",
+   "A socket address is a fixed binary form, filled in with network byte order, and its family says which struct it holds. getaddrinfo returns a list that must be copied before it is freed, because the pointers die with the list.",
+   "Each errno value asks for a different reaction: EINTR means repeat the call (but connect is finished with poll and SO_ERROR instead), EAGAIN means my own time limit ran out, and EPIPE or ECONNRESET mean the connection is over. MSG_NOSIGNAL stops the SIGPIPE that would silently end the program."
   ],
   "confusing": [
    {
-    "where": "read/09-interrupted.md, '## For connect: don't ask again'",
-    "what": "I followed finish_connect, but I only half understood why POLLOUT plus SO_ERROR tells the result rather than a connection being made; the picture did not settle it for me."
+    "where": "read/10-accepted-is-not-delivered.md, 'Picture, described in words'",
+    "what": "The parcel simulation numbers its steps in two different ways (paused and reads). I could not match step 3 and step 6 to the parcel counts without rereading, so I did not fully trust the picture."
    },
    {
-    "where": "read/06-one-recv-is-not-one-message.md, 'What is going on'",
-    "what": "The tape diagram and the picture described in words were hard to follow; I could not line the rows for experiments 2 and 3 up with the text."
+    "where": "read/09-interrupted.md, 'For connect: don't ask again'",
+    "what": "Why POLLOUT means 'the attempt has ended' even when it failed, and why the result must come from SO_ERROR. I only understood it after the strace table."
    },
    {
-    "where": "lab.md, 'TODO 5' hints and tcp.hpp",
-    "what": "The lab does not say what tcp_connect should report when resolve returns zero addresses; I left it as errno 0 with the normal message, and was not sure that was intended."
+    "where": "read/lab.md, 'Requirements' item 5 and the 'TODO 5' hint",
+    "what": "It was not clear whether a failed socket() also needs its errno copied before the loop goes on. The ordering rule (make the text, then errno = last_error) is spread over two places."
    }
   ],
   "undefined_terms": [
-   "EWOULDBLOCK (I treated it like EAGAIN without being told it is the same on Linux)",
-   "MSG_DONTWAIT (a per-call non-blocking send flag, not taught)",
-   "time_t and suseconds_t (types of the timeval fields; the lessons only said 'seconds' and 'microseconds')"
+   "ppoll (appears in a strace listing in lesson 9 before anything explains it)",
+   "EALREADY (named in the comment in lab tcp.hpp, not in the lessons)",
+   "the errno name behind 'Address family not supported by protocol' (lesson 5 gives only the text)"
   ],
   "needed_but_not_taught": [
-   "A non-blocking send with MSG_DONTWAIT, and how to combine it with poll and a bounded wait so that a stuck peer cannot hang a call that has no time limit; the lessons only cover SO_SNDTIMEO.",
-   "What to do when a send is cut off half-way through a message on a live connection: lesson 10 says to start over on a new connection, but that does not fit a server that answers many orders on one connection.",
-   "The meaning of poll returning 0 versus -1 with a finite timeout; lesson 9 only used -1 (wait without a limit)."
+   "What SAN=1 needs on this Pi: check.sh stops at configure and asks for valgrind and matching libc6-dbg. No lesson says how to get them, and valgrind is not installed in this pack, so I could not run the second required test.",
+   "What a receiver should do with a line that never ends. Nothing says whether its size should be capped. I left it unbounded.",
+   "What to do with EAGAIN from send when a send time limit is set. Lesson 10 says 'the caller decides', but gives no rule for sending a receipt."
   ],
   "errors_found": [
-   "None found in the parts I read. I did not run the demo programs, so I cannot say whether their output matches the text."
+   "task/task.md says to compile with '-I task/include -I task/testing', but answer.hpp is in task/, not in task/include. The build fails with 'answer.hpp: No such file or directory' unless '-I task' is also given.",
+   "lab.md says the lab is finished when both check.sh runs pass (11/11 and 25/25). 'SAN=1 ./check.sh 07' fails at configure on this box, with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. The plain run passes."
   ],
-  "hardest_step": "Deciding what next() should do when a receipt cannot be sent in full: the task says a live machine must get every receipt whole and that the program must not hang, and the lessons do not show how to satisfy both at once. I chose a bounded 5-second poll and then stop sending receipts, which is my own choice and not something the lessons taught.",
-  "task_notes": "Lesson 6 (one recv is not one message: buffer pieces and look for the newline), lesson 7 (0 means no more, ECONNRESET means cut off, so a half order at 0 is cut_off), lesson 8 (EAGAIN from a time limit is a quiet state with nothing lost), lesson 10 (send returns what the kernel took, so loop) and lesson 11 (MSG_NOSIGNAL and EPIPE mean the peer is gone, so keep the complete orders) all helped. What I missed: I did not know about MSG_DONTWAIT or the poll-based bounded wait, I had to design the receipt handling myself, and I did not get a chance to test against the real hidden test; I only ran my own smoke test with a socketpair, which covered a half order, a quiet timeout, the receipts and a cut-off end."
+  "hardest_step": "Writing Receiver::next() in task/answer.hpp: deciding that a complete order already in the buffer must be returned before recv is called again, and keeping a half order safe across a quiet return.",
+  "explain_back": "1. A TCP connection is one long stream of bytes, not a series of messages. A single recv can return any part of what was sent, and only 0 really means the end, so the program has to mark message boundaries itself. 2. A socket address is a fixed binary form whose port and IP must be in network byte order, and the family field says which struct it is. A name becomes a list from getaddrinfo, and the program has to copy the bytes out before freeing that list. 3. Each errno value calls for its own reaction. EINTR means repeat the call (except connect, which is finished with poll and SO_ERROR), EAGAIN means my own time limit ran out, and EPIPE or ECONNRESET mean the connection is over. MSG_NOSIGNAL keeps a broken pipe from silently killing the program.",
+  "task_notes": "The lessons that helped most: lesson 6 (one recv is not one message) and lesson 7 (0 versus ECONNRESET), for the four results and the half-order rule; lesson 10 (send returns the count accepted), for the receipts; lesson 11 (MSG_NOSIGNAL), so a peer that left does not kill the program. The lab's tcp.hpp and the demo recv loops were the closest examples. What I missed: no lesson says what to do with a line that never ends, and no rule covers a send time limit hitting while a receipt is being sent. Those choices are mine. I checked my code with my own socket-pair scratch test, which covered: two orders in one send, a half order then a quiet return, a clean end, a cut-off, and a peer that leaves before its receipt. I did not see the hidden test. I also needed '-I task' for the include, as noted under errors_found."
  },
  "evidence": {
-  "pack_id": "44d1d3a0df364fffa2af7f016e2d998c",
-  "pack": "sha256:d94b1f146b43a3927302f66388bff67f8e221cfa7b3b1ea448543a3d155fc807",
-  "source": "sha256:8fa145167ed75b45c89f2d3b21a2932529c4b87711be1b7d97a279b6e6767834",
-  "revision": "61eedd6014ad48b98bbde27df53e27519d46bf46",
-  "graded": "2026-12-31T02:35:47-05:00",
+  "pack_id": "c90a2cec21364ed796e460033a418a5c",
+  "pack": "sha256:6c8b47c71291385a82acc2e1fbc232de74a6d52f08edc3e8678ffd3d07ca6af0",
+  "source": "sha256:6f4e8932a17e5ff9016d57b8f5f99b012a2b76a212b2e64f6c38340e1e42a4dd",
+  "revision": "6ac76458d1e4387946d796f9cf762e5ba20b3d3e",
+  "graded": "2026-12-31T03:53:06-05:00",
   "handed_in": [
    "quiz",
    "task",

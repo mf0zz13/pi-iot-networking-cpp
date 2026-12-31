@@ -426,12 +426,24 @@
     {
       "id": "07-35",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "from": "checker",
       "where": "qa/students/m07-*.json",
       "claim": "module changed since the students took it",
       "evidence": "python3 hermes/scripts/evidence.py 07 at 405b2ff: blind, luna and haiku are stale, made from 61eedd6014. Lessons, starter and quiz changed with the fixes.",
-      "suggestion": "Fill the rooms again, let the three students work, grade, then close."
+      "suggestion": "Fill the rooms again, let the three students work, grade, then close.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Rooms filled again from pack c90a2cec2136; cards t_9bfee360, t_56355926, t_ae0a1426 finished. box.py grade 07 at 6ac7645: both reader trials count; blind quiz 4/12, task passed; Luna 7/12, lab and task passed; Haiku 12/12, lab and task passed. Luna's score is below the ready gate: 07-36."
+    },
+    {
+      "id": "07-36",
+      "severity": "major",
+      "status": "open",
+      "from": "checker",
+      "where": "qa/students/m07-luna.json; content/m07/quiz.json Q1, Q2, Q3, Q5, Q7; lessons 03, 07, 08, 09",
+      "claim": "Luna's counted trial scores 7 of 12 and the ready gate needs 10 from each reader, so the module cannot be merged as it stands.",
+      "evidence": "box.py grade 07 at 6ac7645, pack c90a2cec2136: Luna's trial counts, lab passed, new task passed, quiz 7/12, wrong 1, 2, 3, 5, 7. Haiku 12/12, blind 4/12. A counted trial is never repeated with the same pack. Before the fixes (61eedd6) Luna had 11/12; Q1, Q2, Q5 and Q7 are word for word unchanged since then, Q3 was reworded for 07-13. The keys are right: I repeated all five cases (module demos, loopback; Q7 against an unused LAN address): Q1 patience ends with EINTR after SIGSTOP/SIGCONT, chunks goes on; Q2 after kill -9 of an nc that had read everything, collect gets 0; Q3 the hints of the question give 6 entries; Q5 patience ends 5.57 s after the start; Q7 the result comes 0.001 s after SIGCONT. Her session log (read only): the fourteen lesson files opened about 2 s apart, no demo run, all 12 answers written 3 s after she opened the quiz; she handed in no reasons. So haste is a likely part of it. The lessons state each of the five facts, and I found no wrong or contradicting sentence. Weak spots that I see, without proof that they caused an answer: Q1: that only a socket with a time limit is interrupted stands once, in 09 line 26, and neither the recap nor 'Check yourself' repeats it. Q7: the recorded run with Ctrl-Z (09 lines 142-159) doesn't say how long the program was stopped, and no run shows a stop that outlasts the call. Q2: lesson 7 shows the 0 case with Ctrl-C only, and brings in kill -9 in the case that ends in ECONNRESET. Q3: the new wording leaves ai_socktype inside 'everything else is 0'. Q5: no weak spot found, lesson 8 states the rule and shows a run.",
+      "suggestion": "As with 05-29: for each missed point, decide whether a reader needs it, and if so make it stand out where it is used, without giving the question's own case. Don't make the questions easier to guess: blind must stay at 6 or less. A change to a lesson or the quiz needs all three trials again, which the checker starts. If you find no cause worth changing, set 'disputed' with your evidence: no second trial is allowed with this pack, so it then goes to Mike."
     }
   ]
 }

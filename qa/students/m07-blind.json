@@ -3,15 +3,15 @@
  "module": "07",
  "quiz": {
   "module": "07",
-  "score": 5,
+  "score": 4,
   "of": 12,
   "kinds": {
    "concept": [
-    1,
+    2,
     4
    ],
    "applied": [
-    3,
+    1,
     4
    ],
    "course": [
@@ -21,8 +21,9 @@
   },
   "wrong": [
    1,
-   2,
    3,
+   5,
+   6,
    7,
    9,
    10,
@@ -31,11 +32,11 @@
  },
  "transfer_passed": true,
  "evidence": {
-  "pack_id": "44d1d3a0df364fffa2af7f016e2d998c",
-  "pack": "sha256:d94b1f146b43a3927302f66388bff67f8e221cfa7b3b1ea448543a3d155fc807",
-  "source": "sha256:8fa145167ed75b45c89f2d3b21a2932529c4b87711be1b7d97a279b6e6767834",
-  "revision": "61eedd6014ad48b98bbde27df53e27519d46bf46",
-  "graded": "2026-12-31T02:32:53-05:00",
+  "pack_id": "c90a2cec21364ed796e460033a418a5c",
+  "pack": "sha256:6c8b47c71291385a82acc2e1fbc232de74a6d52f08edc3e8678ffd3d07ca6af0",
+  "source": "sha256:6f4e8932a17e5ff9016d57b8f5f99b012a2b76a212b2e64f6c38340e1e42a4dd",
+  "revision": "6ac76458d1e4387946d796f9cf762e5ba20b3d3e",
+  "graded": "2026-12-31T03:50:55-05:00",
   "handed_in": [
    "quiz",
    "task"
