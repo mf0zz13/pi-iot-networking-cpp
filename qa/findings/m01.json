@@ -440,7 +440,9 @@
       "where": "qa/students/m01-*.json",
       "claim": "module changed since the students took it",
       "evidence": "python3 hermes/scripts/evidence.py 01 at 5925f2c: blind, luna and haiku are 'stale', made from 3a4561c8d1. Lessons, tutorial and quiz changed for P1-01, P1-02, P1-03, 01-29 and 01-31.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New round on pack 9150784bb996, graded once with box.py grade 01: trial.py says both reader trials count; blind quiz 4/12, Luna 11/12, Haiku 12/12; both labs passed; both readers passed the new task. evidence.py 01: blind, luna and haiku current."
     }
   ]
 }

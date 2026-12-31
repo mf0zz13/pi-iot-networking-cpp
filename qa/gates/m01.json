@@ -1,11 +1,11 @@
 {
  "module": "01",
- "gate": "build",
- "passed": true,
+ "gate": "ready",
+ "passed": false,
  "hardware_verified": false,
- "revision": "1225e7cb290bfe6c314faaa23ff97e1a0899d5e3",
+ "revision": "cca52e627b7747507fcf71e88f3cef690ff03ce1",
  "source": "sha256:11e71771736bb833c4b64c96f82d77a673f09eed9501646f16659d010cbc3d07",
- "when": "2026-12-31T16:17:25-05:00",
+ "when": "2026-12-31T16:36:17-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -49,6 +49,114 @@
    "ok": true,
    "state": "ok",
    "detail": ""
+  },
+  {
+   "check": "everything is committed",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/bench/m01-tests.json, qa/bench/m01.json, qa/findings/m01.json, qa/students/m01-blind.json, qa/students/m01-haiku.json, qa/students/m01-luna.json"
+  },
+  {
+   "check": "the evidence can be read",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence is in the commit",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/students/m01-blind.json, qa/students/m01-luna.json, qa/students/m01-haiku.json, qa/findings/m01.json, qa/bench/m01.json, qa/bench/m01-tests.json"
+  },
+  {
+   "check": "student luna: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student luna: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "a student passed the new task",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "blind quiz 6 of 12 or less",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "findings file is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no open blocker or major finding",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "ordinary tests passed on the bench Pi",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "register of wired checks is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "every promise about the real Pi is in the register",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no known failure on the hardware",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "wired checks done",
+   "ok": false,
+   "state": "deferred",
+   "detail": "16 wait for the wired bench: 01-W01, 01-W02, 01-W03, 01-W04, 01-W05, 01-W06, 01-W07, 01-W08, 01-W09, 01-W10, 01-W11, 01-W12, 01-W13, 01-W14, 01-W15, 01-W16"
+  },
+  {
+   "check": "bench verdict by a checker",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is still committed at the end",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/bench/m01-tests.json, qa/bench/m01.json, qa/findings/m01.json, qa/students/m01-blind.json, qa/students/m01-haiku.json, qa/students/m01-luna.json"
   },
   {
    "check": "nothing changed while the gate ran",

@@ -1,13 +1,23 @@
 {
  "student": "luna",
  "module": "01",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T16:31:17-05:00",
+  "session": "local-366d394484c34a5a65bae0741cc2ad2dd8faaed23944bd45e3a92403d032b76e",
+  "started": "2026-12-31T16:27:22-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "01",
-  "score": 10,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
-    3,
+    4,
     4
    ],
    "applied": [
@@ -20,7 +30,6 @@
    ]
   },
   "wrong": [
-   2,
    7
   ]
  },
@@ -29,47 +38,48 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "14/14",
-  "test_runs": 3,
+  "test_runs": 2,
   "learned": [
-   "Programs ask the kernel to do things like read files, and the small descriptor number is only meaningful for that running program.",
-   "A read can return fewer bytes than requested without being finished, and a write can accept only part of the data, so I need to keep track and continue.",
-   "A program can look fine while touching memory it should not; Valgrind, UBSan, and gdb help reveal different kinds of mistakes."
+   "The kernel is the gatekeeper between my program and devices or files. It gives a process small descriptor numbers, so I need to close only descriptors I opened and not trust a number after closing it.",
+   "A system call can fail, or succeed while doing less than I asked. I should save errno immediately after failure, and keep looping after short reads and writes until the work is truly done.",
+   "A program can look fine while it has memory bugs or wrong calculations. Valgrind and UBSan catch different problems, while gdb lets me inspect what values were present at a chosen line."
   ],
+  "explain_back": [
+   "Linux is the layer that runs the Pi and controls its hardware. I connect from my laptop over SSH, and the prompt helps me tell where my commands are running.",
+   "A program talks through standard input, output, error, and an exit code, and can ask the kernel for file or device work through system calls. Those calls use descriptors, and each result needs checking because calls can fail or transfer only part of the data.",
+   "Passing a test once is not proof that a program is safe: memory mistakes may stay hidden and arithmetic can overflow. Different tools inspect different kinds of failures, so I should test deliberately and use the right checker."
+  ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-files-and-system-calls.md — File descriptors",
-    "what": "I had to slow down to understand that a descriptor number can be reused after close, so a stale number might silently name a different file."
+    "what": "I had to think carefully about why a closed descriptor number can be reused and why an old number can silently refer to a different file."
    },
    {
-    "where": "read/05-errors-and-short-counts.md — 'Partly yes': short counts",
-    "what": "Keeping both the pointer and remaining size in sync during repeated short writes was easy to get wrong."
+    "where": "read/05-errors-and-short-counts.md — ‘Partly yes’: short counts",
+    "what": "The pointer and remaining-size updates for repeated partial writes took a couple of passes to follow."
    },
    {
     "where": "read/06-bugs-that-hide.md — What Valgrind does not see",
-    "what": "It took me a bit to separate the memory checks from UBSan's arithmetic/index checks and understand why both are needed."
+    "what": "I initially mixed up which out-of-bounds cases Valgrind catches and which need UBSan."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
+   "withheld: about the hidden task",
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "The SAN=1 lab attempt stopped during CMake configuration because Valgrind and matching libc6-dbg were unavailable; the regular lab tests passed."
+   "My first lab run had literal backslash-n text in the error and usage messages because I escaped the newline incorrectly; I corrected both and reran the full lab successfully."
   ],
-  "hardest_step": "withheld: about the hidden task",
-  "explain_back": [
-   "The Pi is a computer without its own screen in this setup, so I send it commands over the network. The microSD card provides the system, and SSH gives me a remote command prompt.",
-   "C++ programs use the kernel when they need files or devices, and the kernel hands back descriptors and return values. Reads and writes can be partial, so success means tracking exactly how many bytes moved and checking for errors.",
-   "Tests and debugging tools catch problems that ordinary output may hide. Warnings, Valgrind, UBSan, and gdb each reveal different clues, so passing one test is not proof of correctness."
-  ],
-  "task_notes": "withheld: about the hidden task"
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "f2c9dd2402f449ad85429b0fc043b850",
-  "pack": "sha256:0d8ec0cbaf155eaf76efe5ba8d075ce7a3f342f9cd8c684278e8ed262044b6fe",
-  "source": "sha256:b581339bd67d85fca14becafe21c566b69e26e77dffc508e58fbe9788685d71b",
-  "revision": "3a4561c8d1f6ff5d618f2c2e3ca2d3adc6e4029e",
-  "graded": "2026-12-29T19:05:55-05:00",
+  "pack_id": "9150784bb99645c6867a89fcdc83103d",
+  "pack": "sha256:f3af1d04db4b4a643045c86c82e450a0462fa04f93ed26ceb2f046e50eb882d5",
+  "source": "sha256:11e71771736bb833c4b64c96f82d77a673f09eed9501646f16659d010cbc3d07",
+  "revision": "cca52e627b7747507fcf71e88f3cef690ff03ce1",
+  "graded": "2026-12-31T16:32:01-05:00",
   "handed_in": [
    "quiz",
    "task",
