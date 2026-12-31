@@ -49,10 +49,10 @@ inline bool valid_name(std::string_view name) {
 }
 
 inline nk::Bytes encode_discovery(const DiscoveryMessage& message) {
-  // TODO 5: write the 8 bytes that every kind has: magic, version, kind, id. If it is not a
-  //         question, add service port, name length and name. Before that, check the name with
-  //         valid_name() and throw std::invalid_argument if it is bad: that would be a mistake
-  //         in our own program and not in data from the network.
+  // TODO 5: write the 8 bytes that every kind has: magic, version, kind, id. A question ends here,
+  //         and nobody looks at its name or port. For the other kinds, first check the name with
+  //         valid_name() and throw std::invalid_argument if it is bad: that would be a mistake in
+  //         our own program and not in data from the network. Then add port, name length and name.
   (void)message;   // delete this line
   throw std::logic_error("TODO 5: encode_discovery");
 }

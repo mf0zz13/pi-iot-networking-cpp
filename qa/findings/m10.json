@@ -404,8 +404,8 @@
       "evidence": "grep -rn -i -E 'MTU|maximum transmission|largest frame|1518|1514|1500' content/m06 (all .md and .json) finds nothing about a size limit of a frame; module 06's 'introduces' has none. The writer found the same.",
       "suggestion": "'In module 06 you learned that everything travels in frames. A frame has a limited size.' Lesson 2 explains the MTU itself, so no reader is stuck. Not changed in this round: it is outside this card, and a change would cost a new round of students.",
       "from": "checker",
-      "status": "open",
-      "response": ""
+      "status": "fixed",
+      "response": "Lesson 2 now says: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Only the first sentence is credited to module 06."
     },
     {
       "id": "10-33",
@@ -416,7 +416,7 @@
       "suggestion": "Whoever makes this check at the wired bench follows the lesson. Fixing the text needs a way in wired.py to renew an entry.",
       "from": "checker",
       "status": "open",
-      "response": ""
+      "response": "Not changed. The text of lesson 4 is right. Only the copy in qa/wired/m10.json is old, wired.py has no command that renews an entry, and that file is not the writer's to edit by hand. Until then lesson 4 applies at the wired bench."
     },
     {
       "id": "10-34",
@@ -439,8 +439,8 @@
       "evidence": "A reader of this round reported it as a contradiction. Read the comment, lab.md requirement 6 and the solution: the sentence stands inside 'If it is not a question', and the solution checks the name only then. So the two agree, but the wording invites the other reading.",
       "suggestion": "'If it is not a question, first check the name with valid_name() ..., then add service port, name length and name.' Not changed in this round: a change to the starter makes the students' results stale.",
       "from": "checker",
-      "status": "open",
-      "response": ""
+      "status": "fixed",
+      "response": "The starter's comment of TODO 5 now follows the order of the work: the 8 bytes, a question ends there and nobody looks at its name or port, for the other kinds first check the name, then add port, name length and name. No code changed."
     }
   ]
 }

@@ -184,7 +184,7 @@ The client is where the thinking is:
 - `ask` sends the same id on every try. A slow answer to the first try is then still welcome during the second.
 - `deadline` is calculated once per try, with the `steady_clock`, which only runs forwards. `wait_for_answer` works out `left` in every round of its loop.
 - `std::chrono::ceil<milliseconds>` rounds up. `poll` counts in whole milliseconds. Rounded down, a rest of 0.4 ms would become 0, and `wait_for_answer` would give up before the deadline.
-- A datagram with the wrong size is ignored with `continue`. So is one with the wrong id. Both leave the deadline as it is.
+- A datagram with the wrong size is ignored with `continue`. So is one with the wrong id, and only that one prints a line. Both leave the deadline as it is. For `ask`, an ignored datagram is therefore the same as silence.
 - Both buffers have room for one byte more than we expect. `recvfrom` cuts off what does not fit and does not say so (lesson 1). With exactly 8 bytes of room, an answer of 9 bytes would look like a correct one.
 - The id is 4 bytes, and the value is the i32 in thousandths from the SNP telemetry in module 09.
 

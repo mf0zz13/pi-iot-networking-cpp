@@ -1,6 +1,6 @@
 # Lost, doubled, overtaken
 
-**Where we are.** Module 06 told you that UDP datagrams can disappear, and lesson 2 counted on it. So far you had to take our word for it. In this lesson you lose data on your own Pi, first in earnest and then in a controlled way. Then you give the receiver a way to notice.
+**Where we are.** Module 06 told you that UDP datagrams can disappear, and lesson 2 counted on it. In this lesson you lose data on your own Pi, first in earnest and then in a controlled way. Then you give the receiver a way to notice.
 
 ## Real loss, without any network
 
@@ -61,7 +61,7 @@ int main() {
 }
 ```
 
-One flag is new. `MSG_DONTWAIT` says: this one call may not wait. If nothing is there, `recvfrom` fails at once with `EAGAIN`. In module 07 the same error appeared when a timeout had passed. The meaning is the same: "nothing right now".
+One flag is new. `MSG_DONTWAIT` says: this one call may not wait. If nothing is there, `recvfrom` fails at once with `EAGAIN`. As in module 07, it means "nothing right now".
 
 ```text
 pi@sentinel:~/course/code $ ./build/m10/overflow
@@ -71,11 +71,10 @@ received 221, the last one is number 220
 
 Your number can differ. The size of the box is counted in bytes, including the kernel's own bookkeeping for each datagram, and `cat /proc/sys/net/core/rmem_default` shows it. On the machine of this run it is 212992 bytes.
 
-Look closely, because this is worse than it seems:
+This is worse than it seems:
 
 - **0 errors.** `sendto` succeeded 5000 times. For UDP, success means "it has left this program". Nothing more.
 - **The newest data was lost.** Numbers 0 to 220 are here. If these were temperatures, the program would now work through old readings, and the current one would be gone.
-- Sender and receiver sit in the same machine. No cable, no Wi-Fi, no router.
 
 The kernel does count these cases. `nstat -az UdpRcvbufErrors` shows how many datagrams found a full box since the Pi started. It said 4779 after this run, exactly 5000 − 221: every missing datagram was lost at the box.
 
@@ -97,7 +96,7 @@ text: A dashed line separates what the sender can know from what really happened
 | doubled | somebody sent it again; a fault in the network | the same message twice |
 | overtaken | two packets took different paths | an older message after a newer one |
 
-On your home network, all three are rare, and that makes them hard to test. A program that you never see fail is not a program that cannot fail.
+On your home network, all three are rare, and that makes them hard to test.
 
 ## A bad network in a box
 
@@ -124,21 +123,30 @@ So we build a bad network. `lossy_relay` stands between two programs. It receive
   }
 ```
 
-`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, as long as the datagrams reach the relay in the same order. That is what you want from a test tool. If you leave out the seed, the relay takes one from `std::random_device`. That is the standard library's way to ask the system for a number that nobody can predict, and it differs at every start. Open `demos/lossy_relay.cpp` for the rest. It contains nothing new: one socket, `recvfrom`, `sendto` and `poll`.
+`dice_` is a `std::mt19937`, a random number generator from the standard library. Started with the same number, the *seed*, it produces the same sequence. So a failure can be repeated, as long as the datagrams reach the relay in the same order. Without a seed, the relay takes one from `std::random_device`, which asks the system for a number that nobody can predict. The rest of `demos/lossy_relay.cpp` contains nothing new.
 
 ## Number every message
 
-> **Key term — sequence number:** a counter that the sender puts into each message. The receiver compares it with what it expects, and so notices gaps, repeats and overtaking.
+> **Key term — sequence number:** a counter that the sender puts into each message. The receiver compares it with the number it expects.
 
-The receiver keeps two things: the number it expects next, and the numbers it has skipped.
+The receiver keeps two values:
 
-| Number received | Expected | Conclusion |
-|---|---|---|
-| 5 | 5 | in order |
-| 8 | 5 | 5, 6 and 7 are missing, or only late |
-| 6 | 9, and 6 is missing | late: remove it from the missing ones |
-| 8 | 9, and 8 is not missing | a repeat |
-| 2000 | 9 | more than 1000 beyond 9, so we don't believe it: ignored, and 9 is still expected |
+- **expects**: the number that should come next. That is one more than the highest number so far, so it never goes down.
+- **missing**: the numbers below it that have not come. They may be lost, or only late.
+
+An example: 0 to 4 have arrived. The receiver expects 5, and nothing is missing. Then these arrive, one per line:
+
+| Arrives | Conclusion | Then expects | Then missing |
+|---|---|---|---|
+| 5 | in order | 6 | - |
+| 8 | 6 and 7 were skipped: a gap | 9 | 6, 7 |
+| 6 | below 9, and missing: late. Cross it out | 9 | 7 |
+| 8 | below 9, and not missing: a repeat | 9 | 7 |
+| 10 | 9 was skipped | 11 | 7, 9 |
+
+The usual mistake is in the third line: to expect 7, because 6 has just come. But 8 was here before, so the receiver still expects 9. If it expected 7, it would take the second 8 for a new number.
+
+**One limit.** Strangers can send to this port too. A single datagram with the number 4,000,000,000 would make us store four billion missing numbers. So a number more than 1000 beyond the expected one is ignored, and neither value changes. Say 2000 comes after the 10: the receiver still expects 11, and 7 and 9 are still missing. If 12 comes next, it skips only the 11. A limit belongs to every number that comes from outside, as in module 09.
 
 ## See it in C++
 
@@ -259,10 +267,9 @@ int main(int argc, char** argv) {
 ```
 
 - `std::set` holds numbers in order, each at most once. `insert` adds one. `erase` returns how many it removed: 1 if the number was in the set, 0 if not.
-- `received` is the table above as code.
-- `max_gap` is the last row of the table, and it is there for strangers. A number more than 1000 beyond the expected one is ignored. That changes nothing: the receiver still expects the same number as before, and nothing new is missing. Without this limit, one datagram with the number 4,000,000,000 would make us store four billion missing numbers. A limit belongs to every number that comes from outside, as in module 09.
+- `received` is the example above as code. `next_` is the number that it expects, `missing_` holds the missing ones, and the first `if` is the limit.
 - `if (n != 4) continue;` ignores what cannot be ours. For TCP the answer to bad input was "hang up". Here there is nothing to hang up, so we drop the datagram and go on.
-- The receiver has no way of knowing that the sender has finished. Once a first number has arrived, it gives up after 3 seconds of silence. Before that, `poll` gets -1 and waits without a limit, so that you have time to start the sender. If every datagram is lost, it therefore waits for ever. Then end it with Ctrl-C.
+- The receiver has no way of knowing that the sender has finished. Once a first number has arrived, it gives up after 3 seconds of silence. Before that, `poll` gets -1 and waits without a limit, so that you have time to start the sender. If every datagram is lost, end it with Ctrl-C.
 
 ## Run it
 
@@ -293,7 +300,7 @@ The receiver ends by itself. The relay does not. Stop it with Ctrl-C when you ha
 
 ### Follow the first seven
 
-How did `2   2 (again)   1 (late)` come about? The relay's window says what became of each datagram. Here are both windows together, for the numbers 0 to 6. The last column is the receiver's set `missing_`.
+How did `2   2 (again)   1 (late)` come about? The relay's window says what became of each datagram. Here are both windows together, for the numbers 0 to 6, in nine steps. After each step, look at the receiver's two values.
 
 ```visual
 file: seven-datagrams.html
@@ -302,8 +309,8 @@ text: Three columns: the sender with the numbers 0 to 6, the relay with what it 
   Step 1: 0 is passed on and arrives. The receiver expects 1.
   Step 2: 1 is held back in the relay. The receiver notices nothing.
   Step 3: 2 is sent twice, and its first copy arrives. It has overtaken 1. The receiver expects 3, and 1 is missing.
-  Step 4: the second copy of 2 arrives and is printed as "2 (again)". This is the doubled one. 1 is still missing.
-  Step 5: the relay lets 1 go. It is printed as "1 (late)", and nothing is missing any more.
+  Step 4: the second copy of 2 arrives and is printed as "2 (again)". This is the doubled one. The receiver still expects 3, and 1 is still missing.
+  Step 5: the relay lets 1 go. It is printed as "1 (late)". The receiver still expects 3, and nothing is missing any more.
   Steps 6 and 7: 3 and 4 are passed on and arrive in order. The receiver expects 5.
   Step 8: 5 is dropped and stays in the relay. The receiver notices nothing and still expects 5.
   Step 9: 6 is passed on. The receiver expects 7, and 5 is missing.
@@ -311,31 +318,35 @@ text: Three columns: the sender with the numbers 0 to 6, the relay with what it 
 ```
 
 ```text
- sent   relay            receiver prints   missing
-  0     passed on -----> 0                 -
-  1     held back                          -
-  2     sent twice ----> 2                 1
-                   ----> 2 (again)         1
-        lets 1 go -----> 1 (late)          -
-  3     passed on -----> 3                 -
-  4     passed on -----> 4                 -
-  5     dropped                            -
-  6     passed on -----> 6                 5
+step  relay                prints     expects  missing
+  1   0 passed on -------> 0             1       -
+  2   1 held back                        1       -
+  3   2 sent twice ------> 2             3       1
+  4                ------> 2 (again)     3       1
+  5   lets 1 go ---------> 1 (late)      3       -
+  6   3 passed on -------> 3             4       -
+  7   4 passed on -------> 4             5       -
+  8   5 dropped                          5       -
+  9   6 passed on -------> 6             7       5
 ```
 
 ("Lets 1 go" has no line in the relay's window. It happens as soon as another datagram has overtaken, or when nothing at all has arrived for 300 ms.)
 
-- **Overtaken.** 2 arrived before 1 and left a gap. When 1 came, the gap closed.
-- **Doubled.** The second 2 is below the expected number, 3, and it is not missing. So it is a repeat.
-- **Lost.** While 5 is being dropped, the receiver notices nothing. It learns about it from number 6.
+In steps 4 and 5, both numbers are below 3, but only the 1 is missing. So the 2 is a repeat, and the 1 is late.
 
-Now compare the first 2 with the 6. Both times one number is missing, and the receiver knows no more than that. Yet 1 arrives a moment later, and 5 never does. **At the moment of the gap, late and lost look the same.** Only time can tell them apart, and how long to wait is your decision.
+Now cover the relay's column and compare steps 3 and 9. Both times one number is missing. Yet 1 arrives two steps later, and 5 never does. **At the moment of the gap, late and lost look the same.** Only time can tell them apart, and how long to wait is your decision.
 
 ### The loss that nobody sees
 
-Compare the whole run with the sender: 20 datagrams, numbers 0 to **19**. The receiver says that four are missing. In truth it is five. Number 19 was dropped, nothing came after it, and so there was no gap to see.
+The sender sent 20 datagrams, numbers 0 to **19**. How many were lost? Take the receiver's last line apart:
 
-> **Common mistake:** Believing that sequence numbers find every loss. They show gaps *between* messages. The last message can vanish without a trace, and so can all of them. Silence is not a message.
+- `missing 4`: four gaps that nothing has filled. These four are lost.
+- `late 4`: adds nothing. Those four were missing for a while, but they came and were crossed out.
+- `highest number 18`: 19 did not come. Nothing came after it, so there was no gap to see. That is one more.
+
+So five were lost: not four, and not 4 + 4.
+
+> **Common mistake:** Believing that sequence numbers find every loss. They show gaps *between* messages. The last message can vanish without a trace, and so can all of them.
 
 ## What do you do about it?
 
@@ -360,7 +371,7 @@ If you find yourself building numbering, repeats, ordering and confirmation all 
 
 2. A receiver expects 12 and gets 14, then 13, then 14. What should it report?
 
-<details><summary>Answer</summary>14: numbers 12 and 13 are missing. 13: it was only late, and 12 is still missing. The second 14: a repeat, and 12 is still missing.</details>
+<details><summary>Answer</summary>14: 12 and 13 are missing, and it now expects 15. 13: only late. 12 is still missing, and it still expects 15. The second 14: a repeat, and neither value changes.</details>
 
 3. The sender restarts and begins again at 0. What does our `Counter` think?
 

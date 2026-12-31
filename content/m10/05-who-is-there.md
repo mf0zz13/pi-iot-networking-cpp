@@ -63,7 +63,7 @@ One socket per port is our rule since lesson 1. With groups, other programs brea
 | the broadcast address | both, each its own copy |
 | the group | both, each its own copy |
 
-Our devices will accept questions to the group and to their own address. For the second kind, one of two listeners would be deaf. So we stay with the rule and give each kind of listener its own port.
+Our devices will accept questions to the group and to their own address. With two listeners on one port, the one bound first would still hear the first kind, but never the second. So we stay with the rule and give each kind of listener its own port.
 
 > **Pi 4B limit:** The Pi has two network interfaces, a cable and Wi-Fi. A membership belongs to **one** of them, and so does sending: a datagram to a group leaves through one interface only. If you do not choose, the kernel takes the one its routes prefer, normally the cable if both are connected. That is why the join takes a second address, *our own* address on the interface that we want. If a Pi with two connections "cannot be found", look here first.
 
