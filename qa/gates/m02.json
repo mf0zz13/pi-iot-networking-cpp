@@ -3,9 +3,9 @@
  "gate": "ready",
  "passed": true,
  "hardware_verified": false,
- "revision": "73b640990e074e3831cb82c0b2a02735b0c07a85",
- "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
- "when": "2026-12-29T23:09:22-05:00",
+ "revision": "06e229405ffbe7c80cc858ee3fb7498b560588cf",
+ "source": "sha256:055400186ba21664d978fe8e1a9e830b73624c0b13a10b34b0bb53660515de6d",
+ "when": "2026-12-31T18:08:09-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {

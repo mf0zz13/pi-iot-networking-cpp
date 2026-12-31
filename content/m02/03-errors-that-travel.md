@@ -1,6 +1,6 @@
 # Errors that carry their reason: exceptions
 
-**Where we are.** With the guard from lesson 2, a function cleans up by itself on every way out. But it could only return `false`, and the reason for the failure was lost. In module 01 you saved `errno`, returned a code, and wrote an `if` after each call, in every function between the failure and `main`. This lesson replaces that chain.
+**Where we are.** With the guard from lesson 2, a function cleans up by itself on every way out. But it could only return `false`, and the reason for the failure was lost. In module 01 you handed `errno` to `complain` by hand, at most one function above the failure. From there only a `false` or a `CopyResult` went up, and every function on the way to `main` had to check it or pass it on. This lesson replaces that chain.
 
 ## An alarm instead of a chain of notes
 

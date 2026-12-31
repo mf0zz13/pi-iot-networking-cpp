@@ -1,6 +1,6 @@
 # The closing brace cleans up: lifetimes and destructors
 
-**Where we are.** Lesson 1 ended with a question: who is responsible for closing descriptor 3? In module 01 the answer was "you, on every way out of the function". A function with four `return` lines needed four `close` calls. This lesson hands the job to the compiler.
+**Where we are.** Lesson 1 ended with a question: who is responsible for closing descriptor 3? In module 01 the answer was "you". `read_millidegrees` had four `return` lines and only one `close`, because every path after a successful `open` went through that line. Now suppose somebody adds a new `return` between the two. The file stays open on that path, and the compiler gives no warning. This lesson hands the job to the compiler.
 
 ## A hotel key card
 
@@ -196,4 +196,4 @@ Each call by hand lost a descriptor, and nobody was told. With the guard the num
 - RAII: take the resource in the constructor, give it back in the destructor.
 - A small object that owns something elsewhere is the pattern behind `std::vector`, and now behind your descriptors.
 
-`first_byte_with_guard` still answers only "true" or "false". When it fails, nobody learns why. In module 01 you carried `errno` back to `main` by hand. The next lesson lets the language carry it.
+`first_byte_with_guard` still answers only "true" or "false". When it fails, nobody learns why. In module 01 you handed `errno` to `complain` by hand, in the function where the call failed or, for `write_all`, in its caller. Everyone above got only a `false` or a `CopyResult`. In the next lesson the reason itself travels up, to the place that can act on it.

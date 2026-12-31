@@ -1,6 +1,16 @@
 {
  "student": "luna",
  "module": "02",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T17:55:35-05:00",
+  "session": "local-ae3bbc0de62a5cd5f90fe257585907ec0f04ec71f2dfbd5fc0e70503eade39d8",
+  "started": "2026-12-31T17:51:39-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "02",
   "score": 12,
@@ -25,44 +35,46 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "test_error 4/4; test_unique_fd 15/15",
-  "test_runs": 1,
+  "tests_passed": "4/4; 15/15",
+  "test_runs": 2,
   "learned": [
-   "A C++ class variable is the object, so copying one can duplicate a descriptor number without duplicating the open resource. That is why a resource needs one clear owner.",
-   "An object's end point runs its destructor, including on early returns and exception unwinding. Wrapping a resource in such an object means cleanup does not need to be repeated at every exit.",
-   "A move hands responsibility to another object and leaves the first one harmlessly empty. Borrowed views are only safe while their owner and data location remain valid."
+   "A C++ assignment makes another object, which is dangerous when that object only stores a descriptor number. One clear owner must be responsible for closing it.",
+   "Objects clean up at their closing brace, including when an exception makes a function leave early. Moving an owner means the old one must be made empty so it cannot close the same resource later.",
+   "A view only borrows data and can become invalid if its owner ends or moves its storage. Exceptions report failures that stop work, while an optional can represent an ordinary missing answer."
   ],
   "explain_back": [
-   "A class variable is a whole object, so a copied descriptor-owning object might have two holders of one kernel file. Ownership should be unique so one part closes it exactly once.",
-   "Objects end at their block's closing brace, and destructors run even when the function leaves early. This makes an object's lifetime a reliable place to release a file or other resource.",
-   "Moving transfers responsibility, not simply a copy, and the old object must become safe to destroy. A view borrows existing memory and must not outlive or get separated from the storage it references."
+   "C++ copies an ordinary object when I assign it, but copying a descriptor number doesn't make a second open file. That is why one object needs to be the only owner that closes it.",
+   "When a local object reaches its closing brace, its destructor runs, even on early returns or exceptions. If it owns a resource, putting the cleanup there means I don't have to remember every exit path.",
+   "A move transfers ownership, and the old owner must become empty. A borrow like a span or string_view is only safe while the original data stays alive and in the same place."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-handing-over.md — What is left behind?",
-    "what": "I had to keep reminding myself that std::move on an int still copies it; the source only empties when I explicitly exchange or otherwise change it."
+    "what": "I had to pause over why std::move on an int leaves the original unchanged; the name makes it sound like the integer itself is moved."
    },
    {
-    "where": "read/06-borrowing.md — When the owner goes first",
-    "what": "It was hard to keep track of when a view becomes dangling, especially when an unnamed temporary lasts only until the end of the full statement."
+    "where": "read/06-borrowing.md — When the owner moves its data",
+    "what": "I found it hard to picture how a vector can be alive while an older view into its former storage is already invalid."
    },
    {
-    "where": "read/05-a-class-that-moves.md — The empty state comes first",
-    "what": "The move-assignment order was confusing: first discard the target's old responsibility, then take the source's, while still handling self-move."
+    "where": "read/09-handing-in-a-job.md — Until, not for",
+    "what": "The schedule catch-up example took me a few reads to follow, especially which missed call runs immediately and when the next pause happens."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [],
+  "needed_but_not_taught": [
+   "withheld: about the hidden task"
+  ],
   "errors_found": [],
   "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
-  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
-  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
-  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
-  "graded": "2026-12-29T22:52:39-05:00",
+  "pack_id": "97c2c77a87864afda9d8b395027a17c1",
+  "pack": "sha256:18f91355abaee04d492ba69fb132d1c8bc45095cf78c6162b0506c33d065c728",
+  "source": "sha256:055400186ba21664d978fe8e1a9e830b73624c0b13a10b34b0bb53660515de6d",
+  "revision": "c80995ec2f19f2a7c39acdd402689f2bed7d8265",
+  "graded": "2026-12-31T17:56:29-05:00",
   "handed_in": [
    "quiz",
    "task",

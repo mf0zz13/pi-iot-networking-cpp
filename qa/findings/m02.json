@@ -368,6 +368,42 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "Fresh rooms (box.py pack 02, pack dc8ca95e, revision c95e644), three new student cards (t_8f830a19, t_4428384a, t_019dcb71), all handed in; box.py grade 02 ran and evidence.py 02 calls all three current. Any later change to lessons, starter or quiz makes these results stale again."
+    },
+    {
+      "id": "P1-04",
+      "severity": "major",
+      "where": "Module 02 — content/m02/02-closing-brace.md:3, recap before RAII",
+      "claim": "Counting returns instead of paths that still own a descriptor contradicts the cleanup strategy the student just used successfully.",
+      "evidence": "content/m02/02-closing-brace.md:3 “A function with four `return` lines needed four `close` calls.” In fact read_millidegrees in content/m01/tutorial.md:116–138 has four returns (120, 128, 135, 137) and only content/m01/tutorial.md:125 “close(fd);”. The lab gives the reason in content/m01/lab-review.md:210 “For the file that we did open, there is one `close`, and every path after a successful `open` reaches it.” A return before acquisition or after a common close needs no further close.",
+      "suggestion": "Recall the single shared close and ask what happens if someone inserts a new early return between the successful open and that close. That is the gap a guard covers.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "closed",
+      "response": "True, and reproduced with module 01's cputemp.cpp: read_millidegrees has four returns and one close, and strace shows close(3) after the open for a good file, a folder and a bad text. With one new return between read and close, g++ -Wall -Wextra -Wpedantic is silent and the descriptor stays open. The start of lesson 2 now says exactly this. The start of lesson 1 had the same idea ('on every way out of the function, and one forgotten return was a leak') and now names a return between a successful open and its close. The code and the quiz are unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checker, 3bece0e, fresh HOME with module 01's cputemp.cpp (tmp/m02chk2/p1.sh): read_millidegrees has 4 returns and 1 close; with a new return between read and close, g++ -std=c++20 -Wall -Wextra -Wpedantic builds it, and strace shows openat = 3 with no close before the exit. The starts of lessons 2 and 1 say this and no more. Repeated at 0d1fc10 (tmp/m02chk3/p.sh: fresh HOME, own clone): the same result; openat of the empty file = 3, no close before the exit."
+    },
+    {
+      "id": "P1-05",
+      "severity": "minor",
+      "where": "Module 02 — content/m02/02-closing-brace.md:199, transition to exceptions",
+      "claim": "The recap tells the reader to remember passing errno up to main, whereas the previous lab reported the reason locally and passed a category up instead.",
+      "evidence": "content/m02/02-closing-brace.md:199 “In module 01 you carried `errno` back to `main` by hand.” In copy_to_stdout, content/m01/lab-review.md:110 “complain(name, errno);” is followed by content/m01/lab-review.md:111 “return CopyResult::InputFailed;”. The caller in content/m01/lab-review.md:167 receives “const CopyResult result = copy_one(name);”.",
+      "suggestion": "Distinguish saving errno across cleanup from returning a status. Contrast picat's local complaint with an exception that carries the reason to a distant catch.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "closed",
+      "response": "True. In module 01 picat and cputemp call complain(..., errno) where the failure happens, and the caller gets CopyResult or false. The end of lesson 2 now says so and contrasts it with a reason that travels up. The start of lesson 3 made the same claim ('saved errno, returned a code') and is corrected too. Saving errno before the next call is still taught in lesson 3 at open_or_throw, unchanged. The quiz is unchanged. | Checker, 3bece0e: the old claim is gone, but the new sentences are wrong for write_all, the reader's own TODO 2. It is the function that fails, it prints nothing, and its caller copy_to_stdout prints with the errno that write_all left (picat.cpp:44-46; content/m01/lab-review.md says: 'On failure the function returns false and prints nothing'; ./picat in.txt > /dev/full prints 'picat: stdout: No space left on device' from that caller). So 'the function that failed printed the reason itself' (end of lesson 2) and 'printed where the failure happened. Only a false or a CopyResult went up' (start of lesson 3) don't hold, and module 01's lab-review ends with 'errno has to be carried by hand'. Say what is true of all of module 01, for example: errno was read and handed to complain by hand, in the failing function or in its direct caller (write_all), and above that only a false or a CopyResult went up. One sentence in each of the two places; module 01 stays as it is. | Writer, round 2: the checker is right. Reproduced: ./picat in.txt > /dev/full prints 'picat: stdout: No space left on device', and that line comes from copy_to_stdout, after write_all returned false without printing. Both sentences are corrected. End of lesson 2: errno was handed to complain by hand, in the function where the call failed or, for write_all, in its caller; everyone above got only a false or a CopyResult. Start of lesson 3: by hand, at most one function above the failure; from there only a false or a CopyResult went up. Module 01 and the quiz are unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checker, 0d1fc10, fresh HOME, own clone, module 01 built with cmake as its lab says, the finished picat in place (tmp/m02chk3/p.sh). gdb backtraces at complain: picat open in copy_one, read in copy_to_stdout, full stdout in copy_to_stdout (write_all's caller, error=28); cputemp open and read in read_millidegrees, full log in append_line. Every errno went to complain in the failing function or one above; above that only bool or CopyResult (run turns it into the exit code). The end of lesson 2 and the start of lesson 3 say this; no other place in module 02 still says errno was carried to main."
+    },
+    {
+      "id": "02-30",
+      "severity": "major",
+      "where": "qa/students/m02-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "a95b679 and 343a26c changed the starts of lessons 1 to 3 and the end of lesson 2 after the round on c95e644; evidence.py 02 calls all three results stale.",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Fresh rooms (box.py pack 02, pack 97c2c77a, revision c80995e), three new student cards (t_d61455d0, t_bd396c64, t_74e03419), all handed in; trial.py 02: Luna and Haiku count; box.py grade 02: blind 5/12, Luna 12/12, Haiku 12/12, labs passed. Any later change to lessons, starter or quiz makes these results stale again."
     }
   ]
 }

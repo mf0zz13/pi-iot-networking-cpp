@@ -3,19 +3,19 @@
   "Bench Pi: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64",
   "g++ (Debian 14.2.0-19) 14.2.0, cmake 3.31.6, OpenSSL 3.5.10",
   "/dev/gpiochip0, 1 and 4, /dev/i2c-1, 20 and 21; user pi is in sudo, gpio and i2c",
-  "26.2 °C at rest (vcgencmd), get_throttled 0x0",
+  "29.2 °C when read (vcgencmd), get_throttled 0x0",
   "Breadboard not wired (bench.json: leds_wired and sensor_wired false, allow empty)"
  ],
  "confirmed": [
-  "bench.py test 02 with NK_SIM=1 (pretend hardware), reference solution at 1c6a760: plain passed in 29 s, memory checkers passed in 40 s",
+  "bench.py test 02 with NK_SIM=1 (pretend hardware), reference solution at 8838439: plain passed in 29 s, memory checkers passed in 39 s",
   "Board, system, compiler and OpenSSL series are those SYLLABUS.md names"
  ],
  "changed": [],
  "module": "02",
  "by": "course-checker",
- "when": "2026-12-29T23:01:30-05:00",
- "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
- "revision": "1c6a760cc677e174799eb66d378ea06326bafeac",
+ "when": "2026-12-31T18:00:41-05:00",
+ "source": "sha256:055400186ba21664d978fe8e1a9e830b73624c0b13a10b34b0bb53660515de6d",
+ "revision": "8838439903c28397993505e5d08a0145e946c348",
  "verdict": "wired checks deferred",
  "not_checked": [
   "02-W01: > **On the bench:** Run `ls -l /proc/self/fd`. It lists the open descriptors of the `ls` program itself, with the file behind each number. `/proc/self` is a folder in which the kernel describes whichever process is asking. No wiring yet; th",
