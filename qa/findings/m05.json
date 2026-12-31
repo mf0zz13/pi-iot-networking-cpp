@@ -14,7 +14,8 @@
     "Checker, second pass at fb6ca8a: box.py grade 05; answers of the three students against the key; the four lesson places behind Luna's misses; lab_thermo regs with NK_SIM=1; evidence.py 05; session logs of Luna and Haiku (tool calls only). The new task was also passed blind this round, so it says nothing about learning from the lessons. Haiku's first ./check.sh 05 returned exit 255 with no output and passed 22/22 on the second call; box.py's own clean run of the same files passed. The student shell goes over SSH, where 255 is the code of a failed connection: that is my inference, not a tested cause. Not checked: any real TMP102, pin or bus; the bench Pi.",
     "Checker third pass, e860068 (diff a89b623..HEAD, five lessons): solution 22/22; NK_SIM=1 lab_thermo regs, which_bench, sample (3 runs), decode; lesson 7 values and Q5 bounds recomputed; lesson 6 ninth-tick table against its transaction; lesson 10 rule run against a 250 ms clock. NOT checked: any real TMP102, pin or bus; no run on the bench Pi; how the Pi's driver reports a high ninth tick after a written data byte (lesson 6 pencil answer; the TMP102 on the board gives no way to provoke it).",
     "Checker fourth pass, 6249cf3 (diff 1f88b1a..HEAD, lessons 2 and 10): 05-30 and 05-31 repeated and closed; build gate passed, memory checkers included. NOT checked: any real TMP102, pin or bus; no run on the bench Pi.",
-    "Checker t_ce8c2b0d at a27bdb5 (quiz questions 2, 3, 4, 5, 8 replaced): own run of Q2 (finished lab with two transfer() calls: check.sh 05 fails with 'number_of_transactions was 2, expected 1', 21/22), Q4, Q5 (fc c0 is -3.25, first byte -4), Q6 (16) and Q8 in $COURSE_TMP/verify05q/probe.sh. Q3's ninth tick was read in lesson 6, not measured. Build gate passed, memory checkers included. Q2 and Q5 accepted: Q2 needs the module's tests, Q5 needs the TMP102's byte layout, which the stem does not show. No real TMP102, pin or bus; no run on the bench Pi."
+    "Checker t_ce8c2b0d at a27bdb5 (quiz questions 2, 3, 4, 5, 8 replaced): own run of Q2 (finished lab with two transfer() calls: check.sh 05 fails with 'number_of_transactions was 2, expected 1', 21/22), Q4, Q5 (fc c0 is -3.25, first byte -4), Q6 (16) and Q8 in $COURSE_TMP/verify05q/probe.sh. Q3's ninth tick was read in lesson 6, not measured. Build gate passed, memory checkers included. Q2 and Q5 accepted: Q2 needs the module's tests, Q5 needs the TMP102's byte layout, which the stem does not show. No real TMP102, pin or bus; no run on the bench Pi.",
+    "Checker t_ce8c2b0d at 4f5aece (quiz questions 3, 4, 8 rewritten): own run in $COURSE_TMP/verify05r/probe.sh of Q3 (the finished header against a pretend ioctl), Q4 (1000 runs per chip) and Q8 (decode's table before and after). All three keys agree. The other questions are unchanged since a27bdb5 (diff). Build gate run again on this commit. No real TMP102, pin or bus; no run on the bench Pi; no student trial or hidden task yet."
   ],
   "findings": [
     {
@@ -403,8 +404,10 @@
       "claim": "Q4 no longer tests its own main idea, that a new value comes by the chip's clock and not because you ask: the stem states the outcome for the TMP102 itself.",
       "evidence": "Read at a27bdb5. Stem: 'With the TMP102, low and high are then nearly always the same.' All four options are only about the pretend bench. A learner who believes that each question makes the chip measure is corrected by the stem and can't be caught. What is left to know is that SimulatedSensor moves on with every read() (lesson 8), and Q6 (46 reads in a loop, counted as steps) rests on that same fact, which Q4's right option spells out. The key itself is right: sample with 8 reads without a pause, NK_SIM=1, gave low 21.209, high 22.486 in 3 of 3 runs ($COURSE_TMP/verify05q/probe.sh).",
       "suggestion": "Ask what the real chip hands out to repeated questions, or what follows from that, without saying the outcome in the stem.",
-      "status": "fixed",
-      "response": "Agreed: the stem corrected the very mistake that the question should catch. Q4 is new. It asks for the outcome with the scripted chip of `sample` and with the TMP102, gives neither in the stem, and no longer uses the pretend bench's wave, so the overlap with Q6 is gone. Run: $COURSE_TMP/quiz05b/probe.sh, 1000 runs of sample's own take() each. Scripted chip: 0 runs with a difference; Tmp102 class on a pretend chip with its own 250 ms clock: 15. The real TMP102 was not asked."
+      "status": "closed",
+      "response": "Agreed: the stem corrected the very mistake that the question should catch. Q4 is new. It asks for the outcome with the scripted chip of `sample` and with the TMP102, gives neither in the stem, and no longer uses the pretend bench's wave, so the overlap with Q6 is gone. Run: $COURSE_TMP/quiz05b/probe.sh, 1000 runs of sample's own take() each. Scripted chip: 0 runs with a difference; Tmp102 class on a pretend chip with its own 250 ms clock: 15. The real TMP102 was not asked.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 4f5aece the stem gives neither chip's outcome and the pretend bench's wave is gone, so nothing is shared with Q6. Own run ($COURSE_TMP/verify05r/probe.sh): sample's own take() and ScriptedSensor differ in 0 of 1000 runs, Tmp102 on a pretend chip with its own 250 ms clock in 3 of 1000. The new question has a fault of its own: 05-36."
     },
     {
       "id": "05-34",
@@ -413,8 +416,10 @@
       "claim": "Q3 is answered by general I2C knowledge, without the module. The card asks for questions that rest on what this module teaches.",
       "evidence": "Read at a27bdb5: the stem shows an ordinary read with its two address bytes and two data bytes. That the controller leaves the last byte of a read unacknowledged, and that this is no error, is in any introduction to I2C, so 'It shows both bytes' follows without a lesson. The writer replaced the old Q3 as general I2C knowledge; the new one rests on the same fact, and the writer's handoff says that somebody who knows I2C can still work it out.",
       "suggestion": "Keep the idea, but make the reader need something that this module settles (its outputs, its tests, its reasons). If this idea can't be anchored there, set 'disputed' and say why; then it is the writer's call.",
-      "status": "fixed",
-      "response": "Agreed. Q3 is new. The idea is still whose tick it is, but the question now starts from the lab's own error for \"nobody home\" and asks which ticks can be behind it. That needs lesson 6: its table of the ticks, and its table of what the Pi's driver reports. The text of the error is not in the stem, because that would help with Q7. Run: the finished header against a pretend ioctl that keeps SDA high in each of the chip's ticks in turn, and in none. That the real driver gives the same error in each case is taken from lesson 6 and was not measured."
+      "status": "closed",
+      "response": "Agreed. Q3 is new. The idea is still whose tick it is, but the question now starts from the lab's own error for \"nobody home\" and asks which ticks can be behind it. That needs lesson 6: its table of the ticks, and its table of what the Pi's driver reports. The text of the error is not in the stem, because that would help with Q7. Run: the finished header against a pretend ioctl that keeps SDA high in each of the chip's ticks in turn, and in none. That the real driver gives the same error in each case is taken from lesson 6 and was not measured.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 4f5aece the question starts from the lab's error for 'nobody home'. Telling 'only after the address' from 'after any byte from the Pi' takes lesson 6's table of errno values and the lab's mapping. Own run (probe.sh): EREMOTEIO from a pretend ioctl becomes 'No such device or address', success gives no error. The ticks themselves were read in lesson 6, not measured. Somebody who knows I2C well may still get it; the blind trial measures that."
     },
     {
       "id": "05-35",
@@ -423,8 +428,28 @@
       "claim": "Q8 is answered from its stem by C++ alone, without the module. The card asks for questions that rest on what this module teaches.",
       "evidence": "Read at a27bdb5: the stem shows count = joined >> 4 and steps = static_cast<std::int16_t>(count). count is 0 to 4095, so the cast changes nothing and both columns must be equal; f60 = 3936, 3936 / 16 = 246. Run with that line in demos/decode.cpp: 'f6 00 ... 246 246', the key is right. It is the same expression and idea as the old Q8, which the writer replaced as plain C++ tracing.",
       "suggestion": "Keep the idea, but make the reader need something that this module settles (its outputs, its tests, its reasons). If this idea can't be anchored there, set 'disputed' and say why; then it is the writer's call.",
-      "status": "fixed",
-      "response": "Agreed. Q8 is new. The idea and the cast stay, but the stem no longer shows how `count` is made, nor what the two columns hold, and it asks about the whole table instead of one value. The reader needs lesson 7's program for that. Somebody who knows C++ and guesses that `count` is already shifted can still get it. Run: demos/decode.cpp with that line replaced, whole table compared with the original."
+      "status": "closed",
+      "response": "Agreed. Q8 is new. The idea and the cast stay, but the stem no longer shows how `count` is made, nor what the two columns hold, and it asks about the whole table instead of one value. The reader needs lesson 7's program for that. Somebody who knows C++ and guesses that `count` is already shifted can still get it. Run: demos/decode.cpp with that line replaced, whole table compared with the original.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 4f5aece the stem no longer shows how count is made or what the columns hold, so C++ alone does not settle it: the reader has to know lesson 7's count. Own run (probe.sh): with the replaced line the last two columns differ on 0 lines of the table (before: 2). Somebody who guesses that count is already shifted can still get it."
+    },
+    {
+      "id": "05-36",
+      "severity": "major",
+      "where": "content/m05/quiz.json Q4, options",
+      "claim": "One option of Q4 stands out, and it is the right one: it is the only one in which the two chips behave differently. The card asks that no option stands out.",
+      "evidence": "Read at 4f5aece and counted by probe.sh: the options are none/none, none/few (key), few/few, nearly all/nearly all. The stem sets the scripted chip and the TMP102 side by side, so somebody who has read no lesson can pick the one answer that tells them apart.",
+      "suggestion": "Let at least two options tell the chips apart. A balanced set is the four pairs of 'none' and 'a few' (a few / none is a learner who thinks the flickering script must vary and the real chip holds still). Stem, key and explanation can stay.",
+      "status": "open"
+    },
+    {
+      "id": "05-37",
+      "severity": "minor",
+      "where": "content/m05/quiz.json Q3, stem",
+      "claim": "The stem can be read as: this time the chip did send its two bytes, and then the error came. Then the three ticks after the Pi's bytes are ruled out, and no option is right.",
+      "evidence": "Read at 4f5aece: 'The finished lab reads the temperature: 48+write, 00, 48+read, and then the chip sends two bytes. This time read_register throws ...'. The first sentence is in the same tense as the event, and nothing says that it describes what a read normally looks like.",
+      "suggestion": "Mark the first sentence as the normal case, for example 'A read of the temperature normally goes: ...', and say that this time it does not end well. Options and key can stay.",
+      "status": "open"
     }
   ]
 }
