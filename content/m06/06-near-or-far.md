@@ -37,7 +37,7 @@ Every machine does this for every packet that it sends.
 
 ## See it in C++
 
-`demos/same_network.cpp` asks the question for two targets, and prints the bits:
+`demos/same_network.cpp` asks the question in two networks, for two targets each, and prints the bits:
 
 ```cpp
 // The question every machine asks before it sends: is that address on my own network?
@@ -63,14 +63,24 @@ void decide(const std::string& name, std::uint32_t mine, std::uint32_t target, s
             << (same ? "same network: deliver directly" : "other network: give it to the router") << "\n";
 }
 
-int main() {
-  const std::uint32_t pi = make_address(192, 168, 1, 50);
-  const std::uint32_t mask = 0xFFFFFF00;   // /24: 24 ones, then 8 zeros
-
-  std::cout << "Pi       " << bits(pi) << "\nmask     " << bits(mask) << "\nnetwork  " << bits(pi & mask)
+void show_mine(std::uint32_t mine, std::uint32_t mask) {
+  std::cout << "Pi       " << bits(mine) << "\nmask     " << bits(mask) << "\nnetwork  " << bits(mine & mask)
             << "\n\n";
-  decide("laptop 192.168.1.23", pi, make_address(192, 168, 1, 23), mask);
-  decide("server 203.0.113.10", pi, make_address(203, 0, 113, 10), mask);
+}
+
+int main() {
+  const std::uint32_t at_home = make_address(192, 168, 1, 50);
+  const std::uint32_t mask_24 = 0xFFFFFF00;   // /24: 24 ones, then 8 zeros
+  show_mine(at_home, mask_24);
+  decide("laptop 192.168.1.23", at_home, make_address(192, 168, 1, 23), mask_24);
+  decide("server 203.0.113.10", at_home, make_address(203, 0, 113, 10), mask_24);
+
+  const std::uint32_t at_work = make_address(10, 20, 16, 5);
+  const std::uint32_t mask_20 = 0xFFFFF000;   // /20: 20 ones, then 12 zeros
+  std::cout << "\n";
+  show_mine(at_work, mask_20);
+  decide("printer 10.20.31.9", at_work, make_address(10, 20, 31, 9), mask_20);
+  decide("camera 10.20.32.9", at_work, make_address(10, 20, 32, 9), mask_20);
 }
 ```
 
@@ -79,6 +89,8 @@ int main() {
 - `text.insert(position, " ")` puts a space in. The loop goes from the back to the front, so that the first space doesn't move the places of the others.
 
 ## Run it
+
+This is the first half of the output. The second half comes in the next section:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m06/same_network
@@ -119,6 +131,25 @@ The `@if3` belongs to the software cable of the practice network. Your Pi prints
 
 Is `10.20.31.9` in the same network? 31 is `0001 1111`. Its upper four bits are `0001`, the same. So it is near, although the third number is a different one. `10.20.32.9` is far: 32 is `0010 0000`.
 
+The second half of the run does this calculation, with a printer and a camera at these two addresses:
+
+```text
+Pi       00001010 00010100 00010000 00000101
+mask     11111111 11111111 11110000 00000000
+network  00001010 00010100 00010000 00000000
+
+printer 10.20.31.9
+  target 00001010 00010100 00011111 00001001
+  & mask 00001010 00010100 00010000 00000000
+  -> same network: deliver directly
+camera 10.20.32.9
+  target 00001010 00010100 00100000 00001001
+  & mask 00001010 00010100 00100000 00000000
+  -> other network: give it to the router
+```
+
+Whoever only compares the first three numbers gets the printer wrong.
+
 **On paper.** Your Pi is `192.168.1.50/24`. Is `192.168.10.50` near or far? And with /16? Decide first, then check yourself with the picture. The answer is in question 1, too.
 
 ```visual
@@ -135,7 +166,7 @@ text: Three rows of 32 bits stand below each other: the Pi's address 192.168.1.5
 
 > **Pi 4B limit:** With cable *and* Wi-Fi in the same home network, the Pi has two addresses in the same subnet. Then "near" is true for both interfaces, and the network bits can't decide which one to use. Linux takes the one with the lower **metric**, a number for "how much I dislike this way". Lesson 9 comes back to it.
 
-> **On the bench:** Run `ip -br addr`, and write down your Pi's address and prefix. Put them into `same_network.cpp`, together with the address of your laptop and with `1.1.1.1`. Decide on paper first, then build and run it.
+> **On the bench:** Run `ip -br addr`, and write down your Pi's address and prefix. Change the first network in `main` to your own. Four things belong together: your address in `at_home`, the mask, the two targets (your laptop, and `1.1.1.1`), and the names in quotes. The program wants the whole mask, and not the prefix: /24 is `0xFFFFFF00`, and for another prefix you write down its ones and turn them into hex. Decide on paper first, then build and run it.
 
 ## Check yourself
 
@@ -149,7 +180,7 @@ text: Three rows of 32 bits stand below each other: the Pi's address 192.168.1.5
 
 3. Somebody gives the Pi the prefix /16 by mistake; the real network is /24. It wants to reach `192.168.10.50`, which stands in another building. What happens?
 
-<details><summary>Answer</summary>The Pi takes it for near and asks with ARP. Nobody in the room answers, so it reports "No route to host". The router could have helped, but it was never asked.</details>
+<details><summary>Answer</summary>The Pi takes it for near and asks with ARP. Nobody in the room answers, so <code>ping</code> says "Destination Host Unreachable", with the Pi's own address in front, as in lesson 3. The router could have helped, but it was never asked.</details>
 
 ## Recap
 

@@ -20,13 +20,13 @@ Three ranges are reserved for use inside houses and companies. Everybody may use
 | 172.16.0.0/12 | companies, virtual machines |
 | 192.168.0.0/16 | most homes |
 
-> **Key term — private address:** an address from these ranges. It is unique in your house only. Your router also has a **public** one, from your provider, and that one is unique in the world.
+> **Key term — private address:** an address from these ranges. It is unique in your house only. Packets on the internet carry a **public** one instead. It comes from your provider, and is unique in the world. (Usually your router holds it. Some providers let several customers share one, and translate a second time.)
 
 ## The book at the reception
 
 > **Key term — NAT:** Network Address Translation. The router replaces the private address of a packet that goes out with its own public one, and remembers that. For the answer, it does the same backwards.
 
-The number of the letter is the **port**. That works because the port chooses one conversation on the sender's side (lesson 10).
+The number of the letter is the **port**.
 
 What if two machines happen to use the same port? We tried it. The Pi and the laptop both send from port 40000 to the same server. This is a recording **inside** the house:
 
@@ -50,6 +50,8 @@ The server sees two visitors with one address. The Pi came first and kept its po
 | 192.168.1.23:40000 | 198.51.100.7:23181 |
 
 Now the server answers to 198.51.100.7:23181. The router finds that port in its book, and the laptop behind it. And a packet for a port that isn't in the book, such as 22, is thrown away: nobody in the house has asked for it.
+
+Here the outside port alone leads back, because both machines talk to the same server at the same port. In general it takes four numbers to identify a conversation (lesson 10), and a real router can use them all. We saw that, too. When the laptop wrote from port 40000 to *another* port of the server, 9002, it was allowed to keep 40000, although the Pi was using it. The answers come from two different ports, so the router can still tell them apart.
 
 ```visual
 file: routers-book.html
@@ -121,7 +123,9 @@ int main() {
 }
 ```
 
-- The key of the table is the **public** port, because that is what the router knows when an answer comes in.
+- The key of the table is the **public** port, because that is what the router knows when an answer comes in. For one server at one port, as here, that is enough.
+- The `while` line asks: "is this port in the book, and does it belong to somebody else?" `contains` says whether a key is there, and creates nothing. `at` fetches the entry, and throws if there is none. `&&` looks at its right side only if the left one is true, so `at` is never asked for a missing key.
+- Follow the laptop through it. 40000 is in the book, and belongs to the Pi. So `port` becomes 40001. That isn't in the book, and the loop ends.
 - `out` keeps the port if it is free, and takes the next one otherwise. The router in our recording picked one at random. Both are fine, as long as the book is right.
 - `in` uses `find`, and not `[]`. Looking for an entry must not create one.
 
@@ -167,26 +171,26 @@ NAT is no guard. It stops strangers because it doesn't know where to put them. I
 
 > **Pi 4B limit:** The Pi has enough interfaces to be the reception itself: one foot in the cable, one in the Wi-Fi. In module 19 it becomes such a router, and you write its book.
 
-> **On the bench:** Compare your two addresses. `ip -br addr` shows the private one. The public one you see on any "what is my IP" page, opened on a computer in the same house. All your devices show the same one there. Don't publish it.
+> **On the bench:** Compare your two addresses. `ip -br addr` shows the private one. The public one you see on any "what is my IP" page, opened on a computer in the same house. All devices that go out through this router with IPv4 show the same one there. If the page shows an address with colons, that is IPv6, which works without this book. Look for the IPv4 address then. Don't publish it.
 
 ## Check yourself
 
 1. A friend sits in their own home and connects to `192.168.1.50` to reach your Pi. Where does the packet go?
 
-<details><summary>Answer</summary>It stays in your friend's house. If their network uses the same range, it means a machine there, if there is one with this number.</details>
+<details><summary>Answer</summary>Never to your Pi. Your friend's machine compares, as in lesson 6. If its own network is 192.168.1.0/24 as well, the address is near, and means a machine in that house, if there is one with this number. If not, the packet goes to your friend's router. That may pass it on, but the internet doesn't carry private addresses, so it gets lost on the way.</details>
 
 2. The laptop has sent a datagram to the server, and the router's book has an entry for it. The server now answers. What stands in the packet as the destination when it arrives at the router, and what when it leaves it?
 
 <details><summary>Answer</summary>First the router's public address and the port from the book, 198.51.100.7:23181. Then the laptop's own, 192.168.1.23:40000.</details>
 
-3. Why does the router look up the port, and not the address, when a packet comes in?
+3. In the book above, why does the router look up the outside port, and not the address, when an answer comes in?
 
-<details><summary>Answer</summary>The address is always the same: its own public one. Only the port tells the conversations apart.</details>
+<details><summary>Answer</summary>The destination address is always the same, its own public one. And both answers come from the same port of the same server. So only the outside port is left to tell them apart. With several servers, a real router can look at their addresses and ports too.</details>
 
 ## Recap
 
 - Private addresses are unique in one house only. The internet doesn't carry them.
-- NAT writes the router's public address on outgoing packets, and finds the way back by the port.
+- NAT writes the public address on outgoing packets, notes the ports in a book, and finds the way back there.
 - An entry appears only from inside. So the device calls, and the server answers.
 
 You can now follow a reading all the way and back, and name the place where it can get stuck. In the tutorial the Pi checks the first of these places itself, and shows you the result on three LEDs.

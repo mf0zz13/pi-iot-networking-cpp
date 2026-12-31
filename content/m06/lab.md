@@ -136,7 +136,7 @@ Later it says what your code did. This is what you see if you check the limit be
         take_number("4294967297", max 255) must be nullopt
 ```
 
-The lab is finished when both commands end with `12/12 passed`.
+The lab is finished when both commands end with `12/12 passed`. If the second one stops before the tests, with a message about Valgrind, then a tool is missing on your Pi, and your header hasn't been judged yet. Module 01, lesson 6, has a table for that. Repair it, and run the second command again: it finds mistakes that the first one can't see.
 
 ## On the bench
 
@@ -152,7 +152,11 @@ hosts      254
 203.0.113.10 is outside
 ```
 
-And now the map. The neighbour table knows only the machines with which the Pi has spoken lately (lesson 3). So say hello to everybody first. `--hosts` prints every host address of the subnet, one per line. `xargs` starts one `ping` for each, and puts the address where `{}` stands. `-P 16` lets 16 run at the same time:
+And now the map of your own network.
+
+> **Safety:** The next command knocks at every address of a network. Do that only in a network that is yours, and not at work, at school or in a hotel. `lab_lanmap` takes private networks from /22 to /30, and refuses the rest: public addresses, more than 1022 hosts, and /31 and /32, where there is nobody to map. But it can't know whose network you are in. You do.
+
+The neighbour table knows only the machines with which the Pi has spoken lately (lesson 3). So say hello to everybody first. `--hosts` prints every host address of the subnet, one per line. `xargs` starts one `ping` for each, and puts the address where `{}` stands. `-P 16` lets 16 run at the same time:
 
 ```text
 $ ./build/m06/lab_lanmap 192.168.1.0/24 --hosts | \
@@ -165,9 +169,9 @@ $ ./build/m06/lab_lanmap 192.168.1.0/24
 
 For a /24 that takes about 16 seconds. This output is from the practice network. Yours lists your router, your laptop and your phone. Find out which is which. (Phones often invent a MAC address for each network, for privacy.) Machines that ignore pings are in the list as well, because they have to answer ARP. The Pi itself is missing: nobody is their own neighbour.
 
-> **Safety:** Map only your own network, and not the one at work, at school or in a hotel. The program refuses public addresses, and networks with more than 1022 hosts. But it can't know whose network you are in. You do.
+The map shows what this Pi has noted lately, and no more. A phone that sleeps is missing, and is lying on the table all the same. A machine that was switched off a minute ago may still be there: the note is old (lesson 3). `ip neigh` shows which notes are fresh.
 
-Let `link_lights` from the tutorial run in a second SSH window meanwhile. As long as it shows green, a neighbour that is missing is really missing, and not your cable.
+Let `link_lights` from the tutorial run in a second SSH window meanwhile. If it leaves green while the pings run, the map is worth nothing, and you start again. If it stays green, your own link and route were there. It says nothing about a neighbour that is missing.
 
 > **Pi 4B limit:** 254 pings at once would be 254 processes, and on a Pi with 2 GB of memory you would feel that. 16 at a time are quick enough, and nobody notices them.
 

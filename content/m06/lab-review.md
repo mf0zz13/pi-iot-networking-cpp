@@ -93,7 +93,7 @@ std::string to_string() const {
 
 Move the byte you want to the bottom, and cut off what stands above it. The first part needs no mask, because nothing is above it.
 
-Without the masks the test says `was 192.49320.12625921.10, expected 192.168.1.10`. 49320 is `0xc0a8`: the first two bytes together.
+Without the three masks the test says `was 192.49320.12625921.3232235786, expected 192.168.1.10`. 49320 is `0xc0a8`: the first two bytes together. The last number is the whole address.
 
 If you get `10.1.168.192`, you began at the wrong end. That order was right in lesson 8, where the kernel had printed the number backwards. Here it is wrong.
 
@@ -200,7 +200,7 @@ for (const char* text : {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}) {
 
 A subnet is private if its first **and** its last address are in one of the ranges from lesson 12. Take `10.0.0.0/7`. It begins inside `10.0.0.0/8`, but it ends at 11.255.255.255, and that belongs to somebody else. A look at the first address alone would let it through.
 
-`--hosts` counts from `network + 1` to just below the broadcast address, with an ordinary `for`. Addresses are numbers now.
+`--hosts` counts from `network + 1` to just below the broadcast address, with an ordinary `for`. Addresses are numbers now. That is right up to /30. In a /31 and a /32 the ends are hosts themselves (lesson 7), and the loop would print none. There is no shared network to map there anyway, so the program refuses both.
 
 ## Where this header goes next
 

@@ -82,7 +82,7 @@ default via 192.168.1.1 dev eth0 linkdown
 
 Eight seconds later the table was the same. `/proc/net/route` doesn't even contain the note: `default_route` from lesson 8 went on naming the router.
 
-**NetworkManager** decides what it means. It doesn't act at once, because a cable can come loose for a second. According to its manual (`man NetworkManager.conf`, `carrier-wait-timeout`) it waits **six seconds**. Then it takes the address and the routes away. So, expected on the Pi:
+**NetworkManager** decides what it means. It doesn't act at once, because a cable can come loose for a second. According to its manual (`man NetworkManager.conf`, `carrier-wait-timeout`) it waits **six seconds**, unless somebody has set another time. Only then does it take the link for lost, and we expect it to remove the address and the routes that came from DHCP. We haven't measured this. So the table is a prediction. Expected on the Pi, with NetworkManager in charge of `eth0` and its default settings:
 
 | After the pull | carrier | Default route through `eth0` |
 |---|---|---|
@@ -90,27 +90,27 @@ Eight seconds later the table was the same. `/proc/net/route` doesn't even conta
 | after about 6 seconds | 0 | gone, and the address too |
 | cable back in | 1, after a few seconds | comes back when DHCP has answered |
 
-If the signal is back within these six seconds, the Pi keeps its address and its route, and only the carrier flickers. The kernel takes its note `linkdown` back by itself; we saw that in the practice network, too. You have to be quick, though: after the cable is in again, the two sides need a few seconds to agree on a speed, and those count too.
+If the signal is back within these six seconds, the Pi should keep its address and its route, and only the carrier flickers. The kernel takes its note `linkdown` back by itself; we saw that in the practice network, too. You have to be quick, though: after the cable is in again, the two sides need a few seconds to agree on a speed, and those count too.
 
 ```visual
 file: pulled-cable.html
-caption: The same cable, gone for 15 seconds or for 3. Which of the three rows change, and when?
-text: Three rows show what the Pi has: the carrier (hardware), the default route via 192.168.1.1 (kernel), and the address 192.168.1.50 (NetworkManager). Above them stand the cable and a time line with the seconds since the pull. The stretch from 0 to 6 seconds is marked "NetworkManager waits". You choose how long the signal is gone.
-  Gone for 15 seconds, step 1: the cable is out, and the carrier goes to 0 at once. The kernel notes linkdown at the route. Route and address stay.
+caption: The signal, gone for 15 seconds or for 3. Which of the three rows change, and when?
+text: Three rows show what the Pi has: the carrier (hardware), the default route via 192.168.1.1 (kernel), and the address 192.168.1.50 (NetworkManager). Above them stand the cable and a time line with the seconds since the signal went. The stretch from 0 to 6 seconds is marked "NetworkManager waits". You choose how long the signal is gone. That is longer than the cable is out: after plugging in, both sides first have to agree on a speed.
+  No signal for 15 seconds, step 1: the cable is out, and the carrier goes to 0 at once. The kernel notes linkdown at the route. Route and address stay.
   Step 2, after 6 seconds: NetworkManager takes the address and the route away.
-  Step 3, after 15 seconds: the signal is back, and the carrier is 1. Address and route are still gone.
+  Step 3, after 15 seconds: the signal is back, and the carrier is 1. eth0 still has no address and no route, so ordinary traffic can't use it. Only the messages of DHCP work without them.
   Step 4, some time later: DHCP has answered, and both are back.
-  Gone for 3 seconds, step 1: the same as above.
+  No signal for 3 seconds, step 1: the same as above.
   Step 2, after 3 seconds: the signal is back. The carrier is 1, and the note linkdown disappears. Route and address were there all the time.
   Step 3, after 6 seconds: nothing happens, because the signal is there.
-  So the three rows change at three different times, and in the short case the Pi keeps its address. The picture is a simulation: the six seconds are from the manual of NetworkManager, and not from a measurement.
+  So the three rows change at three different times, and in the short case the Pi keeps its address. The picture is a simulation of the prediction above: the six seconds are the default from the manual of NetworkManager, and not from a measurement.
 ```
 
-This order has a consequence for your programs: **the route is no proof of a link.** Ask for the carrier first, and only then for the router. The tutorial does it in this order.
+This order has a consequence for your programs: **the route is no proof of a link.** A program has to ask for both, the carrier and the route. The tutorial does that.
 
 ## Two ways out
 
-If the Pi has cable *and* Wi-Fi, there are two default routes. The **metric** decides: the lower number wins. NetworkManager gives cables a lower one than Wi-Fi. This table is from the practice network, with the same numbers:
+If the Pi has cable *and* Wi-Fi, there are two default routes. The **metric** decides between routes that are equally precise, and two default routes are: the lower number wins. NetworkManager gives cables a lower one than Wi-Fi. This table is from the practice network, with the same numbers:
 
 ```text
 $ ip route
@@ -128,9 +128,9 @@ $ ip route get 203.0.113.10
     cache
 ```
 
-Still `eth0`. A ping got no answer, although the second way was fine. The kernel obeys the metric, dead cable or not. Only when we removed the first route, as NetworkManager does after its six seconds, did the packets go through `wlan0`.
+Still `eth0`. A ping got no answer, although the second way was fine. The note `linkdown` doesn't count when the kernel chooses. As long as the route stands in the table, only the metric does. (Linux has a switch that changes this, `ignore_routes_with_linkdown`. Normally it is off.) Only when we removed the first route by hand, as we expect it from NetworkManager after its six seconds, did the packets go through `wlan0`.
 
-> **Pi 4B limit:** Two interfaces are a reserve, but not a seamless one. Packets vanish for some seconds first. Then the Pi speaks with **another address**, and conversations that ran under the old one are broken. A device program has to be ready to connect again. In module 14 you write that part.
+> **Pi 4B limit:** Two interfaces are a reserve, but not a seamless one. For some seconds packets can get lost. Then the Pi speaks with **another address**, the one of the other interface, and conversations that ran under the old one break. A device program has to be ready to connect again. In module 14 you write that part.
 
 > **On the bench:** Run `ip route`, and find `proto dhcp` ("learned by DHCP") and the metric. Then look at the lease: `ip addr show eth0` (or `wlan0`) has a line with `valid_lft`, the seconds that are left. Ask again after a minute, and compare.
 
@@ -146,12 +146,12 @@ Still `eth0`. A ping got no answer, although the second way was fine. The kernel
 
 3. Somebody bumps against the cable, and the signal is gone for two seconds. Does the Pi's address change?
 
-<details><summary>Answer</summary>No. NetworkManager waits six seconds before it takes a missing signal seriously. What you sent in these two seconds is lost, though, or arrives late.</details>
+<details><summary>Answer</summary>Not with the default settings of NetworkManager: it waits six seconds before it takes a missing signal seriously. What becomes of the data that you send in these two seconds is another question. It depends on how you send it, and lesson 11 is about that.</details>
 
 ## Recap
 
 - DHCP lends the Pi its address, prefix, gateway and name server, for a limited time.
-- When the cable goes, the carrier changes at once. The route stays until NetworkManager removes it, after about six seconds.
-- With two ways out, the lower metric wins, even if its cable is dead.
+- When the signal goes, the carrier changes at once. The route stays until NetworkManager removes it. By default it waits six seconds first.
+- Between two default routes the lower metric wins, even if its cable is dead, as long as the route is in the table.
 
 The packet has left the house, crossed some routers, and reached the server. Dozens of programs run there. Which one gets the reading?

@@ -60,7 +60,7 @@ $ sudo tcpdump -e -n -t -i eth0 arp or icmp
 | `-n` | numbers, no names |
 | `-t` | leave out the time |
 | `-i eth0` | this interface; on Wi-Fi write `wlan0` |
-| `arp or icmp` | only ARP, and the echo messages of ping |
+| `arp or icmp` | only ARP and ICMP. ICMP carries the echoes of ping, and also error messages between machines |
 
 In the second window, ping your laptop once, with its own address. In the practice network:
 
@@ -124,7 +124,7 @@ int main() {
 
 - The first `getline` reads the titles and throws them away.
 - `columns >> ip >> type >> …` skips any number of spaces between two columns. Reading a whole line first and splitting it afterwards has an advantage: a strange line can't push all following lines out of step.
-- `flags` tells whether there was an answer. `0x0` means: asked, and nobody answered.
+- `flags` tells whether the table has a MAC address. `0x0` means: asked, and nobody answered. Any other value says that there is one, and not how old it is.
 
 ## Run it
 
@@ -152,7 +152,18 @@ $ ip neigh
 192.168.1.99 dev eth0 FAILED
 ```
 
-> **Common mistake:** Believing that a machine is switched off because it doesn't answer a ping. Many laptops ignore pings. But every machine has to answer ARP, or nobody in the room could ever reach it. So look into the neighbour table after a failed ping. If a MAC address stands there, the machine is alive.
+The last word is something that our program leaves out. It says how fresh the note is:
+
+| State | Means |
+|---|---|
+| `REACHABLE` | the machine has answered, less than about a minute ago |
+| `STALE` | an old note. It was right once, and nobody has checked since |
+| `DELAY`, `PROBE` | an old note that is being used, and checked again |
+| `INCOMPLETE`, `FAILED` | asked, and no answer |
+
+How much is an old note worth? We tried it. The laptop had answered, and then we cut it off and marked its note as `STALE`. A ping got no answer, of course. But its MAC address still stood in the table right after it, now with the state `DELAY`. Only after ten more pings was it gone, and the state was `INCOMPLETE`.
+
+> **Common mistake:** Reading too much into one line. No answer to a ping doesn't mean "switched off": many laptops ignore pings. But a machine has to answer ARP, or nobody in the room could reach it. So look into the neighbour table after a failed ping. The opposite is a mistake as well. A MAC address doesn't mean "switched on", because the table is a notebook. Only `REACHABLE` tells you that the machine was there a moment ago. If you see another state, send ten pings (`ping -c 10`), and look again.
 
 > **Pi 4B limit:** The Pi's two interfaces have two MAC addresses, and usually two IP addresses. To the others in the room, one Pi with cable and Wi-Fi looks like two devices.
 
@@ -176,6 +187,6 @@ $ ip neigh
 
 - A frame needs a MAC address. The Pi finds it with an ARP question to everybody.
 - The answers stand in the neighbour table: `ip neigh`, or `/proc/net/arp`.
-- A machine that ignores pings still answers ARP.
+- A machine that ignores pings still answers ARP. But the table keeps old notes: only `REACHABLE` is fresh.
 
 This works for everybody in the room. But how does the Pi know who is in the room at all? For that it calculates, and first you need to see an address the way it does.

@@ -1,0 +1,87 @@
+{
+ "student": "haiku",
+ "module": "06",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T00:17:03-05:00",
+  "session": "local-3fa91ec63996451e8ab97bbcd3c765b7c96222b3bc3c7f4acbdd9d2ba8a5aa21",
+  "started": "2026-12-31T00:09:08-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "06",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "12/12",
+  "test_runs": 2,
+  "learned": [
+   "Each layer adds its own header and reads only that header: a frame lives for one hop, while the IP packet inside keeps the same two addresses for the whole trip.",
+   "A Pi decides near or far with one AND: its own address and the target, both masked with the prefix; equal means ARP for the target itself, different means hand the frame to the default gateway.",
+   "A home router rewrites outgoing packets to its public address and remembers the port in a table, so only a device inside the house can open a conversation and the server can only answer it."
+  ],
+  "explain_back": "Every network message is wrapped in layers: the application text gets a transport header, then an IP header, then a link frame, and each layer only opens its own envelope. The frame is replaced at every router, but the packet keeps its source and destination addresses from start to end.\n\nTo decide whether a target is local, the Pi masks its own address and the target with the prefix length, and if the results match it asks the room for the target's MAC address, otherwise it sends the frame to the default gateway. The kernel's routing table picks the most specific matching route, and the lower metric wins among equal ones.\n\nNAT lets many private devices share one public address by keeping a port table that is filled only by outgoing packets, so the server can answer but cannot start a conversation. That means a device has to dial out and keep the connection open to receive commands.",
+  "task_notes": "Most useful: read/08-the-next-hop.md (the /proc/net/route byte order, the default gateway column and the flag bits) and read/09-a-borrowed-address.md (a dead link keeps its route until NetworkManager removes it after about six seconds, so the choice ignores unplugged and only gets_out changes). Also read/06-near-or-far.md for the masking idea and read/07-edges-of-a-subnet.md for the rule that a shift by 32 is undefined. I missed: the mask column is printed in the same reversed order as the destination, and I only knew the gateway rule from the lesson, so I applied the same byte turn to the mask by reasoning. I also could not tell from the text alone whether the unplugged list should change the choice, so I followed the metric rule. The standard library call std::find came from my own knowledge, not from the lessons. My own check of answer.hpp (five cases: both examples, two unplugged, and no default route) matched, but that is my test, not the hidden one.",
+  "confusing": [
+   {
+    "where": "read/07-edges-of-a-subnet.md, '## The mask, and the shift that is one too far'",
+    "what": "The -O0 / -O2 table says the same formula gives different results, but no command or compiler setup is given to reproduce it, so I could not check it. I just took it on trust."
+   },
+   {
+    "where": "read/09-a-borrowed-address.md, '## Two ways out'",
+    "what": "The text says the dead cable's route stays and the kernel keeps using it, and the picture talks about route removal after six seconds. It took me a second read to see that the choice ignores the link state until NetworkManager removes the route."
+   },
+   {
+    "where": "task/task.md, the bullet list starting with '`interface`: where it sends it.'",
+    "what": "The task does not say whether an unplugged interface should change which route is chosen. I had to infer from lesson 9 that the choice ignores the link state, and only gets_out reflects it."
+   }
+  ],
+  "undefined_terms": [
+   "RefCnt, Use, MTU, Window and IRTT (named as the route table columns in task.md, never explained)",
+   "RTF_UP as a name for flag 0x1 (the tutorial calls it 'in use', without the kernel name)"
+  ],
+  "needed_but_not_taught": [
+   "std::find from <algorithm>, used to test whether an interface name is in a vector of strings. Not taught in module 06 or in already_know.md.",
+   "That the Mask column of /proc/net/route is printed in the same reversed byte order as Destination and Gateway. Only the gateway case is explained in lesson 8."
+  ],
+  "errors_found": [
+   "check.sh with SAN=1 stops at configure time on this Pi: 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed here and sudo needs a password, so I could not run the memory-checker run. The lab text says the lab is finished when both commands end with 12/12 passed, and that second command cannot run in this environment. The lab gives no fallback.",
+   "The bench steps (lab_subnet and lab_lanmap, built by cmake --build build/m06 in ~/course/code) were not run. My pack has no ~/course tree, so I could not check their output against the text."
+  ],
+  "hardest_step": "Working out which route the kernel picks for a target: the byte order of the Destination and Mask columns in /proc/net/route, the longest-prefix rule, and whether a route on a dead link still counts."
+ },
+ "evidence": {
+  "pack_id": "c24bf6b105664269b024305398cfcab8",
+  "pack": "sha256:259df7796ef4635ca2d3c457dc65dc80573d3399a2c7c7e0755b7421f81c6b0a",
+  "source": "sha256:f9caf8ff9bd6321d88c2342d405a0d6027220713c6578e3456c0db37c3c4c223",
+  "revision": "72596ef43f3fb80526186cbcd571c23ee91c90ec",
+  "graded": "2026-12-31T00:19:03-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

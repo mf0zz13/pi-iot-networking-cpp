@@ -1,0 +1,88 @@
+{
+ "student": "luna",
+ "module": "06",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T00:17:03-05:00",
+  "session": "local-05b9ec62f9c49616d9173f47a5cf03627c3cb344e73c554801a6668d9e536649",
+  "started": "2026-12-31T00:12:08-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "06",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   5
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "12/12",
+  "test_runs": 1,
+  "learned": [
+   "A network packet keeps its IP trip from start to finish, but the Ethernet frame is replaced at every hop. Each layer reads its own header and passes the rest along.",
+   "An IP address is easiest to reason about as one 32-bit number. A subnet mask tells which bits are the neighborhood, so comparing masked addresses tells whether to ask the local network or use the router.",
+   "A routing table is the Pi's set of directions: the best matching route picks the next interface and, when needed, a gateway. The MAC address in the frame is for that next hop, not necessarily the final server."
+  ],
+  "explain_back": [
+   "A network packet keeps its IP trip from start to finish, but the Ethernet frame is replaced at every hop. Each layer reads its own header and passes the rest along.",
+   "An IP address is easiest to reason about as one 32-bit number. A subnet mask tells which bits are the neighborhood, so comparing masked addresses tells whether to ask the local network or use the router.",
+   "A routing table is the Pi's set of directions: the best matching route picks the next interface and, when needed, a gateway. The MAC address in the frame is for that next hop, not necessarily the final server."
+  ],
+  "task_notes": "Lesson 8 helped with /proc/net/route, its backwards-looking address bytes, and the distinction between the gateway and a directly connected target. I also used lesson 6's subnet-mask comparison and lesson 7's edge-safe bit operations. I initially missed that routing chooses the most specific matching route (then lower metric), and that the frame asks for the gateway MAC only when the route has the gateway flag; I validated the header with a small local compile-and-assert program, not the hidden test.",
+  "confusing": [
+   {
+    "where": "read/05-read-it-strictly.md — Moving along a text",
+    "what": "It took me a moment to track how the string_view reference changes while multiple parsing steps consume it."
+   },
+   {
+    "where": "read/07-edges-of-a-subnet.md — The mask, and the shift that is one too far",
+    "what": "The difference between a 32-bit shift being undefined and the processor apparently producing a plausible result was hard to keep straight."
+   },
+   {
+    "where": "read/08-the-next-hop.md — See it in C++",
+    "what": "The gateway bytes in /proc/net/route look reversed, while the address stored in my C++ variable is host-order; I had to be careful about which representation each step used."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "For the hidden task I had to apply longest-prefix matching and a lower-metric tie-break to /proc/net/route entries; the lessons introduced these ideas but did not spell out a complete selection algorithm.",
+   "I used std::find from <algorithm> for the unplugged-interface list; the lessons did not teach that lookup.",
+   "I used std::istringstream to parse route rows, following the lesson's examples."
+  ],
+  "errors_found": [],
+  "hardest_step": "Separating the route's destination/mask matching from whether its gateway flag is set, then returning the correct next-hop address in host order."
+ },
+ "evidence": {
+  "pack_id": "c24bf6b105664269b024305398cfcab8",
+  "pack": "sha256:259df7796ef4635ca2d3c457dc65dc80573d3399a2c7c7e0755b7421f81c6b0a",
+  "source": "sha256:f9caf8ff9bd6321d88c2342d405a0d6027220713c6578e3456c0db37c3c4c223",
+  "revision": "72596ef43f3fb80526186cbcd571c23ee91c90ec",
+  "graded": "2026-12-31T00:18:08-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

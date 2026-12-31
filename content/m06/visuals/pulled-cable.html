@@ -139,9 +139,9 @@ body{font-size:14px}
     </div>
   </header>
 
-  <div class="choices" role="group" aria-label="Outage duration">
-    <button type="button" class="choice-btn" data-choice="15" aria-pressed="true"><span class="check-icon" aria-hidden="true">✓</span><span>gone for 15 seconds</span></button>
-    <button type="button" class="choice-btn" data-choice="3" aria-pressed="false"><span class="check-icon" aria-hidden="true">✓</span><span>gone for 3 seconds</span></button>
+  <div class="choices" role="group" aria-label="How long the signal is gone">
+    <button type="button" class="choice-btn" data-choice="15" aria-pressed="true"><span class="check-icon" aria-hidden="true">✓</span><span>no signal for 15 s</span></button>
+    <button type="button" class="choice-btn" data-choice="3" aria-pressed="false"><span class="check-icon" aria-hidden="true">✓</span><span>no signal for 3 s</span></button>
   </div>
 
   <div class="stage" id="stage">
@@ -165,8 +165,8 @@ body{font-size:14px}
       </div>
     </section>
 
-    <section class="timeline" aria-label="seconds since the pull">
-      <p class="tl-label">seconds since the pull</p>
+    <section class="timeline" aria-label="seconds since the signal went">
+      <p class="tl-label">seconds since the signal went</p>
       <div class="tl-track" id="tlTrack">
         <div class="tl-pointer-row">
           <div class="tl-pointer" id="tlPointer"><svg viewBox="0 0 12 10" aria-hidden="true"><polygon points="0,0 12,0 6,10" fill="currentColor"/></svg></div>
@@ -297,7 +297,7 @@ body{font-size:14px}
         route: false,
         linkdown: false,
         address: false,
-        status: "The signal is back. But the Pi has no address yet, so it can reach nobody."
+        status: "Both sides have agreed on a speed, and the signal is back. But eth0 has no address and no route yet, so ordinary traffic can't use it."
       },
       {
         pointer: "end",
@@ -344,7 +344,7 @@ body{font-size:14px}
         route: true,
         linkdown: false,
         address: true,
-        status: "Six seconds after the pull there is nothing to do. Only the carrier has flickered, and the Pi has kept its route and its address."
+        status: "After six seconds there is nothing to do. Only the carrier has flickered, and the Pi has kept its route and its address."
       }
     ]
   };

@@ -723,7 +723,7 @@
         slots: { laptop: { text: 'knock' } }
       },
       {
-        status: 'The laptop itself answers, at once. So link, address and route are fine. Only the program is missing.',
+        status: 'The laptop itself answers, at once. So the way there and back works. What is missing is a program behind this port.',
         nc: 'Connection refused',
         after: 'at once',
         who: 'the laptop',
@@ -739,14 +739,13 @@
         slots: { pi: { text: 'knock' } }
       },
       {
-        status: 'First the Pi needs a MAC address, so it asks the whole room. The knock has to wait.',
+        status: 'First the Pi needs a MAC address, so it asks everybody in the room. The place of .99 stays empty, and the knock has to wait.',
         nc: '-',
         after: '-',
         who: '-',
         slots: {
           pi: { text: 'knock' },
           laptop: { text: 'Who has .99?' },
-          nobody: { text: 'Who has .99?' },
           router: { text: 'Who has .99?' }
         }
       },
@@ -801,7 +800,6 @@
         keep: { pi: { text: 'knock' } },
         moves: [
           { from: 'pi', to: 'laptop', card: { text: 'Who has .99?' } },
-          { from: 'pi', to: 'nobody', card: { text: 'Who has .99?' } },
           { from: 'pi', to: 'router', card: { text: 'Who has .99?' } }
         ],
         fades: []
@@ -811,7 +809,6 @@
         moves: [],
         fades: [
           { at: 'laptop', card: { text: 'Who has .99?' } },
-          { at: 'nobody', card: { text: 'Who has .99?' } },
           { at: 'router', card: { text: 'Who has .99?' } }
         ]
       }

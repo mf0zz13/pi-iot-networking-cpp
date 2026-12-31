@@ -24,7 +24,7 @@
   {
    "id": "06-W03",
    "place": "02-is-there-a-link.md › What a link doesn't tell you › 1",
-   "what": "Lesson 2: the loop writes carrier into ~/carrier.txt for 30 seconds while the network cable is pulled for about 3 seconds. It goes on although the SSH window freezes",
+   "what": "Lesson 2: 'mktemp ~/carrier-XXXXXX' makes a new file, and the loop writes carrier into it for 30 seconds while the network cable is pulled for about 3 seconds. It goes on although the SSH window freezes",
    "needs": [
     "hands"
    ],
@@ -34,7 +34,7 @@
   {
    "id": "06-W04",
    "place": "02-is-there-a-link.md › What a link doesn't tell you › 2",
-   "what": "Lesson 2: ~/carrier.txt holds ones, then zeros, then ones, and more zeros than seconds waited, because both sides need a moment to agree on a speed. Note the number of zeros and the seconds. With SSH through the cable, the window freezes and then continues",
+   "what": "Lesson 2: that file holds ones, then zeros, then ones, and more zeros than seconds waited, because both sides need a moment to agree on a speed. Note the number of zeros and the seconds. With SSH through the cable, the window freezes and then continues",
    "needs": [
     "hands"
    ],
@@ -44,7 +44,7 @@
   {
    "id": "06-W05",
    "place": "03-who-has-this-address.md › Run it › 1",
-   "what": "Lesson 3: './build/m06/neighbours' lists the router and the computer of the SSH session; after a ping to an address that nobody has, a line 'asked on ..., nobody answered' appears",
+   "what": "Lesson 3: './build/m06/neighbours' lists the router and the computer of the SSH session; after a ping to an address that nobody has, a line 'asked on ..., nobody answered' appears. 'ip neigh' shows the states of the lesson's table (REACHABLE, STALE, DELAY, FAILED or INCOMPLETE)",
    "needs": [
     "hands"
    ],
@@ -74,7 +74,7 @@
   {
    "id": "06-W08",
    "place": "06-near-or-far.md › A prefix that doesn't end at a dot › 1",
-   "what": "Lesson 6: same_network with the Pi's own address and prefix says near for a laptop in the same network and far for 1.1.1.1",
+   "what": "Lesson 6: same_network with the Pi's own address and mask in the first network says near for a laptop in the same network and far for 1.1.1.1",
    "needs": [
     "hands"
    ],
@@ -94,7 +94,7 @@
   {
    "id": "06-W10",
    "place": "08-the-next-hop.md › Run it › 1",
-   "what": "Lesson 8: default_route prints the real router (two lines with cable and Wi-Fi), pings to it and to 1.1.1.1 are answered",
+   "what": "Lesson 8: default_route prints the real router (two lines with cable and Wi-Fi), pings to it and to 1.1.1.1 are answered, and 'ip route get 1.1.1.1' names the router behind via",
    "needs": [
     "hands"
    ],
@@ -134,7 +134,7 @@
   {
    "id": "06-W14",
    "place": "11-two-ways-to-send.md › See it in a window: Wireshark › 1",
-   "what": "Lesson 11: a reading sent from the Pi with nc -N arrives at a laptop that listens with 'nc -l 9000' (Linux or macOS)",
+   "what": "Lesson 11: a reading sent from the Pi with nc -N arrives at a laptop that listens with 'nc -l 9000' (Linux or macOS). The Wireshark steps: 'sudo tcpdump -i lo -w - port 9000 > \"$file\"' says about 8 packets captured, scp fetches the file, and Wireshark shows a line with Len=11 and Length 77",
    "needs": [
     "hands"
    ],
@@ -164,7 +164,7 @@
   {
    "id": "06-W17",
    "place": "tutorial.md › Step 6: Break it › 1",
-   "what": "Tutorial, step 6: './link_lights eth0' on the breadboard with the network cable out for 15 seconds. LEDs: green, then red within two seconds, then yellow a few seconds after plugging in, then green. The SSH window freezes and catches up. Note how long yellow lasts. The button ends it, and all LEDs are dark",
+   "what": "Tutorial, step 6: './link_lights eth0' on the breadboard with the network cable out for 15 seconds. LEDs: green, then red within two seconds, then, a few seconds after plugging in, green, most likely with yellow before it. The SSH window freezes and catches up. Note whether yellow shows, and how long. The button ends it, and all LEDs are dark. Also './link_lights lo 5': yellow for five seconds",
    "needs": [
     "leds",
     "hands"
@@ -210,6 +210,16 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T04:52:56-05:00"
+  },
+  {
+   "id": "06-W22",
+   "place": "09-a-borrowed-address.md › Pull the cable › 1",
+   "what": "Lesson 9: the table with the three moments after the pull (at once, after about 6 seconds, cable back in). PREDICTION from the manual of NetworkManager. Done together with 06-W19, which says what to write down",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T00:56:26-05:00"
   }
  ]
 }

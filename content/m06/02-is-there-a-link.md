@@ -107,11 +107,15 @@ A link reaches exactly one hop: to the box at the other end of the cable. That b
 
 > **Pi 4B limit:** The Pi has no screen, and you reach it through the very network that you want to check. If the link goes, your SSH window is the first thing to fall silent. So a program that watches the link has to report it on the breadboard. That is the tutorial of this module.
 
-> **On the bench:** Let the Pi take notes while you pull the cable. This writes `carrier` into a file, once a second, for half a minute:
+> **On the bench:** Let the Pi take notes while you pull the cable. First you need a file for them. `mktemp` makes an empty one, with a name that nobody uses yet, so it can't overwrite anything of yours. `echo` shows you the name. Write it down:
 >
-> `for i in $(seq 30); do cat /sys/class/net/eth0/carrier; sleep 1; done > ~/carrier.txt &`
+> `notes=$(mktemp ~/carrier-XXXXXX); echo "$notes"`
 >
-> Pull the Ethernet cable, wait about three seconds, put it back in. If your SSH session runs through that cable, the window freezes for a while and then continues. After half a minute, look at the notes with `cat ~/carrier.txt`. Expected on the Pi: ones, then zeros, then ones again. Count the zeros. There are more of them than the seconds you waited, because after plugging in, the two sides need a moment to agree on a speed. On Wi-Fi without a cable you see only zeros, and that is right as well.
+> This puts `carrier` into that file, once a second, for half a minute:
+>
+> `for i in $(seq 30); do cat /sys/class/net/eth0/carrier; sleep 1; done > "$notes" &`
+>
+> Pull the Ethernet cable, wait about three seconds, put it back in. If your SSH session runs through that cable, the window freezes for a while and then continues. After half a minute, look at the notes with `cat "$notes"`. (If you had to log in again, the new session doesn't know `$notes`. Use the name that you wrote down.) Expected on the Pi: ones, then zeros, then ones again. Count the zeros. There are more of them than the seconds you waited, because after plugging in, the two sides need a moment to agree on a speed. On Wi-Fi without a cable you see only zeros, and that is right as well.
 
 ## Check yourself
 
@@ -125,7 +129,7 @@ A link reaches exactly one hop: to the box at the other end of the cable. That b
 
 3. `eth0` has carrier 1, and no web page opens. What have you ruled out?
 
-<details><summary>Answer</summary>The cable, and a box at the other end that is switched off. Everything above that is still open: address, router, and the way beyond it.</details>
+<details><summary>Answer</summary>Only that there is no signal at this moment: one is arriving, so something at the other end is switched on. The cable isn't cleared of all blame. A damaged one can carry a signal, so look at <code>speed</code> too, and a loose one can fail again in a second. Everything above is still open: address, router, and the way beyond it.</details>
 
 ## Recap
 

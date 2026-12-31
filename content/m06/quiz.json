@@ -15,7 +15,7 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "The laptop in your network is on, but its firewall ignores pings. You ping it from the Pi, get no answer, and run `ip neigh`. What do you see for the laptop?",
+  "q": "The Pi hasn't spoken to the laptop yet. The laptop is on, but its firewall ignores pings. You ping it from the Pi, get no answer, and run `ip neigh` at once. What do you see for the laptop?",
   "options": [
    "`FAILED`, because it gave no answer",
    "Its MAC address",
@@ -23,20 +23,20 @@
    "The MAC address of the router"
   ],
   "answer": 1,
-  "explain": "Before the ping could travel, the Pi asked for the MAC address with ARP, and every machine has to answer that. So the neighbour table shows that the laptop is alive although it ignores pings (lesson 3)."
+  "explain": "Before the ping could travel, the Pi asked for the MAC address with ARP, and the laptop has to answer that. So its note is there, and fresh: `REACHABLE`. An old note would prove less, because a MAC address stays in the table for a while after its machine is gone (lesson 3)."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "A Pi is connected by cable (metric 100) and by Wi-Fi (metric 600). The cable has been dead for two seconds. A program sends a packet to a server on the internet. What happens to it?",
+  "q": "A Pi has two default routes, by cable (metric 100) and by Wi-Fi (metric 600). The cable has just lost its signal, and both routes are still in the table. Linux has its normal settings. Which way does it choose for a packet to a server on the internet?",
   "options": [
-   "It is lost: the kernel still picks the cable",
-   "It goes out over Wi-Fi, the way that is left",
-   "It waits in the kernel until the cable is back",
-   "It is refused: \"Network is unreachable\""
+   "The cable: its metric is lower",
+   "Wi-Fi: only this way has a signal",
+   "Both in turn, until one of them answers",
+   "Neither: \"Network is unreachable\""
   ],
   "answer": 0,
-  "explain": "The kernel only makes the note linkdown and goes on obeying the metric. The Wi-Fi route is used when NetworkManager has removed the first one, and that takes about six seconds (lesson 9)."
+  "explain": "The kernel notes linkdown, but the note doesn't count when it chooses: between two default routes the lower metric wins. Wi-Fi's turn comes when the first route is gone, and by default NetworkManager waits six seconds before it removes that. Whether the data arrives in the end is another question (lessons 9 and 11)."
  },
  {
   "id": 4,
@@ -119,7 +119,7 @@
  {
   "id": 10,
   "kind": "course",
-  "q": "The finished `link_lights eth0` shows green. Then the signal on the cable is gone for three seconds, and comes back. Which LEDs do you see after the green one?",
+  "q": "The finished `link_lights eth0` shows green. NetworkManager looks after `eth0`, with its default settings. Then the signal on the cable is gone for three seconds, and comes back. Which LEDs do you expect after the green one?",
   "options": [
    "Red, then yellow, then green",
    "Red, then green",
@@ -127,7 +127,7 @@
    "Green all the time"
   ],
   "answer": 1,
-  "explain": "The carrier changes at once, and the program asks for it first: red. The route is never removed, because NetworkManager waits about six seconds. So as soon as the signal is back, link and router are both there (lesson 9; tutorial, step 6)."
+  "explain": "The carrier changes at once, and the program asks for it first: red. The route stays, because NetworkManager waits six seconds by default before it takes a missing signal seriously. So as soon as the signal is back, link and router are both there (lesson 9; tutorial, step 6)."
  },
  {
   "id": 11,

@@ -21,12 +21,22 @@ void decide(const std::string& name, std::uint32_t mine, std::uint32_t target, s
             << (same ? "same network: deliver directly" : "other network: give it to the router") << "\n";
 }
 
-int main() {
-  const std::uint32_t pi = make_address(192, 168, 1, 50);
-  const std::uint32_t mask = 0xFFFFFF00;   // /24: 24 ones, then 8 zeros
-
-  std::cout << "Pi       " << bits(pi) << "\nmask     " << bits(mask) << "\nnetwork  " << bits(pi & mask)
+void show_mine(std::uint32_t mine, std::uint32_t mask) {
+  std::cout << "Pi       " << bits(mine) << "\nmask     " << bits(mask) << "\nnetwork  " << bits(mine & mask)
             << "\n\n";
-  decide("laptop 192.168.1.23", pi, make_address(192, 168, 1, 23), mask);
-  decide("server 203.0.113.10", pi, make_address(203, 0, 113, 10), mask);
+}
+
+int main() {
+  const std::uint32_t at_home = make_address(192, 168, 1, 50);
+  const std::uint32_t mask_24 = 0xFFFFFF00;   // /24: 24 ones, then 8 zeros
+  show_mine(at_home, mask_24);
+  decide("laptop 192.168.1.23", at_home, make_address(192, 168, 1, 23), mask_24);
+  decide("server 203.0.113.10", at_home, make_address(203, 0, 113, 10), mask_24);
+
+  const std::uint32_t at_work = make_address(10, 20, 16, 5);
+  const std::uint32_t mask_20 = 0xFFFFF000;   // /20: 20 ones, then 12 zeros
+  std::cout << "\n";
+  show_mine(at_work, mask_20);
+  decide("printer 10.20.31.9", at_work, make_address(10, 20, 31, 9), mask_20);
+  decide("camera 10.20.32.9", at_work, make_address(10, 20, 32, 9), mask_20);
 }

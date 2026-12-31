@@ -25,6 +25,17 @@ You know the first one: `address & mask`. For the last one, switch all host bits
  broadcast 192.168.1.255   c0 a8 01 ff
 ```
 
+It looks as if you only had to put 255 at the end. That is right for /24 only. Take the /20 from lesson 6, with its 12 host bits:
+
+```text
+ network   10.20.16.0      0a 14 10 00
+ ~mask                     00 00 0f ff
+                           ----------- OR
+ broadcast 10.20.31.255    0a 14 1f ff
+```
+
+Here the third number changes too, from 16 to 31.
+
 ## How many?
 
 A prefix of /24 leaves 32 − 24 = 8 host bits, and that makes 2⁸ = 256 addresses. Two of them are special, so 254 are left for hosts. The rule: 2 to the power of the host bits, minus 2.
@@ -112,14 +123,40 @@ prefix  host bits  obvious mask
 
 The last line is wrong. The mask for "every address there is" has become the mask for "exactly one machine". The Pi's processor looks only at the lowest five bits of the shift. 32 has five zeros there, so it shifts by 0.
 
-It gets worse. We compiled the same formula twice into one program, once with a 0 that the compiler can see in the source, and once with a 0 that is read at run time:
+It gets worse. `demos/two_zeros.cpp` uses the same formula twice, once with a 0 that the compiler can see in the source, and once with a 0 that is read at run time:
 
-| Compiled with | 0 known in advance | 0 read at run time |
-|---|---|---|
-| `-O0` | `ffffffff` | `ffffffff` |
-| `-O2` | `00000000` | `ffffffff` |
+```cpp
+// One formula, two zeros: the compiler can see the first, and has to read the second at run time.
+// The shift by 32 is undefined, so what you see is what YOUR compiler did today, and no promise.
+#include <cstdint>
+#include <iomanip>
+#include <iostream>
 
-One formula, one program, two results. The one that the compiler worked out in advance even looks right. So a quick test with `obvious_mask(0)` in an optimised program may tell you that all is well. **One good run proves nothing about undefined behaviour.**
+std::uint32_t obvious_mask(unsigned prefix) { return ~std::uint32_t{0} << (32 - prefix); }
+
+int main() {
+  const volatile unsigned hidden = 0;   // volatile: read it when the program runs, assume nothing
+  std::cout << std::hex << std::setfill('0')
+            << "known in advance  " << std::setw(8) << obvious_mask(0) << "\n"
+            << "read at run time  " << std::setw(8) << obvious_mask(hidden) << "\n";
+}
+```
+
+`volatile` tells the compiler to read the variable when the program runs, and to assume nothing about it. Compile it by hand, once without optimisation and once with:
+
+```text
+$ mkdir -p ~/bench
+$ g++ -std=c++20 -O0 m06-how-networks-work/demos/two_zeros.cpp -o ~/bench/two_zeros
+$ ~/bench/two_zeros
+known in advance  ffffffff
+read at run time  ffffffff
+$ g++ -std=c++20 -O2 m06-how-networks-work/demos/two_zeros.cpp -o ~/bench/two_zeros
+$ ~/bench/two_zeros
+known in advance  00000000
+read at run time  ffffffff
+```
+
+That was g++ 14.2 on a Pi 4B. Another compiler may do something else, and that is the point. One formula, one program, two results. The one that the compiler worked out in advance even looks right. So a quick test with `obvious_mask(0)` in an optimised program may tell you that all is well. Keep two things apart: what the language promises, which is nothing, and what you happened to see. **One good run proves nothing about undefined behaviour.**
 
 The repair is dull. Treat 0 as a case of its own, before you shift.
 
@@ -131,9 +168,9 @@ The same trap waits when you count addresses: `1u << 32` is a shift by the full 
 
 ## Check yourself
 
-1. A subnet is `10.20.16.0/20`. What is its broadcast address?
+1. A subnet is `172.16.8.0/22`. What is its broadcast address?
 
-<details><summary>Answer</summary>12 host bits, all switched on. The low four bits of the third byte turn 16 into 31, and the last byte becomes 255: 10.20.31.255.</details>
+<details><summary>Answer</summary>10 host bits, all switched on. The low two bits of the third byte turn 8 into 11, and the last byte becomes 255: 172.16.11.255.</details>
 
 2. How many hosts fit into a /29?
 

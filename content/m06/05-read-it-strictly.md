@@ -31,14 +31,14 @@ A character is a number too (module 04, lesson 9). The digits stand one behind t
 
 **3. Characters that are left over.** In `12x` the number ends at the `x`. Is that wrong? The function that reads one number can't know: in `192.168`, a dot is just as left over. So it hands the rest back, and whoever reads the *whole* address has to make sure that nothing is left at the end.
 
-**4. A leading zero.** `010` looks like ten. But there is an old habit, from C, of reading numbers with a leading zero in base 8. Look at what `ping` makes of it:
+**4. A leading zero.** `010` looks like ten. But there is an old habit, from C, of reading numbers with a leading zero in base 8. Then `010` is eight. Look at what `ping` makes of `0177`:
 
 ```text
-$ ping -c 1 010.0.0.1
-PING 010.0.0.1 (8.0.0.1) 56(84) bytes of data.
+$ ping -c 1 0177.0.0.1
+PING 0177.0.0.1 (127.0.0.1) 56(84) bytes of data.
 ```
 
-You typed ten, and it went to eight. Now imagine two programs. The first checks the address, "ten is allowed". The second connects, to eight. An attacker walks through between them. A strict reader has no such gap: a number with more than one digit doesn't begin with 0.
+You typed 177, and it went to 127, because `177` in base 8 is 127. And `127.0.0.1` is the machine itself (lesson 4). Now imagine two programs. The first checks the address: "177, so not myself, allowed". The second connects, and lands on its own machine, behind the door that the first one was guarding. An attacker walks through between them. A strict reader has no such gap: a number with more than one digit doesn't begin with 0.
 
 ## See it in C++
 
@@ -117,6 +117,8 @@ If a function takes such a view **by reference**, as `std::string_view& text`, i
  ".1.50"           ...
  ""                nothing left: good
 ```
+
+All these lines are the same variable at different times. The function shortens the view of its **caller**, so when it returns, the caller's `text` begins behind the number. Nobody has to hand back a position.
 
 A view knows its length, and nothing marks its end. Behind it more characters may follow that belong to something else. So compare with `text.size()` **before** you look at a character.
 

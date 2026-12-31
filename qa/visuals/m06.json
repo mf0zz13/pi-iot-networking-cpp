@@ -1,7 +1,7 @@
 {
  "module": "06",
  "passed": true,
- "when": "2026-12-30T06:46:42-05:00",
+ "when": "2026-12-31T00:55:58-05:00",
  "checked": {
   "ask-the-room.html": {
    "sha256": "46973e8990e1a84b20b3ab26d437460c3d64cf2906ff07d68e4265dbbc208326",
@@ -14,12 +14,12 @@
    "notes": []
   },
   "new-envelope.html": {
-   "sha256": "4f73553cf26d7daf525a8e97f2ddec835a8c22cb8108b6645d54420f469dd22f",
+   "sha256": "26ffa907f6a7c6bbb39db2347e250e618bbd6398fdd721c0e906c3ffbd9e829d",
    "problems": [],
    "notes": []
   },
   "pulled-cable.html": {
-   "sha256": "9264d9cf107b646afaa0bc74ff254a69f8e269e8d1a216a5351d202495edbd59",
+   "sha256": "5f329542ef3464ee35d81fbf628bb6d9b49dfb36d34b5a5ed34194ce87bd6776",
    "problems": [],
    "notes": []
   },
@@ -34,7 +34,7 @@
    "notes": []
   },
   "three-knocks.html": {
-   "sha256": "05eab9b585351062a413cdbf85b3f0296e25f8fa78b90502e8a848b3cac40268",
+   "sha256": "c6325a4130684efdb36b7e52af88622f0f3defdb0945ca6efb7af90c3c91d859",
    "problems": [],
    "notes": []
   }

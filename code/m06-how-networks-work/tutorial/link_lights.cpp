@@ -1,12 +1,14 @@
 // link_lights: three LEDs show how far a reading could travel from this Pi.
-//   red    no link: the cable is out, or Wi-Fi is not connected
-//   yellow link, but no router known yet
-//   green  link and router: packets can leave the house
+//   red    no link: no signal, or the interface is switched off
+//   yellow link, but no default route through a router
+//   green  link, and a default route through a router
 //
 //   link_lights INTERFACE [SECONDS]      stop it with the button, or after SECONDS
 #include <poll.h>
 
+#include <cerrno>
 #include <charconv>
+#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <fstream>
@@ -18,6 +20,9 @@
 #include <string_view>
 
 #include "nk/bench.hpp"
+
+using namespace std::chrono_literals;
+using std::chrono::steady_clock;
 
 // carrier is "1" when a signal arrives. Reading it fails when the interface is switched off or
 // does not exist; for our purpose that is the same as no link.
@@ -36,17 +41,19 @@ std::optional<std::uint32_t> parse_hex(std::string_view text) {
 }
 
 // Does this interface have a default route? Column 1 is the interface, column 2 the
-// destination, column 4 the flags. Flag bit 0x2 means "goes through a gateway".
+// destination, column 4 the flags, column 8 the mask. Only 0.0.0.0 with an empty mask is
+// "everything else". Flag bit 0x2 means "goes through a gateway".
 bool has_router(const std::string& interface) {
   std::ifstream table("/proc/net/route");
   std::string line;
   std::getline(table, line);   // column titles
   while (std::getline(table, line)) {
     std::istringstream columns(line);
-    std::string name, destination, gateway, flags;
-    columns >> name >> destination >> gateway >> flags;
+    std::string name, destination, gateway, flags, skipped, mask;
+    columns >> name >> destination >> gateway >> flags >> skipped >> skipped >> skipped >> mask;
+    const bool everything_else = destination == "00000000" && mask == "00000000";
     const bool through_gateway = (parse_hex(flags).value_or(0) & 0x2) != 0;
-    if (name == interface && destination == "00000000" && through_gateway) return true;
+    if (name == interface && everything_else && through_gateway) return true;
   }
   return false;
 }
@@ -94,12 +101,19 @@ class DarkAtTheEnd {
   nk::Bench& bench_;
 };
 
-// Waits up to one second. The wait is also our pause between two looks at the network.
-bool pressed_within_a_second(nk::InputPin& button) {
-  pollfd waiter{button.fd(), POLLIN, 0};
-  if (::poll(&waiter, 1, 1000) <= 0) return false;
-  const auto event = button.read_event();
-  return event && event->pressed;
+// Waits for the button, but not longer than until `end`. This is also our pause between two looks.
+bool pressed_before(steady_clock::time_point end, nk::InputPin& button) {
+  for (;;) {
+    const auto left = std::chrono::ceil<std::chrono::milliseconds>(end - steady_clock::now());
+    if (left <= 0ms) return false;
+    pollfd waiter{button.fd(), POLLIN, 0};
+    const int ready = ::poll(&waiter, 1, static_cast<int>(left.count()));
+    if (ready < 0 && errno != EINTR) nk::throw_errno("poll");
+    if (ready <= 0) continue;   // interrupted, or the time is over: work out again what is left
+    if ((waiter.revents & POLLIN) == 0) throw std::runtime_error("the button can't be read any more");
+    const auto event = button.read_event();
+    if (event && event->pressed) return true;
+  }
 }
 
 int parse_seconds(std::string_view text) {
@@ -118,6 +132,7 @@ void run(const std::string& interface, std::optional<int> seconds) {
   const DarkAtTheEnd guard(bench);
   std::optional<LinkState> shown;   // empty: nothing shown yet
 
+  auto next_look = steady_clock::now();
   for (int i = 0; !seconds || i < *seconds; ++i) {
     const LinkState now = check(interface);
     if (now != shown) {   // report changes only
@@ -125,7 +140,8 @@ void run(const std::string& interface, std::optional<int> seconds) {
       std::cout << interface << ": " << describe(now) << std::endl;
       shown = now;
     }
-    if (pressed_within_a_second(*bench.button)) break;
+    next_look += 1s;
+    if (pressed_before(next_look, *bench.button)) break;
   }
 }
 

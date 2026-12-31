@@ -94,7 +94,7 @@ int main() {
 ```
 
 - The fourth column is the state. `0A` stands for "listening". Conversations that are running have other codes.
-- `local` looks like `00000000:2328`. The address is backwards, as in lesson 8. The port is **not**: `0x2328` is 9000. The kernel turns the port round before it prints it, and leaves the address alone.
+- `local` looks like `00000000:2328`. The address is backwards, as in lesson 8. The port is **not**: `0x2328` is 9000. The kernel turns the port round before it prints it, and leaves the address alone. So read the address in pairs from the right, and the port from the left, as it stands.
 - `std::string_view(local).substr(0, colon)` is a view of the part before the colon. Nothing is copied.
 
 ## Run it
@@ -124,27 +124,29 @@ It may show more lines than our program, because IPv6 sockets stand in a second 
 
 ## What a closed door tells you
 
+> **Safety:** Knock only at your own machines. Trying doors on other people's computers may be against the law, even if nobody opens.
+
 Knock where nobody listens. The three answers below come from the practice network, and they mean three different things:
 
 | `nc -v` says | After | What happened | Look at |
 |---|---|---|---|
-| `Connection refused` | at once | the machine answered: "nobody is behind that door" | is the program running? the right port? |
+| `Connection refused` | at once | an answer came: "nobody is behind that door" | `ss -tln` over there: does a program listen on this port, and on this address? |
 | `No route to host` | 3 seconds | nobody in the room answered the ARP question | is the machine on? the right address? |
 | `timed out` | as long as you wait | the packets vanish without a word | a firewall, or a machine far away that is off |
 
-We knocked at the laptop, where no program listened, then at `192.168.1.99`, and then at the server. For the third one we let the router throw the packets away, and gave `nc` a limit of five seconds, with `-w 5`. Without a limit you may wait for more than two minutes.
+We knocked at the laptop, where no program listened, then at `192.168.1.99`, and then at the server. For the third one we let the router throw the packets away, and gave `nc` a limit of five seconds, with `-w 5`. Without a limit you may wait for more than two minutes. (The second case is the one in which `ping` said "Destination Host Unreachable" in lesson 3.)
 
 ```visual
 file: three-knocks.html
 caption: Choose an ending. How far does the knock get, and who answers?
 text: The Pi knocks. In its room stand the laptop (192.168.1.23), an address that no machine has (192.168.1.99), and the router (192.168.1.1). The server (203.0.113.10) is far away, behind the router. Three fields show what nc says, after what time, and who answered. You choose one of three cases, with two steps each.
-  Refused: the knock reaches the laptop, but no program waits behind port 9000. The laptop itself answers, and nc says "Connection refused" at once. Link, address and route are fine.
-  No route: the Pi needs a MAC address first, so it asks the room who has .99. Nobody answers. After 3 seconds nc says "No route to host". The knock has never left the Pi.
+  Refused: the knock reaches the laptop, but no program waits behind port 9000. The laptop itself answers, and nc says "Connection refused" at once. So the way there and back works.
+  No route: the Pi needs a MAC address first, so it asks the room who has .99. The question reaches the laptop and the router, and the place of .99 stays empty. Nobody answers. After 3 seconds nc says "No route to host". The knock has never left the Pi.
   Silence: the knock is for the server, and gets as far as the router. The router throws it away and tells nobody. nc waits until its own limit of 5 seconds is over, and says "timed out". Nobody has answered.
   Something comes back only in the first case. The picture is a simulation of the three knocks in the table.
 ```
 
-> **Common mistake:** Being annoyed by "Connection refused" and checking the cable. It is the best of the three. A machine at the other end has answered, so link, address and route are all fine, in both directions. Only the program is missing.
+> **Common mistake:** Being annoyed by "Connection refused" and checking the cable. It is the best of the three. An answer came back, so the way there and back works. Go to the other end, and look with `ss -tln`. The program may not run, or listen on another port. It may also run, and listen only on `127.0.0.1`. And if it stands there on the right port and address, ask for a firewall: one that turned visitors away gave us exactly the same words.
 
 > **Pi 4B limit:** Every open port is a door into a small computer that nobody watches. The Pi has no lamp that shows them. So make a habit of looking at `ss -tln`, and let a service listen on `127.0.0.1` if nobody outside needs it.
 
@@ -158,7 +160,7 @@ text: The Pi knocks. In its room stand the laptop (192.168.1.23), an address tha
 
 2. "Connection refused": is your router working?
 
-<details><summary>Answer</summary>If the target is in your own network, the router proper was never involved. If it is far away, the router works, because an answer came back. In both cases, stop looking at the network, and look at the program.</details>
+<details><summary>Answer</summary>If the target is in your own network, the router proper was never involved. If it is far away, an answer came back through it, so it does its work. In both cases go to the other machine next, and look with <code>ss -tln</code> who listens there.</details>
 
 3. The Pi listens on `127.0.0.1:9000`, and the laptop knocks at the Pi's address `192.168.1.50:9000`. What does the laptop get?
 
@@ -168,6 +170,6 @@ text: The Pi knocks. In its room stand the laptop (192.168.1.23), an address tha
 
 - The port chooses the program. Four numbers identify a conversation.
 - `ss -tln` and `/proc/net/tcp` show who listens. `0.0.0.0` is open to all, `127.0.0.1` only to the Pi itself.
-- Refused: no program. No route: no machine in the room. Silence: something swallows the packets.
+- Refused: an answer, but nobody at this address and port. No route: no answer from the room. Silence: something swallows the packets.
 
 The reading has arrived in a program. Did the sender find out? That depends on how it was sent.

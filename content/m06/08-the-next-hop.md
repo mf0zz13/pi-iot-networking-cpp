@@ -51,15 +51,15 @@ The Pi has talked to the server, and doesn't know its MAC address. It never will
 
 ## See it in C++
 
-Your programs will want to know whether a router is known at all. The kernel shows its routing table in `/proc/net/route`. These are the first four columns:
+Your programs will want to know whether a router is known at all. The kernel shows its routing table in `/proc/net/route`. It has eleven columns. These are the first four and the eighth:
 
 ```text
-Iface   Destination  Gateway   Flags
-eth0    00000000     0101A8C0  0003
-eth0    0001A8C0     00000000  0001
+Iface   Destination  Gateway   Flags  Mask
+eth0    00000000     0101A8C0  0003   00000000
+eth0    0001A8C0     00000000  0001   00FFFFFF
 ```
 
-Where is 192.168.1.1? It is `0101A8C0`, and it reads backwards: `C0`, `A8`, `01`, `01` from the right. In lesson 4 we said that somebody does it differently. Here he is. The kernel keeps these four bytes in network order in memory: `C0 A8 01 01`. When it prints them, it treats them as *one number of this processor*. On the Pi, the first byte in memory is the lowest one (module 04, lesson 7), and so it ends up on the right.
+Where is 192.168.1.1? It is `0101A8C0`, and it reads backwards: `C0`, `A8`, `01`, `01` from the right. In lesson 4 we said that somebody does it differently. Here he is. The kernel keeps these four bytes in network order in memory: `C0 A8 01 01`. When it prints them, it treats them as *one number of this processor*. On the Pi, the first byte in memory is the lowest one (module 04, lesson 7), and so it ends up on the right. All three addresses in a line are printed this way, the mask too: `00FFFFFF` is 255.255.255.0.
 
 `demos/default_route.cpp` reads the table:
 
@@ -93,30 +93,40 @@ std::string address_text(std::uint32_t raw) {
 int main() {
   std::ifstream table("/proc/net/route");
   std::string line;
-  std::getline(table, line);   // the first line holds the column titles
+  if (!std::getline(table, line)) {   // the first line holds the column titles
+    std::cerr << "cannot read /proc/net/route\n";
+    return 1;
+  }
 
   bool found = false;
   while (std::getline(table, line)) {
     std::istringstream columns(line);
-    std::string interface, destination, gateway;
-    columns >> interface >> destination >> gateway;
+    std::string interface, destination, gateway, flags, skipped, mask;
+    columns >> interface >> destination >> gateway >> flags >> skipped >> skipped >> skipped >> mask;
 
-    if (destination != "00000000") continue;   // 0.0.0.0 here means "everything else"
+    // "Everything else" is 0.0.0.0/0: address AND mask are zero. 0.0.0.0/1 is only half of it.
+    if (destination != "00000000" || mask != "00000000") continue;
     const auto raw = parse_hex(gateway);
     if (!raw) continue;
-    std::cout << "everything else goes to " << address_text(*raw) << " through " << interface
-              << "   (file says " << gateway << ")\n";
     found = true;
+    if (*raw == 0) {
+      std::cout << "everything else goes straight out through " << interface << ", to no router\n";
+    } else {
+      std::cout << "everything else goes to " << address_text(*raw) << " through " << interface
+                << "   (file says " << gateway << ")\n";
+    }
   }
-  if (!found) std::cout << "no router known: only the local network is reachable\n";
+  if (!found) std::cout << "no default route: only what has a line of its own is reachable\n";
 }
 ```
 
 - `std::from_chars(…, value, 16)` reads hex: the last argument is the base. You used it with decimal numbers in module 01.
 - `from_chars` returns a small struct with two fields, where it stopped and an error code. Until now you wrote `result.ptr` and `result.ec`. `const auto [stopped_at, error] = …` takes the struct apart and gives each field a name of its own. This is called a **structured binding**.
 - The reader is strict, as in lesson 5: the whole text must be hex digits, or there is no answer.
-- `address_text` takes the **lowest** byte first. For an address in host order that would be wrong. If you print an address and it comes out backwards, look here.
-- The destination `00000000` is the default route.
+- `address_text` takes the **lowest** byte first. For an address in host order that would be wrong. If you print an address and it comes out backwards, look here. And never compare `raw` with an address from lesson 4: it holds the same bytes in another order.
+- The default route is `0.0.0.0/0`: no bit has to fit, so every address does. That takes two zeros, the destination **and** the mask. `0.0.0.0/1` has the same destination, and covers only half of all addresses. The columns between, which we don't need, go into `skipped`.
+- A gateway of 0 means that there is no router on this way. That is rare for a default route, but then `0.0.0.0` must not be printed as if it were a machine.
+- If the file can't be read, the program says that, and ends with 1. "I couldn't look" and "there is none" are two different answers.
 
 > **Coming from C#:** A structured binding looks like `var (where, error) = …` for a tuple. It works with every simple struct, and the names go by the order of the fields, not by their own names. If you exchange the two, the compiler may not notice.
 
@@ -127,17 +137,19 @@ pi@sentinel:~/course/code $ ./build/m06/default_route
 everything else goes to 192.168.1.1 through eth0   (file says 0101A8C0)
 ```
 
-Before the Pi had an address, the same program said:
+Without a default route, the same program says:
 
 ```text
-no router known: only the local network is reachable
+no default route: only what has a line of its own is reachable
 ```
 
 > **Common mistake:** Reading "I know a router" as "the internet works". The table says where the Pi *would* send a packet. The router may be switched off, and its own cable may be out. To find out, you have to send something.
 
 > **Pi 4B limit:** The Pi has two ways out, `eth0` and `wlan0`. If both are connected, the program prints two lines, because there are two default routes. Which one is used, and what happens when the better one breaks, is the next lesson.
 
-> **On the bench:** Run `./build/m06/default_route`. Then ping the address that it prints, with `ping -c 3`. Then run `ping -c 3 1.1.1.1`, a public server that answers pings. If the first works and the second fails, the fault lies behind your router, and no change on your Pi will help. Remember this pair of commands. It saves hours.
+> **On the bench:** Run `./build/m06/default_route`. Then ping the address that it prints, with `ping -c 3`. Then run `ping -c 3 1.1.1.1`, a public server that answers pings; three are enough. Remember this pair of commands. It saves hours.
+>
+> If the first works and the second fails, then link, address and router are fine, and you know where to look next. Ask the Pi which way it takes: `ip route get 1.1.1.1`. If your router doesn't stand behind `via`, look at the Pi first: a more precise line in its own table sends the packet somewhere else. We tried that with one wrong line in the practice network. The router answered, and the server didn't. If your router does stand there, look behind it. Try a second address far away, too, because one machine may be off or ignore pings.
 
 ## Check yourself
 
@@ -149,7 +161,7 @@ no router known: only the local network is reachable
 
 <details><summary>Answer</summary>Read the bytes from the right: C0, A8, 01, FE. That is 192.168.1.254.</details>
 
-3. Your Pi has a link and an address, but no default route. What still works?
+3. Your Pi has a link and an address, and the only line in its routing table is the one for its own network. What still works?
 
 <details><summary>Answer</summary>Everything in its own network: the laptop answers, and so does SSH from it. Anything outside fails at once, with "Network is unreachable", because the table has no line that fits.</details>
 

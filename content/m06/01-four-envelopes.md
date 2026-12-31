@@ -24,7 +24,7 @@ Each helper reads only the envelope that is meant for them. The driver reads the
 
 Networks do the same with bytes. Each wrapper is a **header**: a few bytes in front that tell one helper what to do.
 
-> **Key term — layer:** one job in the delivery, together with the header that belongs to it. A layer uses the one below it, and never looks inside what the one above hands it.
+> **Key term — layer:** one job in the delivery, together with the header that belongs to it. A layer uses the one below it, and can do its job without understanding what the one above hands it.
 
 ## The four layers, exactly
 
@@ -53,7 +53,9 @@ On the Pi the reading goes down the layers, and gains a header at each. On the s
 
 So the packet lives for the whole journey, and a frame lives for one hop.
 
-Say a packet goes from 192.168.1.50 to 203.0.113.10, over two routers. That makes three hops, and so three frames. Each frame names only the two ends of its own hop. The two addresses on the packet name the two ends of the whole journey, and no router on this road changes them. (The router in your hallway does change one of them. Leave that aside until lesson 12.)
+Say a packet goes from 192.168.1.50 to 203.0.113.10, over two routers. That makes three hops, and so three frames. Each frame names only the two ends of its own hop. The two addresses on the packet name the two ends of the whole journey, and no router on this road changes them.
+
+That holds for the two addresses, and not for every byte. Each router also counts down a small number in the internet header, so that a lost packet can't travel in circles for ever (modules 18 and 19). And one router is an exception even for the addresses: the one in your hallway replaces one of them. Leave that aside until lesson 12.
 
 ```visual
 file: new-envelope.html
@@ -112,7 +114,7 @@ int main() {
     nk::ByteReader frame(captured);
     std::cout << "frame on the cable: " << frame.remaining() << " bytes\n";
 
-    frame.bytes(14);   // an Ethernet header is always 14 bytes
+    frame.bytes(14);   // the Ethernet header of our frame has 14 bytes
     show("link", 14, frame.remaining());
 
     // The header states its own length: the low 4 bits of its first byte, counted in 4-byte units.
@@ -128,17 +130,17 @@ int main() {
 
     std::cout << "application: " << nk::to_text(frame.bytes(frame.remaining()));
   } catch (const nk::ParseError& error) {
-    std::cerr << "damaged frame: " << error.what() << "\n";
+    std::cerr << "the frame ends too early: " << error.what() << "\n";
     return 1;
   }
 }
 ```
 
-- `frame.bytes(14)` steps over the link header. It always has the same size. Today we only want to know how thick each envelope is, so we ignore the result.
+- `frame.bytes(14)` steps over the link header. In all frames of this module it has these 14 bytes. Today we only want to know how thick each envelope is, so we ignore the result.
 - `(frame.u8() & 0x0F) * 4u` is a mask from module 04. The internet header can vary in length, so it carries that length in the low 4 bits of its first byte. The byte is `0x45`. The mask leaves 5, and 5 units of 4 bytes are 20.
 - The transport header does the same in the **high** 4 bits, so there we shift. The byte is `0x80`: 8 units, 32 bytes.
 - What is left belongs to the application. No layer below knows that it is a temperature.
-- A damaged frame makes `ByteReader` throw a `ParseError`. Bytes from a network are never trusted.
+- `ByteReader` throws a `ParseError` if a read asks for more bytes than are left, and that is the only thing it checks. So a frame that ends inside its headers is noticed. One that lost some of its data isn't, and neither is one with wrong values inside: this program never asks whether the packet is IPv4, or whether its lengths agree. It peels one frame that we know. A program that takes frames from strangers has to ask more, and in module 18 you write one.
 
 ## Run it
 
@@ -169,7 +171,7 @@ That frame, and most of the output in this module, was recorded in a small pract
 
 Your own addresses will differ. When you read `192.168.1.50`, think "my Pi's address". The addresses that begin with 198.51.100 and 203.0.113 are reserved for examples, so nobody really has them, and you can't reach them.
 
-> **On the bench:** Run `./build/m06/peel_frame`. Then find the reading in the array with your eyes. Which byte is the point in `21.50`? Module 04, lesson 9, has the table. (It is `2e`, the eighth byte of the last line.)
+> **On the bench:** Run `./build/m06/peel_frame`. Then find the reading in the array with your eyes. Which byte is the point? Count the characters of `temp=21.50`: the point is the eighth. (So it is the eighth byte of the last line, `2e`.)
 
 ## Check yourself
 
@@ -183,12 +185,12 @@ Your own addresses will differ. When you read `192.168.1.50`, think "my Pi's add
 
 3. Why does your router need no update when you invent a new message format?
 
-<details><summary>Answer</summary>It reads only the link and the internet header. The message is application data, and it carries that without looking at it.</details>
+<details><summary>Answer</summary>It passes a packet on by the address in the internet header, and it needs no idea of what the message means. (Your home router also looks at the port numbers, as lesson 12 shows. But even that one doesn't know that it carries a temperature.)</details>
 
 ## Recap
 
 - Data gets wrapped in headers: transport, then internet, then link. Each layer reads its own.
-- A frame lives for one hop. The packet inside it travels the whole way.
+- A frame lives for one hop. The packet travels the whole way, and its two addresses stay the same, unless a router translates them (lesson 12).
 - Small messages are mostly envelope: 66 bytes around an 11-byte reading.
 
 The checklist starts at the bottom. So the first question is whether anything arrives at the other end of the cable at all.

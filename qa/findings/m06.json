@@ -13,207 +13,236 @@
   ],
   "findings": [
     {
-      "id": "06-01", "severity": "blocker", "status": "open",
+      "id": "06-01", "severity": "blocker", "status": "fixed",
       "where": "content/m06/02-is-there-a-link.md:110–114 and 11-two-ways-to-send.md:175–181",
       "claim": "The recording instructions silently overwrite existing work at fixed names, including a file in the learner's home directory.",
       "evidence": "The loop ends 'done > ~/carrier.txt &' and tcpdump uses '-w /tmp/reading.pcap', followed by 'scp pi@sentinel.local:/tmp/reading.pcap .'. In a private scratch directory, strace -e trace=openat on bash redirecting to an existing carrier.txt and on tcpdump -r lesson.pcap -w reading.pcap port 9000 both showed O_WRONLY|O_CREAT|O_TRUNC, 0666. The old contents were gone.",
-      "suggestion": "Use fresh per-run paths, show how to read back those exact paths, and copy into a new destination on the computer."
+      "suggestion": "Use fresh per-run paths, show how to read back those exact paths, and copy into a new destination on the computer.",
+      "response": "Reproduced by reading the redirection: '>' truncates. Lesson 2 now makes its file with mktemp ~/carrier-XXXXXX, shows the name, writes into \"$notes\" and reads the same file back, also after a new login. Lesson 11 records with 'tcpdump -w - > \"$file\"' into a fresh mktemp file, which belongs to the learner, and scp copies that unique name. Both ran in the practice network (network namespaces on the studio Pi): notes 1 1 1 0 0 0 1 1; recording 8 packets, 707 bytes. Found on the way: a recording stopped 0.5 s after the reading had 0 packets, so the text says to wait two seconds."
     },
     {
-      "id": "06-02", "severity": "blocker", "status": "open", "from": "second reader",
+      "id": "06-02", "severity": "blocker", "status": "fixed", "from": "second reader",
       "where": "content/m06/03-who-has-this-address.md:155–169; quiz.json Q2 explanation; lab.md:166–170",
       "claim": "The lesson treats a cached MAC as proof of life and the lab treats a missing entry plus a green LED as proof of absence.",
       "evidence": "'If a MAC address stands there, the machine is alive.' Yet answer 2 says 'The MAC address is in the neighbour table already.' man ip-neighbour calls STALE 'the neighbour entry is valid but suspicious' and INCOMPLETE 'the neighbour entry has not (yet) been validated/resolved'. neighbours.cpp does not show those states. The lab says 'a neighbour that is missing is really missing'; link_lights.cpp:65–69 only tests local carrier and a route. Lab line 178 itself warns 'Phones sleep'.",
-      "suggestion": "Distinguish a fresh ARP reply from a stored mapping. Report observations on this interface, not a definitive inventory. Carry the distinction into the quiz and lab."
+      "suggestion": "Distinguish a fresh ARP reply from a stored mapping. Report observations on this interface, not a definitive inventory. Carry the distinction into the quiz and lab.",
+      "response": "Reproduced in the practice network (network namespaces on the studio Pi), and it was worse than reported: with the laptop cut off and its note STALE, one failed ping left its MAC address in the table (state DELAY), so the old rule 'MAC there, machine alive' was wrong. After ten more pings: INCOMPLETE. Lesson 3 now explains the states, tells this experiment, and corrects the callout, the bullet on flags and the recap. Quiz 2 says that the Pi had not spoken to the laptop before and looks at once. The lab says what the map does and doesn't show, and what a green LED doesn't prove."
     },
     {
-      "id": "06-03", "severity": "blocker", "status": "open",
+      "id": "06-03", "severity": "blocker", "status": "fixed",
       "where": "content/m06/01-four-envelopes.md:27,56,186–191 and visuals/new-envelope.html:489",
       "claim": "The animation says the entire forwarded packet is unchanged and the answer teaches that a home router only reads two headers.",
       "evidence": "'Router 2 does the same. The packet has not changed.' But code/netkit/include/nk/router.hpp:55–77 says 'Call this on every packet you forward' and changes TTL and the IPv4 checksum. 'It reads only the link and the internet header' also contradicts lesson 12:34–42, where the home router changes UDP port 40000 to 23181. Lesson 1:56 mentions the exception, but Haiku still explained back 'the packet keeps its source and destination addresses from start to end.'",
-      "suggestion": "Say the two addresses shown stay the same on these non-translating hops, not all packet bytes. A router need not understand the reading; that is different from never using a transport header."
+      "suggestion": "Say the two addresses shown stay the same on these non-translating hops, not all packet bytes. A router need not understand the reading; that is different from never using a transport header.",
+      "response": "Reproduced by reading router.hpp. Lesson 1 now says that the two addresses stay and that each router counts down a number in the internet header; the hallway router is named as the exception in the same place, in answer 3 and in the recap. The key term no longer says that a layer never looks inside. The picture's step 5 says 'the two addresses on the packet have not changed'."
     },
     {
-      "id": "06-04", "severity": "blocker", "status": "open",
+      "id": "06-04", "severity": "blocker", "status": "fixed",
       "where": "content/m06/01-four-envelopes.md:115–141; code/m06-how-networks-work/demos/peel_frame.cpp",
       "claim": "The walkthrough promises that ByteReader detects a damaged frame when the demo only checks that the bytes it consumes exist.",
       "evidence": "'A damaged frame makes ByteReader throw a ParseError.' In a scratch copy of peel_frame.cpp I changed only the example IPv4 total length from 0x003f to 0x0014, the size of the IP header alone. Rebuilding and running still exited 0 with 'transport    32 bytes of header, 11 bytes inside' and 'application: temp=21.50'.",
-      "suggestion": "Describe this as peeling a known untagged example with bounds checks. Give the precise condition under which a read throws, not a promise of frame validation."
+      "suggestion": "Describe this as peeling a known untagged example with bounds checks. Give the precise condition under which a read throws, not a promise of frame validation.",
+      "response": "Reproduced: with total length 0x0014 the demo still exits 0. Cut after 40 bytes it exits 1, cut after 70 bytes it exits 0. The bullet now says exactly this: a read past the end throws, wrong values and missing data are not noticed, and the program peels one known frame. The demo's message is 'the frame ends too early'. The comment and the bullet on 14 bytes speak of our frame only."
     },
     {
-      "id": "06-05", "severity": "blocker", "status": "open",
+      "id": "06-05", "severity": "blocker", "status": "fixed",
       "where": "content/m06/08-the-next-hop.md:136–140, 02-is-there-a-link.md:92,126–128 and 10-which-program.md:147,161–171",
       "claim": "The troubleshooting rules eliminate whole classes of local faults that the observations do not exclude.",
       "evidence": "Lesson 8: 'the fault lies behind your router, and no change on your Pi will help.' Its own line 23 says 'the most precise one wins': a wrong more-specific local route to the test address need not affect the gateway ping. Lesson 2 rules out 'The cable' on carrier 1 despite line 92 allowing a damaged cable to negotiate 100. Lesson 10 says 'Only the program is missing' yet its Q3 gets refusal with the program running on 127.0.0.1.",
-      "suggestion": "State what each result establishes: a signal now, a reply from one address, or refusal at one address and port. Give the next check rather than ruling out the Pi, cable or running process."
+      "suggestion": "State what each result establishes: a signal now, a reply from one address, or refusal at one address and port. Give the next check rather than ruling out the Pi, cable or running process.",
+      "response": "All three reproduced in the practice network (network namespaces on the studio Pi). A wrong line 203.0.113.0/24 via 192.168.1.23: router answers, server doesn't. Program on 127.0.0.1: refused. Program on 0.0.0.0 behind a firewall that rejects: refused, same words. Lesson 8 goes on with 'ip route get'. Lesson 2, answer 3, says only that a signal is there now. Lesson 10 (table, callout, answer 2, recap), its picture and the description say that the way there and back works, and send the reader to 'ss -tln' at the other end."
     },
     {
-      "id": "06-06", "severity": "major", "status": "open",
+      "id": "06-06", "severity": "major", "status": "fixed",
       "where": "content/m06/09-a-borrowed-address.md:73–93,123–155 and quiz.json Q3, Q10",
       "claim": "The quiz and recap turn one routing configuration and a default timeout into unconditional predictions, including definite packet loss.",
       "evidence": "Q3 keys 'It is lost: the kernel still picks the cable'; lesson 9:149 says 'lost, though, or arrives late'. Line 131 says 'we removed the first route' in the practice network. man NetworkManager.conf, carrier-wait-timeout, says 'The default is 6000 milliseconds' and 'it waits for this timeout before considering the link lost'; it also documents ignore-carrier. The manual does not measure this Pi's DHCP, withdrawal or recovery time. The local ignore_routes_with_linkdown setting was 0, not a universal metric rule.",
-      "suggestion": "Keep the Expected label used for nmcli. State the model assumptions in the recap and questions: equal-prefix defaults, linkdown routes still eligible, managed Ethernet and default timeout. Ask which route is selected separately from whether the data eventually arrives."
+      "suggestion": "Keep the Expected label used for nmcli. State the model assumptions in the recap and questions: equal-prefix defaults, linkdown routes still eligible, managed Ethernet and default timeout. Ask which route is selected separately from whether the data eventually arrives.",
+      "response": "Agreed: one setting was told as a law. Lesson 9 now names the conditions (NetworkManager in charge, default settings, DHCP), calls the table a prediction that nobody has measured, and says 'equally precise routes' and 'as long as the route is in the table'. The switch ignore_routes_with_linkdown is named; it is 0 here. Which route is chosen and what becomes of the data are separate questions in answer 3 and in quiz 3. Quiz 3 and 10 state their conditions. nmcli and the cable pull stay labelled Expected; 06-W11, W17 to W20 and the new W22 wait."
     },
     {
-      "id": "06-07", "severity": "major", "status": "open",
+      "id": "06-07", "severity": "major", "status": "fixed",
       "where": "content/m06/tutorial.md:19,308–316",
       "claim": "A learner on Wi-Fi following the global substitution watches Wi-Fi instead of the Ethernet signal the final experiment changes.",
       "evidence": "'Then take wlan0 wherever you read eth0.' Both Wi-Fi rows in Step 6 explicitly run './link_lights eth0'; the no-cable row expects 'red all the time'. Under the same conditions NK_SIM=1 link_lights eth0 3 gave 'eth0: no link' (red), whereas NK_SIM=1 link_lights wlan0 1 gave 'wlan0: link and router' (green).",
-      "suggestion": "Limit substitution to earlier steps. Separate how SSH reaches the Pi from which interface the lights observe. Give the no-cable learner an attainable goal."
+      "suggestion": "Limit substitution to earlier steps. Separate how SSH reaches the Pi from which interface the lights observe. Give the no-cable learner an attainable goal.",
+      "response": "Reproduced by reading. The substitution holds for steps 1 to 5 only, and the text separates how you reach the Pi from what the LEDs watch. The learner without a cable now gets all three colours from three runs: eth0 red, lo yellow, wlan0 green."
     },
     {
-      "id": "06-08", "severity": "major", "status": "open",
+      "id": "06-08", "severity": "major", "status": "fixed",
       "where": "content/m06/tutorial.md:302–338; code/m06-how-networks-work/tutorial/link_lights.cpp:40–69,121–129",
       "claim": "Step 6 interprets yellow as a DHCP lease arriving and expects the student to see a transition that sampling can miss.",
       "evidence": "'You are watching a lease arrive' and 'If you see yellow after all, you weren't quick enough'. check() reads carrier and looks for a gateway route, never reads a lease or address, and may wait 1000 ms between samples. NK_SIM=1 link_lights lo 1 produced '[yellow] ON' and 'lo: link, but no router' despite lo already having 127.0.0.1. A route restored between looks need never produce a yellow sample.",
-      "suggestion": "Define yellow by the test, describe DHCP as one possible cause and allow red straight to green. Offer the bounded lo demonstration to see yellow without relying on cable timing."
+      "suggestion": "Define yellow by the test, describe DHCP as one possible cause and allow red straight to green. Offer the bounded lo demonstration to see yellow without relying on cable timing.",
+      "response": "Reproduced: lo is yellow and has an address. Step 6 defines yellow by the test in check(), names DHCP as the likely reason only, and allows red straight to green because the program looks once a second. The table says 'most likely with yellow'. lo gives yellow at any time. Also corrected: the practice network's DHCP program drops the address at once, so its recording with a five-second cut contradicted the six seconds of NetworkManager without saying so. Now it says so. Yellow lasted 6 s in the new run, not 8."
     },
     {
-      "id": "06-09", "severity": "major", "status": "open",
+      "id": "06-09", "severity": "major", "status": "fixed",
       "where": "content/m06/09-a-borrowed-address.md:93–106; visuals/pulled-cable.html:300",
       "claim": "The simulation conflates time unplugged with time without carrier and claims no communication at all is possible before an address arrives.",
       "evidence": "The caption says 'The same cable, gone for 15 seconds or for 3' but the text says 'You choose how long the signal is gone' and line 93 counts negotiation after reinsertion. At long-outage Step 3 the screen says 'the Pi has no address yet, so it can reach nobody.' Lines 19–28 show the Pi communicating with DHCP from 0.0.0.0; lines 111–119 also allow a second interface.",
-      "suggestion": "Label durations as signal outages including negotiation. Scope the missing address and route to ordinary IPv4 traffic on eth0, and align the caption, accessible description and status."
+      "suggestion": "Label durations as signal outages including negotiation. Scope the missing address and route to ordinary IPv4 traffic on eth0, and align the caption, accessible description and status.",
+      "response": "Agreed. The buttons say 'no signal for 15 s / 3 s', the time line counts 'seconds since the signal went', and the caption and the description explain that the signal is gone for longer than the cable. Step 3 speaks of eth0 and ordinary traffic, and the description names DHCP as the exception. Settled steps opened at 360 light and 1100 dark: nothing cropped."
     },
     {
-      "id": "06-10", "severity": "major", "status": "open",
+      "id": "06-10", "severity": "major", "status": "fixed",
       "where": "content/m06/08-the-next-hop.md:104–119,154; code/m06-how-networks-work/demos/default_route.cpp and tutorial/link_lights.cpp:38–51",
       "claim": "Both route readers identify a default from a zero destination without checking that the mask is zero.",
       "evidence": "'The destination 00000000 is the default route.' In scratch copies I redirected only /proc/net/route to a fixture. With row 'lo 00000000 0101A8C0 0003 0 0 0 00000080 0 0 0' (0.0.0.0/1 here), default_route printed 'everything else goes to 192.168.1.1 through lo' and NK_SIM=1 link_lights lo 1 lit green, exactly as with mask 00000000. The /1 does not cover everything. With the file absent the demo claimed 'only the local network is reachable'.",
-      "suggestion": "Require destination and mask for /0, distinguish a gateway from a direct route and a read failure from no match. Limit the no-default answer to the simple table with no other remote routes. Update the tutorial copies too."
+      "suggestion": "Require destination and mask for /0, distinguish a gateway from a direct route and a read failure from no match. Limit the no-default answer to the simple table with no other remote routes. Update the tutorial copies too.",
+      "response": "Reproduced with a real 0.0.0.0/1 route in the practice network (network namespaces on the studio Pi): the old demo said 'everything else goes to ...', the old link_lights was green, and a ping to 203.0.113.10 said 'Network is unreachable'. Both programs, both lessons and the tutorial steps now need destination and mask 0. Now: 'no default route', and yellow. default_route also tells a default without a gateway and an unreadable file apart. The text shows the mask column and its byte order (Haiku missed that too). Question 3 states that the table has only the local line."
     },
     {
-      "id": "06-11", "severity": "major", "status": "open",
+      "id": "06-11", "severity": "major", "status": "fixed",
       "where": "content/m06/tutorial.md:190, Step 4",
       "claim": "The stated reason for checking carrier first incorrectly says reversing the questions would light green on a dead cable.",
       "evidence": "'If you asked for the router first, the program would light green on a dead cable.' But check() has two negative guards: 'if (!has_link(interface)) return LinkState::NoLink;' and 'if (!has_router(interface)) return LinkState::NoRouter;'. With a stale route the router guard falls through and the link guard still returns NoLink, in either order.",
-      "suggestion": "Use the case where both are missing: link first reports red rather than yellow. Green on a dead link would require skipping the link test, not merely reversing it."
+      "suggestion": "Use the case where both are missing: link first reports red rather than yellow. Green on a dead link would require skipping the link test, not merely reversing it.",
+      "response": "Agreed, the reason was wrong. Step 4 now says that both questions are needed (a program that asks only for the router would be green on a dead cable), and that the order matters when both answers are no: 'no link' sends you to the right place."
     },
     {
-      "id": "06-12", "severity": "major", "status": "open",
+      "id": "06-12", "severity": "major", "status": "fixed",
       "where": "code/m06-how-networks-work/tutorial/link_lights.cpp:98–102,121–129 and content/m06/tutorial.md Step 5",
       "claim": "The button loop counts poll errors as elapsed seconds and reads events after any positive return without checking POLLIN.",
       "evidence": "'if (::poll(&waiter, 1, 1000) <= 0) return false;' then 'button.read_event()'. Module 03, 06-edges-and-poll.md:68 explicitly warns 'The kernel reports the other three without being asked.' On this host NK_SIM=1 strace -e trace=ppoll -e inject=ppoll:error=EINVAL:when=1 <build>/link_lights lo 1 showed '-1 EINVAL (Invalid argument) (INJECTED)', '[yellow] off', '+++ exited with 0 +++', with no timeout. Injecting EINTR on the first wait of lo 3 left just two actual timeouts.",
-      "suggestion": "Follow m03: distinguish timeout, interruption and hard error; check revents before reading. If SECONDS promises elapsed time, use a deadline rather than counting calls."
+      "suggestion": "Follow m03: distinguish timeout, interruption and hard error; check revents before reading. If SECONDS promises elapsed time, use a deadline rather than counting calls.",
+      "response": "Reproduced with strace. pressed_before() now works with a deadline as in module 03, lesson 9: EINTR waits for the rest, other errors throw, POLLIN is tested before the read. After the fix: EINTR injected three times, lo 3 still takes 3.0 s; EINVAL injected gives 'link_lights: poll: Invalid argument', exit 1, LEDs off. The tutorial explains each of these. All steps were built literally from its text, and the last one equals the finished program."
     },
     {
-      "id": "06-13", "severity": "major", "status": "open",
+      "id": "06-13", "severity": "major", "status": "fixed",
       "where": "content/m06/11-two-ways-to-send.md:53–64,82,144–157,196–207",
       "claim": "The self-check and recap present measured example frame counts as fixed costs of TCP.",
       "evidence": "'A conversation for a single reading takes eight frames. One that stays open takes two per reading.' Line 82 already records 'Nine frames in place of eight.' The program adds fixed lists, and line 53 concedes 'What each line is for, tcpdump doesn't say here': tcp 0 alone cannot establish which flags were combined.",
-      "suggestion": "Ask for the count under this example's sending, acknowledgement, close and no-loss assumptions. Distinguish payload length from flag evidence, and allow other counts in the learner's recording."
+      "suggestion": "Ask for the count under this example's sending, acknowledgement, close and no-loss assumptions. Distinguish payload length from flag evidence, and allow other counts in the learner's recording.",
+      "response": "Agreed. Lesson 11 now says that 'tcp 0' alone doesn't show the job of a frame, and gives the flags from a second recording without -q (three runs, the same eight). The eight are called a count and no law, question 2 states its conditions, and the recap says 'in our recording'."
     },
     {
-      "id": "06-14", "severity": "major", "status": "open",
+      "id": "06-14", "severity": "major", "status": "fixed",
       "where": "content/m06/11-two-ways-to-send.md:68–80,170–184",
       "claim": "The Wireshark instructions omit the listener restart and choice of send command needed to reproduce the promised TCP payload.",
       "evidence": "Line 80 has already stopped the UDP listener and the single TCP conversation at lines 43–50 has ended. After starting a capture the only instruction is 'Send a reading'. With OpenBSD nc on loopback, TCP to the closed port refused and exited 1, whereas with a fresh listener it delivered 'temp=21.50' plus newline. Replaying lesson 1's 77-byte frame with tcpdump -n -q -t -r printed 'tcp 11': 11 is not the frame length.",
-      "suggestion": "Identify the three windows again, repeat the one-shot TCP listener and local sender, and tell the learner to look for TCP payload length 11 rather than frame length 11."
+      "suggestion": "Identify the three windows again, repeat the one-shot TCP listener and local sender, and tell the learner to look for TCP payload length 11 rather than frame length 11.",
+      "response": "Reproduced. The Wireshark section now names the three windows, starts a new listener, sends from the third, waits, and stops. The whole recipe ran in the practice network (network namespaces on the studio Pi) except sudo, scp and Wireshark itself: there is no desktop here. 'Len=11' and the column 'Length' with 77 are from knowledge of Wireshark, and 06-W14 now asks for them."
     },
     {
-      "id": "06-15", "severity": "major", "status": "open",
+      "id": "06-15", "severity": "major", "status": "fixed",
       "where": "content/m06/12-the-way-back.md:23,170,174–176",
       "claim": "The bench and first answer generalise one home IPv4 NAT layout to all devices and all private destinations.",
       "evidence": "'All your devices show the same one there' on any IP page, although lesson 6:107 expects IPv6 addresses too, and the page may report IPv6 instead of the shared IPv4 exit. 'It stays in your friend's house' is not a routing rule. Lesson 8:21 sends everything else via the default; a local lookup only, ip -4 route get 10.0.0.1, returned '10.0.0.1 via 192.168.1.1 dev wlan0' for another private range, not direct delivery.",
-      "suggestion": "Scope the comparison to machines using the same IPv4 NAT exit; the public address need not be on the home router. Explain the friend's matching local subnet versus forwarding toward a gateway; neither identifies your Pi globally."
+      "suggestion": "Scope the comparison to machines using the same IPv4 NAT exit; the public address need not be on the home router. Explain the friend's matching local subnet versus forwarding toward a gateway; neither identifies your Pi globally.",
+      "response": "Agreed. The comparison holds for devices behind the same router with IPv4, a page with colons is explained, and the key term says that a provider may translate a second time. Answer 1 now goes through the near-or-far decision in the friend's house, and says where the packet ends in both cases."
     },
     {
-      "id": "06-16", "severity": "major", "status": "open",
+      "id": "06-16", "severity": "major", "status": "fixed",
       "where": "content/m06/12-the-way-back.md:29,31–42,184",
       "claim": "The lesson mistakes the toy book's unique translated port for a general conversation identifier.",
       "evidence": "'The port chooses one conversation on the sender's side (lesson 10)' and 'Only the port tells the conversations apart.' Lesson 10:24 actually says 'a conversation is identified by four numbers'. Even the two UDP senders in lesson 12 both start at 40000; the demo has one server and allocates distinct outside ports.",
-      "suggestion": "Say why this one-protocol, one-server simulation can index replies by its allocated outside port, without replacing lesson 10's endpoint rule."
+      "suggestion": "Say why this one-protocol, one-server simulation can index replies by its allocated outside port, without replacing lesson 10's endpoint rule.",
+      "response": "Reproduced with a real NAT in the practice network (network namespaces on the studio Pi): the Pi and the laptop, both from port 40000, to server ports 9001 and 9002, both kept 40000 outside. So the port alone does not identify a conversation. The lesson tells this, says why the port is enough in the small book (one server, one port), and points to the four numbers of lesson 10. Answer 3, the bullet on the key and the recap follow."
     },
     {
-      "id": "06-17", "severity": "major", "status": "open", "from": "second reader",
+      "id": "06-17", "severity": "major", "status": "fixed", "from": "second reader",
       "where": "content/m06/lab.md:50,155; code/m06-how-networks-work/lab/{starter,solution}/lanmap.cpp:21–25,55",
       "claim": "The supplied --hosts utility accepts /31 and /32 but emits no host addresses despite the lab's explicit counts.",
       "evidence": "'--hosts prints every host address of the subnet' and 'For /31 it returns 2, and for /32 it returns 1.' Offline, lab_subnet 10.0.0.0/31 printed 'hosts      2' and lab_subnet 10.0.0.1/32 printed 'hosts      1'. lab_lanmap with each of those arguments followed by --hosts | wc -l returned 0 both times; /30 returned 2. print_hosts always excludes both endpoints.",
-      "suggestion": "Make the supported input range and stated contract agree; if the map is for ordinary shared LANs only, explain and reject unsupported cases explicitly."
+      "suggestion": "Make the supported input range and stated contract agree; if the map is for ordinary shared LANs only, explain and reject unsupported cases explicitly.",
+      "response": "Reproduced. The map is for shared networks, so lanmap now takes /22 to /30 and refuses /31 and /32 with a message, in starter and solution. Run: /22 gives 1022 hosts, /30 gives 2, /31 and /32 one line of refusal. lab.md states the range, and the walkthrough gives the reason. Printing the ends of a /31 stays a stretch goal."
     },
     {
-      "id": "06-18", "severity": "major", "status": "open",
+      "id": "06-18", "severity": "major", "status": "fixed",
       "where": "content/m06/03-who-has-this-address.md:49, 05-read-it-strictly.md:34–41, 08-the-next-hop.md:140 and lab.md:155–168",
       "claim": "Security question: Does the course consistently establish permission and scope before a beginner copies a network command?",
       "evidence": "Lesson 3 says 'Record and probe only your own machines, in your own network.' Lesson 5 shows '$ ping -c 1 010.0.0.1' followed by '8.0.0.1'; lesson 8 explicitly asks for a public ping. The lab presents 'say hello to everybody first' and the runnable exercise before 'Map only your own network' and 'it can't know whose network you are in'. No external probe or live mapping was performed.",
-      "suggestion": "Checker to assess the permission boundary and placement of the warning. For the leading-zero illustration, ping -c 1 0177.0.0.1 stayed on loopback here (127.0.0.1)."
+      "suggestion": "Checker to assess the permission boundary and placement of the warning. For the leading-zero illustration, ping -c 1 0177.0.0.1 stayed on loopback here (127.0.0.1).",
+      "response": "For the checker. What changed: lesson 5 shows the leading zero with ping 0177.0.0.1, which stays on the machine itself. Lesson 10 has a Safety callout before the knocking. In the lab the Safety callout stands before the command that knocks at every address, and says what the program refuses. Lesson 3 already had its callout before the first recording. The one public address left is 1.1.1.1 in lesson 8, limited to three pings."
     },
     {
-      "id": "06-19", "severity": "minor", "status": "open", "from": "second reader",
+      "id": "06-19", "severity": "minor", "status": "fixed", "from": "second reader",
       "where": "content/m06/06-near-or-far.md:150–152, check 3",
       "claim": "The answer introduces 'No route to host' without saying which program reports it or relating it to the diagnostic already taught.",
       "evidence": "Lesson 6: 'Nobody in the room answers, so it reports \"No route to host\".' Lesson 3:136 showed ping printing 'Destination Host Unreachable'. Only lesson 10:129–132 associates 'No route to host' with the nc example.",
-      "suggestion": "Use the earlier ping wording or name both programs and point forward."
+      "suggestion": "Use the earlier ping wording or name both programs and point forward.",
+      "response": "Answer 3 of lesson 6 now uses ping's words, 'Destination Host Unreachable', as in lesson 3. Lesson 10 says that nc's 'No route to host' is the same case."
     },
     {
-      "id": "06-20", "severity": "minor", "status": "open", "from": "second reader",
+      "id": "06-20", "severity": "minor", "status": "fixed", "from": "second reader",
       "where": "content/m06/12-the-way-back.md:70,89,124–126; demos/nat_story.cpp:17",
       "claim": "The map walkthrough assumes contains and map::at were already taught, leaving the collision loop unexplained.",
       "evidence": "'while (table_.contains(port) && !same(table_.at(port), inside)) ++port;' Module 05, 05-numbered-drawers.md:74–78 explains [], find, end and ->second; message.at(0) at line 158 is indexed byte access. The new lesson's notes cover find and [] rather than the guard above.",
-      "suggestion": "Explain that contains tests without inserting and short-circuit && keeps at from looking up an absent key. Trace the second sender's collision."
+      "suggestion": "Explain that contains tests without inserting and short-circuit && keeps at from looking up an absent key. Trace the second sender's collision.",
+      "response": "Two bullets in lesson 12 explain contains, at and the order around &&, and follow the laptop from 40000 to 40001."
     },
     {
-      "id": "06-21", "severity": "minor", "status": "open",
+      "id": "06-21", "severity": "minor", "status": "fixed",
       "where": "content/m06/lab-review.md:88–96, TODO 3",
       "claim": "The quoted failure 'without the masks' still masks the last part.",
       "evidence": "Line 96 says 'was 192.49320.12625921.10, expected 192.168.1.10'. Removing all three '& 0xFF' operations in a scratch copy and running the tests gave 'test_ipv4.cpp:108: Ipv4Addr{0xC0A8010Au}.to_string() was 192.49320.12625921.3232235786, expected 192.168.1.10'.",
-      "suggestion": "Reproduce the all-masks-removed output, or specify exactly which two masks were removed."
+      "suggestion": "Reproduce the all-masks-removed output, or specify exactly which two masks were removed.",
+      "response": "Reproduced: with all three masks removed the test says 192.49320.12625921.3232235786. The quoted text belonged to a version with only the middle two removed. The walkthrough has the real line, and says what the last number is."
     },
     {
-      "id": "06-22", "severity": "minor", "status": "open",
+      "id": "06-22", "severity": "minor", "status": "fixed",
       "where": "content/m06/06-near-or-far.md:67–73,134–138 and demos/same_network.cpp",
       "claim": "The runnable example cannot distinguish masking from comparing the first three numbers, and the bench asks for a prefix where the code takes a full mask.",
       "evidence": "The only mask is 0xFFFFFF00 and both targets give the same verdict by eye. The bench says 'Put them into same_network.cpp' for address and prefix, but main has no prefix input and uses literal labels. Rebuilding with the text's 10.20.16.5 and 0xFFFFF000 printed 'same network: deliver directly' for 10.20.31.9 and 'other network: give it to the router' for 10.20.32.9.",
-      "suggestion": "Include the discriminating /20 run or explicitly walk through changing mask, addresses and labels together."
+      "suggestion": "Include the discriminating /20 run or explicitly walk through changing mask, addresses and labels together.",
+      "response": "same_network now works in two networks: /24 and 10.20.16.5/20 with a printer (.31.9, near) and a camera (.32.9, far). The second half of the output stands beside the calculation. The bench callout lists the four things to change together, and says that the program takes a mask."
     },
     {
-      "id": "06-23", "severity": "minor", "status": "open",
+      "id": "06-23", "severity": "minor", "status": "fixed",
       "where": "content/m06/07-edges-of-a-subnet.md:19–26,134–136",
       "claim": "The worked broadcast calculation lets 'replace the last byte with 255' look correct until the end-of-lesson check.",
       "evidence": "The only worked OR before the check is 'c0 a8 01 00' with '00 00 00 ff'. Check 1 explains the /20 difference. A scratch last-byte-only version failed test_ipv4.cpp:156: 'was 10.20.16.255, expected 10.20.31.255'.",
-      "suggestion": "Show the third-byte change in a worked OR alongside /24, then leave a different non-byte-aligned case for practice."
+      "suggestion": "Show the third-byte change in a worked OR alongside /24, then leave a different non-byte-aligned case for practice.",
+      "response": "Lesson 7 shows the OR for the /20 beside the /24. Question 1 is now a new case, 172.16.8.0/22."
     },
     {
-      "id": "06-24", "severity": "minor", "status": "open",
+      "id": "06-24", "severity": "minor", "status": "fixed",
       "where": "content/m06/07-edges-of-a-subnet.md:115–122",
       "claim": "The supplied run does not reproduce the constant-versus-runtime comparison that the optimisation table asks learners to believe.",
       "evidence": "Haiku: 'I could not check it. I just took it on trust.' The table starts 'We compiled the same formula twice into one program' but supplies neither that main nor the commands. In scratch, printing obvious_mask(0) and obvious_mask(n) in hex with volatile unsigned n=0, g++ -std=c++20 -O0 printed 'ffffffff ffffffff'; -O2 printed '0 ffffffff' on this host.",
-      "suggestion": "Give the small driver and both compile commands, marking these observations as compiler-specific and retaining the UBSan check."
+      "suggestion": "Give the small driver and both compile commands, marking these observations as compiler-specific and retaining the UBSan check.",
+      "response": "New demo two_zeros.cpp, with both compile commands and their output in lesson 7. Run here with g++ 14.2.0: -O0 gives ffffffff twice, -O2 gives 00000000 and ffffffff. The text marks it as what this compiler did. The UBSan check in the bench callout stays."
     },
     {
-      "id": "06-25", "severity": "minor", "status": "open",
+      "id": "06-25", "severity": "minor", "status": "fixed",
       "where": "content/m06/lab.md:130–139",
       "claim": "The two-run completion rule has no pointer for the memory-checker startup failure a student actually hit.",
       "evidence": "'The lab is finished when both commands end with 12/12 passed.' Haiku: 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. My first gate also gave no verdict for a missing checker; with Valgrind and matching debug information the gate passed. Module 05 lab.md:146 points back to the module 01 lesson 6 troubleshooting table.",
-      "suggestion": "Restore that pointer and distinguish an unavailable checker from a failing IPv4 test. Do not waive the second run."
+      "suggestion": "Restore that pointer and distinguish an unavailable checker from a failing IPv4 test. Do not waive the second run.",
+      "response": "lab.md points to the table in module 01, lesson 6, separates a missing tool from a failing header, and keeps the second run as a condition."
     },
     {
-      "id": "06-26", "severity": "minor", "status": "open",
+      "id": "06-26", "severity": "minor", "status": "fixed",
       "where": "content/m06/03-who-has-this-address.md:54–63",
       "claim": "The capture option table describes all IPv4 ICMP as only ping echo messages.",
       "evidence": "'arp or icmp' is glossed 'only ARP, and the echo messages of ping'. tcpdump -d -y EN10MB 'arp or icmp' checks 0x806 or IPv4 0x800 then 'ldb [23]' and 'jeq #0x1' directly to acceptance. There is no ICMP type check.",
-      "suggestion": "Say ARP and IPv4 ICMP, including ping's echoes and possible errors."
+      "suggestion": "Say ARP and IPv4 ICMP, including ping's echoes and possible errors.",
+      "response": "The table says ARP and ICMP, and that ICMP carries error messages too."
     },
     {
-      "id": "06-27", "severity": "minor", "status": "open",
+      "id": "06-27", "severity": "minor", "status": "fixed",
       "where": "content/m06/visuals/three-knocks.html:659–662,748–750,803–805, No route Step 1",
       "claim": "The visual delivers an ARP question to the very machine that is supposed not to exist.",
       "evidence": "On the settled 360 px No route step, 'Who has .99?' appears in the 'nobody' slot as well as at the laptop and router. Line 804 explicitly moves a card from 'pi' to 'nobody'. Lesson 3's ask-the-room .99 case instead shows copies at actual devices with no .99 recipient.",
-      "suggestion": "Keep the missing-address placeholder empty or mark it absent; distribute copies only to the devices present."
+      "suggestion": "Keep the missing-address placeholder empty or mark it absent; distribute copies only to the devices present.",
+      "response": "The place of .99 stays empty, in the step and in its movement. The question goes to the laptop and the router only. The status text and the description say so."
     },
     {
-      "id": "06-28", "severity": "minor", "status": "open",
+      "id": "06-28", "severity": "minor", "status": "fixed",
       "where": "content/m06/tutorial.md:306,321–325 and code/m06-how-networks-work/tutorial/link_lights.cpp:71–75",
       "claim": "'Only one LED is lit at a time' describes settled states but not all transitions.",
       "evidence": "show sets red, then yellow, then green. The tutorial's own green-to-red trace prints '[red] ON' before '[green] off'. The new output is enabled while the old one is still set.",
-      "suggestion": "Say one LED per settled state, or switch the old one off first if strict exclusivity matters. This is not a claim of measured hardware timing."
+      "suggestion": "Say one LED per settled state, or switch the old one off first if strict exclusivity matters. This is not a claim of measured hardware timing.",
+      "response": "Reworded: each state lights one LED, and at a change there can be two for a moment. The program is unchanged here."
     },
     {
-      "id": "06-29", "severity": "minor", "status": "open",
+      "id": "06-29", "severity": "minor", "status": "fixed",
       "where": "content/m06/01-four-envelopes.md:172",
       "claim": "The lookup exercise directs the learner to an ASCII table that omits the requested character.",
       "evidence": "'Which byte is the point in 21.50? Module 04, lesson 9, has the table.' content/m04/09-bytes-as-text.md:9–16 lists space, digits, letters, tilde and newline, not the point. The supplied answer 2e in the frame is correct.",
-      "suggestion": "Use the character's position in the known reading, or give a lookup that actually includes the point."
+      "suggestion": "Use the character's position in the known reading, or give a lookup that actually includes the point.",
+      "response": "The callout counts the characters of temp=21.50 instead of sending the reader to a table without the point."
     }
   ]
 }
