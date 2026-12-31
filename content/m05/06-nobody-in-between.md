@@ -60,7 +60,7 @@ text: Two programs share one TMP102. A wants register 0, the temperature, and B 
 
 Look at the ninth ticks. While the Pi sends, the chip acknowledges. While the chip sends, the **Pi** does: the listener always answers. It acknowledges `17`, "go on", and leaves the wire high after `50`, "that was enough".
 
-Writing a register needs only one message: the register's number, and then the data. `01 60 a0` puts `60 a0` into register 1. There is no change of direction, so there is no second start.
+Writing a register needs only one message: the register's number, and then the data. `01 60 a0` puts `60 a0` into register 1. There is no change of direction, so there is no second start. Afterwards the finger is on register 1. If you want the temperature next, you have to name register 0 again, in the same transaction as the read.
 
 ## How to say it to Linux
 
@@ -73,7 +73,9 @@ In module 03 you filled in a form and gave it to the kernel with `ioctl`. For I2
 | `len` | how many bytes | `1` | `2` |
 | `buf` | where they are, or where they go | the register number | an empty buffer |
 
-An array of these forms goes into an `i2c_rdwr_ioctl_data`, together with their number. **One `ioctl` with the request `I2C_RDWR` is one transaction.** The kernel sends the starts, the address bytes and the stop, and checks every ACK.
+An array of these forms goes into an `i2c_rdwr_ioctl_data`. That is one more form, with two fields: `msgs`, the array, and `nmsgs`, how many messages are in it. **One `ioctl` with the request `I2C_RDWR` is one transaction.** The kernel sends the starts, the address bytes and the stop, and checks every ACK.
+
+The result of the call is a number of messages too: how many were carried out. You gave two, so only a **2** is a success. A negative result is an error, and `errno` has the reason. A 1 would mean that the transaction broke off in the middle, and that nobody has filled your buffer. You may never meet it, but look at what it would do unnoticed: an untouched buffer of zeros decodes to a clean 0 °C.
 
 > **Common mistake:** `buf` is only a pointer. What it points to must still be alive when `ioctl` runs. And for a read there must already be room for `len` bytes, because the kernel writes them there without asking. A new, empty vector has no room.
 
@@ -90,6 +92,7 @@ An array of these forms goes into an `i2c_rdwr_ioctl_data`, together with their 
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 #include "nk/bytes.hpp"
@@ -112,7 +115,9 @@ void show_register(int bus, std::uint8_t number, const std::string& name) {
 
   const std::string what = "read register " + name;   // before the call: it may change errno
   i2c_rdwr_ioctl_data transaction{messages, 2};       // both messages, one transaction
-  if (::ioctl(bus, I2C_RDWR, &transaction) < 0) nk::throw_errno(what);
+  const int done = ::ioctl(bus, I2C_RDWR, &transaction);   // how many messages were carried out
+  if (done < 0) nk::throw_errno(what);
+  if (done != 2) throw std::runtime_error(what + ": the transaction broke off");
 
   std::cout << name << "\n" << nk::hexdump(answer);
 }
@@ -136,6 +141,7 @@ int main(int argc, char** argv) {
 - `i2c_msg messages[2] = {};` sets every field to zero. A field that you forget is then 0, and not a random number.
 - `I2C_M_RD` turns the direction round.
 - `what` is made before the call, as always when a text goes into an error: making it may change `errno`.
+- `done < 0` and `done != 2` are two different questions. The first has a reason in `errno`. The second has none, so the program finds its own words.
 - `nk::hexdump(answer)` shows the bytes as they arrived. With every new chip, look at the raw bytes first, and calculate later.
 
 ## Run it
@@ -150,18 +156,20 @@ configuration
 0000  60 a0                                             |`.|
 ```
 
-Your first line will differ. The second one should not: that is the `60 a0` from lesson 5. (The text column is the hexdump doing its duty. These bytes are no text.)
+Your temperature will differ. The configuration should not, in a normal room and as long as nobody has written to it: that is the `60 a0` from lesson 5. (The text column is the hexdump doing its duty. These bytes are no text.)
 
-There is a tool that holds the same conversation without any C++. It is a good second opinion when your own code fails. `w1@0x48 0x00` means "write 1 byte to 48, and it is 00", and `r2` means "then read 2". Expected on the Pi:
+There is a tool that holds the same conversation without any C++. It is a good second opinion when your own code fails. `w1@0x48 0x00` means "write 1 byte to 48, and it is 00", and `r2` means "then read 2". If the shell can't find it, use its full path, `/usr/sbin/i2ctransfer`. It needs no `sudo`. Expected on the Pi:
 
 ```text
 pi@sentinel:~ $ i2ctransfer -y 1 w1@0x48 0x00 r2
 0x17 0x50
 ```
 
+The chip goes on measuring in the meantime, so the last digits may differ from those of `raw_registers`.
+
 ## When nobody answers
 
-`ioctl` returns −1, and `errno` has the reason. On the Pi you can meet three:
+Then `ioctl` returns −1, and `errno` has the reason. On the Pi you can meet three:
 
 | `errno` | Text | What happened on the wires |
 |---|---|---|
@@ -195,6 +203,6 @@ The first one is a habit of the Pi's driver. Many other machines report `ENXIO`,
 
 - Between two transactions, anybody may move the chip's finger. You then get a wrong answer without an error.
 - Name the register and read it in one transaction, with a repeated start.
-- One `ioctl` with `I2C_RDWR` is one transaction, described by an array of `i2c_msg`.
+- One `ioctl` with `I2C_RDWR` is one transaction, described by an array of `i2c_msg`. It has worked only if the result is the number of messages that you gave.
 
-Two bytes are on your screen, `17 50`, and nobody got in between. Time for the pencil.
+Two bytes are on your screen, such as `17 50`, and nobody got in between. Time for the pencil.

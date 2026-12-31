@@ -13,7 +13,7 @@ struct Bench {
   std::unique_ptr<OutputPin> red, yellow, green;
   std::unique_ptr<InputPin> button;
   std::unique_ptr<I2cBus> bus;           // never null
-  std::unique_ptr<Sensor> temperature;   // may use *bus, so it is declared (and destroyed) in this order
+  std::unique_ptr<Sensor> temperature;   // may use *bus. Destroyed before it: the last member goes first
   bool simulated;
 };
 ```
@@ -79,7 +79,7 @@ int main() {
 ```
 
 - `nk::open_bench()` is the only line that has anything to do with hardware.
-- `bench.temperature->read()` works in every case.
+- `bench.temperature->read()` is the same line for every bench. What comes out is not the same: metric and value depend on the sensor behind it. And a sensor that falls silent later on makes this line throw.
 - The inner `try` asks the bus for address `0x48` directly. If there is no chip, that is an exception, and here it is an ordinary answer to our question.
 
 ## Run it

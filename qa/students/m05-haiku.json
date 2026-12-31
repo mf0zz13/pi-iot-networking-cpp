@@ -1,0 +1,96 @@
+{
+ "student": "haiku",
+ "module": "05",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-30T18:34:06-05:00",
+  "session": "local-f70830a954e5bd5420019abc99a98be5a464a988f64cbd5331c0a12eda09987e",
+  "started": "2026-12-30T18:27:44-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "05",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "20/20",
+  "test_runs": 2,
+  "test_run_notes": "Run 1: ./check.sh 05, 20/20, no build warnings. Run 2: SAN=1 ./check.sh 05 stopped at configure: ASan cannot start on this kernel and valgrind is not installed (command not found). I did not install it (apt needs network and sudo, which the student rules do not allow), so the memory-checker run was NOT done.",
+  "learned": [
+   "The I2C wire is shared safely because each chip may only pull it low or let go, and one pull-up holds it high, so two talkers never short 3.3 V to ground. An unpulled wire reads as 1, which is why a missing chip looks like ff.",
+   "Reading a register is a conversation: write the register number, then read, and both must be one transaction with a repeated start, because between two transactions another program can move the chip's pointer and I would get the wrong register with no error.",
+   "The TMP102's 12-bit value sits in the top of two bytes: join them, drop the 4 empty bits, sign-extend the 12-bit number (the sign is lost if you cast to 16 bits after the shift), and divide by 16. Silence on the bus must become an error, never a made-up number."
+  ],
+  "confusing": [
+   {
+    "where": "read/07-two-bytes-to-degrees.md, ## The cast that comes too late",
+    "what": "I had to read this twice to see why the 16-bit cast returns 3936. The phrase 'a width for which C++ has no type' did not explain itself; the bit-15 vs bit-11 point only clicked after I worked the example on paper."
+   },
+   {
+    "where": "code/m05-i2c-sensor/lab/starter/include/nk/i2c.hpp (TODO 6) and lab.md, ## Hints: 'TODO 6: how do I change the code of the error?'",
+    "what": "The hint says 'change errno before you call it'. In transfer() the ioctl fails first and only then can errno be changed, so 'before' is ambiguous. I took it to mean before throw_errno, which is what the code does."
+   },
+   {
+    "where": "read/06-nobody-in-between.md, ## How to say it to Linux",
+    "what": "The table of i2c_msg fields explains flags and len, but not which struct holds the messages array and count (i2c_rdwr_ioctl_data), so I had to infer the field names from the one code example."
+   }
+  ],
+  "undefined_terms": [
+   "ssize_t (used in the CpuTempSensor starter code, not in any lesson)",
+   "EINTR retry loop around ::read (given code, not explained)",
+   "O_CLOEXEC (given code, not explained)",
+   "(void)name; idiom (lab text says it only silences a warning; I knew it but it was not taught)"
+  ],
+  "needed_but_not_taught": [
+   "O_CLOEXEC and why open() needs it, plus the EINTR retry pattern for read()",
+   "access() and getenv() for the NK_SIM / /dev/gpiochip0 check in bench.hpp (given code; no lesson covers access(2))",
+   "The task's 14-bit sign handling: lesson 7 taught sign_extend for 12 bits, and I had to adapt it to 14 bits by hand instead of seeing an example",
+   "Which headers the starter needs directly: sensor.hpp uses errno, ENXIO and std::logic_error without including <cerrno> or <stdexcept>; they compile only through transitive includes"
+  ],
+  "errors_found": [
+   "tutorial.md, Step 1: parse_seconds calls std::from_chars and compares result.ec with std::errc{}, but the include list has no <system_error>. By reading only (I did not compile the tutorial), this may fail to compile on some toolchains.",
+   "lab.md, Hints for TODO 6: 'change errno before you call it' contradicts the order in the code (errno is set by the failed ioctl). Wording problem, not a code error."
+  ],
+  "hardest_step": "TODO 6 and TODO 7 together: getting the error mapping right (EREMOTEIO becomes ENXIO, everything else unchanged) and building the two-message read as one ioctl with the buffer sized before the call. Once I saw that transfer() is the single place for the ioctl, the rest was mechanical. The memory-checker run was blocked by the missing valgrind, not by the code.",
+  "explain_back": {
+   "1_shared_wire": "Two chips can share one I2C wire because each may only pull it low or let go, and a single pull-up resistor lifts it back to 3.3 V when nobody pulls. So nothing ever pushes the wire high, and two talkers can't short the supply to ground; an unpulled wire simply reads as 1.",
+   "2_calling_and_naming": "The Pi calls a chip by its 7-bit address in nine clock ticks, and the chip answers with an ACK bit only if it is there. Then it names a register, and the chip's pointer stays on that register until someone moves it, so the name and the read must happen together in one transaction, with a repeated start, or another program can change the answer silently.",
+   "3_bytes_to_trusted_numbers": "The TMP102 packs its 12-bit reading into the top of two bytes; to get degrees I join the bytes, drop four empty bits, sign-extend the 12-bit value, and divide by 16. A silent or missing chip has to turn into an error on the bus, because a number like 0 or ff ff can look like a real temperature."
+  },
+  "task_notes": "The lesson that helped most was lesson 6 (nobody in between / one transaction): the water-level read needs the probe write, the slot-1 pointer write and the two-byte read in ONE exchange, so nothing can move the board's pointer in between. Lesson 7 (two bytes to degrees, sign handling) was the basis for the 14-bit sign handling, and lesson 5 (the chip's finger/pointer) explained why writing slot 1 with no data bytes is only a pointer move. What I missed: I did not look at task/include for a sign_extend helper and wrote the 14-bit sign rule by hand, and I did not check whether the probe-number guard (probe above 3 must not touch the link) was in any lesson, so I worked it out from the spec. I checked my answer only against the two spec examples and my own edge cases in build-lab/task_selfcheck.cpp, not against the hidden test."
+ },
+ "evidence": {
+  "pack_id": "e473a15cdf7e4440b99c8cee97f1c63a",
+  "pack": "sha256:9c0cfebf4f61eea6699915e0fd39b395387ffa021d134514844fc820040274b7",
+  "source": "sha256:270efb8e445f5d10b5d6c86e680c025f8d84713519c82144b8eab37006a4fbcb",
+  "revision": "bd2081c2c84e2c1090346066aa4538a2d97aac6d",
+  "graded": "2026-12-30T18:38:06-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

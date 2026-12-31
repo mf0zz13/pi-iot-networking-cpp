@@ -37,18 +37,21 @@ The first answer protects the hardware, and the next three tell you what to send
 
 ## What `60 a0` tells you
 
-You can read the configuration with the tools from module 04. Two of its fields are interesting today:
+You can read the configuration with the tools from module 04. Three of its fields are interesting today:
 
 ```text
  60 a0  =  0 11 0 0 0 0 0    10 1 0 0 0 0 0
-             |               |
+             |               |  |
+             |               |  '-- alarm:  1 = all is calm
              |               '-- speed:  10 = 4 per second
              '-- width:  11 = 12 bits
 ```
 
 If you change the two speed bits, the chip measures slower (`00` is once in 4 seconds, `01` once a second) or faster (`11` is 8 times a second). We never write to this register. The settings after power-up suit us, and a chip that nobody configures can't be configured wrongly.
 
-That makes `60 a0` useful in another way. The temperature is different every day, so a wrong one is hard to spot. This register should always say the same. **If you read `60 a0`, then the wiring, the address and the byte order are right, whatever the weather.**
+The third field is no setting. It is a message *from* the chip. It turns to 0 when the temperature reaches the upper alarm limit, and back to 1 when it falls below the lower one. Only the chip can change it, and the two width bits are fixed as well.
+
+That makes `60 a0` useful in another way. The temperature is different every day, so a wrong one is hard to spot. Here you know in advance what to expect: **in a normal room, after power-up, register 1 says `60 a0`.** If it does, your call reached a chip, the chip understood the number of the register, and the bytes came in the right order. If it says something else, look for the reason: somebody has written to it, or the chip is as hot as 80 °C and says `60 80`. It can't tell you whether the wire at pin 1 holds. That stays a job for your eyes (lesson 4).
 
 ## The chip has a finger
 
@@ -105,7 +108,7 @@ class PretendChip {
   // Sends what the named register holds.
   Bytes read() const {
     const auto found = registers_.find(pointer_);
-    if (found == registers_.end()) return {0xFF, 0xFF};   // nobody pulls the wire low: all ones
+    if (found == registers_.end()) return {0xFF, 0xFF};   // our own rule for a drawer that isn't there
     return found->second;
   }
 
@@ -154,7 +157,7 @@ int main(int argc, char** argv) {
 - `pointer_` is the finger. `write` always moves it. `read` never does, and that is why `read` can be `const`.
 - `message.at(0)` is the first byte. Unlike `message[0]`, `at` checks, and throws if there is none.
 - `Bytes(message.begin() + 1, message.end())` makes a new vector from the rest of the message.
-- What if a program asks for a register that doesn't exist? Real chips differ. Ours sends nothing. Then nobody pulls SDA low, and after lesson 1 you know which byte the Pi reads: `ff`.
+- What if a program asks for a register that doesn't exist? The TMP102 knows only the numbers 0 to 3, and its datasheet doesn't promise an answer to any other. So we make a rule for the pretend chip: `ff ff`, as if nobody pulled the wire. The pretend bus of the lab keeps to it too. A real chip may do something else. And a chip that is *missing* sends no bytes at all: that call ends with an error in its ninth tick (lesson 2).
 
 ## Run it
 
@@ -167,7 +170,18 @@ write 19 00 into 2, read    19 00
 name 9, read                ff ff
 ```
 
-The second line is the one to remember. We named no register, and got the same one again: the finger had not moved. In the fourth line we *wrote* to register 2, and the finger went there with it.
+The second line is the one to remember. We named no register, and got the same one again: the finger had not moved. In the fourth line we *wrote* to register 2, and the finger went there with it. The last line is our own rule, and no promise about the real chip.
+
+**On paper.** You have stored a new lower limit, and now you want to see the configuration. The chip is fresh from power-up. Fill in the question marks:
+
+| | The Pi sends | Finger on register | The chip sends |
+|---|---|---|---|
+| 1 | write `02 19 00` | ? | nothing |
+| 2 | read 2 bytes | ? | ? |
+| 3 | write `01` | ? | nothing |
+| 4 | read 2 bytes | ? | ? |
+
+<details><summary>Answer</summary>1: the finger goes to register 2, and <code>19 00</code> is stored there. 2: it is still on 2, so the chip sends <code>19 00</code>, what you have just written, and not the configuration. 3: the finger goes to 1. Nothing is stored, because no data follows the number. 4: it is still on 1, and the chip sends <code>60 a0</code>. A write moves the finger too. Whoever wants another drawer has to name it, also right after a write.</details>
 
 > **Pi 4B limit:** One reading of the temperature takes 5 bytes on the wire, with an ACK or NACK after each (you see them in lesson 6). That is 45 ticks, or about half a millisecond at 100,000 ticks per second. For one sensor that is nothing. But there are only four new values per second, so a loop that reads as fast as it can keeps the bus busy for nothing.
 
@@ -181,7 +195,7 @@ The second line is the one to remember. We named no register, and got the same o
 
 2. What does the chip do with the message `01 60 e0`?
 
-<details><summary>Answer</summary>It puts its finger on register 1 and stores <code>60 e0</code> there. <code>e0</code> is <code>1110 0000</code>, so the speed bits are now <code>11</code>: eight measurements per second.</details>
+<details><summary>Answer</summary>It puts its finger on register 1 and takes over the settings from the two bytes. <code>e0</code> is <code>1110 0000</code>, so the speed bits are now <code>11</code>: eight measurements per second. The width bits and the alarm bit can only be read. What you send in their places changes nothing.</details>
 
 3. A map has no entry for register 9. What is the difference between `registers.find(9)` and `registers[9]`?
 
@@ -191,6 +205,6 @@ The second line is the one to remember. We named no register, and got the same o
 
 - A chip is a table of numbered registers. You write a number, and then you read.
 - The chip keeps its finger on the register that was named last.
-- The datasheet answers five questions. `60 a0` in register 1 proves that you are talking to the chip properly.
+- The datasheet answers five questions. In a normal room, after power-up, `60 a0` in register 1 shows that you are talking to the chip properly.
 
 The finger that stays is convenient, as long as you are the only one who asks. What if you aren't?

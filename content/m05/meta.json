@@ -62,18 +62,18 @@
   {
    "file": "03-four-more-wires.md",
    "title": "Four more wires: the sensor on the breadboard",
-   "minutes": 32
+   "minutes": 34
   },
   {
    "file": "04-two-sides-of-the-bus.md",
    "title": "Two sides of the bus: switch it on, find the chip",
-   "minutes": 18,
+   "minutes": 19,
    "demo": "code/m05-i2c-sensor/demos/bus_check.cpp"
   },
   {
    "file": "05-numbered-drawers.md",
    "title": "Numbered drawers: registers and the datasheet",
-   "minutes": 16,
+   "minutes": 19,
    "demo": "code/m05-i2c-sensor/demos/drawers.cpp"
   },
   {

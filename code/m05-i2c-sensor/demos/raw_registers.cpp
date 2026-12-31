@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 #include "nk/bytes.hpp"
@@ -30,7 +31,9 @@ void show_register(int bus, std::uint8_t number, const std::string& name) {
 
   const std::string what = "read register " + name;   // before the call: it may change errno
   i2c_rdwr_ioctl_data transaction{messages, 2};       // both messages, one transaction
-  if (::ioctl(bus, I2C_RDWR, &transaction) < 0) nk::throw_errno(what);
+  const int done = ::ioctl(bus, I2C_RDWR, &transaction);   // how many messages were carried out
+  if (done < 0) nk::throw_errno(what);
+  if (done != 2) throw std::runtime_error(what + ": the transaction broke off");
 
   std::cout << name << "\n" << nk::hexdump(answer);
 }

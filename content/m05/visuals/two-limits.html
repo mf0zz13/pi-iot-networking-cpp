@@ -229,6 +229,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-s
   }
 
   function makeStatus(riseText, s, n, leftChanged, rightChanged) {
+    if (s !== n && rightChanged) {
+      return "Rise " + riseText + ". One limit: level " + s + ". Two limits: down to level " + n + ", and no further, because the rise is not below " + (n * 0.5 - 0.15).toFixed(2) + ".";
+    }
     if (s !== n) {
       return "Rise " + riseText + ". One limit: level " + s + ". Two limits: still level " + n + ", because the rise is not below the lower limit.";
     }

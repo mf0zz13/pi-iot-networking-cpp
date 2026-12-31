@@ -47,6 +47,7 @@ Two nibbles, two digits, as in your hexdump. The address then stands in the mess
 ```cpp
 // The TMP102 sends 12 bits, most significant first, at the top of two bytes:
 //   TTTTTTTT TTTT0000     one step is 1/16 degree Celsius; negative values: two's complement
+// This only calculates. It does not check that the lowest four bits are 0.
 inline double decode_tmp102(ByteView two_bytes) {
   if (two_bytes.size() != 2) throw ParseError("TMP102: expected 2 bytes");
   const std::uint32_t raw = static_cast<std::uint32_t>(ByteReader(two_bytes).u16()) >> 4;
@@ -57,6 +58,8 @@ inline double decode_tmp102(ByteView two_bytes) {
 The three steps from your sheet. `u16()` joins, `>> 4` drops the empty bits, `sign_extend` finds the minus sign, and the multiplication turns steps into degrees. The result is exact, because 0.0625 is 1/16, and a `double` holds sixteenths without rounding. That is why the tests may compare with `==`.
 
 A `ByteReader` would throw by itself if there were too few bytes. It wouldn't complain about three. The first line covers both.
+
+The function calculates, and no more. It would turn `ff ff` into −0.0625 as well, although no TMP102 answers that (lesson 7). A chip that is missing must be noticed on the bus, and that is your work in TODO 6.
 
 | Wrong version | What the test says |
 |---|---|
@@ -73,8 +76,8 @@ There is a shorter way that is right as well. Cast to `std::int16_t` **before** 
 ```cpp
   Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
     const std::map<std::uint8_t, Bytes>& registers = device(addr);
-    // Pull-up resistors hold an I2C wire at 1 when nobody drives it, so bytes that the chip
-    // does not send arrive as 0xFF.
+    // Our rule for the pretend chip: a byte that it does not have is 0xFF, like a wire that
+    // nobody pulls. A real chip may answer something else.
     Bytes result(n, 0xFF);
     const auto found = registers.find(reg);
     if (found != registers.end()) {
@@ -84,7 +87,7 @@ There is a shorter way that is right as well. Cast to `std::int16_t` **before** 
   }
 ```
 
-`std::copy_n(from, count, to)` copies `count` elements. A loop does the same. The important part is the smaller of the two sizes. More than `n` would run past `result`, and more than `size()` would run past the register.
+`std::copy_n(from, count, to)` copies `count` elements. A loop does the same. The important part is the smaller of the two sizes. More than `n` would run past `result`, and more than `size()` would run past the register. The `0xFF` is our rule, chosen because a wire that nobody pulls reads as 1. Don't take it for the behaviour of a real chip.
 
 Two maps sit inside each other: from the address to the chip, and from the register to the bytes. `device(addr)` was given. It takes the first step, and answers for a missing chip exactly as the real bus does:
 
@@ -115,7 +118,7 @@ Here the square brackets are wanted, but only in `set_register`: setting the fir
 
 ```text
   FAIL  TODO 2: the fake bus reports a missing chip like the real one
-        test_i2c_sensor.cpp:157: error_for_missing_chip was no std::system_error, expected ENXIO
+        test_i2c_sensor.cpp:161: error_for_missing_chip was no std::system_error, expected ENXIO
 ```
 
 **Another one:** returning what is stored, without looking at `n`. The test says `hex(bus.read_register(0x48, 0x00, 2)) was 19 80 33, expected 19 80`.
@@ -193,9 +196,11 @@ Without the look at `ec`, the text `hot` leaves `millidegrees` at 0, and the sen
 
 The angle comes from the old `step_`. Only then does `step_` move on. With the two lines exchanged, the first reading is already step 1: `r.value was 20.5226, expected 20`.
 
+The tests ask for more than the top and the bottom. At step 5 the angle is 30 degrees, and its sine is one half. A zigzag line or a staircase could pass at the quarters of the round, and would fail there.
+
 `% 60` keeps `step_` between 0 and 59. Without it the counter grows for as long as the program runs, and after some years an `int` overflows. Get used to asking that question. A device isn't restarted every evening.
 
-**A wrong version people write:** 360 in place of 2π. `std::sin` takes the number for radians, and the wave jumps about: `step 15 was 24.47, expected 25 (base 20, swing 5)`.
+**A wrong version people write:** 360 in place of 2π. `std::sin` takes the number for radians, and the wave jumps about: `step 5 was 15.0598, expected 22.5 (base 20, swing 5)`.
 
 ## TODO 6: one call to the kernel
 
@@ -203,15 +208,30 @@ The angle comes from the old `step_`. Only then does `step_` move on. With the t
   void transfer(i2c_msg* messages, unsigned count, std::uint8_t addr) {
     const std::string what = detail::device_name(addr);   // before the call, as above
     i2c_rdwr_ioctl_data request{messages, count};
-    if (::ioctl(fd_.get(), I2C_RDWR, &request) >= 0) return;
-    // "Nobody acknowledged the address" is EREMOTEIO on the Pi and ENXIO on many other
-    // machines. Always report ENXIO, so callers have only one case to handle.
-    if (errno == EREMOTEIO) errno = ENXIO;
+    const int done = ::ioctl(fd_.get(), I2C_RDWR, &request);   // how many messages were carried out
+    if (done == static_cast<int>(count)) return;
+    if (done >= 0) {
+      errno = EIO;   // only a part of them. The kernel gives no reason, so we choose one
+    } else if (errno == EREMOTEIO) {
+      // "Nobody acknowledged the address" is EREMOTEIO on the Pi and ENXIO on many other
+      // machines. Always report ENXIO, so callers have only one case to handle.
+      errno = ENXIO;
+    }
     throw_errno(what);
   }
 ```
 
-A successful `I2C_RDWR` returns the **number of messages**, and not 0. If you wrote `== 0`, the tests say `I2C device 0x48: Success`. An error with the text "Success" always means: the call was fine, and the question about it was wrong.
+`I2C_RDWR` returns the **number of messages** that were carried out. So there are three cases, and not two:
+
+| Result | Meaning | What we do |
+|---|---|---|
+| `count` | all of them | return |
+| negative | an error, with a reason in `errno` | translate `EREMOTEIO`, and throw |
+| 0 or more, but not `count` | the transaction broke off | choose `EIO`, "the bus is in trouble", and throw |
+
+The third case is easy to forget, because no good day shows it to you. In `read_register`, a result of 1 means that the chip got the register number and that nobody has filled your buffer. It still holds the zeros it was made with, and they decode to 0 °C. The test program plays that case.
+
+If you wrote `== 0` for a success, the tests say `I2C device 0x48: Success`. An error with the text "Success" always means: the call was fine, and the question about it was wrong.
 
 `what` is made first. Making a text can change `errno`, and afterwards the reason would be lost (module 02). As above, says the comment. It means the constructor, which was given and does the same:
 
@@ -225,15 +245,17 @@ A successful `I2C_RDWR` returns the **number of messages**, and not 0. If you wr
 
 | Wrong version | What the test says |
 |---|---|
+| `>= 0` counts as a success | `error_for_half_a_transaction was no std::system_error, expected EIO` |
 | no translation | `error_for_missing_chip was EREMOTEIO, expected ENXIO` |
 | every error becomes `ENXIO` | `error_for_stuck_wire was ENXIO, expected ETIMEDOUT` |
 
-The second one throws information away. `ENXIO` means "nobody is there". `ETIMEDOUT` and `EIO` mean "the bus is in trouble". Whoever stands before the breadboard needs to know which.
+The last one throws information away. `ENXIO` means "nobody is there". `ETIMEDOUT` and `EIO` mean "the bus is in trouble". Whoever stands before the breadboard needs to know which.
 
 ## TODO 7: read a register
 
 ```cpp
   Bytes read_register(std::uint8_t addr, std::uint8_t reg, std::size_t n) override {
+    check_length(n, longest_message);
     Bytes result(n);
     // Two messages: "I want register `reg`", then "now send me n bytes". They must travel as
     // ONE transaction, or another program could talk to the chip in between and
@@ -244,25 +266,33 @@ The second one throws information away. `ENXIO` means "nobody is there". `ETIMED
   }
 ```
 
-`Bytes result(n)` makes the room first. The kernel gets a bare pointer and a length, and never asks how large the vector is. `&reg` points to the function's own copy of the parameter, and that lives until the function returns.
+The check comes first, because `Bytes result(n)` asks for the memory at once. If the check came only in `message`, a wrong `n` would do its damage before that. The test asks for the largest number that a `std::size_t` can hold: `a read of 18446744073709551615 bytes gave 'cannot create std::vector larger than max_size()', expected std::invalid_argument`.
+
+Then `Bytes result(n)` makes the room. The kernel gets a bare pointer and a length, and never asks how large the vector is. `&reg` points to the function's own copy of the parameter, and that lives until the function returns.
 
 **A wrong version people write:** two calls of `transfer`, one for each message.
 
 ```text
   FAIL  TODO 6+7: a read is one transaction: write the register number, then read
-        test_i2c_sensor.cpp:297: number_of_transactions was 2, expected 1
+        test_i2c_sensor.cpp:319: number_of_transactions was 2, expected 1
 ```
 
 This one is mean, because it *works* on your bench. It fails on the day when a second program asks the same chip at the same moment (lesson 6). The test can't wait for that day, so it counts transactions.
 
 **Another one:** the flag `I2C_M_RD` is missing. Then nothing is read. The Pi *sends* your empty buffer to the chip: `hex(bus.read_register(0x48, 0x00, 2)) was 00 00, expected a0 a1`. `00 00` would decode to a clean 0 °C.
 
-The helper `message` was given:
+The limit, the check and the helper `message` were given:
 
 ```cpp
+  static constexpr std::size_t longest_message = 8192;   // the kernel takes no more
+
+  // Ask this before you make a buffer: a wrong length may be larger than the memory.
+  static void check_length(std::size_t length, std::size_t longest) {
+    if (length > longest) throw std::invalid_argument("I2C message too long");
+  }
+
   static i2c_msg message(std::uint8_t addr, unsigned flags, std::uint8_t* buffer, std::size_t length) {
-    // The kernel's limit. Without the check, the 16-bit length field would cut a big number.
-    if (length > 8192) throw std::invalid_argument("I2C message too long");
+    check_length(length, longest_message);   // the 16-bit field below would cut a big number
     i2c_msg m{};
     m.addr = addr;
     m.flags = static_cast<std::uint16_t>(flags);
@@ -278,13 +308,14 @@ The helper `message` was given:
 
 ```cpp
   void write_register(std::uint8_t addr, std::uint8_t reg, ByteView data) override {
+    check_length(data.size(), longest_message - 1);        // one byte is for the register number
     Bytes out = ByteWriter().u8(reg).bytes(data).take();   // register number first, then the data
     i2c_msg only = message(addr, 0, out.data(), out.size());
     transfer(&only, 1, addr);
   }
 ```
 
-The chip takes the first byte after its address as the number of the register, and all others as data. So everything has to be in one message. `out` has a name, because it must live until `transfer` is back.
+The chip takes the first byte after its address as the number of the register, and all others as data. So everything has to be in one message. The register number takes one place, and 8191 are left for the data. We compare `data.size()` with `longest_message - 1` and don't calculate `data.size() + 1`: a sum of sizes can overflow, and a difference of two constants can't. `out` has a name, because it must live until `transfer` is back.
 
 **A wrong version people write:** two messages, because `read_register` has two. The test says `number_of_messages was 2, expected 1`. The second message begins with a new start, and after a start the chip expects a register number. It would take the first data byte for one.
 
@@ -314,6 +345,6 @@ Each line rests on a decision of yours. The constructor throws if I2C is switche
 | 20 | readings with their time, kept safe while the network is away |
 | 22 | the finished device: `open_bench()` is one of its first lines |
 
-If a later program behaves strangely, `lab_thermo regs` tells you within a second whether the bus is all right.
+If a later program behaves strangely, `lab_thermo regs` tells you within a second whether the bus still answers.
 
 Part 1 ends here. You have a Pi that senses, decides and shows. Nobody outside the room knows about it yet. Module 06 asks what lies between your Pi and the rest of the world.

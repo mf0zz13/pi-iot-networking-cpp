@@ -45,6 +45,7 @@ You use the library's finished headers here. Two of them, `i2c.hpp` and `sensor.
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -62,14 +63,20 @@ int parse_seconds(std::string_view text) {
   return seconds;
 }
 
+void check_output() {
+  if (!std::cout) throw std::runtime_error("cannot write to standard output");
+}
+
 int run(int seconds) {
   nk::Bench bench = nk::open_bench();
 
   const nk::Reading first = bench.temperature->read();
   std::cout << "watching " << first.metric << " in " << first.unit << std::endl;
+  check_output();
 
   for (int i = 0; i < seconds; ++i) {
     std::cout << bench.temperature->read().value << std::endl;
+    check_output();
     std::this_thread::sleep_for(1s);
   }
   return 0;
@@ -85,7 +92,7 @@ int main(int argc, char** argv) {
 }
 ```
 
-`main` and `parse_seconds` stay like this until the end.
+`main`, `parse_seconds` and `check_output` stay like this until the end.
 
 **Run it.** The number says for how many seconds.
 
@@ -101,7 +108,7 @@ watching temperature in C
 
 Now without `NK_SIM=1`. Expected on the Pi: numbers near your room's temperature that hardly change, in steps of 0.0625. If it says `watching cpu_temperature`, read the line above. It names the reason, and lesson 9 has the table.
 
-**Why.** `run` never mentions I2C. It gets a bench, and asks its sensor. `std::endl` sends each line to the screen at once, so that you can watch.
+**Why.** `run` never mentions I2C. It gets a bench, and asks its sensor. `std::endl` sends each line to the screen at once, so that you can watch. `check_output` asks after each line whether it really got out, as in the tutorial of module 04. Without it, a program that writes to a full disk loses every reading and still ends with exit code 0.
 
 If you see "Device or resource busy", another program holds one of your pins. Stop it first.
 
@@ -110,7 +117,7 @@ If you see "Device or resource busy", another program holds one of your pins. St
 **Goal.** Average four samples, and measure the rise from the start. Add this above `parse_seconds`:
 
 ```cpp
-// The chip makes a new measurement four times a second. Asking faster returns the same number.
+// The chip makes a new measurement four times a second, so faster questions learn little.
 double average(nk::Sensor& sensor, int count) {
   double sum = 0;
   for (int i = 0; i < count; ++i) {
@@ -130,6 +137,7 @@ In `run`, replace the whole `for` loop with:
   for (int i = 0; i < seconds; ++i) {
     const double now = average(*bench.temperature, 4);   // takes one second
     std::cout << now << "  rise " << std::showpos << now - reference << std::noshowpos << std::endl;
+    check_output();
   }
 ```
 
@@ -161,10 +169,26 @@ int simple_level(double rise) {
   return 0;
 }
 
+// First the LEDs that must be dark, then the one that must be lit. So there are never two at once.
 void show(nk::Bench& bench, int level) {
-  bench.green->set(level == 0);
-  bench.yellow->set(level == 1);
-  bench.red->set(level == 2);
+  nk::OutputPin* const leds[] = {bench.green.get(), bench.yellow.get(), bench.red.get()};
+  for (int i = 0; i < 3; ++i) {
+    if (i != level) leds[i]->set(false);
+  }
+  leds[level]->set(true);
+}
+
+// If one LED fails, the others still get their request. Only then is the failure reported.
+void all_off(nk::Bench& bench) {
+  std::string problem;
+  for (nk::OutputPin* led : {bench.green.get(), bench.yellow.get(), bench.red.get()}) {
+    try {
+      led->set(false);
+    } catch (const std::exception& e) {
+      problem += std::string(problem.empty() ? "" : "; ") + e.what();
+    }
+  }
+  if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
 }
 
 // Leaves the breadboard dark when the program ends, also after an exception.
@@ -173,9 +197,9 @@ class DarkAtTheEnd {
   explicit DarkAtTheEnd(nk::Bench& bench) : bench_(bench) {}
   ~DarkAtTheEnd() {
     try {
-      show(bench_, -1);   // no LED has this level
+      all_off(bench_);
     } catch (const std::exception&) {
-      // a destructor must not throw
+      // a destructor must not throw, and all_off() has tried all three
     }
   }
   DarkAtTheEnd(const DarkAtTheEnd&) = delete;
@@ -192,13 +216,19 @@ In `run`, add the guard directly below the line that opens the bench:
   const DarkAtTheEnd guard(bench);
 ```
 
-And replace the output line inside the loop with:
+Replace the output line inside the loop with these three. `check_output();` stays below them:
 
 ```cpp
     const int level = simple_level(now - reference);
     show(bench, level);
     std::cout << now << "  rise " << std::showpos << now - reference << std::noshowpos << "  level "
               << level << std::endl;
+```
+
+And put this between the end of the loop and `return 0;`:
+
+```cpp
+  all_off(bench);   // here a failure is reported, and the guard could not do that
 ```
 
 **Run it.**
@@ -214,29 +244,33 @@ reference 21.51
 22.77  rise +1.26  level 2
 22.98  rise +1.47  level 2
 22.85  rise +1.34  level 2
-[yellow] ON
 [red] off
+[yellow] ON
 22.40  rise +0.89  level 1
-[green] ON
 [yellow] off
+[green] ON
 21.71  rise +0.20  level 0
 [green] off
 ```
 
-**Why.** `show` sets all three pins every time. That is simpler than remembering which one was lit, and no old light can stay on by accident.
+**Why.** `show` sets all three pins every time. That is simpler than remembering which one was lit, and no old light can stay on by accident. The order matters a little: first off, then on.
+
+`all_off` is `off()` from the tutorial of module 04. If the green LED reports an error, yellow and red still get their request. At the end of `run` its error reaches `main`, and the program ends with exit code 1. The guard calls the same function for all other ways out.
 
 The guard is the owner from module 02 at work. It is declared after the bench, so it is destroyed *before* the bench, while the pins are still ours. Suppose the sensor stops answering in the middle: `read()` throws, the stack unwinds, the LEDs go dark, and only then `main` prints the error. We tried that with a pretend bus whose chip disappears after three seconds:
 
 ```text
 watching temperature in C
 reference 23.00
+[red] ON
 24.00  rise +1.00  level 2
+[red] off
 led_thermometer: I2C device 0x48: No such device or address
 ```
 
-The red LED went off with it. (If you stop the program with Ctrl-C, no destructor runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0` helps.)
+The red LED went off before the message came. (If you stop the program with Ctrl-C, no destructor runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0` helps.)
 
-> **Pi 4B limit:** Only one LED is lit at any time, so the display takes about 4 mA. The Pi could drive all three. But a device that runs day and night shouldn't use more light than its message needs.
+> **Pi 4B limit:** Never more than one LED is lit, so the display takes about 4 mA. The Pi could drive all three. But a device that runs day and night shouldn't use more light than its message needs.
 
 ## Step 4: Stop the flicker
 
@@ -357,7 +391,9 @@ In `run`, take the `const` away from `reference`. Then add this directly below t
     }
 ```
 
-**Run it** on the Pi for a minute, warm the sensor with a finger until red is lit, and press the button once. Expected on the Pi, with your own numbers:
+> **Safety:** Warm the sensor in one of two ways only. Breathe on it, or touch the **top of the small black chip** with a clean, dry finger. Don't touch the pins or any wire: skin joins them a little, and that disturbs the bus. Never use a flame, a hair dryer or anything wet.
+
+**Run it** on the Pi for a minute. Warm the sensor until red is lit, and press the button once. Expected on the Pi, with your own numbers:
 
 ```text
 24.59  rise +1.27  level 2
@@ -365,9 +401,11 @@ new reference 24.59
 24.59  rise +0.00  level 0
 ```
 
-**Why.** The program spends nearly all its time asleep, inside `average`. If it only asked "is the button down *now*?", it would miss most presses. But the kernel takes a note of each edge, and keeps it until you read it (module 03, lesson 6). `read_event` never waits, so the loop collects everything that happened during the last second. The answer may come up to a second late, and a press isn't lost.
+**Why.** The program spends nearly all its time asleep, inside `average`. If it only asked "is the button down *now*?", it would miss most presses. But the kernel takes a note of each edge, and keeps the latest 16 for you (module 03, lesson 6). `read_event` never waits, so the loop empties the whole queue once per round, and asks one question: was there at least one press?
 
-The simulated button can't be pressed from the keyboard. This step belongs to the breadboard.
+So two quick presses count as one, and that is right for "from here on". Don't build a counter on it: only the latest 16 notes survive. The answer comes when the present average is finished, usually within about a second. Right after the start it takes longer, because the reference and the first round are measured first, for about two seconds.
+
+Without a TMP102 you warm the processor instead, as in step 6. The simulated button can't be pressed from the keyboard. This step belongs to the breadboard.
 
 ## Step 6: Take it for a walk
 
@@ -377,7 +415,7 @@ The simulated button can't be pressed from the keyboard. This step belongs to th
 pi@sentinel:~/bench $ ./led_thermometer 120
 ```
 
-**With the TMP102:** wait for green. Then touch the top of the small black chip with a dry finger, or breathe on it. Don't touch the pins. Expected on the Pi: yellow, and then red. Take the finger away, and time how long it takes to get back to green. Cooling is slower than warming.
+**With the TMP102:** wait for green. Then warm the chip in one of the two ways of step 5. Expected on the Pi: the rise grows, and red is lit once it has reached a whole degree. Yellow may come first, for a round or two. If the chip warms by more than a degree within one second, `next_level` goes straight from 0 to 2, and that is what you built it for. Breathe on it gently from a hand's width away if you want to see yellow. Then leave it alone, and time how long it takes to get back to green. Cooling is usually slower than warming.
 
 **With the processor's temperature:** open a second SSH window, and give one core some work for 30 seconds:
 

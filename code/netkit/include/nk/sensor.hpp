@@ -39,6 +39,7 @@ struct Sensor {
 
 // The TMP102 sends 12 bits, most significant first, at the top of two bytes:
 //   TTTTTTTT TTTT0000     one step is 1/16 degree Celsius; negative values: two's complement
+// This only calculates. It does not check that the lowest four bits are 0.
 inline double decode_tmp102(ByteView two_bytes) {
   if (two_bytes.size() != 2) throw ParseError("TMP102: expected 2 bytes");
   const std::uint32_t raw = static_cast<std::uint32_t>(ByteReader(two_bytes).u16()) >> 4;

@@ -14,220 +14,276 @@
   ],
   "findings": [
     {
-      "id": "05-01", "severity": "blocker", "from": "second reader",
+      "id": "05-01",
+      "severity": "blocker",
+      "from": "second reader",
       "where": "content/m05/03-four-more-wires.md:83,96–106 and 04-two-sides-of-the-bus.md:149",
       "claim": "Telling a learner to ground ADD0 whenever it isn't grounded can short 3.3 V to ground or hold a bus line low.",
       "evidence": "Lesson 3: 'If its description says that it doesn't, put a short wire from the row of `ADD0` to the row of `GND`.' Lesson 4 prescribes 'Join it' specifically for 49, 4a or 4b. TI Table 6-4 gives GND → 1001000, V+ → 1001001, SDA → 1001010, SCL → 1001011. A direct V+ strap plus this wire connects V+ to GND at next power-up. Unplugging while adding the wire does not fix that circuit. The checklist never checks the strap.",
       "suggestion": "Require a documented GND/0x48 selection before power. Do not jumper an unknown or already strapped pin. For a different strap stop, unplug and follow the board maker's selection instructions or use the no-sensor route. Include this in W02/W26 and the pre-power check.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced against TI SBOS397I, table 6-4: V+ gives 0x49, so the wire was a short circuit there. The advice is gone everywhere. Lesson 3 has a section before any wiring: only a breakout documented as 0x48 / ADD0 on GND is wired, any other or unknown strap stops the learner, and a Safety box says why no own wire may go on ADD0. Same rule in build step 2, the pre-power checklist, the recap, lesson 2 (On the bench, answer 2) and lesson 4's table ('Don't add a wire'). 05-W02 and 05-W26 ask for it."
     },
     {
-      "id": "05-02", "severity": "blocker",
+      "id": "05-02",
+      "severity": "blocker",
       "where": "content/m05/lab.md:109, lab-review.md:206–214, 06-nobody-in-between.md:115; code/m05-i2c-sensor/demos/raw_registers.cpp and lab/solution/include/nk/i2c.hpp:76–83",
       "claim": "A short I2C_RDWR result is treated as a complete transfer, so an unread buffer can become a successful 0 °C measurement and a missing write can be reported as done.",
       "evidence": "Lab: 'A success is any result that isn't negative.' Walkthrough: 'returns the **number of messages**'. With LinuxI2cBus(\"/dev/null\") and a scratch ioctl returning 1 without touching the second message, then 0 for the write: 'I2C_RDWR returns 1/2; read 0 C' and 'I2C_RDWR returns 0/1; write accepted'. i2c-tools 4.4 tools/i2ctransfer.c:339–352 with the same short count: 'Warning: only 1/2 messages were sent'. The lab stub always returns nmsgs on non-error. This tests the Linux interface, not a claim that the Pi adapter produced a short count.",
       "suggestion": "Require exactly count, use errno mapping only for a negative result and a deliberate error such as EIO for a short count. Test 1/2 and 0/1; keep the demo, hints, walkthrough and canonical header in sync.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with an ioctl that returns 1 of 2 and 0 of 1: '0 C ... accepted' and 'accepted'. transfer() now succeeds only on exactly count; a short count is EIO, a negative result keeps the errno mapping. Afterwards both cases throw 'I2C device 0x48: Input/output error'. Same in netkit, solution, starter TODO 6, demo raw_registers, lessons 6, lab requirement 6 and hints, walkthrough. Tests: a new case for 1/2 and a check for 0/1; the old '>= 0' version fails both."
     },
     {
-      "id": "05-03", "severity": "blocker",
+      "id": "05-03",
+      "severity": "blocker",
       "where": "content/m05/04-two-sides-of-the-bus.md:136,148–154,170–172",
       "claim": "The scan is taught as proof of an address NACK and a breadboard fault even when the adapter failed to complete the probe or skipped the address.",
       "evidence": "'Each `--` is a ninth tick that stayed high'; 'the fault is on the breadboard.' bus_check asks I2C_FUNCS, not for a transfer. Debian i2c-tools 4.4 tools/i2cdetect.c:73–110 prints -- for a negative probe result, not just NACK, and UU for EBUSY selecting a claimed address. With capability checks successful and the wrapped SMBus calls returning ETIMEDOUT, i2cdetect -y 1 printed only --; with EBUSY at 0x48, row 40 column 8 was UU, not 48. Neither observation locates a wiring fault.",
       "suggestion": "Keep the example grid. Describe -- as unsuccessful probe, NACK as a common explanation, and UU as in use, not missing. Follow with a targeted error-reporting read when appropriate before recommending a wiring change.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 4 now says: '--' is a call that did not succeed, usually a NACK, but the tool does not say which; 'UU' is an address in use, not a missing chip. Before any wire is touched the learner runs raw_registers for the reason, and the table separates Remote I/O error from timeout / EIO. Common mistake, answer 1 and recap follow. The tmp102 overlay behind UU was looked up in /boot/firmware/overlays/README. What the real scan shows stays in 05-W07 and 05-W29."
     },
     {
-      "id": "05-04", "severity": "blocker",
+      "id": "05-04",
+      "severity": "blocker",
       "where": "content/m05/05-numbered-drawers.md:43–51,184,194; 06-nobody-in-between.md:153; lab.md:162",
       "claim": "The expected reset value 60 a0 is presented as an invariant and as proof that all wiring is right.",
       "evidence": "'This register should always say the same' and 'the wiring, the address and the byte order are right, whatever the weather.' TI Tables 6-10/11 and §6.5.3.8: AL is read-only and with POL=0 drops to 0 at the high threshold until the temperature falls below the low one. Clearing bit 5 of a0 gives 80: 60 80 without rewriting any setting. Lesson 4:158 itself says a loose V+ may let the chip 'answer as if all were well'. A sensible register reply does not inspect pin 1.",
       "suggestion": "Say what to expect at room temperature after reset, distinguish settings from status, and keep the physical supply check independent. Do not promise to store read-only bits when writing 01 60 e0.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Checked in SBOS397I, 6.5.3.5 and 6.5.3.8: R1/R0 and AL are read-only, AL drops at 80 and returns below 75 °C. Lesson 5 explains the alarm bit as a message from the chip, expects 60 a0 only in a normal room after power-up, names 60 80, and says that it proves nothing about pin 1. The answer about 01 60 e0 no longer promises to store read-only bits. Lesson 6, lab and recap changed too; 05-W09 and 05-W10 reworded."
     },
     {
-      "id": "05-05", "severity": "blocker",
+      "id": "05-05",
+      "severity": "blocker",
       "where": "content/m05/02-nine-ticks.md:3; 05-numbered-drawers.md:133,157,167; 07-two-bytes-to-degrees.md:173–176; quiz.json:143",
       "claim": "The text conflates no address ACK, a fake register filled with ff and actual all-ones data, implying the kernel filters out ff ff.",
       "evidence": "Lesson 7 on ff ff: 'For the first line, the kernel does that for you.' Lesson 6:61 says the Pi, not the chip, acknowledges received data. An address NACK gives an error before data; after an ACK, high data bits are just bits, not an address NACK. TI §6.5.1 requires P2–P7 zero: the drawers example 'name 9, read  ff ff' is not a specified TMP102 reply. Lesson 7:19 says the low four normal bits are always zero, yet decode ff ff produced −0.0625. Haiku actually wrote 'a missing chip looks like ff'.",
       "suggestion": "Separate these three cases at first use and in the quiz. Label register 9 and ff padding as simulator policy only. Explain that a normal TMP102 word ff f0 is valid, ff ff is not, and the arithmetic decoder alone does not validate that format.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Separated at first use: lesson 1 (a high wire alone says nothing), lesson 2 (NACK of the address: an error and no bytes; after an ACK a 1 is data), lesson 5 and the demo comment (ff ff is our own rule for the pretend chip), lesson 7 (table with ff f0, ff ff, 00 00; a missing chip is not in it because it sends no bytes; the decoder does not check the format). Header comments, lab requirement 2, walkthrough and quiz 11 and 12 say the same."
     },
     {
-      "id": "05-06", "severity": "blocker",
+      "id": "05-06",
+      "severity": "blocker",
       "where": "content/m05/10-how-good-is-the-number.md:11–21,27,145,149–151; tutorial.md:151",
       "claim": "Resolution is made a guarantee of detecting a change, and agreement of two uncalibrated thermometers is mistaken for accuracy.",
       "evidence": "Line 13 defines accuracy against 'the truth', but line 145 says to note the difference from an ordinary thermometer: 'That is the accuracy of the two together.' Two instruments with the same nonzero offset agree exactly while both are wrong. The table gives 'resolution | yes' for 0.3 °C warming, and line 27 promises flipping and an average 'closer to the truth'. TI §5.5's step size is not a bound on drift or noise. Even for the lesson's alternating 21 and 21.0625, with truth 21.001 the first reading is off by 0.001 and the mean by 0.03025 °C (scratch calculation).",
       "suggestion": "Call the bench result a difference, not a calibration. State the stable-offset and low-noise assumptions for comparisons. A fixed input may stay in one bin; averaging fresh noisy samples can reduce scatter, not guarantee a closer result. Keep the correct TI accuracy figures.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 10: the comparison rests on an error that stays the same, stated as experience and not as a datasheet promise; one step proves little. Averaging makes a number steadier, not true. The bench comparison is called a disagreement of two thermometers, with the reason why it is no accuracy. Accuracy figures checked in SBOS397I 5.5 and kept. The tutorial only relied on noticing changes, which stands."
     },
     {
-      "id": "05-07", "severity": "major",
+      "id": "05-07",
+      "severity": "major",
       "where": "content/m05/03-four-more-wires.md:47–67,83–92,104; qa/wired/m05.json 05-W26",
       "claim": "The single-row layout leaves no second ground hole for the proposed jumper, and the two-row alternative contradicts the row-number check.",
       "evidence": "In the lesson's drawing g8 is the pin, h8–j8 are under the breakout and f8 is the header ground wire. Step 2 asks for another wire to that same strip. Separately 'Each pin must stand in a different row' and 'V+ and GND are in different rows' conflict with putting six pins across the gap in rows 28–30; opposite strips can share a number without being joined.",
       "suggestion": "Prefer the documented already-grounded board. Check separate conducting strips, not just row numbers, and only describe layouts with enough accessible holes for every required connection. Confirm fit in W26.",
-      "status": "open"
+      "status": "fixed",
+      "response": "The second ground wire is gone with 05-01, so each strip needs one free hole. The text now speaks of strips instead of row numbers, also for the two-row breakout across the gap and in the checklist. Fit is asked for in 05-W26."
     },
     {
-      "id": "05-08", "severity": "major",
+      "id": "05-08",
+      "severity": "major",
       "where": "content/m05/10-how-good-is-the-number.md:29,108,153–155; lab.md:189; code/m05-i2c-sensor/tutorial/led_thermometer.cpp:16",
       "claim": "The lesson treats 250 ms as a lockout measured from the read and four readings per second as the chip's absolute maximum.",
       "evidence": "'Ask twice within 250 ms, and you get the same value twice.' The demo actually divides time since start by 250 ms. Reading ScriptedSensor({21.,21.0625}) after 225 ms and again 50 ms later printed '21 then 21.0625 in 50ms'. Lesson 5:172 gives 45 clocks/read at 100 kHz, so 100 full reads need at least 45 ms, not the exercise's 10 ms. Lab: 'the TMP102 measures no faster' conflicts with lesson 5:49 and TI §6.5.3.9 (8 Hz available).",
       "suggestion": "Use a free-running conversion timeline with two reads straddling an update, say 4 Hz by default, and use a feasible burst. Repeated values need not be the same conversion.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced from the demo's code: it divides the time since the start. Lesson 10 has a timeline of a free-running chip with two reads close together on both sides of an update; demo walk-through, answer 2 (50 ms instead of an impossible 10 ms) and recap follow. 'No faster' in lab and tutorial comment now says 'with its settings after power-up' or is gone."
     },
     {
-      "id": "05-09", "severity": "major",
+      "id": "05-09",
+      "severity": "major",
       "where": "content/m05/10-how-good-is-the-number.md:143 versus 06-nobody-in-between.md:176",
       "claim": "A tight loop of blocking sensor reads is said to occupy a full core throughout the wire transfer.",
       "evidence": "Lesson 10: 'keeps one of the four cores and the bus busy.' Lesson 6: 'Your program sleeps inside the `ioctl` until the transaction is over ... Linux gives the processor to others meanwhile.' The Pi rpi-6.12.y i2c-bcm2835.c transfer path waits for completion. Busy bus time is not CPU execution time.",
       "suggestion": "Explain unnecessary calls, wakeups and bus occupancy without promising full core utilization or a particular heating effect.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 10 now names the real price: a busy bus and about two thousand wake-ups a second (45 clocks per read at 100 kHz), and says that the program sleeps during each transaction, as in lesson 6. No heating or full-core claim."
     },
     {
-      "id": "05-10", "severity": "major",
+      "id": "05-10",
+      "severity": "major",
       "where": "code/m05-i2c-sensor/lab/solution/include/nk/i2c.hpp:48–67; content/m05/lab.md:27,52; lab/tests/test_i2c_sensor.cpp:342–346",
       "claim": "The Linux bus allocates or copies the entire request before checking the kernel's length limit.",
       "evidence": "Bytes result(n) and ByteWriter().u8(reg).bytes(data).take() precede message()'s 8192 check. Probing read_register(0x48,0,n) on /dev/null: 8193 and 70000 gave invalid_argument 'I2C message too long'; numeric_limits<size_t>::max() instead gave length_error 'cannot create std::vector larger than max_size()'. The tests only try 70000. The limit is known before either allocation.",
       "suggestion": "Check n > 8192 or data.size() > 8191 before building buffers, allowing for the pointer byte without overflowing an addition. Test both boundaries and SIZE_MAX; teach the order in the hints and walkthrough.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: SIZE_MAX gave length_error, and 70000 bytes were allocated first. check_length() now runs before any buffer: n up to 8192, data up to 8191, compared without an addition. Largest allocation for refused sizes is now 45 bytes (the error text). Tests cover 8192/8193/70000/SIZE_MAX and 8191/8192/70000. Private helpers only, the public interface is unchanged."
     },
     {
-      "id": "05-11", "severity": "major",
+      "id": "05-11",
+      "severity": "major",
       "where": "content/m05/tutorial.md:164–180,228–237 and code/m05-i2c-sensor/tutorial/led_thermometer.cpp:36–51,98",
       "claim": "One failed off request skips the other LEDs and is silently swallowed even on the normal exit path.",
       "evidence": "The destructor catches around one show(bench_, -1), which sets green, yellow, red in order. With show(bench,2) followed by a throwing green OutputPin and guard destruction: 'green.set failed; after guard red=1 yellow calls=1' (the initial show was the one yellow call). Compare m04/tutorial.md:202: 'If one LED fails, the others still get their request. Only then is the failure reported.'",
       "suggestion": "Use m04's independent off attempts, explicit checked shutdown on success and nonthrowing best effort on unwinding. Exercise failure at each pin with fakes.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: with green or yellow failing, red stayed on. The tutorial has all_off() like module 04: each LED gets its request, then the failure is reported; it runs explicitly at the end of run() and as best effort in the guard. Probe with a failure at each of the three pins: the others are off."
     },
     {
-      "id": "05-12", "severity": "major",
+      "id": "05-12",
+      "severity": "major",
       "where": "code/m05-i2c-sensor/tutorial/led_thermometer.cpp:81–98, lab/{starter,solution}/thermo.cpp and content/m05/tutorial.md",
       "claim": "The programs report success even when every reading is lost on standard output.",
       "evidence": "From the solution build, NK_SIM=1 ./lab_thermo regs >/dev/full, NK_SIM=1 ./lab_thermo 1 >/dev/full and NK_SIM=1 ./led_thermometer 1 >/dev/full each exited 0. std::endl flushes but the stream state is ignored. m04/tutorial.md:106 explicitly teaches checking output: 'Without them, a full disk would end with exit code 0.'",
       "suggestion": "Check flushed stdout on each reporting path, return nonzero with a diagnostic on failure and retain LED cleanup. Test with /dev/full.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: exit 0 three times. All three commands now print 'cannot write to standard output' and exit 1 with >/dev/full. The LEDs are still switched off by the guard. Tutorial text explains check_output."
     },
     {
-      "id": "05-13", "severity": "major",
+      "id": "05-13",
+      "severity": "major",
       "where": "content/m05/tutorial.md:344–368; code/m05-i2c-sensor/tutorial/led_thermometer.cpp:60–63,83–89",
       "claim": "The button walkthrough promises lossless events and at most one second of delay although the queue is bounded, presses are merged and the first drain follows two averages.",
       "evidence": "'keeps it until you read it ... up to a second late, and a press isn't lost.' The cited m03/06-edges-and-poll.md:26 says the latest 16 replace older events. Two press/release pairs on FakeInput followed by two calls printed 'two presses -> 1, next check 0'. Before the first call, both reference and now each do four sleeps of 250 ms.",
       "suggestion": "Explain the intended 'at least one queued press' behavior and the initial calibration delay. Do not promise real-time bounds or an action per press.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: two presses give one event. Step 5 says what is meant: at least one press since the last look, the latest 16 notes only, no counter, usually within about a second, about two seconds right after the start."
     },
     {
-      "id": "05-14", "severity": "major",
+      "id": "05-14",
+      "severity": "major",
       "where": "content/m05/tutorial.md:360,380 and qa/wired/m05.json 05-W24/05-W25",
       "claim": "The first warming instruction precedes the safe-touch rule, and the later bench check requires an intermediate color that the program can legitimately skip.",
       "evidence": "Step 5 already says 'warm the sensor with a finger until red is lit'; only step 6 says 'top of the small black chip with a dry finger ... Don't touch the pins.' Step 6 expects 'yellow, and then red', as does W25. Yet line 323 deliberately permits two levels at once, and levels printed '0.31   0       0' followed by '1.06   2       2'. A direct next_level(0,1.06) probe returned 2.",
       "suggestion": "Give the safe method before the first attempt, distinguish the processor fallback, and record the observed sequence and rise in W25. A fast jump can go straight to red; use gradual warming if the purpose is to see both thresholds.",
-      "status": "open"
+      "status": "fixed",
+      "response": "A Safety box with the two allowed ways of warming stands before the first attempt in step 5; step 6 refers to it and says that yellow may be skipped, and why. The processor fallback is named in step 5. 05-W24 and 05-W25 reworded: they record what was seen."
     },
     {
-      "id": "05-15", "severity": "major",
+      "id": "05-15",
+      "severity": "major",
       "where": "content/m05/quiz.json Q4, Q9, Q11; AUTHORING.md:94; hermes/WORKFLOW.md:99",
       "claim": "The blind result exceeds the ready limit and several answers can be selected without the lesson's reasoning.",
       "evidence": "box.py grade 05: blind 7/12 (Q2,3,4,5,8,9,11); limit 6. Q4 effectively gives 'One measurement was 21.0' in 'All eight values are 21.0'. Q9's only set matching m03/02-strips-and-pins.md:213 is '1, 3, 5, 9'. The blind reasons mark Q9 and Q11 as guesses; Q11 gives credit for predicting a throw without knowing the empty FakeI2cBus selected by open_bench(). The other correct answers need not all be leaks.",
       "suggestion": "Test the conversion boundary, a module-specific decision and the source of the error, with similarly plausible alternatives. Regrade fresh blind and taught trials after changes.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Q4, Q9 and Q11 are new: an update between fast reads, simulated against metric on a bench without a sensor, and which error text a FakeI2cBus in place of a closed bus gives. Whether the blind score falls to 6 or less can only a fresh blind trial show. That trial is the checker's step."
     },
     {
-      "id": "05-16", "severity": "major",
+      "id": "05-16",
+      "severity": "major",
       "where": "content/m05/05-numbered-drawers.md:55–63,126–133,170 and 06-nobody-in-between.md:61–76",
       "claim": "A learner can repeat the one-transaction rule and pass the lab without practising how the pointer changes when a data write is followed by a request for a different drawer.",
       "evidence": "Luna: 'you must select the register and read it in a single transaction'; lab passed, new task failed despite a blind pass. The public example writes 02 19 00 and immediately reads the same register; the lesson 6 animation starts each program with a one-byte selection. Neither makes the learner trace a change of target after a data write. The scores show a transfer gap, not proof of its cause.",
       "suggestion": "Add a short pencil exercise with the existing drawers: after 02 19 00, contrast a bare read with deliberately selecting and reading configuration 01. Name the pointer after each message and distinguish message contents from keeping the bus together.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 5 has a pencil exercise with the reviewer's case: 02 19 00, bare read, 01, read, with the finger after each message and the answer behind a fold. Lesson 6 says that after a write another register has to be named again, in the same transaction as the read. Whether this closes the transfer gap a new trial has to show."
     },
     {
-      "id": "05-17", "severity": "major",
+      "id": "05-17",
+      "severity": "major",
       "where": "code/m05-i2c-sensor/lab/tests/test_i2c_sensor.cpp:250–282 versus content/m05/lab.md:47",
       "claim": "The TODO 5 tests accept a non-sinusoidal sensor with a permanently zero timestamp.",
       "evidence": "Compiled the unchanged test file with a scratch sensor.hpp first on the include path. Kept the step increment, replaced the returned value by base_ + (step_ == 1 ? 0 : step_ == 46 ? -swing_ : swing_) and its time by 0. Result: '20/20 passed'; second reading 25 instead of 20.522642316338267. The tests check an increase and only steps 0, 15 and 45 modulo 60, never this timestamp.",
       "suggestion": "Check a non-extreme point using a tolerance, a current timestamp like TODO 3, and interleave two sensors mid-cycle to test independence.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: the staircase with time 0 passed 20/20. The tests now check a point between the extremes with a tolerance, a current timestamp, and two sensors read in turn. The same wrong sensor fails two cases."
     },
     {
-      "id": "05-18", "severity": "major",
+      "id": "05-18",
+      "severity": "major",
       "where": "content/m05/visuals/nine-ticks.html:834–838,893–894,1037; content/m05/02-nine-ticks.md:45–49",
       "claim": "The moving wire and its readout disagree, and a single final bit is labelled as the state for all seven address ticks.",
       "evidence": "Chromium, 360 px, call 0x49, Step twice. Sampling .sda-word.is-active / #val-sda / #val-pulls every 30 ms during step 2 gave 'high / low / the Pi' before 'high / high / nobody'. Settled display: 'tick 1 to 7', 'SDA is high', 'who pulls nobody' alongside 1001001. The Pi must pull for the zeros. setSdaVisual changes in flight but the text stays at the preceding step.",
       "suggestion": "Keep labels synchronized per bit or suppress transient values, and label the settled state 'tick 7' or 'after tick 7'. Describe that snapshot in the text too.",
-      "status": "open"
+      "status": "fixed",
+      "response": "One function now sets the wire and the three fields together, bit by bit. Sampled every 5 ms at 360 and 760 px for both addresses: no disagreement. The settled state is called tick 7, and status and written description say that it is the last of seven bits."
     },
     {
-      "id": "05-19", "severity": "major",
+      "id": "05-19",
+      "severity": "major",
       "where": "qa/wired/m05.json 05-W11 and 05-W14; content/m05/06-nobody-in-between.md:155–159 and 08-any-sensor.md:78,138",
       "claim": "The waiting checks demand identical outputs across measurements that may validly differ, and W14 cannot literally pass with a running clock.",
       "evidence": "W11 requires the two temperature bytes to be 'the same as raw_registers a moment before' despite free-running conversions. W14 says 'all other lines are the same' across a 20-second workload. Two local any_sensor runs printed 'temperature = -10 C   at 1798674144449' and 'temperature = -10 C   at 1798674362714'. Every line includes r.unix_ms. This checks output format, not the predicted heating.",
       "suggestion": "Compare metric, unit and scripted values excluding timestamps; for W11 compare format and plausible decoded values, recording elapsed time and any real change. Leave the checks waiting until observed.",
-      "status": "open"
+      "status": "fixed",
+      "response": "05-W11 compares format and a plausible value and notes both and the time between them; 05-W14 excludes the time. Lessons 6 and 8 say the same. All checks still wait, none was made."
     },
     {
-      "id": "05-20", "severity": "minor",
+      "id": "05-20",
+      "severity": "minor",
       "where": "content/m05/01-wire-nobody-pushes.md:143,167",
       "claim": "The self-check reuses the one-resistor current as a maximum even after introducing the breakout's parallel pull-up.",
       "evidence": "Line 167: 'the most that can flow is 1.8 mA.' Line 143: with a 4.7 kΩ pull-up as well, '2.5 mA'. Scratch calculation in mA: 3300/1800 = 1.83333, plus 3300/4700 gives 2.53546.",
       "suggestion": "Qualify 1.8 mA as the approximate contribution of the Pi pull-up alone and condition the combined estimate on the actual board resistors.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Answer 2 of lesson 1: about 1.8 mA through the Pi's own pull-up, and a little more if the breakout has pull-ups as well."
     },
     {
-      "id": "05-21", "severity": "minor",
+      "id": "05-21",
+      "severity": "minor",
       "where": "content/m05/02-nine-ticks.md:63,129",
       "claim": "Two adjacent address numbers are not enough evidence to shift them right.",
       "evidence": "'a chip seems to have two addresses that differ by one, shift right by 1.' The same lesson gives selectable 0x48 to 0x4b. TI Table 6-4 separates 0x48 and 0x49 by ADD0 strap, not R/W; shifting either produced 0x24.",
       "suggestion": "First identify a documented write/read address-byte pair such as 90/91. Never halve already seven-bit strap choices.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 2 asks for a documented write/read pair such as 0x90 and 0x91, and says that 0x48 and 0x49 are two real addresses that nobody shifts."
     },
     {
-      "id": "05-22", "severity": "minor", "from": "second reader",
+      "id": "05-22",
+      "severity": "minor",
+      "from": "second reader",
       "where": "content/m05/06-nobody-in-between.md:155–158 versus 04-two-sides-of-the-bus.md:138",
       "claim": "A learner who had to use the full path for i2cdetect hits the same PATH problem with i2ctransfer without the corresponding fallback.",
       "evidence": "Lesson 4 gives '/usr/sbin/i2cdetect'; lesson 6 only 'i2ctransfer -y 1 w1@0x48 0x00 r2'. Extracting Debian i2c-tools_4.4-2_arm64.deb with dpkg-deb -x located both under usr/sbin; the extracted usr/sbin/i2ctransfer -V printed 'i2ctransfer version 4.4'. This matters when /usr/sbin is absent from PATH, not on every shell.",
       "suggestion": "Give /usr/sbin/i2ctransfer as the fallback, not sudo.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 6 gives /usr/sbin/i2ctransfer and says that it needs no sudo. 05-W11 notes which was needed."
     },
     {
-      "id": "05-23", "severity": "minor",
+      "id": "05-23",
+      "severity": "minor",
       "where": "content/m05/09-one-bench.md:16,23,82,92–111; 10-how-good-is-the-number.md:3; code/m05-i2c-sensor/lab/solution/include/nk/bench.hpp:21–22",
       "claim": "The handoff blurs what is fixed about the interface with what is not guaranteed about a reading or its lifetime.",
       "evidence": "The header comment says 'declared (and destroyed) in this order' beside bus then temperature, while lesson 9:23 correctly says destruction is first temperature then bus. Line 82 says read 'works in every case', and lesson 10 says it 'gives you 23.3125, on every bench'. Lesson 9's own examples say 21, 23.3125 and 32.128 C; tutorial:228 explicitly has read() throw after startup.",
       "suggestion": "State that the expression is the same, the value and source vary and later errors propagate. Fix the comment to say reverse destruction order in the listing and matching headers.",
-      "status": "open"
+      "status": "fixed",
+      "response": "The header comment (netkit, solution, starter, listing in lesson 9) now says that the sensor is destroyed before the bus. Lesson 9 and 10: the line is the same on every bench, metric and value are not, and a later failure throws there."
     },
     {
-      "id": "05-24", "severity": "minor",
+      "id": "05-24",
+      "severity": "minor",
       "where": "content/m05/tutorial.md:164–168,217–221,239",
       "claim": "The claimed one-LED-at-any-time invariant is only true after show has finished.",
       "evidence": "'Only one LED is lit at any time'. The reproduced step 3 trace has '[yellow] ON' before '[red] off', then '[green] ON' before '[yellow] off'. Three independent calls in green/yellow/red order cause the overlap on downward transitions.",
       "suggestion": "Say one LED in each steady state and allow for the brief overlap, or switch unwanted outputs off before switching the new one on.",
-      "status": "open"
+      "status": "fixed",
+      "response": "show() now switches off first and then on, so the statement holds during transitions too. The trace in step 3 is from a new run; steps 1 to 5 were assembled from the text and compared."
     },
     {
-      "id": "05-25", "severity": "minor",
+      "id": "05-25",
+      "severity": "minor",
       "where": "code/m05-i2c-sensor/lab/{starter,solution}/thermo.cpp:37–41",
       "claim": "Malformed counts silently succeed or trigger a different number of samples than requested.",
       "evidence": "NK_SIM=1 ./lab_thermo bad and ./lab_thermo -3 produced no readings and exit 0; 1x produced one reading and exit 0. std::atoi accepts the prefix. The tutorial's parse_seconds at led_thermometer.cpp:66–73 checks the whole token and the range.",
       "suggestion": "Use the tutorial's full-token validation before opening the bench, preserve regs and the default count, and report invalid arguments.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced: bad and -3 gave nothing and exit 0. The whole word has to be a number from 1 up, checked before the bench is opened. bad, -3, 1x, 0, an overflow and an empty word now exit 1 with a message; regs and the default of 8 work as before."
     },
     {
-      "id": "05-26", "severity": "minor",
+      "id": "05-26",
+      "severity": "minor",
       "where": "content/m05/visuals/two-limits.html:231–233,470–484",
       "claim": "The slider can report that the right level stayed put when it actually changed.",
       "evidence": "Chromium 360 px: End gives 1.50, both level 2. Set #rise directly to 7: right counter advances and the lamp turns yellow, but the text says 'Rise 0.44. One limit: level 0. Two limits: still level 1, because the rise is not below the lower limit.' makeStatus chooses 'still' whenever the levels differ, regardless of rightChanged.",
       "suggestion": "Branch on rightChanged as well as differing levels. Include a jump across a band in the manual checks.",
-      "status": "open"
+      "status": "fixed",
+      "response": "The status has a case of its own for 'the right side moved, but not all the way': from 1.50 to 0.44 it says 'down to level 1, and no further, because the rise is not below 0.35'. Eleven jumps checked at 360 and 760 px."
     },
     {
-      "id": "05-27", "severity": "minor",
+      "id": "05-27",
+      "severity": "minor",
       "where": "content/m05/visuals/point-in-the-bits.html:686,704 and 07-two-bytes-to-degrees.md:24,32",
       "claim": "The two worked byte examples are worded as readings from specific places without identifying them as examples.",
       "evidence": "The visual says 'Two bytes from the desk' and 'Two bytes from a freezer'; the lesson repeats those origins. The start screens have no Simulation label, W10 and W13 are waiting and no wired reading substantiates those origins. AUTHORING.md:78 requires 'Simulation' for invented runs or output.",
       "suggestion": "Say these are example words for doing the arithmetic, not measurements from the bench; label the illustrated sensor output Simulation if retaining the locations.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Lesson 7 calls both words made-up examples and no measurements. The picture carries 'Simulation' and says 'A made-up example, above zero' and 'below zero'."
     }
   ]
 }

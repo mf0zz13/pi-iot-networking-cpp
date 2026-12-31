@@ -138,7 +138,7 @@ pulls low   pulls low   0      1.8 mA
 
 Look at the last two columns. If both pull, the wire is low, as with one. The current is the same 1.8 mA, because it all comes through the one resistor. Two chips can't hurt each other on this wire, whatever they do.
 
-> **Common mistake:** Believing that a 1 on the bus is something that a chip *sends*. A chip sends a 0 by pulling, and a 1 by doing nothing. So a missing chip, a chip without power and a chip that sends ones all look alike for a while. The next lesson shows how I2C tells them apart.
+> **Common mistake:** Believing that a 1 on the bus is something that a chip *sends*. A chip sends a 0 by pulling, and a 1 by doing nothing. So a high wire alone doesn't tell you whether a chip means a 1, or whether nobody is there. I2C settles that with a bit of its own, before any data travels. The next lesson shows it.
 
 Many breakout boards bring pull-ups of their own, often 4.7 kΩ. Beside the Pi's 1.8 kΩ that makes 1.3 kΩ together, and 3.3 V / 1300 Ω is 2.5 mA. An I2C chip has to be able to pull 3 mA, so one breakout fits. A handful of them on one bus would not.
 
@@ -164,7 +164,7 @@ Nobody pulls, so both are `hi`.
 
 2. Why must an I2C chip never push the wire up to 3.3 V, even if it wants to send a 1?
 
-<details><summary>Answer</summary>Another chip may be pulling the same wire to ground at that moment. Then 3.3 V and ground would be joined with no resistor in between. If the chip lets go, the pull-up lifts the wire, and the most that can flow is 1.8 mA.</details>
+<details><summary>Answer</summary>Another chip may be pulling the same wire to ground at that moment. Then 3.3 V and ground would be joined with no resistor in between. If the chip lets go, a pull-up lifts the wire, and resistors limit the current: about 1.8 mA through the Pi's own pull-up, and a little more if the breakout has pull-ups as well.</details>
 
 3. SDA is high, and SCL is low. Which bit is on the bus?
 

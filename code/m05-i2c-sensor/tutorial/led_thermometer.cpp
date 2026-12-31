@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -13,7 +14,7 @@
 
 using namespace std::chrono_literals;
 
-// The chip makes a new measurement four times a second. Asking faster returns the same number.
+// The chip makes a new measurement four times a second, so faster questions learn little.
 double average(nk::Sensor& sensor, int count) {
   double sum = 0;
   for (int i = 0; i < count; ++i) {
@@ -33,10 +34,26 @@ int next_level(int level, double rise) {
   return level;
 }
 
+// First the LEDs that must be dark, then the one that must be lit. So there are never two at once.
 void show(nk::Bench& bench, int level) {
-  bench.green->set(level == 0);
-  bench.yellow->set(level == 1);
-  bench.red->set(level == 2);
+  nk::OutputPin* const leds[] = {bench.green.get(), bench.yellow.get(), bench.red.get()};
+  for (int i = 0; i < 3; ++i) {
+    if (i != level) leds[i]->set(false);
+  }
+  leds[level]->set(true);
+}
+
+// If one LED fails, the others still get their request. Only then is the failure reported.
+void all_off(nk::Bench& bench) {
+  std::string problem;
+  for (nk::OutputPin* led : {bench.green.get(), bench.yellow.get(), bench.red.get()}) {
+    try {
+      led->set(false);
+    } catch (const std::exception& e) {
+      problem += std::string(problem.empty() ? "" : "; ") + e.what();
+    }
+  }
+  if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
 }
 
 // Leaves the breadboard dark when the program ends, also after an exception.
@@ -45,9 +62,9 @@ class DarkAtTheEnd {
   explicit DarkAtTheEnd(nk::Bench& bench) : bench_(bench) {}
   ~DarkAtTheEnd() {
     try {
-      show(bench_, -1);   // no LED has this level
+      all_off(bench_);
     } catch (const std::exception&) {
-      // a destructor must not throw
+      // a destructor must not throw, and all_off() has tried all three
     }
   }
   DarkAtTheEnd(const DarkAtTheEnd&) = delete;
@@ -73,12 +90,17 @@ int parse_seconds(std::string_view text) {
   return seconds;
 }
 
+void check_output() {
+  if (!std::cout) throw std::runtime_error("cannot write to standard output");
+}
+
 int run(int seconds) {
   nk::Bench bench = nk::open_bench();
   const DarkAtTheEnd guard(bench);
 
   const nk::Reading first = bench.temperature->read();
   std::cout << "watching " << first.metric << " in " << first.unit << std::endl;
+  check_output();
 
   double reference = average(*bench.temperature, 4);
   std::cout << std::fixed << std::setprecision(2) << "reference " << reference << std::endl;
@@ -94,7 +116,9 @@ int run(int seconds) {
     show(bench, level);
     std::cout << now << "  rise " << std::showpos << now - reference << std::noshowpos << "  level "
               << level << std::endl;
+    check_output();
   }
+  all_off(bench);   // here a failure is reported, and the guard could not do that
   return 0;
 }
 

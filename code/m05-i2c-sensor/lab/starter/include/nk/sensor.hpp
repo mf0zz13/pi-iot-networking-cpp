@@ -39,6 +39,7 @@ struct Sensor {
 
 // The TMP102 sends 12 bits, most significant first, at the top of two bytes:
 //   TTTTTTTT TTTT0000     one step is 1/16 degree Celsius; negative values: two's complement
+// This only calculates. It does not check that the lowest four bits are 0.
 inline double decode_tmp102(ByteView two_bytes) {
   // TODO 1: refuse anything but exactly 2 bytes with a ParseError. Then join the bytes, keep the
   // upper 12 bits, read them as a signed 12-bit number and convert the steps to degrees.

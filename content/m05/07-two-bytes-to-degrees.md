@@ -1,6 +1,6 @@
 # Two bytes to degrees
 
-**Where we are.** Lesson 6 brought `17 50` from the sensor to your screen, in one transaction. Module 04 promised you a real sensor with a number of 12 bits. Here it is. You decode it with the pencil first, and then in C++, also for temperatures that your room will never have.
+**Where we are.** Lesson 6 brought two bytes from the sensor to your screen, in one transaction. Module 04 promised you a real sensor with a number of 12 bits. Here it is. You decode it with the pencil first, and then in C++, also for temperatures that your room will never have.
 
 ## Counting lines on a thermometer
 
@@ -21,7 +21,7 @@ The count has 12 bits, and bytes come in eights. So the chip sends two bytes, an
 
 ## Three steps with the pencil
 
-`17 50`, from the desk:
+Two examples to calculate with. They are made up, and no measurements from our bench. First `17 50`, as on a warm desk:
 
 ```text
  1. join           17 50   ->  1750
@@ -29,7 +29,7 @@ The count has 12 bits, and bytes come in eights. So the chip sends two bytes, an
  3. divide by 16   373/16  =   23.3125 degrees
 ```
 
-`f6 00`, from a freezer:
+Then `f6 00`, as in a freezer:
 
 ```text
  1. join           f6 00   ->  f600
@@ -53,7 +53,7 @@ That is a quick test at the bench. Read the first byte of a dump, and you know t
 ```visual
 file: point-in-the-bits.html
 caption: Go through 17 50, then through f6 00. Watch the top bit in step 3 and the point in step 4.
-text: Two bytes are shown as 16 cards with one bit each, and fields show what you calculate from them. You choose between 17 50, from the desk, and f6 00, from a freezer. The lowest four bits are the empty ones, and they are marked. There are four steps: the three from the paper, with the sign as a step of its own.
+text: Two bytes are shown as 16 cards with one bit each, and fields show what you calculate from them. Both pairs are made-up examples, and the picture is marked as a simulation. You choose between 17 50, above zero, and f6 00, below zero. The lowest four bits are the empty ones, and they are marked. There are four steps: the three from the paper, with the sign as a step of its own.
   17 50 is 0001 0111 0101 0000. Step 1, join: the two bytes become one row, 1750.
   Step 2, drop 4 bits: the row moves four places to the right, and the four empty bits fall off. What is left is 0001 0111 0101, in hex 175, and that is 373.
   Step 3, the sign: the top bit is 0, so it stays at 373 steps.
@@ -72,7 +72,7 @@ C++ knows signed numbers of 16 bits. Can't `static_cast<std::int16_t>` find the 
  0f60   =  0000 1111 0110 0000     bit 15 is 0: positive!
 ```
 
-A 16-bit type looks for its sign in bit 15. The shift has moved our sign bit down to bit 11, and a 0 has taken its place. So the cast returns 3936. That is "a width for which C++ has no type", and you wrote the tool for it yourself: `sign_extend(value, 12)`.
+A 16-bit type looks for its sign in bit 15. The shift has moved our sign bit down to bit 11, and a 0 has taken its place. So the cast returns 3936. C++ has signed types of 8, 16 and 32 bits, and none of 12. Somebody has to say where the sign sits, and you wrote the tool for that yourself: `sign_extend(value, 12)`. The 12 means: the top bit is number 11.
 
 > **Common mistake:** Forgetting the sign altogether. The program works all summer, passes every test on your desk, and reports 246 °C on the first cold night. You can't find this bug by looking at the thermometer in your room. You find it with bytes that you make up.
 
@@ -166,16 +166,19 @@ e7 00   e70   3696    -400         -25            231
 
 ## Two answers that look like weather
 
-Some bytes decode well, and are no measurement at all:
+Some bytes decode well, and are perhaps no measurement at all:
 
-| Bytes | Decode to | Where they can come from |
+| Bytes | Decode to | What they are |
 |---|---|---|
-| `ff ff` | −0.0625 °C | nobody pulled SDA low (lesson 1) |
-| `00 00` | 0 °C | the chip got its power a moment ago, and hasn't measured yet |
+| `ff f0` | −0.0625 °C | a proper answer: a little below zero |
+| `ff ff` | −0.0625 °C | no proper answer: the lowest four bits must be 0. Our pretend chip says this for a register that it doesn't have (lesson 5) |
+| `00 00` | 0 °C | a proper answer at 0 °C. But the chip says the same right after power-up, before its first measurement |
 
-−0.0625 °C is a perfectly believable winter temperature. **The number can't tell you that something is wrong.** So a silent chip has to become an error on the bus, in the ninth tick, long before anybody decodes anything. For the first line, the kernel does that for you.
+−0.0625 °C is a perfectly believable winter temperature. **The number can't tell you that something is wrong.** And the decoding doesn't check it for you: it drops the lowest four bits without a look.
 
-The second one lasts only for a small part of a second after power-up. Linux needs far longer to start, so you won't see it on your board. If you ever switch a sensor on while the Pi is running, wait a moment before you believe it.
+A missing chip is not in this table, because it sends no bytes. Its silence is noticed in the ninth tick of the address, the kernel reports an error, and there is nothing to decode (lesson 6). That is why your program must never turn such an error into a number.
+
+The last line of the table lasts only for a small part of a second after power-up. Linux needs far longer to start, so you won't see it on your board. If you ever switch a sensor on while the Pi is running, wait a moment before you believe it.
 
 > **Pi 4B limit:** The `char` of the Pi has no sign (module 04, lesson 6). If you kept these two bytes in plain `char`s, the program would give other results on a PC than here. `std::uint8_t` is the same everywhere.
 
@@ -193,12 +196,12 @@ The second one lasts only for a small part of a second after power-up. Linux nee
 
 3. The first byte of a dump is `ff`, and the second is unreadable. What do you know about the temperature?
 
-<details><summary>Answer</summary><code>ff</code> is −1, and the fraction can only add to it. So the temperature lies between −1 °C and −0.0625 °C. Or nobody answered, and these are no measurement.</details>
+<details><summary>Answer</summary><code>ff</code> is −1, and the fraction can only add to it. So the temperature lies between −1 °C and −0.0625 °C. If the second byte was <code>ff</code> as well, it was no proper answer, because its lowest four bits must be 0.</details>
 
 ## Recap
 
 - Join the bytes, drop four bits, mind the sign of 12 bits, divide by 16.
 - A cast to 16 bits finds the sign only before the shift.
-- `ff ff` and `00 00` decode to believable temperatures. Errors have to be noticed on the bus.
+- `ff ff` and `00 00` decode to believable temperatures. A missing chip has to be noticed on the bus, because no number shows it.
 
 You can now read *this* sensor. The rest of your program shouldn't have to know which one it is.

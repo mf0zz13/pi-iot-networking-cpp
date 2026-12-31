@@ -719,14 +719,14 @@
     '48': [
       'The bus rests, and both wires are high. The Pi wants to write to address 0x48.',
       'Start: the Pi pulls SDA low while SCL is high. Every chip on the bus wakes up.',
-      'Ticks 1 to 7: the address, most significant bit first. All seven bits agree, so the TMP102 is meant.',
+      'Ticks 1 to 7: the address, most significant bit first. All seven agree, so the TMP102 is meant. After tick 7, a 0, SDA is low.',
       'Tick 8: the direction. 0 means that the Pi will write.',
       'Tick 9: the Pi lets go and listens. The TMP102 pulls SDA low. That is the ACK.'
     ],
     '49': [
       'The bus rests, and both wires are high. The Pi wants to write to address 0x49.',
       'Start: the Pi pulls SDA low while SCL is high. Every chip on the bus wakes up.',
-      'Ticks 1 to 7: the address, most significant bit first. The seventh bit differs, so the TMP102 is not meant and stays quiet.',
+      'Ticks 1 to 7: the address, most significant bit first. The seventh differs, so the TMP102 stays quiet. After tick 7, a 1, SDA is high.',
       'Tick 8: the direction. 0 means that the Pi will write.',
       'Tick 9: the Pi lets go and listens. Nobody pulls, and SDA goes high. The silence is the answer.'
     ]
@@ -809,6 +809,14 @@
     sdaLaneEl.setAttribute('aria-label', 'SDA wire: ' + level);
   }
 
+  // The wire and the fields below it always say the same: this is the only place that sets them.
+  function showLine(tick, level, pulls) {
+    setSdaVisual(level);
+    valTickEl.textContent = tick;
+    valSdaEl.textContent = level;
+    valPullsEl.textContent = pulls;
+  }
+
   function setSlotEmpty(el, label) {
     el.className = 'slot is-empty';
     el.textContent = '';
@@ -832,10 +840,11 @@
       return { tick: 'start', sda: 'low', pulls: 'the Pi', learns: '-' };
     }
     if (s === 2) {
+      // The picture after the last of the seven address bits: 0 for 0x48, 1 for 0x49.
       if (c === '48') {
-        return { tick: '1 to 7', sda: 'low', pulls: 'the Pi', learns: '-' };
+        return { tick: '7', sda: 'low', pulls: 'the Pi', learns: '-' };
       }
-      return { tick: '1 to 7', sda: 'high', pulls: 'nobody', learns: '-' };
+      return { tick: '7', sda: 'high', pulls: 'nobody', learns: '-' };
     }
     if (s === 3) {
       return { tick: '8', sda: 'low', pulls: 'the Pi', learns: '-' };
@@ -870,7 +879,7 @@
       setSlotEmpty(piSlots[8], 'Pi tick 9, ack: empty');
     }
 
-    setSdaVisual(info.sda);
+    showLine(info.tick, info.sda, info.pulls);
 
     for (let i = 0; i < 7; i++) {
       if (s >= 2) {
@@ -889,9 +898,6 @@
     }
     setSlotEmpty(heardSlots[8], 'heard tick 9, ack: empty');
 
-    valTickEl.textContent = info.tick;
-    valSdaEl.textContent = info.sda;
-    valPullsEl.textContent = info.pulls;
     valLearnsEl.textContent = info.learns;
     statusEl.textContent = STATUS_TEXT[c][s];
   }
@@ -1034,7 +1040,7 @@
           i * stagger,
           token,
           function () {
-            setSdaVisual(bit === 1 ? 'high' : 'low');
+            showLine(String(i + 1), bit === 1 ? 'high' : 'low', bit === 1 ? 'nobody' : 'the Pi');
           },
           function () {
             setSlotCard(dst, bit, 'normal', 'heard bit ' + (i + 1) + ': ' + bit);
@@ -1058,7 +1064,7 @@
         0,
         token,
         function () {
-          setSdaVisual('low');
+          showLine('8', 'low', 'the Pi');
         },
         function () {
           finishStep(3);
@@ -1077,7 +1083,9 @@
           1400,
           0,
           token,
-          null,
+          function () {
+            showLine('9', 'low', 'the TMP102');
+          },
           function () {
             finishStep(4);
           }

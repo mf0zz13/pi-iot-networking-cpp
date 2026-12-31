@@ -1,0 +1,88 @@
+{
+ "student": "luna",
+ "module": "05",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-30T18:34:05-05:00",
+  "session": "local-6c17985294b53e48563eb5ccec129da4a253330c42e0c8c91aba59df2299dfce",
+  "started": "2026-12-30T18:23:42-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "05",
+  "score": 10,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    3,
+    4
+   ]
+  },
+  "wrong": [
+   5,
+   12
+  ]
+ },
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "20/20",
+  "test_runs": 1,
+  "learned": [
+   "I2C works because each device can pull a shared line down or let go, and pull-ups make a released line read high. The address call includes an acknowledge bit so silence can be detected.",
+   "A register read has to name a slot and read it in one transaction; otherwise another program can change the chip's remembered slot in between. The two returned bytes need their own signed-width decoding before conversion to degrees.",
+   "A common Sensor interface lets real, simulated and CPU sensors fit the same program, while readings carry metric, value, unit and time. Finer resolution is not the same as accuracy, and averaging needs fresh samples and cannot fix a bad value."
+  ],
+  "explain_back": [
+   "On I2C, devices share two wires by either pulling low or releasing them; pull-ups make released wires read as 1. The Pi calls a chip by address and checks whether it acknowledges.",
+   "A chip usually has numbered registers, and you must select the register and read it in a single transaction so another program cannot change the selection. Then the bytes must be decoded using the sensor's actual bit layout and signed width.",
+   "A Sensor interface hides whether readings come from hardware, a simulation, or the processor, and a Reading keeps the number's meaning with it. Resolution, accuracy, and averaging are different: extra digits don't guarantee truth, and repeated samples only help when new measurements exist."
+  ],
+  "confusing": [
+   {
+    "where": "read/06-nobody-in-between.md — How to say it to Linux",
+    "what": "I had to keep reminding myself that one ioctl containing both messages is what prevents an interruption; two calls leave a gap."
+   },
+   {
+    "where": "read/07-two-bytes-to-degrees.md — The cast that comes too late",
+    "what": "I initially found it hard to see why shifting four bits changes which bit is the sign; the value must be sign-extended at 12-bit width."
+   },
+   {
+    "where": "read/09-one-bench.md — What open_bench() decides",
+    "what": "I had to distinguish whether the whole bench is simulated from which sensor is in use; a real bench can fall back to the CPU sensor."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "I used std::copy_n and ByteWriter::take while implementing the lab; the course pointed to these patterns but did not fully teach their APIs."
+  ],
+  "errors_found": [],
+  "hardest_step": "Keeping the Linux I2C message buffers alive for the whole ioctl while assembling a register write.",
+  "task_notes": "Lesson 5's numbered registers and lesson 6's one-transaction rule helped: I select probe slot 0 and read slot 1 in the same exchange. I missed the exact bit-field interpretation at first; bit 0 is presence, bit 1 is ignored, and the signed 14-bit quarter-mm field is bits 15..2, so sign extension must happen after shifting."
+ },
+ "evidence": {
+  "pack_id": "e473a15cdf7e4440b99c8cee97f1c63a",
+  "pack": "sha256:9c0cfebf4f61eea6699915e0fd39b395387ffa021d134514844fc820040274b7",
+  "source": "sha256:270efb8e445f5d10b5d6c86e680c025f8d84713519c82144b8eab37006a4fbcb",
+  "revision": "bd2081c2c84e2c1090346066aa4538a2d97aac6d",
+  "graded": "2026-12-30T18:36:42-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

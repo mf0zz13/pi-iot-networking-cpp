@@ -1,6 +1,6 @@
 # Nine ticks: how the Pi calls a chip
 
-**Where we are.** Lesson 1 gave you two wires that several chips can share without harm, and one worry: a chip that is missing looks like a chip that sends ones. Before any data travels, the Pi has to call one certain chip and find out whether it is there. This lesson follows that call, bit by bit.
+**Where we are.** Lesson 1 gave you two wires that several chips can share without harm, and one question: if a wire is high, does somebody mean a 1, or is nobody there? Before any data travels, the Pi has to call one certain chip and find out whether it is there. This lesson follows that call, bit by bit.
 
 ## A corridor with numbered doors
 
@@ -37,14 +37,14 @@ Now come nine ticks:
 
 This one bit makes I2C pleasant to work with. Software can't tell whether an LED is connected. It can ask an I2C chip. In the lab you turn the missing answer into a C++ exception.
 
-After the address the data follows, one byte and one ACK at a time. At the end the Pi lets SDA rise while SCL is high. That is **stop**, and the bus rests again.
+If tick 9 of the address stays high, the call ends there. No data follows, and your program gets an error and no bytes. If the chip has answered, the data follows, one byte and one ACK at a time. From then on a 1 in a data byte is a 1 that the chip means, and no sign of a missing chip. At the end the Pi lets SDA rise while SCL is high. That is **stop**, and the bus rests again.
 
 ```visual
 file: nine-ticks.html
 caption: Before the last step: who will move SDA in tick 9? Then call 0x49, and compare.
 text: Above is the Pi with nine places for the nine ticks: seven address bits, the direction bit, and an empty place for the ack. Below is the TMP102, with its own address 1001000 (that is 0x48) and nine places for what it hears. Between them runs the wire SDA, which is high or low. You choose whether the Pi calls 0x48 or 0x49, and there are four steps. At the start the bus rests, and SDA is high.
   Step 1, start: the Pi pulls SDA low while SCL is high. Every chip wakes up.
-  Step 2, ticks 1 to 7: the seven address bits go down to the chip, most significant bit first. With 0x48 they are 1001000, and all of them agree with the chip's own address. With 0x49 they are 1001001: the seventh bit differs, so the TMP102 is not meant and stays quiet.
+  Step 2, ticks 1 to 7: the seven address bits go down to the chip, most significant bit first. With 0x48 they are 1001000, and all of them agree with the chip's own address. With 0x49 they are 1001001: the seventh bit differs, so the TMP102 is not meant and stays quiet. The fields follow bit by bit: for each 0 the Pi pulls and SDA is low, and for each 1 nobody pulls and SDA is high. When the step is over, they show tick 7, the last of the seven: low for 0x48, high for 0x49.
   Step 3, tick 8: the direction bit 0 goes down. It means that the Pi will write.
   Step 4, tick 9: the Pi lets go of SDA and listens. With 0x48 the TMP102 pulls SDA low, and a 0 goes up to the Pi. That is the ACK: somebody is there. With 0x49 nobody pulls. SDA goes high, and the Pi reads a 1. That is the NACK: nobody is there.
   In the first eight ticks every bit goes from the Pi to the chip. In the ninth the only bit goes the other way, or none comes at all.
@@ -60,7 +60,7 @@ The Pi sends the address and the direction bit together, as one byte. So the add
  0x48, read      =  1001 0001   = 0x91
 ```
 
-> **Common mistake:** Taking `0x90` for the address. Some web pages and older libraries give the whole byte and call it the "8-bit address". Linux always wants the 7 bits: `0x48`. If a number from a web page is above `0x77`, or a chip seems to have two addresses that differ by one, shift right by 1.
+> **Common mistake:** Taking `0x90` for the address. Some web pages and older libraries give the whole byte and call it the "8-bit address". Linux always wants the 7 bits: `0x48`. You recognize the byte by its partner: the page calls an even number the write address and the next one the read address, like `0x90` and `0x91`. Shift either of them right by 1. Two neighbours alone prove nothing. `0x48` and `0x49` are two real 7-bit addresses, for two settings of the same kind of chip, and you shift neither.
 
 **On paper.** Another sensor has the address `0x76`. Which byte does the Pi send before it reads from it? The answer is in question 1.
 
@@ -126,7 +126,7 @@ call         bits        byte   9th tick
 
 The last line calls an address where nobody lives. No error message travels over the wire. The silence *is* the message.
 
-> **On the bench:** Wire nothing yet. Take your breakout board and find six labels: `V+` (some boards print `VCC` or `3V3`), `GND`, `SDA`, `SCL`, `ADD0` and `ALT` (or `ALERT`). The first four are power and bus. `ADD0` chooses between four addresses, `0x48` to `0x4b`. Most boards join it to GND, and that means `0x48`. `ALT` is an alarm output that we don't use.
+> **On the bench:** Wire nothing yet. Take your breakout board and find six labels: `V+` (some boards print `VCC` or `3V3`), `GND`, `SDA`, `SCL`, `ADD0` and `ALT` (or `ALERT`). The first four are power and bus. `ADD0` chooses the address by what it is joined to: GND gives `0x48`, V+ `0x49`, SDA `0x4a`, SCL `0x4b`. On most breakouts the maker has already joined it to one of them, on the board itself. Find that line in the description of yours. We need `0x48`, and lesson 3 says what to do if you read something else, or nothing. `ALT` is an alarm output that we don't use.
 
 ## Check yourself
 
@@ -136,7 +136,7 @@ The last line calls an address where nobody lives. No error message travels over
 
 2. A library's example uses `0x92` and `0x93` for a TMP102. Which address do you give to Linux, and is it our chip?
 
-<details><summary>Answer</summary><code>0x92 &gt;&gt; 1</code> is <code>0x49</code>. The two numbers are the write byte and the read byte of the same chip. It isn't our address: on that board, <code>ADD0</code> was not joined to GND.</details>
+<details><summary>Answer</summary><code>0x92 &gt;&gt; 1</code> is <code>0x49</code>. The two numbers are the write byte and the read byte of the same chip. It isn't our address: on that board, <code>ADD0</code> is joined to <code>V+</code>.</details>
 
 3. In the ninth tick, SDA is high. Did the chip send a 1?
 

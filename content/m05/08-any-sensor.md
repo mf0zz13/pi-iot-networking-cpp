@@ -135,7 +135,7 @@ A freezer, a wave and a real processor, through one function. The last line is a
 
 > **Coming from C#:** `Sensor` is your `interface ISensor`. A `Reading` would be a `record struct`: plain values that belong together, copied when you pass them on. In C++ a plain `struct` does that by itself.
 
-> **On the bench:** Give the processor some work, and see its number change. Run `./build/m05/any_sensor`. Then run `timeout 20 sh -c 'cat /dev/zero > /dev/null'`: it copies zeros into nothing, and `timeout` stops it after 20 seconds. Run `any_sensor` again at once. Only the last line has changed much.
+> **On the bench:** Give the processor some work, and see its number change. Run `./build/m05/any_sensor`. Then run `timeout 20 sh -c 'cat /dev/zero > /dev/null'`: it copies zeros into nothing, and `timeout` stops it after 20 seconds. Run `any_sensor` again at once. Compare the last lines: the processor has become warmer. In the other lines only the time has changed, because every reading carries its own.
 
 ## Check yourself
 

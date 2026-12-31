@@ -14,7 +14,7 @@
   {
    "id": "05-W02",
    "place": "02-nine-ticks.md › Run it › 1",
-   "what": "Lesson 2: the real breakout board has six pins with labels like V+ (or VCC, 3V3), GND, SDA, SCL, ADD0, ALT (or ALERT). Note the order and whether they are in one row or two, and whether its description says that ADD0 is joined to GND",
+   "what": "Lesson 2 and 3, BEFORE anything is wired: the real breakout board has six pins with labels like V+ (or VCC, 3V3), GND, SDA, SCL, ADD0, ALT (or ALERT). Note the order, whether they are in one row or two, and word for word what its description says about ADD0 or the address. Only 'address 0x48' or 'ADD0 joined to GND' lets the wiring go on. No wire is ever put on ADD0",
    "needs": [
     "hands"
    ],
@@ -87,7 +87,7 @@
   {
    "id": "05-W09",
    "place": "05-numbered-drawers.md › Run it › 1",
-   "what": "Lesson 5, against the TMP102 datasheet of Texas Instruments: configuration after power-up 60 a0; rates 00 = every 4 s, 01 = 1, 10 = 4, 11 = 8 per second; 11 in the width bits = 12 bits; supply 1.4 to 3.6 V; four addresses 0x48 to 0x4b; accuracy typically 0.5 and at most 2 degrees from -25 to 85 °C (lesson 10); alarm limits after power-up 75 and 80 °C",
+   "what": "Lesson 5, against the TMP102 datasheet of Texas Instruments (SBOS397I): configuration after power-up 60 a0; rates 00 = every 4 s, 01 = 1, 10 = 4, 11 = 8 per second; 11 in the width bits = 12 bits, read-only; alarm bit AL read-only, 1 until the upper limit is reached, then 0 until the temperature is below the lower one; supply 1.4 to 3.6 V; ADD0 on GND, V+, SDA, SCL = 0x48, 0x49, 0x4a, 0x4b; accuracy typically 0.5 and at most 2 degrees from -25 to 85 °C (lesson 10); alarm limits after power-up 75 and 80 °C",
    "needs": [
     "hands"
    ],
@@ -97,7 +97,7 @@
   {
    "id": "05-W10",
    "place": "06-nobody-in-between.md › Run it › 1",
-   "what": "Lesson 6: './build/m05/raw_registers' prints the temperature (first byte near the room's whole degrees) and the configuration 60 a0, in the layout of the lesson",
+   "what": "Lesson 6: './build/m05/raw_registers' prints the temperature (first byte near the room's whole degrees) and, at room temperature after power-up, the configuration 60 a0, in the layout of the lesson",
    "needs": [
     "sensor"
    ],
@@ -107,7 +107,7 @@
   {
    "id": "05-W11",
    "place": "06-nobody-in-between.md › Run it › 2",
-   "what": "Lesson 6: 'i2ctransfer -y 1 w1@0x48 0x00 r2' prints two bytes like 0x17 0x50, the same as raw_registers a moment before",
+   "what": "Lesson 6: 'i2ctransfer -y 1 w1@0x48 0x00 r2' prints two bytes in the form 0x17 0x50. Decoded, they are a plausible room temperature, near that of raw_registers just before. The chip goes on measuring, so the bytes need not be equal: note both values and the time between them. Also note whether the shell finds the command without /usr/sbin",
    "needs": [
     "sensor"
    ],
@@ -139,7 +139,7 @@
   {
    "id": "05-W14",
    "place": "08-any-sensor.md › Run it › 1",
-   "what": "Lesson 8: any_sensor before and right after 'timeout 20 sh -c ...' on one core: cpu_temperature is clearly higher the second time, all other lines are the same. Needs no wired part",
+   "what": "Lesson 8: any_sensor before and right after 'timeout 20 sh -c ...' on one core: cpu_temperature is higher the second time (note both). In the other lines metric, value and unit are the same, and only the time at the end differs. Needs no wired part",
    "needs": [
     "hands"
    ],
@@ -183,7 +183,7 @@
   {
    "id": "05-W18",
    "place": "10-how-good-is-the-number.md › Run it › 1",
-   "what": "Lesson 10: './build/m05/sample' without NK_SIM: the first three lines as printed; the last one, untouched, has low and high one or two steps of 0.0625 apart",
+   "what": "Lesson 10: './build/m05/sample' without NK_SIM: the first three lines as printed; in the last one, untouched, low and high are the same or one or two steps of 0.0625 apart",
    "needs": [
     "sensor",
     "leds"
@@ -194,7 +194,7 @@
   {
    "id": "05-W19",
    "place": "10-how-good-is-the-number.md › Run it › 2",
-   "what": "Lesson 10: sample while breathing on the sensor: low and high clearly farther apart. After ten minutes beside an ordinary thermometer, away from the Pi: note the difference",
+   "what": "Lesson 10: sample while breathing on the sensor: low and high clearly farther apart. After ten minutes beside an ordinary thermometer, away from the Pi: note the difference. It is a difference between two instruments, and no measurement of the accuracy",
    "needs": [
     "sensor",
     "leds",
@@ -250,7 +250,7 @@
   {
    "id": "05-W24",
    "place": "tutorial.md › Step 5: A new reference at the press of a button › 1",
-   "what": "Tutorial, step 5: red lit by a warm finger, one press of the button: within about a second 'new reference', then a rise near +0.00, level 0 and green",
+   "what": "Tutorial, step 5: red lit by breath or by a dry finger on the top of the chip, never on the pins. One press of the button more than three seconds after the start: 'new reference' with the next line, usually within about a second, then a rise near +0.00, level 0 and green",
    "needs": [
     "sensor",
     "leds",
@@ -262,7 +262,7 @@
   {
    "id": "05-W25",
    "place": "tutorial.md › Step 6: Take it for a walk › 1",
-   "what": "Tutorial, step 6, with the TMP102: a finger on the chip brings yellow and then red; without it the display goes back to green, more slowly. Note both times. At the end all LEDs are dark",
+   "what": "Tutorial, step 6, with the TMP102: a dry finger on the top of the chip lets the rise grow until red is lit. Yellow may come first or be skipped, both are right: note the lines, the levels and how fast the rise grew. A second time with gentle breath from a hand's width away: is yellow seen? Left alone, the display goes back to green. Note the times up and down. At the end all LEDs are dark",
    "needs": [
     "sensor",
     "leds",
@@ -273,7 +273,7 @@
   },
   {
    "id": "05-W26",
-   "what": "Lesson 3, the place: the real breakout fits into g8 to g13 with column f free for the wires, beside the yellow LED's parts; or, with two rows of three pins, across the gap in rows 28 to 30. The order of the steps can be followed as written, and wires in rows 8 to 13 reach pins 1, 3, 5 and 9",
+   "what": "Lesson 3, the place: the real breakout fits into g8 to g13 with column f free for the wires, beside the yellow LED's parts; or, with two rows of three pins, across the gap in rows 28 to 30. Every pin stands on a strip of its own, and for each of the four wires a hole is free on its pin's strip. ADD0 and ALT get no wire. The order of the steps can be followed as written, and wires in rows 8 to 13 reach pins 1, 3, 5 and 9",
    "needs": [
     "sensor",
     "leds",
@@ -304,7 +304,7 @@
   },
   {
    "id": "05-W29",
-   "what": "Lesson 6, real driver: with SDA taken out, raw_registers ends with 'Remote I/O error' (EREMOTEIO), as the table and quiz 7 say",
+   "what": "Lessons 4 and 6, real driver: with SDA taken out, i2cdetect shows only '--' and raw_registers ends with 'Remote I/O error' (EREMOTEIO), as both tables and quiz 7 say",
    "needs": [
     "sensor",
     "hands"

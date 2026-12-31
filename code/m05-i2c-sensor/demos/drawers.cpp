@@ -22,7 +22,7 @@ class PretendChip {
   // Sends what the named register holds.
   Bytes read() const {
     const auto found = registers_.find(pointer_);
-    if (found == registers_.end()) return {0xFF, 0xFF};   // nobody pulls the wire low: all ones
+    if (found == registers_.end()) return {0xFF, 0xFF};   // our own rule for a drawer that isn't there
     return found->second;
   }
 

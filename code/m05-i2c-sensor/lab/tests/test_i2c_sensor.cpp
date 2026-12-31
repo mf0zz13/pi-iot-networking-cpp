@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdlib>
 #include <functional>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,6 +41,7 @@ struct Message {
 };
 static int transactions = 0;
 static int failure = 0;   // if not 0: every transaction fails with this errno
+static unsigned left_out = 0;   // so many messages at the end are not carried out
 static std::vector<Message> seen;
 
 // Answers every read with a0 a1 a2 …, and remembers what your code asked for.
@@ -57,7 +59,8 @@ extern "C" int ioctl(int, unsigned long command, ...) noexcept {
     errno = failure;
     return -1;
   }
-  for (unsigned i = 0; i < request->nmsgs; ++i) {
+  const unsigned carried_out = request->nmsgs - std::min(left_out, request->nmsgs);
+  for (unsigned i = 0; i < carried_out; ++i) {
     const i2c_msg& m = request->msgs[i];
     if (m.addr != 0x48) {
       errno = EREMOTEIO;   // what the Pi's driver reports when nobody answers
@@ -72,7 +75,7 @@ extern "C" int ioctl(int, unsigned long command, ...) noexcept {
     seen.push_back(copy);
   }
   errno = 0;
-  return static_cast<int>(request->nmsgs);   // like the real one: the number of messages
+  return static_cast<int>(carried_out);   // like the real one: how many messages were carried out
 }
 
 // The real read(), but the part of your buffer that it did not fill is full of sevens.
@@ -86,6 +89,7 @@ extern "C" ssize_t read(int fd, void* buffer, std::size_t size) {
 static nk::LinuxI2cBus fresh_bus() {
   transactions = 0;
   failure = 0;
+  left_out = 0;
   seen.clear();
   return nk::LinuxI2cBus("/dev/null");   // any file will do, because ioctl() is ours
 }
@@ -253,8 +257,26 @@ TEST_CASE("TODO 5: the first simulated reading is the base, then the wave goes u
   CHECK_EQ(r.metric, "temperature");
   CHECK_EQ(r.value, 20.0);
   CHECK_EQ(r.unit, "C");
-  const double second_reading = sensor.read().value;
-  if (second_reading <= 20.0) fail("the second reading should be a little above the base");
+  const std::int64_t before = nk::unix_ms_now();
+  const nk::Reading second = sensor.read();
+  if (second.value <= 20.0) fail("the second reading should be a little above the base");
+  if (second.unix_ms < before || second.unix_ms > before + 60'000) fail("unix_ms is not the time of the reading");
+}
+
+// The sine of 30 degrees is one half, so step 5 of 60 is half the swing above the base.
+TEST_CASE("TODO 5: the wave is a sine, and each sensor counts its own steps") {
+  nk::SimulatedSensor one(20.0, 5.0), other(50.0, 2.0);
+  for (int step = 0; step < 5; ++step) one.read();
+  for (int step = 0; step < 35; ++step) other.read();
+  const double step_5 = one.read().value, step_35 = other.read().value;
+  if (std::abs(step_5 - 22.5) > 0.001) fail("step 5 was " + nktest::show(step_5) + ", expected 22.5 (base 20, swing 5)");
+  if (std::abs(step_35 - 49.0) > 0.001) {
+    fail("step 35 of a second sensor was " + nktest::show(step_35) + ", expected 49 (base 50, swing 2)");
+  }
+  const double step_6 = one.read().value;
+  if (std::abs(step_6 - 22.9389) > 0.001) {
+    fail("step 6 was " + nktest::show(step_6) + ", expected 22.9389: did the other sensor move this one?");
+  }
 }
 
 TEST_CASE("TODO 5: the wave has its top at step 15, its bottom at 45, and starts again at 60") {
@@ -325,6 +347,13 @@ TEST_CASE("TODO 6+7: other errors keep their own code") {
   CHECK_EQ(error_for_disturbed_bus, "EIO");
 }
 
+TEST_CASE("TODO 6+7: a transaction that broke off is an error, not a reading") {
+  nk::LinuxI2cBus bus = fresh_bus();
+  left_out = 1;   // the kernel says 1, and you gave it 2 messages: nobody has filled your buffer
+  const std::string error_for_half_a_transaction = error_of([&] { bus.read_register(0x48, 0x00, 2); }).code;
+  CHECK_EQ(error_for_half_a_transaction, "EIO");
+}
+
 TEST_CASE("TODO 6+8: a write is one message: register number, then the data") {
   nk::LinuxI2cBus bus = fresh_bus();
   bus.write_register(0x48, 0x01, Bytes{0x60, 0xA0});
@@ -337,12 +366,41 @@ TEST_CASE("TODO 6+8: a write is one message: register number, then the data") {
   CHECK_EQ(bytes_on_the_wire, "01 60 a0");
   const std::string error_for_missing_chip = error_of([&] { bus.write_register(0x1C, 0x00, Bytes{1}); }).code;
   CHECK_EQ(error_for_missing_chip, "ENXIO");
+  left_out = 1;
+  const std::string error_for_nothing_sent = error_of([&] { bus.write_register(0x48, 0x01, Bytes{0x60, 0xA0}); }).code;
+  CHECK_EQ(error_for_nothing_sent, "EIO");
 }
 
-TEST_CASE("TODO 7+8: too long for the kernel is refused before the bus is used") {
+static std::string answer_to(const std::function<void()>& action) {
+  try {
+    action();
+  } catch (const std::invalid_argument&) {
+    return "std::invalid_argument";
+  } catch (const std::exception& e) {
+    return e.what();
+  }
+  return "no exception";
+}
+
+TEST_CASE("TODO 7+8: 8192 bytes are allowed, and more are refused before anything is made or sent") {
   nk::LinuxI2cBus bus = fresh_bus();
-  CHECK_THROWS(bus.read_register(0x48, 0x00, 70'000), std::invalid_argument);
-  CHECK_THROWS(bus.write_register(0x48, 0x00, Bytes(70'000)), std::invalid_argument);
+  CHECK_EQ(bus.read_register(0x48, 0x00, 8192).size(), 8192u);
+  bus.write_register(0x48, 0x00, Bytes(8191));   // and one byte for the register number
+  transactions = 0;
+  for (const std::size_t n : {std::size_t{8193}, std::size_t{70'000}, std::numeric_limits<std::size_t>::max()}) {
+    const std::string answer = answer_to([&] { bus.read_register(0x48, 0x00, n); });
+    if (answer != "std::invalid_argument") {
+      fail("a read of " + std::to_string(n) + " bytes gave '" + answer +
+           "', expected std::invalid_argument. Check n before you make the buffer");
+    }
+  }
+  for (const std::size_t n : {std::size_t{8192}, std::size_t{70'000}}) {
+    const std::string answer = answer_to([&] { bus.write_register(0x48, 0x00, Bytes(n)); });
+    if (answer != "std::invalid_argument") {
+      fail("a write of " + std::to_string(n) + " bytes gave '" + answer +
+           "', expected std::invalid_argument. The register number needs a place too");
+    }
+  }
   CHECK_EQ(transactions, 0);
 }
 

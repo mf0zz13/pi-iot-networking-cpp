@@ -10,7 +10,7 @@
    "Many numbers, because the chip holds SDA down"
   ],
   "answer": 2,
-  "explain": "Many breakouts have pull-ups between the bus wires and V+. Through them a little current reaches the chip backwards, from SDA and SCL, and the TMP102 needs very little. So a 48 proves SDA, SCL and GND, and not V+ (lesson 4, \"The wire that is missed too late\")."
+  "explain": "Many breakouts have pull-ups between the bus wires and V+. Through them a little current reaches the chip backwards, from SDA and SCL, and the TMP102 needs very little. So a 48 shows that SDA, SCL and GND are connected, and says nothing about V+ (lesson 4, \"The wire that is missed too late\")."
  },
  {
   "id": 2,
@@ -41,15 +41,15 @@
  {
   "id": 4,
   "kind": "concept",
-  "q": "You read a TMP102 eight times without a pause. All eight values are 21.0. What do you know now?",
+  "q": "A TMP102 runs with its settings from power-up. You read it ten times in a row, and all ten reads together take 5 ms. How many different measurements can be among the ten values?",
   "options": [
-   "The temperature is steady",
-   "One measurement was 21.0",
-   "The value is right to one step",
-   "The sensor has stopped measuring"
+   "Always one",
+   "One or two",
+   "One to ten",
+   "Always ten"
   ],
   "answer": 1,
-  "explain": "The chip measures four times a second. Eight quick reads return nearly always the same measurement, so they say nothing about steadiness, and nothing about accuracy (lesson 10)."
+  "explain": "The chip makes a new measurement every 250 ms by itself, and register 0 keeps the latest. Usually all ten reads fall between two updates and return the same one. But an update can come in the middle of these 5 ms, and then the reads before and after it differ (lesson 10)."
  },
  {
   "id": 5,
@@ -106,15 +106,15 @@
  {
   "id": 9,
   "kind": "course",
-  "q": "Which header pins does the TMP102 use in this course, in the order V+, SDA, SCL, GND?",
+  "q": "I2C is switched on, but no TMP102 is connected to your Pi. A program calls `open_bench()`. What do `bench.simulated` and the `metric` of `bench.temperature->read()` say?",
   "options": [
-   "1, 3, 5, 6",
-   "1, 3, 5, 9",
-   "17, 3, 5, 9",
-   "1, 3, 5, 14"
+   "`true`, and `temperature`",
+   "`false`, and `cpu_temperature`",
+   "`true`, and `cpu_temperature`",
+   "`false`, and `temperature`"
   ],
   "answer": 1,
-  "explain": "All four new wires go into the left column of the header, and ground goes to pin 9. Pin 14 is the ground of the LEDs' rail. Pin 6 would work too, but it lies directly below the 5 V pins (lesson 3)."
+  "explain": "`simulated` speaks of the whole bench. The LEDs and the button are real, so it is false. Only the sensor is replaced, by the one in the processor, and its metric has a name of its own so that nobody takes it for the room (lessons 8 and 9)."
  },
  {
   "id": 10,
@@ -132,15 +132,15 @@
  {
   "id": 11,
   "kind": "course",
-  "q": "I2C is switched off on a real Pi. A program has called `open_bench()`, and now calls `bench.bus->read_register(0x48, 0x00, 2)`. What happens?",
+  "q": "I2C is switched off on a real Pi. A program has called `open_bench()`, and now calls `bench.bus->read_register(0x48, 0x00, 2)`. That throws. With which text?",
   "options": [
-   "It throws, as on a bus with empty wires",
-   "It returns `ff ff`, as nobody pulls the wire low",
-   "It crashes, because `bench.bus` is a null pointer",
-   "It returns the processor's temperature as two bytes"
+   "`I2C device 0x48: No such device or address`",
+   "`open /dev/i2c-1: No such file or directory`",
+   "`I2C device 0x48: Input/output error`",
+   "`open /dev/i2c-1: Permission denied`"
   ],
   "answer": 0,
-  "explain": "There is no bus to open, so open_bench() puts a FakeI2cBus without a single chip in its place. bench.bus is never null. Every address on it answers with ENXIO. The bytes ff ff come from a chip that is there and doesn't have the register (lesson 9)."
+  "explain": "open_bench() could not open the bus. It printed that reason once, and put a FakeI2cBus without a single chip in its place. So the later call meets a bus on which nobody answers, and that is ENXIO, as on a real bus with empty wires (lesson 9)."
  },
  {
   "id": 12,
@@ -153,6 +153,6 @@
    "`ff ff`"
   ],
   "answer": 3,
-  "explain": "The pretend chip of open_bench() has one register only, the temperature, with 15 00 for 21 °C. A register that was never set reads as ff ff. The 60 a0 is what the real chip holds after power-up (lab, \"On the bench\")."
+  "explain": "The pretend chip of open_bench() has one register only, the temperature, with 15 00 for 21 °C. For a register that was never set, our pretend bus returns ff ff. That is a rule of ours, not the behaviour of a TMP102: after power-up the real chip has 60 a0 there (lesson 5; lab, \"On the bench\")."
  }
 ]

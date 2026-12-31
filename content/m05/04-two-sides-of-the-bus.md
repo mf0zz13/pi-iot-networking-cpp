@@ -118,7 +118,7 @@ pi@sentinel:~/course/code $ ./build/m05/bus_check /dev/null
 
 ## Knock at every door
 
-`i2cdetect` calls one address after the other and notes who answers in the ninth tick. `-y` skips its question, and `1` is the number of the bus. Expected on the Pi:
+`i2cdetect` calls one address after the other and notes which calls succeed. `-y` skips its question, and `1` is the number of the bus. Expected on the Pi:
 
 ```text
 pi@sentinel:~ $ i2cdetect -y 1
@@ -133,25 +133,37 @@ pi@sentinel:~ $ i2cdetect -y 1
 70: -- -- -- -- -- -- -- --
 ```
 
-Read it like a hexdump: row `40`, column `8`, that is `0x48`, your sensor. Each `--` is a ninth tick that stayed high. The empty places at both ends are the sixteen reserved addresses.
+Read it like a hexdump: row `40`, column `8`, that is `0x48`, your sensor. The empty places at both ends are the sixteen reserved addresses.
+
+Each `--` is a call that didn't succeed. Nearly always that is a ninth tick that stayed high, because nobody lives there. But the tool prints the same two dashes if the bus itself is in trouble, and it doesn't say which it was.
+
+Two letters `UU` would mean that a driver in the kernel has claimed this address. The tool then skips it. The chip isn't missing, and no wire is wrong.
 
 If the shell can't find the command, use its full path, `/usr/sbin/i2cdetect`.
 
 ## When it doesn't look like that
 
-Start at the top. **Switch off and unplug before you touch a wire**, every time.
+If something gets hot or smells, pull the plug first and think afterwards. If only the `48` is missing, ask for the reason before you touch a wire. `raw_registers`, the program of lesson 6, is built already. It calls `0x48`, and unlike the scan it passes on what the kernel says:
+
+```text
+pi@sentinel:~/course/code $ ./build/m05/raw_registers
+```
+
+Then take the first line of this table that fits. **Switch off and unplug before you touch a wire**, every time.
 
 | What you see | Side | What to do |
 |---|---|---|
+| something gets hot, or the Pi restarts | chip | **pull the plug at once.** Look for a wire on pin 2 or 4, for `V+` and `GND` on one strip, and for a wire at `ADD0` |
 | `bus_check`: No such file or directory | Pi | the `raspi-config` command above, then `sudo reboot` |
 | `bus_check`: Permission denied | Pi | `sudo usermod -aG i2c $USER`, log out, log in |
-| only `--` | chip | SDA and SCL swapped? `GND` at pin 9? `V+` at pin 1? Are the pins soldered to the breakout? |
-| `49`, `4a` or `4b`, and no `48` | chip | `ADD0` isn't joined to GND. Join it. Don't change the address in a program: the course's programs ask only `0x48` |
+| `UU` in place of `48` | Pi | a driver uses the chip. Look for a line with `tmp102` in `/boot/firmware/config.txt`, take it out, and restart |
+| `49`, `4a` or `4b`, and no `48` | chip | `ADD0` isn't joined to GND. **Don't add a wire.** Unplug, and go back to the description (lesson 3). Don't change the address in a program either: the course's programs ask only `0x48` |
+| only `--`, and `raw_registers` says `Remote I/O error` | chip | nobody answered. SDA and SCL swapped? `GND` at pin 9? `V+` at pin 1? Are the pins soldered to the breakout? |
+| only `--`, and it says `Connection timed out` or `Input/output error` | chip | the bus itself is disturbed. Is SDA or SCL on one strip with `GND`? |
 | `48` comes and goes | chip | a loose wire, or a breakout that isn't pushed in |
-| the scan is very slow, or many numbers appear | chip | SDA or SCL is held down. Is it in one row with `GND`? |
-| something gets hot, or the Pi restarts | chip | **pull the plug at once.** Look for a wire on pin 2 or 4, and for `V+` and `GND` in one row |
+| the scan is very slow, or many numbers appear | chip | SDA or SCL may be held down. Is it on one strip with `GND`? |
 
-> **Common mistake:** Pulling out wires because a *program* fails. Run `bus_check` first, then `i2cdetect`. Only if the first is happy and the second shows no `48`, the fault is on the breadboard.
+> **Common mistake:** Pulling out wires because a *program* fails. Run `bus_check` first, then `i2cdetect`, and if the `48` is missing, `raw_registers`. A scan without `48` tells you that something is wrong, and not yet what. The breadboard's turn comes when the reason points to it.
 
 ## The wire that is missed too late
 
@@ -169,7 +181,7 @@ Without a Pi in front of you, put `NK_SIM=1` before a command from lesson 9 on, 
 
 1. `bus_check` says that the Pi's side is ready, and `i2cdetect` shows only `--`. Is it worth running `raspi-config` again?
 
-<details><summary>Answer</summary>No. The Pi called, and nobody answered. Switch off, unplug, and follow the four wires.</details>
+<details><summary>Answer</summary>No, the bus is open and can do what we need. But the scan doesn't say why the calls failed. Run <code>raw_registers</code>. If it says <code>Remote I/O error</code>, nobody answered: switch off, unplug, and follow the four wires.</details>
 
 2. What does `i2cdetect` know about the chip at `0x48`?
 
@@ -182,7 +194,7 @@ Without a Pi in front of you, put `NK_SIM=1` before a command from lesson 9 on, 
 ## Recap
 
 - `/dev/i2c-1` is the Pi's side. `bus_check` tests it without calling a chip.
-- `i2cdetect -y 1` tests the chip's side. We want to see `48`.
+- `i2cdetect -y 1` calls every address. We want to see `48`. If it is missing, `raw_registers` names the reason.
 - Pi's side first. Wires only with the plug pulled.
 
 Somebody answers. But "somebody is there" is not a temperature. Next you find out what to ask.

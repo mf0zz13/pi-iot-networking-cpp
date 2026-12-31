@@ -2,7 +2,7 @@
 
 **Where we are.** In module 03 you wired three LEDs and a button, and left the header pins 1, 3, 5 and 9 free for a reason. Lessons 1 and 2 explained what will happen on two of them. Now the sensor goes on the breadboard. It needs four wires, and none of the old ones moves.
 
-**No TMP102 yet?** Read this lesson without wiring, and go on. Lesson 4 shows how the course works without it.
+**No TMP102 yet, or no description of your breakout?** Read this lesson without wiring, and go on. Lesson 4 shows how the course works without it.
 
 > **Safety:** The two rules from module 03 still hold. **Wire only while the Pi is shut down and unplugged. Nothing on this breadboard ever touches a 5 V pin.** If something gets hot or smells, unplug the Pi first and think afterwards.
 
@@ -42,6 +42,18 @@ Hold the Pi as in module 03, with the USB sockets pointing down. All four new wi
 
 The sensor's ground goes to pin 9, and the − rail of the LEDs to pin 14. Inside the Pi both are the same metal. Pin 6 is ground as well, but it lies directly below the two 5 V pins, so we leave it alone.
 
+## One line in the description, before any wire
+
+`ADD0` chooses the chip's address by what it is joined to, and on most breakouts it is already joined to something, out of sight. Look into the description or the drawing of your breakout, and find that line:
+
+| The description says | What you do |
+|---|---|
+| address `0x48`, or `ADD0` is joined to GND | good: go on. `ADD0` gets no wire |
+| another address, or `ADD0` is joined to `V+`, `SDA` or `SCL` | don't wire it yet. Set it to `0x48` as the maker describes, or use another breakout |
+| nothing | don't wire it. Ask the seller, or take a breakout that says it |
+
+> **Safety:** Never join `ADD0` to `GND` with a wire of your own because an address is wrong or unknown. If the breakout already joins `ADD0` to `V+`, your wire leads from 3.3 V straight to ground: a short circuit, as soon as the Pi has power. If it joins it to SDA or SCL, your wire holds the bus down.
+
 ## The place on the breadboard
 
 The right half of the board, columns f to j, is empty down to row 23. Most breakouts have their pins in one row. Put those pins into **column g**, with the little board lying over h to j. Then column f stays free for the wires:
@@ -60,11 +72,11 @@ The right half of the board, columns f to j, is empty down to row 23. Most break
  left half: the yellow LED from module 03
 ```
 
-Each pin must stand in a **different** row. Two pins in one row would be joined by the strip. The gap in the middle separates the sensor from the yellow LED's parts, although they share row numbers.
+Each pin must stand on a strip of its own. Two pins on one strip would be joined. Remember that a row has two strips, a to e and f to j (module 03). So the sensor and the yellow LED's parts share row numbers, and the gap still keeps them apart.
 
 **The order of the six pins differs from board to board**, so your four wires may be in other rows than here. Go by the printed labels, and not by this picture.
 
-Does your breakout have two rows of three pins? Then column g would join them in pairs. Set it across the gap instead, with three pins on each side, in rows that are empty on both sides: below the button, for example in rows 28 to 30. Each wire goes into a free hole of its pin's row, on the same side of the gap.
+Does your breakout have two rows of three pins? Then set it across the gap, with three pins on each side, in rows that are empty on both sides: below the button, for example in rows 28 to 30. Here two pins share a row number, and stand on different strips, because the gap lies between them. Each wire goes into a free hole of its pin's strip, on the same side of the gap.
 
 ```visual
 file: sensor-on-the-board.svg
@@ -80,7 +92,7 @@ text: On the left is the header of the Pi with its pins 1 to 18, on the right th
 
 **1. Switch off and unplug.** `sudo poweroff`, wait until the green light has stopped blinking, and pull the USB-C plug.
 
-**2. The breakout first.** Press it into the breadboard, away from the Pi. It needs a firm push. Leave `ALT` free. Leave `ADD0` free too, if your board joins it to GND, as most do. If its description says that it doesn't, put a short wire from the row of `ADD0` to the row of `GND`.
+**2. The breakout first.** Only one whose description says `0x48`. Press it into the breadboard, away from the Pi. It needs a firm push. `ADD0` and `ALT` get no wire.
 
 **3. Ground, then the bus, then the supply.** One male-to-female wire at a time. Count the pins each time, from the top of the left column:
 
@@ -95,15 +107,16 @@ Why this order? Every voltage is measured against ground, so ground is there fir
 
 **4. Check before you connect the power.** Follow each wire with your finger, from the header to the printed label:
 
+- [ ] The description of the breakout says address `0x48`, or `ADD0` joined to GND. No wire of yours touches `ADD0`.
 - [ ] Header pin 1 leads to `V+`, and to nothing else.
 - [ ] Header pin 3 leads to `SDA`, and pin 5 to `SCL`.
 - [ ] Header pin 9 leads to `GND`.
 - [ ] **Header pins 2 and 4 are empty.**
 - [ ] Nine wires leave the Pi now: from pins 1, 3, 5, 9, 11, 13, 14, 15 and 16.
 - [ ] The wires at 11, 13, 14, 15 and 16 are where they were.
-- [ ] `V+` and `GND` are in different rows, and no bare metal touches other bare metal.
+- [ ] Every pin of the breakout stands on a strip of its own, `V+` and `GND` above all, and no bare metal touches other bare metal.
 
-> **Safety:** The first and the fourth point are the ones that destroy hardware when they are wrong. If you aren't sure, take the wire at pin 1 out again, and count once more.
+> **Safety:** The points about `ADD0`, about header pin 1 and about pins 2 and 4 are the ones that destroy hardware when they are wrong. If you aren't sure, take the wire at pin 1 out again, and count once more.
 
 **5. Now the power.** Plug in the USB-C cable. The LEDs stay dark, as before. If anything gets warm, pull the plug at once. Otherwise wait a minute and log in.
 
@@ -123,7 +136,7 @@ $ pinctrl get 2,3
  3: ip    pu | hi // GPIO3 = input
 ```
 
-A `lo` means that something holds a wire down all the time. Then switch off, unplug, and look for SDA or SCL in one row with `GND`.
+A `lo` means that something holds a wire down all the time. Then switch off, unplug, and look for SDA or SCL on one strip with `GND`.
 
 This test can't tell you whether SDA and SCL are swapped, because both rest high. It can't tell whether the sensor has power either. For that, somebody has to call it.
 
@@ -147,6 +160,7 @@ This test can't tell you whether SDA and SCL are swapped, because both rest high
 
 - Switch off and unplug. Then ground at 9, SDA at 3, SCL at 5, and the supply at 1 last.
 - 3.3 V, never 5 V: the breakout's pull-ups would carry 5 V into the processor.
+- `ADD0` gets no wire. The description has to say `0x48` before you connect anything.
 - Go by the printed labels, and follow each wire to both ends.
 
 The chip has power and is waiting. The Pi's side of the bus is still switched off, and the next lesson changes that.

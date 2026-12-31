@@ -1,6 +1,6 @@
 # How good is the number?
 
-**Where we are.** `bench.temperature->read().value` gives you `23.3125`, on every bench (lesson 9). Four decimal places look like great precision. This lesson asks what they are worth, and what you gain from asking more than once. The answers decide how the thermometer in the tutorial works.
+**Where we are.** `bench.temperature->read().value` is the same line for every bench (lesson 9), and on a warm desk it may give you `23.3125`. Four decimal places look like great precision. This lesson asks what they are worth, and what you gain from asking more than once. The answers decide how the thermometer in the tutorial works.
 
 ## A clock that is five minutes fast
 
@@ -15,20 +15,29 @@ Sensors have the same two properties, and they have nothing to do with each othe
 | You want to say | It depends on | The TMP102 |
 |---|---|---|
 | "It is 23.3 degrees" | accuracy | perhaps; it may be 22.8 as well |
-| "It is 0.3 degrees warmer than at noon" | resolution | yes |
+| "It is 0.3 degrees warmer than at noon" | resolution, and an error that has stayed the same | very likely: that is nearly five steps |
 | "This room is warmer than that one" (two sensors) | accuracy, twice | only if the difference is large |
 
-The error of one sensor changes slowly. So in a *comparison with itself* it nearly drops out. **Trust changes more than absolute values.**
+The error of one sensor usually stays much the same for hours. So in a *comparison with itself* it nearly drops out. That is experience, and no promise in the datasheet: the number may tremble by a step, and the error may move when the temperature moves far. So a change of one step proves little, and a change of several steps proves a lot. **Trust changes more than absolute values.**
 
 And the chip measures itself: its own temperature, warmed by the breakout, by the air, by the Pi beside it and by your fingers. The place of the sensor often matters more than all digits after the point.
 
 ## Many samples, one answer
 
-If the true temperature lies between two steps, the last step flips to and fro: 21.0, 21.0625, 21.0. The average of several samples lies in between, closer to the truth, and it is steadier. That is **averaging**. It has two limits.
+A real sensor trembles a little. If the true temperature lies between two steps, the last step may flip to and fro: 21.0, 21.0625, 21.0. The average of several samples lies in between, and it jumps about less than a single sample. That is **averaging**. It makes a number *steadier*. It has two limits.
 
-**It needs new measurements.** The TMP102 measures four times per second. If you ask a hundred times in a row, you get one measurement a hundred times.
+**It needs new measurements.** After power-up, the TMP102 measures four times per second. It does that by itself, whether you ask or not, and register 0 keeps the latest value:
 
-**It can't repair a wrong value.** One wild number moves the whole average.
+```text
+ new value    0          250        500        750 ms
+              |          |          |          |
+ register 0   |  21.0    | 21.0625  |  21.0    |
+ you ask         a    b     c      d e
+```
+
+`a` and `b` get the same measurement, although much time lies between them. `d` and `e` get two different ones, although they follow each other closely. What counts is whether an update lies in between. If you ask a hundred times without a pause, that takes about 50 ms, and you get one measurement a hundred times, or two if you are lucky.
+
+**It can't repair a wrong value.** One wild number moves the whole average. And an error of half a degree sits in every sample, so it sits in the average too.
 
 The demo shows both.
 
@@ -105,7 +114,7 @@ int main() {
 ```
 
 - `take` works with any `Sensor&`. It keeps the lowest and the highest value beside the sum, because the average alone hides too much.
-- `ScriptedSensor` plays a chip that measures four times a second. Time since `start_`, divided by 250 ms, is the number of the present measurement. Ask twice within 250 ms, and you get the same value twice.
+- `ScriptedSensor` plays a chip that measures four times a second. Time since `start_`, divided by 250 ms, is the number of the present measurement. Two questions between the same two updates get the same value. Two questions with an update in between don't.
 - `values_.at(measurement % values_.size())` starts again at the front when the list is over.
 - The last part takes 8 samples from your own bench.
 
@@ -123,11 +132,11 @@ a pretend bench, temperature
 8 in 2 seconds             low 21.209   high 22.486   average 21.882
 ```
 
-- **The first two lines** are the same sensor with the same flicker. "8 at once" shows no spread at all, and that looks wonderfully steady. In truth it is a single measurement, seen eight times. Only the second line finds 21.031, a value between the steps, which the chip can't say by itself.
+- **The first two lines** are the same sensor with the same flicker. "8 at once" shows no spread at all, and that looks wonderfully steady. In truth no update fell between the eight questions, and it is a single measurement, seen eight times. Only the second line finds 21.031, a value between the steps, which a single reading can't show.
 - **The third line** has seven good values and one 85. The average is 29.0, a number that nobody ever measured. Low and high give the game away, so print them while you are getting to know a sensor.
 - **The last line** is the wave of the pretend bench. It moves with every reading, so its spread is large.
 
-Now without `NK_SIM=1`. The first three lines stay the same, because they are scripted. The last one is your room. Expected on the Pi, if nobody touches the board: low and high are one or two steps of 0.0625 apart.
+Now without `NK_SIM=1`. The first three lines stay the same, because they are scripted. The last one is your room. Expected on the Pi, if nobody touches the board: low and high are the same, or one or two steps of 0.0625 apart.
 
 Without a TMP102 you see the processor's temperature. It is a much rougher sensor. This is a Pi 4B that had little to do:
 
@@ -140,28 +149,28 @@ Its steps are about half a degree, and it jumps by one or two degrees within the
 
 > **Common mistake:** Averaging to hide a problem. If one of your readings is 85 °C in a living room, don't ask how to smooth it. Ask where it comes from. A loose wire that is averaged away stays loose.
 
-> **Pi 4B limit:** Waiting costs time, and nothing else. A program that sleeps for 250 ms between two samples uses practically no processor time. A loop that asks without a pause keeps one of the four cores and the bus busy. It heats the processor beside your sensor, and learns nothing new.
+> **Pi 4B limit:** Waiting costs time, and nothing else. A program that sleeps for 250 ms between two samples uses practically no processor time. A loop that asks without a pause learns nothing more, and it has a price. The bus is busy nearly all the time, so everybody else has to wait for it, and the processor is woken about two thousand times a second. (It doesn't fill a core. During each transaction your program sleeps, as in lesson 6.)
 
-> **On the bench:** Run `./build/m05/sample` with the TMP102, and then once more while you breathe on the sensor. Compare low and high. Then hold it beside an ordinary thermometer for ten minutes, away from the Pi, and note the difference. That is the accuracy of the two together.
+> **On the bench:** Run `./build/m05/sample` with the TMP102, and then once more while you breathe on the sensor. Compare low and high. Then hold it beside an ordinary thermometer for ten minutes, away from the Pi, and note the difference. It tells you how far the two disagree. It doesn't tell you which one is right: two thermometers with the same error agree perfectly. To learn the accuracy you would need a third one that somebody has checked.
 
 ## Check yourself
 
 1. A sensor has a resolution of 0.01 °C and an accuracy of ±3 °C. Is it useless?
 
-<details><summary>Answer</summary>Not for changes. It can show that a room warms up by 0.2 °C. It can't tell you whether you should wear a coat.</details>
+<details><summary>Answer</summary>Not for changes. It can show that a room warms up by 0.2 °C, as long as its error stays the same meanwhile. It can't tell you whether you should wear a coat.</details>
 
-2. You take the average of 100 samples within 10 ms. How much better is it than one sample of the TMP102?
+2. You take the average of 100 samples within 50 ms. How much better is it than one sample of the TMP102?
 
-<details><summary>Answer</summary>Hardly at all. The chip measures every 250 ms, so nearly always all 100 samples are the same measurement.</details>
+<details><summary>Answer</summary>Hardly at all. The chip has a new value every 250 ms. So all 100 samples are the same measurement, or two different ones if an update falls into these 50 ms.</details>
 
 3. Eight samples: low 21.0, high 21.0, average 21.0. Is the temperature exactly 21?
 
-<details><summary>Answer</summary>No. It is the same step eight times. The truth may lie anywhere near that step, and the whole sensor may be off by half a degree or more.</details>
+<details><summary>Answer</summary>No. It is the same step eight times. Perhaps it is even the same measurement. The truth may lie anywhere near that step, and the whole sensor may be off by half a degree or more.</details>
 
 ## Recap
 
 - Resolution is the size of a step, and accuracy is the distance from the truth. Fine steps don't make a true number.
 - Changes of one sensor are more trustworthy than its absolute values.
-- Averages need new measurements, 250 ms apart, and they don't repair wrong ones.
+- An average makes a number steadier, and not true. It needs new measurements: leave 250 ms between two samples.
 
 In the tutorial you build a thermometer from three LEDs. It shows how far the temperature has *moved*, and now you know why. In the lab you write what stands behind `read()`.

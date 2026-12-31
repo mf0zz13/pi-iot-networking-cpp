@@ -38,6 +38,13 @@ body {
   line-height: 1.25;
 }
 
+.sim-tag {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
 .badge {
   flex: 0 0 auto;
   min-width: 80px;
@@ -436,6 +443,10 @@ body {
     font-size: 17px;
   }
 
+  .sim-tag {
+    font-size: 14px;
+  }
+
   .badge {
     min-width: 92px;
     font-size: 14px;
@@ -579,7 +590,8 @@ body {
 </head>
 <body>
 <header class="header">
-  <h1 class="title">Two bytes to degrees</h1>
+  <h1 class="title">Bytes to degrees</h1>
+  <span class="sim-tag">Simulation</span>
   <div class="badge" id="step-badge">Ready</div>
 </header>
 
@@ -683,7 +695,7 @@ body {
       steps: '373',
       degrees: '23.3125',
       status: [
-        'Two bytes from the desk. The lowest four bits are empty.',
+        'A made-up example, above zero. The lowest four bits are empty.',
         'Join: the first byte stands in front, so the 16 bits are 1750.',
         'Drop 4 bits: the four empty bits fall off. 12 bits are left, 175 in hex, and that is 373.',
         'Sign: the top bit of the 12 is 0, so the count stays as it is: 373 steps.',
@@ -701,7 +713,7 @@ body {
       steps: '−160',
       degrees: '−10',
       status: [
-        'Two bytes from a freezer. The lowest four bits are empty.',
+        'A made-up example, below zero. The lowest four bits are empty.',
         'Join: the first byte stands in front, so the 16 bits are f600.',
         'Drop 4 bits: the four empty bits fall off. 12 bits are left, f60 in hex, and that is 3936.',
         'Sign: the top bit of the 12 is 1, so subtract 4096. 3936 − 4096 = −160 steps.',
