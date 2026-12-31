@@ -490,7 +490,9 @@
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 08 at 65fd8a0: blind, luna and haiku are stale, made from 51e7a618e5. Rooms filled again, pack 0a7d3e776a85. Cards t_767bb0e4 (blind), t_0c19aa40 (Luna), t_8db84165 (Haiku). The hidden task is unchanged: lesson 11's new section shows a limit for a whole visit, which the task uses in one of its checks and which the private notes did not count on to tell the readers apart.",
       "suggestion": "box.py grade 08 when all three are done.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py grade 08 (UBSan + Valgrind Memcheck) on 2026-12-31: the Luna and Haiku trials count (everything read, lab handed in) and both labs pass the real tests. Quiz: blind 5/12, Luna 10/12, Haiku 12/12. New task: blind and Luna failed, Haiku passed, so it still tells readers apart. evidence.py 08: all three current. Session logs: no student opened the checker's card or read outside its room. What Luna missed is stated in the lessons, and Haiku got it from the same pack, so no new finding. Both readers got exit 255 once from a command: the cause is the SSH connection that the student sessions share, not the module (reproduced; see the card)."
     }
   ]
 }

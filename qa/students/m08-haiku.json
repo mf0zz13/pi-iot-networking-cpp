@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T05:34:15-05:00",
-  "session": "local-450683eac6fea1febd919a0c20a2fe2f82075e1de93fd1f0010bbdf8f206efbd",
-  "started": "2026-12-31T05:26:12-05:00",
+  "judged": "2026-12-31T07:52:51-05:00",
+  "session": "local-be484092b8fe8a3cc376e4f91b51142d864337689be9b9968e3b69ae8be880c0",
+  "started": "2026-12-31T07:42:39-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -35,50 +35,52 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "15/15 test_tcp_server, 9/9 test_led_session, 6/6 test_led_server",
+  "tests_passed": "30/30 (lab programs 6/6, 9/9 and 15/15)",
   "test_runs": 2,
   "learned": [
-   "A listening socket never carries data: it only takes calls off the line and makes a separate connected socket for each visitor, so closing a visitor's socket never closes the door.",
-   "Where the try goes decides whose problem an error is: a broken visit should only end that visit, while a failing accept or bind is the server's problem and must reach the outer level.",
-   "The address in bind decides who can reach the server, and a port can stay blocked for about a minute after the server hung up first, which SO_REUSEADDR gets around only if the old server had it too."
+   "A server claims its address and port with bind, and listen then makes it reachable; between those two calls the port is taken but every visitor is refused.",
+   "After listen the kernel finishes the handshakes itself and parks the finished calls in a queue, and accept hands one of them out as its own new socket so the listening socket keeps waiting for others. The queue length is only a rough request, and Linux lets one more caller in than the number asks for.",
+   "A server keeps running by putting the per-visitor work inside its own try (so a rude or silent visitor costs one visit), keeping accept outside that try (so a broken listener ends the server), and using SO_REUSEADDR before bind so that a restart does not wait a minute for the old connection's note."
   ],
   "confusing": [
    {
-    "where": "read/03-the-queue-at-the-door.md, '## Run it'",
-    "what": "The text says Linux lets in one more than the backlog, and shows Recv-Q 2 for a backlog of 1, but gives no formula. For the ballot box task I had to decide between listen(waiting) and listen(waiting - 1) myself and chose waiting - 1. I did not check that on the Pi."
+    "where": "lab.md, 'Requirements', item 2 (tcp_accept)",
+    "what": "It says the test is stricter than Linux because the length is left alone on failure. I could not tell from the text whether the length must be reset before the retry or only before the first call; I reset it before every attempt, which is what the text asks for."
    },
    {
-    "where": "read/03-the-queue-at-the-door.md, '## See it in C++'",
-    "what": "SO_REUSEADDR is used in open_door before lesson 9 explains it, so I had to keep it as an unexplained line until then."
+    "where": "read/03-the-queue-at-the-door.md, 'Run it'",
+    "what": "The table shows one more caller gets in than the backlog number, and the text says never to build on the exact number. The new task needs an exact number of seats, so I had to take the Linux rule and pass waiting - 1, and I was not sure this is what the lesson wants me to do."
    },
    {
-    "where": "read/11-a-limit-is-no-cure.md, '## Run it'",
-    "what": "It took me a while to see that the limit resets on every recv, so a chatty visitor is never dropped. The picture helped after the text."
+    "where": "read/07-whose-problem-is-it.md, 'A shop with one bad customer' (the table and the note after it)",
+    "what": "The lesson names EPROTO and other network errors of accept and says the manual advises a retry, but then keeps only EINTR and ECONNABORTED. A task that says no per-caller error may end the server leaves me to choose the full list myself."
    }
   ],
   "undefined_terms": [
-   "accept queue: used as the name for the queue of finished connections, but only described as 'the queue'; the word appears in no lesson.",
-   "poll() with a time limit in a loop: used in the lessons only for a descriptor that is ready, not for a deadline."
+   "IPv6 and ::1 (lesson 4 uses them; IPv6 is not in already_know)",
+   "poll() with POLLIN and POLLOUT, and revents (only the GPIO use from module 03 is in already_know; I used poll for a deadline and it is not explained as a timeout tool)",
+   "EPROTO, ENETDOWN, EHOSTUNREACH, ENONET, EOPNOTSUPP (named in lesson 7, not explained)",
+   "pidof and top -b -n 1 (lesson 10)"
   ],
   "needed_but_not_taught": [
-   "The exact backlog rule for Linux: 'one more than you say' is given once, with one example (backlog 1 gives 2). Backlog 0 is not covered, and I needed it for listen(waiting - 1) with waiting = 1.",
-   "A deadline for one caller's whole first line: lesson 11 covers a limit per recv and a whole-visit clock with steady_clock, but not the pattern of poll with the time left until a deadline.",
-   "std::chrono::ceil<std::chrono::milliseconds> for rounding a remaining time up to the next millisecond (I used it to avoid poll(0) too early).",
-   "What to do with a carriage return at the end of a line in a vote: the lesson says nothing about it for the ballot box. I kept the bytes as sent."
+   "A way to limit the time of a read on a socket without SO_RCVTIMEO: I used poll with a steady_clock deadline and recv, which lesson 11 does not show.",
+   "The exact list of accept errors that concern only one caller: the lesson stops at two.",
+   "Whether the turn of a caller starts when accept returns or when collect begins to read: the task text implies the first, and I could not check it."
   ],
   "errors_found": [
-   "My first check.sh run piped its output through tail and printed nothing with exit 255. Running it again without the pipe gave the full output (6/6, 9/9, 15/15). This looks like my shell pipeline, not the course, but I could not confirm that."
+   "check.sh: the first run of './check.sh 08' printed nothing and exited 255 while build-lab/m08-tcp-servers-starter-OFF/build.log stopped in the middle of lab_led_server.cpp. Running cmake --build and ctest again by hand worked, so the cause was the cut-off run and not the lab code. Not a lesson error, but the failure message is empty.",
+   "No wrong output or broken command was found in the lessons I ran for this module; the demos' outputs matched the text in the cases I checked (the backlog table, the restart table, and the claim_port errors)."
   ],
-  "hardest_step": "The ballot box: choosing the backlog number so that exactly 'waiting' callers can queue, and making a per-caller deadline that does not let a silent caller stop the box. I got the first from the lesson's 'one more' sentence and the second from my own loop with poll.",
-  "explain_back": "A server has two kinds of socket: the listening door, which only takes calls off the line, and one connected socket per visitor that accept hands out. Closing a visitor's socket does not touch the door, so the server keeps serving the next visitor. Each error belongs either to the visitor or to the server: a visitor's broken connection should end only its own visit, while a failing bind or accept has to stop or retry at the outer level, and where the try blocks sit in the code says which is which. The address given to bind decides who can knock: 127.0.0.1 is only for programs on the Pi, 0.0.0.0 is for everyone who reaches it. A port whose conversation ended with the server hanging up first can stay blocked for about a minute, and SO_REUSEADDR lets a restart get around that, but only if the old server set it too.",
-  "task_notes": "Lesson 3 (the queue at the door) helped most for open_box: the note that Linux lets one more caller wait than the backlog says, and the Recv-Q numbers, made me pick listen(waiting - 1). Lesson 7 (whose problem is it) decided the try placement in collect: accept is outside the per-caller try, and EINTR and ECONNABORTED are retried. Lesson 9 gave me SO_REUSEADDR for the box, and lesson 11 gave me the idea of a silence limit for the turn. What I missed: I did not check the backlog rule on the Pi, so the waiting - 1 choice is my reasoning; the poll-with-deadline loop and the rounding with ceil were not taught; and the lessons do not say what a carriage return at the end of a vote should do, so I kept the bytes as sent."
+  "hardest_step": "The new task: choosing the listen backlog for an exact number of seats (waiting - 1, as the Linux rule implies) and choosing which accept errors to retry without letting the box's own failures be swallowed.",
+  "explain_back": "First, a server claims an address and port with bind, and listen opens them to callers; in the short gap between the two, a caller gets refused. Second, the kernel completes the handshakes by itself and keeps finished calls in a queue, and each accept takes one out and gives it its own socket so the listening one keeps waiting. Third, a server stays alive by giving each visitor its own try so one bad visitor costs only that visit, keeping accept outside that try so a broken listener ends the server, and setting SO_REUSEADDR before bind so a restart is not blocked by an old note.",
+  "task_notes": "Lesson 3 ('The queue at the door') gave the seat rule that made open_box use waiting - 1. Lesson 4 gave the accept loop and the length rule; lesson 7 gave the split between errors that belong to one caller and errors that belong to the box, and the try placement; lesson 9 gave SO_REUSEADDR before bind; lesson 11 gave the idea of a fixed end time that is worked out again before each read. I missed: a timed read without SO_RCVTIMEO (I used poll and recv with a deadline), the exact list of retryable accept errors (I used the man-page list), and whether the turn begins at accept. My own checks: the task's first example gives votes tea and milk with receipts ok 1 and ok 2, and with waiting = 1 only one caller connects while the others wait. The hidden test was not run by me."
  },
  "evidence": {
-  "pack_id": "378ab4caf6fd4d52b8cc57550aecd7e5",
-  "pack": "sha256:88158d4927d718b6935a047394db93fe7a71e09800bed3f27e6a9800bd21f84d",
-  "source": "sha256:777e6e97adf192dc3e9576300f71e1710f56b6bf953bd55a39b04219caf27b27",
-  "revision": "51e7a618e5d77647beb9e3ed1444496f3852f061",
-  "graded": "2026-12-31T05:40:29-05:00",
+  "pack_id": "0a7d3e776a85477d96f92d181275ed06",
+  "pack": "sha256:05e4bcf6ca508d5062db18a3308d3ad6090e18ded586bd0906edb31892682fb4",
+  "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
+  "revision": "65fd8a0267abd125196e1f39c83cb3ebfffe86c6",
+  "graded": "2026-12-31T07:55:35-05:00",
   "handed_in": [
    "quiz",
    "task",

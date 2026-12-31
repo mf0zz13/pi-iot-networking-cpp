@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T05:34:14-05:00",
-  "session": "local-65dffc5e7817c92db2cf175b22eccb395cc7cca8055d06506f4adeb2b60b3eef",
-  "started": "2026-12-31T05:28:16-05:00",
+  "judged": "2026-12-31T07:52:51-05:00",
+  "session": "local-9acde655bc4a0ed200730275ed0d4b647fb42ba8ba66d3320bca71b62cd0735e",
+  "started": "2026-12-31T07:44:41-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,35 +13,25 @@
  },
  "quiz": {
   "module": "08",
-  "score": 0,
+  "score": 10,
   "of": 12,
   "kinds": {
    "concept": [
-    0,
+    4,
     4
    ],
    "applied": [
-    0,
+    3,
     4
    ],
    "course": [
-    0,
+    3,
     4
    ]
   },
   "wrong": [
-   1,
-   2,
-   3,
-   4,
-   5,
    6,
-   7,
-   8,
-   9,
-   10,
-   11,
-   12
+   11
   ]
  },
  "transfer_passed": false,
@@ -50,45 +40,47 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "6/6, 9/9, 15/15",
-  "test_runs": 2,
+  "test_runs": 3,
   "learned": [
-   "The listening socket is just the entrance; accepted sockets are individual conversations. Keeping those separate makes it clear what to close and which descriptor to use.",
-   "The server should sort problems by where they happen: accept/listener faults stop the server, but errors while talking to one person should end that visit and let the next person in.",
-   "A timeout only limits how long one quiet pause lasts; someone trickling data can still occupy an iterative server for ages. The longer-term fix is not tying the whole service to one visitor."
+   "The listening socket is the permanent door, while accept gives me a different socket for each caller. I should speak through the new one, not the door.",
+   "The address I bind controls who can reach a service, and 127.0.0.1 is a safer default than opening every interface. SSH forwarding lets my laptop reach a loopback-only service without making that service public on the network.",
+   "A one-at-a-time server can get stuck waiting on one client, so each visit needs a timeout and its own error handling. That handles silence, but a slow client that keeps sending something can still occupy the server for a long time."
   ],
   "explain_back": [
-   "The listening socket is the entrance, and each accepted socket is one private conversation. I should send and receive on the conversation, not the entrance.",
-   "Failures belong to different places: a broken entrance affects the whole server, while a broken visitor should only lose that visit. Put the catch around the visitor work, not around accepting everyone.",
-   "A quiet-time limit kicks out a visitor who stops sending, but not one who sends little bits regularly. So the server can still be held up, even when a timeout exists."
+   "A listening socket is the permanent door, and accept gives each caller a separate conversation socket. I should use the conversation socket for sending and receiving, then let it close when that caller is done.",
+   "The bind address decides which interfaces can reach the service, so loopback is a good cautious default. An SSH tunnel can carry a laptop's connection to that local-only service without exposing it to everyone on the network.",
+   "A simple server handles one visitor at a time, which means a silent visitor can keep everybody else waiting. A timeout and per-visitor error handling help, but an idle timeout is not a total visit deadline if the visitor keeps sending small amounts."
   ],
-  "task_notes": "Lesson 7 (Whose problem is it?) helped most: continue after caller-specific failures but propagate faults that stop accepting. Lesson 11 explains per-turn idle timeouts, and lesson 4 helps with accept/socket roles. I got stuck on writing collect because I wasn't sure how to treat a partial line and the deadline across repeated recv calls; I used the provided timeout helper, but it resets per recv, so a drip-feed caller could exceed the intended whole-turn deadline. I also could not find a .cpp test source at task/testing/*.cpp, so that compile command failed before testing my header.",
+  "task_notes": "Lessons 3 and 4 helped with listening/backlog and accepting separate client sockets; lesson 11 helped with per-client timeouts. I missed how to count the full visit duration versus resetting the idle timeout, and I relied on C++ exception handling and standard library details beyond the lessons for the task's receipt/failed-send handling.",
   "confusing": [
    {
+    "where": "read/03-the-queue-at-the-door.md — The bench in the corridor",
+    "what": "The precise Linux backlog behavior felt surprising because it is explicitly not a promise across systems."
+   },
+   {
     "where": "read/04-one-door-many-conversations.md — Who is calling?",
-    "what": "I had to slow down to follow the in/out length changing and why it must be reset on every accept."
+    "what": "The address length is both input capacity and output size, and it must be reset before every accept attempt."
    },
    {
-    "where": "read/07-whose-problem-is-it.md — Where does the try go?",
-    "what": "It took me a while to understand why accept belongs outside the catch for an individual visit."
-   },
-   {
-    "where": "read/11-a-limit-is-no-cure.md — What a limit can do, and what it can't",
-    "what": "I initially thought a timeout limited the total visit, but it only limits each pause."
+    "where": "read/11-a-limit-is-no-cure.md — A limit for the whole visit",
+    "what": "I had to separate the per-read idle timeout from a fixed deadline for the entire visit."
    }
   ],
-  "undefined_terms": [],
+  "undefined_terms": [
+   "SO_REUSEADDR was introduced before its explanation in lesson 3; lesson 9 later explains it"
+  ],
   "needed_but_not_taught": [
-   "For the hidden task, a whole-turn deadline across multiple recv calls may need an absolute deadline and adjusted per-call timeout; I did not know how to implement that from the lesson examples."
+   "The task's handling of a failed receipt send needs a deliberate policy; I catch that send exception and count the vote anyway based on the task wording."
   ],
   "errors_found": [],
-  "hardest_step": "The new task's collect function: deciding how to keep the caller-specific failures local while honoring the whole vote deadline."
+  "hardest_step": "Finishing all of the lab code and validating it: check.sh started test_led_server but returned early without a pass/fail summary."
  },
  "evidence": {
-  "pack_id": "378ab4caf6fd4d52b8cc57550aecd7e5",
-  "pack": "sha256:88158d4927d718b6935a047394db93fe7a71e09800bed3f27e6a9800bd21f84d",
-  "source": "sha256:777e6e97adf192dc3e9576300f71e1710f56b6bf953bd55a39b04219caf27b27",
-  "revision": "51e7a618e5d77647beb9e3ed1444496f3852f061",
-  "graded": "2026-12-31T05:37:48-05:00",
+  "pack_id": "0a7d3e776a85477d96f92d181275ed06",
+  "pack": "sha256:05e4bcf6ca508d5062db18a3308d3ad6090e18ded586bd0906edb31892682fb4",
+  "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
+  "revision": "65fd8a0267abd125196e1f39c83cb3ebfffe86c6",
+  "graded": "2026-12-31T07:54:23-05:00",
   "handed_in": [
    "quiz",
    "task",
