@@ -220,6 +220,44 @@
    ],
    "status": "waiting",
    "since": "2026-12-31T00:56:26-05:00"
+  },
+  {
+   "id": "06-W23",
+   "what": "Tutorial, step 6, table row 'SSH through Wi-Fi, cable at hand': './link_lights eth0' running, then a cable from the router plugged into the Pi. LEDs: red, then green, most likely with yellow in between; SSH goes on working",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:11-05:00"
+  },
+  {
+   "id": "06-W24",
+   "what": "Tutorial, step 6, table row 'Wi-Fi, no cable': './link_lights eth0 5' lights red, './link_lights lo 5' yellow, './link_lights wlan0 5' green",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:12-05:00"
+  },
+  {
+   "id": "06-W25",
+   "what": "Lesson 9: cable pulled and put back at once, signal gone for less than six seconds, with the once-a-second log of 06-W19: eth0 keeps its address and default route, only carrier flickers and linkdown goes away again (text says 'should'; quiz-style question 3 of 'Check yourself' says the address does not change). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:13-05:00"
+  },
+  {
+   "id": "06-W26",
+   "what": "Lesson 10: './build/m06/listening_ports' on the Pi lists a line for port 22 (the SSH door). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T01:51:14-05:00"
   }
  ]
 }

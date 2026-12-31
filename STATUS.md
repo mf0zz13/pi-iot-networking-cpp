@@ -26,7 +26,7 @@ The work continues with Hermes: see `hermes/README.md`. The list below is also i
 | 03 | NOT verified. wired checks: 55 waiting |
 | 04 | NOT verified. wired checks: 16 waiting |
 | 05 | NOT verified. wired checks: 32 waiting |
-| 06 | NOT verified. wired checks: 22 waiting; ordinary tests on the bench Pi: out of date; bench verdict: missing |
+| 06 | NOT verified. wired checks: 26 waiting |
 | 07 | NOT verified. no record yet |
 | 08 | NOT verified. no record yet |
 | 09 | NOT verified. no record yet |
