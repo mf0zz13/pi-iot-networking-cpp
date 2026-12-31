@@ -15,7 +15,8 @@
     "Checker third pass, e860068 (diff a89b623..HEAD, five lessons): solution 22/22; NK_SIM=1 lab_thermo regs, which_bench, sample (3 runs), decode; lesson 7 values and Q5 bounds recomputed; lesson 6 ninth-tick table against its transaction; lesson 10 rule run against a 250 ms clock. NOT checked: any real TMP102, pin or bus; no run on the bench Pi; how the Pi's driver reports a high ninth tick after a written data byte (lesson 6 pencil answer; the TMP102 on the board gives no way to provoke it).",
     "Checker fourth pass, 6249cf3 (diff 1f88b1a..HEAD, lessons 2 and 10): 05-30 and 05-31 repeated and closed; build gate passed, memory checkers included. NOT checked: any real TMP102, pin or bus; no run on the bench Pi.",
     "Checker t_ce8c2b0d at a27bdb5 (quiz questions 2, 3, 4, 5, 8 replaced): own run of Q2 (finished lab with two transfer() calls: check.sh 05 fails with 'number_of_transactions was 2, expected 1', 21/22), Q4, Q5 (fc c0 is -3.25, first byte -4), Q6 (16) and Q8 in $COURSE_TMP/verify05q/probe.sh. Q3's ninth tick was read in lesson 6, not measured. Build gate passed, memory checkers included. Q2 and Q5 accepted: Q2 needs the module's tests, Q5 needs the TMP102's byte layout, which the stem does not show. No real TMP102, pin or bus; no run on the bench Pi.",
-    "Checker t_ce8c2b0d at 4f5aece (quiz questions 3, 4, 8 rewritten): own run in $COURSE_TMP/verify05r/probe.sh of Q3 (the finished header against a pretend ioctl), Q4 (1000 runs per chip) and Q8 (decode's table before and after). All three keys agree. The other questions are unchanged since a27bdb5 (diff). Build gate run again on this commit. No real TMP102, pin or bus; no run on the bench Pi; no student trial or hidden task yet."
+    "Checker t_ce8c2b0d at 4f5aece (quiz questions 3, 4, 8 rewritten): own run in $COURSE_TMP/verify05r/probe.sh of Q3 (the finished header against a pretend ioctl), Q4 (1000 runs per chip) and Q8 (decode's table before and after). All three keys agree. The other questions are unchanged since a27bdb5 (diff). Build gate run again on this commit. No real TMP102, pin or bus; no run on the bench Pi; no student trial or hidden task yet.",
+    "t_533405a7: reviewed e5d3d49 (3e754ea..). Lesson 7 numbers recomputed over all 4096 counts; decode built and run, both pasted outputs and the listing are identical; point-in-the-bits stepped, played and reset at 360 and 1280 px, light and dark; visuals.py check 05 and the build gate passed. quiz.json unchanged: Q8 is now one step from lesson 7, not answered word for word; Q5 uses another number. Not checked: any real TMP102, pin or bus."
   ],
   "findings": [
     {
@@ -474,8 +475,19 @@
       "claim": "lab.md asks for SAN=1 ./check.sh 05 and does not say where to look if it stops before the tests because Valgrind is missing.",
       "evidence": "content/m03/lab.md:137 points to module 01, lesson 6, for that case; content/m05/lab.md:136-146 has no such sentence. Haiku reported the stop (qa/students/m05-haiku.json, errors_found); the reader's room has no Valgrind.",
       "suggestion": "Add module 03's sentence after 'The lab is finished when ...'. It changes what students get, so make it only together with another change that needs new trials.",
-      "status": "fixed",
-      "response": "Module 03's sentence now stands behind 'The lab is finished when both commands end with 22/22 passed' in lab.md: if SAN=1 stops before the tests with a message about Valgrind, module 01, lesson 6, has a table. That table has the case (01/06-bugs-that-hide.md:172-173)."
+      "status": "closed",
+      "response": "Module 03's sentence now stands behind 'The lab is finished when both commands end with 22/22 passed' in lab.md: if SAN=1 stops before the tests with a message about Valgrind, module 01, lesson 6, has a table. That table has the case (01/06-bugs-that-hide.md:172-173).",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checker at e5d3d49 (t_533405a7): lab.md 'Test it' now says that module 01, lesson 6, has a table if SAN=1 stops before the tests with a Valgrind message. Read that table (content/m01/06-bugs-that-hide.md): its second and third rows are the missing and the broken Valgrind, with the apt line below."
+    },
+    {
+      "id": "05-40",
+      "severity": "major",
+      "where": "content/m05/07-two-bytes-to-degrees.md, content/m05/lab.md",
+      "claim": "module changed since the students took it",
+      "evidence": "git diff 3e754ea..e5d3d49 changes lesson 7, its picture, lab.md and demos/decode.cpp; evidence.py 05 says stale for blind, luna and haiku.",
+      "suggestion": "New trials of all three students.",
+      "status": "open"
     }
   ]
 }
