@@ -18,4 +18,11 @@ Read it as a website (link in the project notes) or as Markdown in `content/`. T
 
 ## Parts
 
-Raspberry Pi 4 Model B, microSD card, official 5 V / 3 A supply, breadboard, jumper wires, 3 LEDs (red, yellow, green), 3 × 330 Ω resistors, 1 push button, 1 TMP102 temperature breakout. Without the TMP102, the course falls back to the Pi's own CPU temperature.
+**Before you buy,** read [the list in module 01, lesson 1](content/m01/01-meet-the-pi.md#the-parts-for-the-whole-course). Not every kind on sale fits the circuit.
+
+- Raspberry Pi 4 Model B, microSD card (16 GB or larger) and official 5 V / 3 A USB-C supply
+- 3 LEDs (red, yellow, green) and 3 × 330 Ω resistors with wire legs
+- 1 through-hole push button with four legs, 6 × 6 mm
+- 1 TMP102 temperature breakout for 3.3 V, pins already soldered, address `0x48`. Without it, the course falls back to the Pi's own CPU temperature
+- 1 breadboard with a − rail and at least 30 rows
+- Jumper wires: 10 or more male-to-female, about 20 cm, and 4 or more male-to-male, 10 cm or longer
