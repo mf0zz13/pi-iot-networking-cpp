@@ -487,6 +487,15 @@
    "evidence": "The text says '88,248 Telemetry frames went in before the kernel refused. That is two days of readings.' Loopback probe, 31-byte frames into a socket that is never read (kernel 6.18.65): back to back 88,247 frames, with 0.2 ms between sends 88,274, but with 2 ms between sends 289,453 frames after 600 s and still not refused (more than six days of readings). The count depends on how the bytes are sent.",
    "suggestion": "Say what was measured (frames sent without pause) and that it means days at one reading every two seconds, or 'at least' two days only with that condition.",
    "status": "open"
+  },
+  {
+   "id": "09-41",
+   "severity": "major",
+   "where": "qa/students/m09-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "evidence.py 09 at 9009202: blind, luna and haiku are stale, made from f2c30565ca. Rooms filled again, pack 35cf426b4f06; exam-check says the hidden task is fair.",
+   "suggestion": "box.py grade 09 when all three are done.",
+   "status": "open"
   }
  ]
 }
