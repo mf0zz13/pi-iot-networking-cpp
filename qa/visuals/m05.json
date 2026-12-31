@@ -1,7 +1,7 @@
 {
  "module": "05",
  "passed": true,
- "when": "2026-12-30T19:51:01-05:00",
+ "when": "2026-12-30T23:01:32-05:00",
  "checked": {
   "finger-in-between.html": {
    "sha256": "1a904fe81e1c2b36852349243edfbfb8497fc95e765222cc673132d1c10742c5",
@@ -19,7 +19,7 @@
    "notes": []
   },
   "point-in-the-bits.html": {
-   "sha256": "26af4430849dd3cf0b4f76b068b53543c13313bf620f0b1401515e1fb2fa4aa4",
+   "sha256": "5a1726d91e459c60048a862cc3b101d2030672add398af1e7b51f6555c8fa98e",
    "problems": [],
    "notes": []
   },
@@ -45,7 +45,7 @@
   "nine-ticks.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: 0x in front of the addresses, SDA goes high in tick 9 and does not stay high",
   "sensor-on-the-board.svg": "claude-opus-5-6 drew it from the wiring tables with a script; gemini-helium-xhigh looked",
   "finger-in-between.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the lock was never closed, the bus belongs to a program during every transaction, Pause as in the model",
-  "point-in-the-bits.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: title on one line on the phone",
+  "point-in-the-bits.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: title on one line on the phone; later f8 a0 in place of f6 00, and the numbers under both brackets",
   "two-limits.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the status line said 'down to' also when nothing went down, a rule for the slider that browsers dropped, an empty animation rule removed"
  }
 }

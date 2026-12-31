@@ -300,6 +300,15 @@ body {
   white-space: nowrap;
 }
 
+.bracket-value {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .point-dot {
   grid-row: 1;
   grid-column: 12 / 14;
@@ -513,6 +522,10 @@ body {
     font-size: 14px;
   }
 
+  .bracket-value {
+    font-size: 14px;
+  }
+
   .tray-label {
     padding-right: 9px;
     font-size: 14px;
@@ -601,9 +614,9 @@ body {
     <span>17 50</span>
     <span class="choice-spacer" aria-hidden="true"></span>
   </button>
-  <button type="button" class="btn choice-btn" data-choice="f600" aria-pressed="false">
+  <button type="button" class="btn choice-btn" data-choice="f8a0" aria-pressed="false">
     <svg class="choice-check" viewBox="0 0 14 14" aria-hidden="true"><polyline points="2.5 7.5 5.8 10.8 11.5 3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>f6 00</span>
+    <span>f8 a0</span>
     <span class="choice-spacer" aria-hidden="true"></span>
   </button>
 </div>
@@ -625,11 +638,13 @@ body {
       <div class="bracket-whole" id="bracket-whole">
         <div class="bracket-line"></div>
         <span class="bracket-label">whole degrees</span>
+        <span class="bracket-value" id="val-whole"></span>
       </div>
       <div class="point-dot" id="point-dot" aria-hidden="true"></div>
       <div class="bracket-frac" id="bracket-frac">
         <div class="bracket-line"></div>
         <span class="bracket-label">fraction</span>
+        <span class="bracket-value" id="val-frac"></span>
       </div>
     </div>
     <div class="bit-cols tray-row" id="tray-row">
@@ -693,6 +708,8 @@ body {
       topBit: '0',
       isNegative: false,
       steps: '373',
+      whole: '23',
+      frac: '+0.3125',
       degrees: '23.3125',
       status: [
         'A made-up example, above zero. The lowest four bits are empty.',
@@ -702,22 +719,24 @@ body {
         'Divide by 16: the point goes in front of the last four bits. 17 is 23 whole degrees, and 5 sixteenths are 0.3125.'
       ]
     },
-    'f600': {
-      bytes: ['f6', '00'],
-      bits: '1111011000000000',
-      hexJoined: 'f600',
-      hex12: 'f60',
-      count: '3936',
+    'f8a0': {
+      bytes: ['f8', 'a0'],
+      bits: '1111100010100000',
+      hexJoined: 'f8a0',
+      hex12: 'f8a',
+      count: '3978',
       topBit: '1',
       isNegative: true,
-      steps: '−160',
-      degrees: '−10',
+      steps: '−118',
+      whole: '−8',
+      frac: '+0.625',
+      degrees: '−7.375',
       status: [
         'A made-up example, below zero. The lowest four bits are empty.',
-        'Join: the first byte stands in front, so the 16 bits are f600.',
-        'Drop 4 bits: the four empty bits fall off. 12 bits are left, f60 in hex, and that is 3936.',
-        'Sign: the top bit of the 12 is 1, so subtract 4096. 3936 − 4096 = −160 steps.',
-        'Divide by 16: −160 / 16 = −10. Without the sign it would be 3936 / 16 = 246 degrees.'
+        'Join: the first byte stands in front, so the 16 bits are f8a0.',
+        'Drop 4 bits: the four empty bits fall off. 12 bits are left, f8a in hex, and that is 3978.',
+        'Sign: the top bit of the 12 is 1, so subtract 4096. 3978 − 4096 = −118 steps.',
+        'Divide by 16: f8 is −8, and 10 sixteenths add 0.625. So −7.375 rounds down to −8, the first byte, and not to −7.'
       ]
     }
   };
@@ -745,6 +764,8 @@ body {
   const valTopBitEl = document.getElementById('val-top-bit');
   const valStepsEl = document.getElementById('val-steps');
   const valDegreesEl = document.getElementById('val-degrees');
+  const valWholeEl = document.getElementById('val-whole');
+  const valFracEl = document.getElementById('val-frac');
 
   const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
   const playBtn = document.querySelector('[data-control="play"]');
@@ -871,6 +892,9 @@ body {
     }
 
     const showDivider = step >= 4 ? 'visible' : 'hidden';
+    // Filled in before step 4 already, because the flight copies the brackets with their numbers.
+    valWholeEl.textContent = data.whole;
+    valFracEl.textContent = data.frac;
     pointDotEl.style.visibility = showDivider;
     bracketWholeEl.style.visibility = showDivider;
     bracketFracEl.style.visibility = showDivider;

@@ -29,13 +29,13 @@ Two examples to calculate with. They are made up, and no measurements from our b
  3. divide by 16   373/16  =   23.3125 degrees
 ```
 
-Then `f6 00`, as in a freezer:
+Then `f8 a0`, as on a frosty night:
 
 ```text
- 1. join           f6 00   ->  f600
- 2. drop 4 bits    f600    ->  f60  = 15*256 + 6*16 = 3936
-    top bit is 1:  3936 - 4096 = -160
- 3. divide by 16   -160/16 =   -10 degrees
+ 1. join           f8 a0   ->  f8a0
+ 2. drop 4 bits    f8a0    ->  f8a  = 15*256+8*16+10 = 3978
+    top bit is 1:  3978 - 4096 = -118
+ 3. divide by 16   -118/16 =   -7.375 degrees
 ```
 
 The extra line is the rule from module 04, lesson 5: if the top bit is 1, subtract 2 to the power of the width. The number is **12** bits wide, so its top bit is bit 11, and you subtract 4096.
@@ -48,28 +48,36 @@ Dropping four bits is easy in hex: four bits are one digit. `1750` becomes `175`
 
 Dividing by 16 moves no bit. It puts a point in front of the last four: `0001 0111 . 0101`. What stands before the point is the first byte, and the four bits of the fraction stand alone in the second. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23.
 
-Below zero, "rounded down" means towards the cold. The second byte only ever *adds* something, so it makes the number warmer:
+Below zero, "rounded down" means towards the cold. Put `f8 a0` together from its two parts:
 
 ```text
- bytes      f6 00    f6 80    f6 f0     f7 00
- degrees     -10     -9.5     -9.0625    -9
+ first byte   f8   248 - 256  =  -8
+ fraction     a    10/16      =  +0.625
+ together          -8 + 0.625 =  -7.375
 ```
 
-`f6 80` is −10 + 0.5 = −9.5. The usual mistake is to read it as "minus ten and a half", −10.5. But the minus sign belongs to the first byte alone, and the fraction counts upwards from there.
+The minus sign belongs to the first byte alone. The fraction only ever *adds*, so it makes the number warmer. Now go back, from −7.375 to a whole number:
+
+| How | Result | As a byte |
+|---|---|---|
+| round down, towards the cold | −8 | `f8`, the first byte |
+| cut off the .375, towards zero | −7 | `f9`, a byte that the chip never sent |
+
+Only rounding down gives the first byte. Above zero you don't notice: 23.3125 becomes 23 both ways.
 
 That is a quick test at the bench. Read the first byte of a dump, and you know the room.
 
 ```visual
 file: point-in-the-bits.html
-caption: Go through 17 50, then through f6 00. Watch the top bit in step 3 and the point in step 4.
-text: Two bytes are shown as 16 cards with one bit each, and fields show what you calculate from them. Both pairs are made-up examples, and the picture is marked as a simulation. You choose between 17 50, above zero, and f6 00, below zero. The lowest four bits are the empty ones, and they are marked. There are four steps: the three from the paper, with the sign as a step of its own.
+caption: Go through 17 50, then through f8 a0. Watch the top bit in step 3, and in step 4 what stands on each side of the point.
+text: Two bytes are shown as 16 cards with one bit each, and fields show what you calculate from them. Both pairs are made-up examples, and the picture is marked as a simulation. You choose between 17 50, above zero, and f8 a0, below zero. The lowest four bits are the empty ones, and they are marked. There are four steps: the three from the paper, with the sign as a step of its own.
   17 50 is 0001 0111 0101 0000. Step 1, join: the two bytes become one row, 1750.
   Step 2, drop 4 bits: the row moves four places to the right, and the four empty bits fall off. What is left is 0001 0111 0101, in hex 175, and that is 373.
   Step 3, the sign: the top bit is 0, so it stays at 373 steps.
-  Step 4, divide by 16: a point goes in front of the last four bits, 0001 0111 . 0101. Before it are the whole degrees, 23, the first byte. Behind it is the fraction, 5 sixteenths, or 0.3125. Together that is 23.3125 degrees.
-  f6 00 is 1111 0110 0000 0000. After steps 1 and 2 the bits are 1111 0110 0000, in hex f60, and that is 3936.
-  Step 3: the top bit is 1, so you subtract 4096 and get −160 steps.
-  Step 4: −160 / 16 is −10 degrees. The fraction is 0. Without the sign it would be 3936 / 16 = 246 degrees.
+  Step 4, divide by 16: a point goes in front of the last four bits, 0001 0111 . 0101. Before it are the whole degrees, 23, the first byte. Behind it is the fraction, 5 sixteenths, or +0.3125. Together that is 23.3125 degrees.
+  f8 a0 is 1111 1000 1010 0000. After steps 1 and 2 the bits are 1111 1000 1010, in hex f8a, and that is 3978.
+  Step 3: the top bit is 1, so you subtract 4096 and get −118 steps.
+  Step 4: the point goes to the same place, 1111 1000 . 1010. Before it are the whole degrees, −8, the first byte. Behind it is the fraction, 10 sixteenths, or +0.625. Together that is −7.375 degrees. So −7.375 rounds down to −8, the first byte, and not to −7.
 ```
 
 ## The cast that comes too late
@@ -77,13 +85,13 @@ text: Two bytes are shown as 16 cards with one bit each, and fields show what yo
 C++ knows signed numbers of 16 bits. Can't `static_cast<std::int16_t>` find the minus sign? Not after step 2:
 
 ```text
- f600   =  1111 0110 0000 0000     bit 15 is 1: negative
- 0f60   =  0000 1111 0110 0000     bit 15 is 0: positive!
+ f8a0   =  1111 1000 1010 0000     bit 15 is 1: negative
+ 0f8a   =  0000 1111 1000 1010     bit 15 is 0: positive!
 ```
 
-A 16-bit type looks for its sign in bit 15. The shift has moved our sign bit down to bit 11, and a 0 has taken its place. So the cast returns 3936. C++ has signed types of 8, 16 and 32 bits, and none of 12. Somebody has to say where the sign sits, and you wrote the tool for that yourself: `sign_extend(value, 12)`. The 12 means: the top bit is number 11.
+A 16-bit type looks for its sign in bit 15. The shift has moved our sign bit down to bit 11, and a 0 has taken its place, whatever the two bytes were. So the cast returns what you gave it. `175` stays 373, which happens to be right. `f8a` stays 3978, and should be −118. C++ has signed types of 8, 16 and 32 bits, and none of 12. Somebody has to say where the sign sits, and you wrote the tool for that yourself: `sign_extend(value, 12)`. The 12 means: the top bit is number 11.
 
-> **Common mistake:** Forgetting the sign altogether. The program works all summer, passes every test on your desk, and reports 246 °C on the first cold night. You can't find this bug by looking at the thermometer in your room. You find it with bytes that you make up.
+> **Common mistake:** Forgetting the sign altogether. The program works all summer, passes every test on your desk, and on the first cold night it reports `f8 a0` as 248.625 °C. You can't find this bug by looking at the thermometer in your room. You find it with bytes that you make up.
 
 ## See it in C++
 
@@ -140,6 +148,7 @@ int main(int argc, char** argv) {
   explain(0x00, 0x10);
   explain(0x00, 0x00);
   explain(0xFF, 0xF0);
+  explain(0xF8, 0xA0);
   explain(0xF6, 0x00);
 }
 ```
@@ -147,7 +156,7 @@ int main(int argc, char** argv) {
 - `first << 8 | second` is step 1, high byte first, as in module 04.
 - `joined >> 4` is step 2. `count` is what you get when you read the 12 bits as an ordinary number.
 - `count >= 2048` asks whether bit 11 is set, because 2048 is 2 to the power of 11.
-- `steps / 16.0` is step 3. The `.0` matters: `steps / 16` would be a division of whole numbers, and throw the fraction away.
+- `steps / 16.0` is step 3. The `.0` matters: `steps / 16` would be a division of whole numbers, and throw the fraction away: `-118 / 16` is −7 in C++.
 - The last column leaves out the sign on purpose.
 
 ## Run it
@@ -160,6 +169,7 @@ bytes   >>4  count   steps   degrees C   sign ignored
 00 10   001      1       1      0.0625         0.0625
 00 00   000      0       0           0              0
 ff f0   fff   4095      -1     -0.0625        255.938
+f8 a0   f8a   3978    -118      -7.375        248.625
 f6 00   f60   3936    -160         -10            246
 ```
 
@@ -168,9 +178,9 @@ Compare the last two columns. They agree on every line of a warm day, and on no 
 Now your own bytes. This is question 1 from below:
 
 ```text
-pi@sentinel:~/course/code $ ./build/m05/decode e7 00
+pi@sentinel:~/course/code $ ./build/m05/decode e7 80
 bytes   >>4  count   steps   degrees C   sign ignored
-e7 00   e70   3696    -400         -25            231
+e7 80   e78   3704    -392       -24.5          231.5
 ```
 
 ## Two answers that look like weather
@@ -195,9 +205,9 @@ The last line of the table lasts only for a small part of a second after power-u
 
 ## Check yourself
 
-1. Decode `e7 00` on paper.
+1. Decode `e7 80` on paper. Which whole number is the first byte alone?
 
-<details><summary>Answer</summary><code>e70</code> is 14 × 256 + 7 × 16 = 3696. The top bit is 1: 3696 − 4096 = −400. Divided by 16 that is −25 °C.</details>
+<details><summary>Answer</summary><code>e78</code> is 14 × 256 + 7 × 16 + 8 = 3704. The top bit is 1: 3704 − 4096 = −392. Divided by 16 that is −24.5 °C. The first byte alone is 231 − 256 = −25, and the second adds 0.5. For −24 you would have to cut off the fraction, not round down.</details>
 
 2. A colleague forgets to drop the four bits, and divides the joined number by 16. What do they get for `19 00`?
 
@@ -210,7 +220,7 @@ The last line of the table lasts only for a small part of a second after power-u
 ## Recap
 
 - Join the bytes, drop four bits, mind the sign of 12 bits, divide by 16.
-- The first byte alone is the temperature rounded down. The second only adds to it, below zero too.
+- The first byte alone is the temperature rounded down. The second only adds to it, below zero too: −8 + 0.625 is −7.375.
 - A cast to 16 bits finds the sign only before the shift.
 - `ff ff` and `00 00` decode to believable temperatures. A missing chip has to be noticed on the bus, because no number shows it.
 

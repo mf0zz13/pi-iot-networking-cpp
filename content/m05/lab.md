@@ -143,7 +143,7 @@ The test program brings its own `ioctl`. It plays the kernel and a chip at `0x48
         test_i2c_sensor.cpp:319: number_of_transactions was 2, expected 1
 ```
 
-The lab is finished when both commands end with `22/22 passed`.
+The lab is finished when both commands end with `22/22 passed`. If the second one stops before the tests, with a message about Valgrind, module 01, lesson 6, has a table for that.
 
 ## On the bench
 
