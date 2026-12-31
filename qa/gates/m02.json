@@ -1,11 +1,11 @@
 {
  "module": "02",
  "gate": "ready",
- "passed": false,
+ "passed": true,
  "hardware_verified": false,
- "revision": "8838439903c28397993505e5d08a0145e946c348",
+ "revision": "4e9ac56fab8679a51948e2504715ffbd8e19b1d4",
  "source": "sha256:055400186ba21664d978fe8e1a9e830b73624c0b13a10b34b0bb53660515de6d",
- "when": "2026-12-31T18:01:05-05:00",
+ "when": "2026-12-31T18:01:31-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -52,9 +52,9 @@
   },
   {
    "check": "everything is committed",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/bench/m02-tests.json, qa/bench/m02.json, qa/findings/m02.json, qa/students/m02-blind.json, qa/students/m02-haiku.json, qa/students/m02-luna.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "the evidence can be read",
@@ -64,9 +64,9 @@
   },
   {
    "check": "the evidence is in the commit",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/students/m02-blind.json, qa/students/m02-luna.json, qa/students/m02-haiku.json, qa/findings/m02.json, qa/bench/m02.json, qa/bench/m02-tests.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "student luna: lab passed",
@@ -154,9 +154,9 @@
   },
   {
    "check": "everything is still committed at the end",
-   "ok": false,
-   "state": "failed",
-   "detail": "qa/bench/m02-tests.json, qa/bench/m02.json, qa/findings/m02.json, qa/students/m02-blind.json, qa/students/m02-haiku.json, qa/students/m02-luna.json"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "nothing changed while the gate ran",
