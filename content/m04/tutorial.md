@@ -1,45 +1,50 @@
 # Tutorial: a report reader with lamps
 
-In the lessons you decoded the porch report with a pencil. Now you write the program that does it, one step at a time. You type hex bytes on the command line. The program shows their bits, decodes the report, sets your three LEDs to the lamp value, and prints the next report as bytes.
+In the lessons you decoded the porch report with a pencil. Now you write the program that does it. You type the bytes on the command line. The program shows their bits, decodes the report, puts the lamps field on your three LEDs, and builds the next report. In step 5 you catch it telling lies.
 
-You need the Pi, the breadboard from module 03 as it is, and your sheet from the lessons. There is nothing new to wire.
+You need the Pi with the circuit from module 03, as it is, and your sheet. There is nothing new to wire.
 
-> **Safety:** Before you start, compare the circuit with module 03: red on GPIO17, yellow on GPIO27, green on GPIO22, each with its 330 Ω resistor. If you have to move a wire, shut the Pi down with `sudo poweroff` and unplug it first.
+> **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
 
-**No breadboard at hand?** Put `NK_SIM=1` in front of the command, as in `NK_SIM=1 ~/my_report count`. The LEDs then become lines of text such as `[red] ON`.
+**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./read_report count`. The LEDs then become lines such as `[red] ON`. Do the same on any computer that is not this Pi.
 
-The format, once more:
+The format once more:
 
 ```text
  byte   0      1    2      3        4    5
-      +------+-----------+--------+------------+
-      | node | report no.| status | temperature|
-      +------+-----------+--------+------------+
-        u8     u16          u8      signed 16 bit,
-               big-endian           hundredths of a
-                                    degree, big-endian
+      +------+-----------+--------+-------------+
+      | node | report no.| status | temperature |
+      +------+-----------+--------+-------------+
+       8 bits  16 bits     8 bits   16 bits, signed,
+               big-endian           big-endian,
+                                    hundredths of °C
 
  status: bit 7 alarm | bits 6-3 retries | bits 2-0 lamps
 ```
 
-The "u8" and "u16" are short for unsigned 8 bits and unsigned 16 bits.
-
-Work in your own file, `~/my_report.cpp`. The finished version is in `m04-bytes/tutorial/read_report.cpp`, if you get lost. Compile with this command every time, from the course folder:
+Work in your own file:
 
 ```text
-pi@sentinel:~/course/code $ g++ -std=c++20 -Wall -Wextra -Wpedantic -g \
-    -Inetkit/include ~/my_report.cpp -o ~/my_report
+pi@sentinel:~ $ mkdir -p ~/bench
+pi@sentinel:~ $ cd ~/bench
+pi@sentinel:~/bench $ nano read_report.cpp
 ```
 
-`-Inetkit/include` lets the program find the finished `nk/gpio.hpp`, the header you wrote in module 03.
+After **every** change, save and compile again with this command. It should print nothing:
+
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g -I ~/course/code/netkit/include read_report.cpp -o read_report
+```
+
+If the program behaves as before your change, you left this out. The finished version is `~/course/code/m04-bytes/tutorial/read_report.cpp`, in case you get lost.
 
 ## Step 1: Hex text becomes bytes
 
 **Goal.** Turn the argument `2c` into the number 44.
 
-Mind the difference: `2c` on the command line is two *characters*, `'2'` and `'c'`. Their codes are `0x32` and `0x63`. You want one byte with the value `0x2c`.
+Mind the difference: `2c` on the command line is two *characters*, `'2'` and `'c'`, the bytes `32 63`. You want one byte with the value `0x2c`.
 
-Start the file with everything it will include by the end:
+Start with everything that the file will include by the end:
 
 ```cpp
 #include <chrono>
@@ -70,12 +75,12 @@ unsigned hex_digit(char c) {
 }
 
 std::uint8_t hex_byte(std::string_view text) {
-  if (text.size() != 2) throw std::invalid_argument("write every byte as two hex digits, like 07");
+  if (text.size() != 2) throw std::invalid_argument("write each byte as two hex digits, like 07");
   return static_cast<std::uint8_t>(hex_digit(text[0]) << 4 | hex_digit(text[1]));
 }
 ```
 
-And the program itself. `main` stays like this until the end; all changes go into `run`.
+And the program itself:
 
 ```cpp
 int run(int argc, char** argv) {
@@ -84,42 +89,43 @@ int run(int argc, char** argv) {
   for (const std::uint8_t b : bytes) std::cout << int{b} << "\n";
   return 0;
 }
-```
 
-```cpp
 int main(int argc, char** argv) {
   try {
-    return run(argc, argv);
+    const int result = run(argc, argv);
+    std::cout << std::flush;
+    if (!std::cout) throw std::runtime_error("cannot write to standard output");
+    return result;
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "read_report: " << problem.what() << "\n";
     return 1;
   }
 }
 ```
 
+`main` stays like this until the end. All later changes go into `run`, or above it. The two lines after `run` are the question from module 01: did the output really get out? Without them, a full disk would end with exit code 0.
+
 **Run it.**
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c 8d ff 38
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
 7
 1
 44
 141
 255
 56
-pi@sentinel:~/course/code $ ~/my_report 7 01
-error: write every byte as two hex digits, like 07
+pi@sentinel:~/bench $ ./read_report 7 01
+read_report: write each byte as two hex digits, like 07
 ```
 
-**Why.** ASCII gives the digits neighbouring codes, so `c - '0'` is the value of a digit character. The letters `a` to `f` are neighbours too, but they start at 10. `high << 4 | low` puts one nibble on top of the other. It is the "left digit × 16 plus right digit" from lesson 1.
+**Why.** The digits are neighbours in ASCII (lesson 9), so `c - '0'` is the value of a digit. The letters `a` to `f` are neighbours too, and start at 10. `high << 4 | low` puts one nibble above the other: the "left digit times 16, plus the right one" of lesson 1.
 
-The function insists on two digits. Accepting `7` would be friendlier, but a missing digit usually means that somebody lost one, and it is better to say so.
+The function insists on two digits. Accepting `7` would be friendlier. But a missing digit usually means that somebody lost one, and it is better to say so. The exception is a `std::invalid_argument`: whoever typed the command made the mistake.
 
 ## Step 2: See the bits
 
-**Goal.** Print each byte as position, hex and binary.
-
-Add this below `hex_byte`:
+**Goal.** Print each byte with its position, in hex and in binary. Add below `hex_byte`:
 
 ```cpp
 std::string bits(std::uint8_t value) {
@@ -139,7 +145,7 @@ void print_bytes(std::span<const std::uint8_t> bytes) {
 }
 ```
 
-In `run`, replace the printing loop with one line:
+In `run`, replace the `for` line that prints (the second one) with this:
 
 ```cpp
   print_bytes(bytes);
@@ -148,7 +154,7 @@ In `run`, replace the printing loop with one line:
 **Run it.**
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c 8d ff 38
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
   byte 0   07   0000 0111
   byte 1   01   0000 0001
   byte 2   2c   0010 1100
@@ -157,15 +163,13 @@ pi@sentinel:~/course/code $ ~/my_report 07 01 2c 8d ff 38
   byte 5   38   0011 1000
 ```
 
-Compare this with your sheet, line by line.
+Compare it with your sheet, line by line.
 
-**Why.** `(value >> place) & 1` is "shift down, then mask" for a field that is one bit wide. Compare it with `to_binary` in lesson 1, which had to divide and subtract. Also notice `int{bytes[i]}`: without the braces, the byte `07` would not print a 7. It would make the terminal beep.
+**Why.** `(value >> place) & 1` is "shift down, then mask" for a field that is one bit wide. The braces in `int{bytes[i]}` are needed: without them, the byte `07` would not print a 7. It would make the terminal beep.
 
 ## Step 3: Three bits on three LEDs
 
-**Goal.** Show the numbers 0 to 7 on the breadboard.
-
-Add this below `print_bytes`:
+**Goal.** Count from 0 to 7 on the breadboard. Add below `print_bytes`:
 
 ```cpp
 std::unique_ptr<nk::OutputPin> open_led(unsigned line, const std::string& name) {
@@ -181,9 +185,9 @@ class Lamps {
   Lamps() : red_(open_led(17, "red")), yellow_(open_led(27, "yellow")), green_(open_led(22, "green")) {}
   ~Lamps() {
     try {
-      show(0);   // leave the breadboard dark
+      off();   // also when an exception ends the program early
     } catch (const std::exception&) {
-      // a destructor must not throw; there is nothing useful left to do here
+      // a destructor must not throw, and off() has tried all three
     }
   }
   Lamps(const Lamps&) = delete;
@@ -195,12 +199,25 @@ class Lamps {
     green_->set((value & 0b001) != 0);
   }
 
+  // If one LED fails, the others still get their request. Only then is the failure reported.
+  void off() {
+    std::string problem;
+    for (nk::OutputPin* led : {red_.get(), yellow_.get(), green_.get()}) {
+      try {
+        led->set(false);
+      } catch (const std::exception& e) {
+        problem += std::string(problem.empty() ? "" : "; ") + e.what();
+      }
+    }
+    if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
+  }
+
  private:
   std::unique_ptr<nk::OutputPin> red_, yellow_, green_;
 };
 ```
 
-And put this at the very start of `run`, before the vector:
+And put this at the very beginning of `run`, above the vector:
 
 ```cpp
   using namespace std::chrono_literals;
@@ -208,24 +225,19 @@ And put this at the very start of `run`, before the vector:
   if (argc == 2 && std::string_view(argv[1]) == "count") {
     Lamps lamps;
     for (unsigned value = 0; value < 8; ++value) {
-      std::cout << value << " = " << bits(static_cast<std::uint8_t>(value)) << "\n";
+      std::cout << value << " = " << bits(static_cast<std::uint8_t>(value)) << std::endl;
       lamps.show(value);
       std::this_thread::sleep_for(1s);
     }
+    lamps.off();
     return 0;
   }
 ```
 
-**Run it.** The program holds each number for one second.
+**Run it** with `./read_report count`. Expected on the Pi: the terminal prints the left half of this, one line per second, and the LEDs do what the right half says.
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report count
-```
-
-Expected on the Pi: the terminal prints this, and the LEDs count along.
-
-```text
-0 = 0000 0000          LEDs: all off
+0 = 0000 0000          all off
 1 = 0000 0001          green
 2 = 0000 0010          yellow
 3 = 0000 0011          yellow and green
@@ -235,26 +247,29 @@ Expected on the Pi: the terminal prints this, and the LEDs count along.
 7 = 0000 0111          all three
 ```
 
-(The right-hand column describes the LEDs. The program doesn't print it.) Green changes at every step, yellow at every second one, and red once. Each place changes half as often as the one to its right.
+Green changes at every step, yellow at every second one, and red only once. Each place changes half as often as the one to its right. At the end the program switches all three off.
 
-**Why.** `open_led` is the function from your traffic light in module 03. It returns the abstract `OutputPin`, so `Lamps` doesn't know whether the pins are real.
+**Why.** `0b100` is a number written in binary, the third spelling that C++ knows beside `4` and `0x4`. Here it shows the three switches best.
 
-`Lamps` is RAII from module 02: when it goes out of scope, the breadboard goes dark. Module 03 warned that a pin's state after the program ends is not guaranteed. The destructor therefore switches the LEDs off while the program still owns the pins.
+`open_led` is the function from the crossing in module 03. `Lamps` doesn't know whether its pins are real. It is an owner, as in module 02, and a `GpioOutput` doesn't switch its LED off by itself. So `Lamps` does it, in two places:
 
-> **Pi 4B limit:** Three output pins make a three-bit display. All three LEDs together draw about 12 mA, well under the board's 50 mA for all pins, so the value 7 is as safe as the value 1.
+- **`run` calls `off()`** when all went well. If an LED can't be switched off, `off()` still asks the other two, and then throws. You get a message and exit code 1.
+- **The destructor calls `off()` again.** It is there for the case that an exception ends `run` early. It must not throw, so it can only try.
 
-If a wrong LED lights up, count again with your finger on the GPIO numbers: 4 is GPIO17, 2 is GPIO27, 1 is GPIO22.
+Both happen while the pins are still ours. What a pin does after the program has given it back is up to the kernel, as you know from module 03. (If you stop the program with Ctrl-C, no destructor runs, and an LED may stay lit. `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0` helps.)
+
+> **Pi 4B limit:** Three output pins make a display for three bits. With all three LEDs on, the pins give about 11 mA together, of the 50 that they may. That is why the lamps field of our format has exactly three bits, and why the value 7 needs no special care.
+
+If the wrong LED lights up, count again: 4 is GPIO17, 2 is GPIO27, 1 is GPIO22.
 
 ## Step 4: Name the fields
 
-**Goal.** Turn six bytes into a report number, flags and a temperature.
-
-Add this below the `Lamps` class:
+**Goal.** Turn six bytes into a report number, flags and a temperature. Add below the class `Lamps`:
 
 ```cpp
 struct Report {
   unsigned node = 0;
-  std::uint16_t sequence = 0;
+  std::uint16_t number = 0;
   bool alarm = false;
   unsigned retries = 0;
   unsigned lamps = 0;
@@ -264,7 +279,7 @@ struct Report {
 Report decode(std::span<const std::uint8_t> bytes) {
   Report report;
   report.node = bytes[0];
-  report.sequence = static_cast<std::uint16_t>(bytes[1] << 8 | bytes[2]);
+  report.number = static_cast<std::uint16_t>(bytes[1] << 8 | bytes[2]);
   report.alarm = (bytes[3] & 0x80) != 0;
   report.retries = (bytes[3] >> 3) & 0x0F;
   report.lamps = bytes[3] & 0x07;
@@ -273,7 +288,7 @@ Report decode(std::span<const std::uint8_t> bytes) {
 }
 
 void print_report(const Report& report) {
-  std::cout << "node " << report.node << ", report " << report.sequence << "\n"
+  std::cout << "node " << report.node << ", report " << report.number << "\n"
             << "alarm " << (report.alarm ? "yes" : "no") << ", retries " << report.retries
             << ", lamps " << report.lamps << "\n"
             << "temperature " << std::fixed << std::setprecision(2) << report.temperature / 100.0
@@ -281,61 +296,88 @@ void print_report(const Report& report) {
 }
 ```
 
-In `run`, after `print_bytes(bytes);`, add:
+In `run`, below `print_bytes(bytes);`, add:
 
 ```cpp
-  const Report report = decode(bytes);
+
+  Report report = decode(bytes);
   print_report(report);
 
   Lamps lamps;
   lamps.show(report.lamps);
   std::this_thread::sleep_for(3s);
+  lamps.off();
 ```
 
-**Run it.**
+**Run it** with a whole report again. After the list of bytes, the program prints the lines below, and red and green are lit for three seconds:
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c 8d ff 38
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
+…
 node 7, report 300
 alarm yes, retries 1, lamps 5
 temperature -2.00 C
 ```
 
-The byte listing comes first, as before. Red and green light up for three seconds. Every value should match your sheet.
+Each value should match your sheet. Then change the last two bytes. `09 29` is a warm day, 23.45 °C. For −1.00 °C, use the two bytes that you worked out in lesson 5. (They were `ff 9c`.)
 
-**Why.** Each line of `decode` is one line of the format description. Look at the temperature. The two bytes are first joined into a 16-bit pattern, and only then read as signed. Try −1.00 °C with the bytes `ff 9c` from lesson 3, and a warm day with `09 29`.
+**Why.** Each line of `decode` is one line of the format. In the last one, the two bytes are first joined to one pattern of 16 bits, and only then read as signed.
 
-The `Report` struct is fine here. Lesson 4 warned about sending a struct's *memory*. Here the struct holds values, and every field is filled by its own shift.
+A struct is right here. Lesson 8 warned about sending a struct's *memory*. This one holds values, and each field is filled by its own shift.
 
-## Step 5: Send half a message
+## Step 5: Send half a report
 
-**Goal.** Break the program, then fix it.
+**Goal.** Catch the program telling lies, and stop it.
 
-Cut the report off after three bytes:
+**Read this before you run it.** The next command makes the program do something that C++ forbids, and we do it on purpose. `decode` reads six bytes and will get only three. That is undefined behaviour (module 01): nobody can promise what happens. So keep the real pins out of it, and write `NK_SIM=1` in front of every command of this step.
+
+Cut the report off after three bytes. This is **one possible** result, the one we got. Yours may show other values, or the program may crash:
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
   byte 0   07   0000 0111
   byte 1   01   0000 0001
   byte 2   2c   0010 1100
 node 7, report 300
-alarm no, retries 11, lamps 4
-temperature 12.80 C
+alarm no, retries 0, lamps 5
+temperature 0.00 C
+[red] ON
+[green] ON
+[red] off
+[green] off
 ```
 
-Your last two lines will probably show other numbers, and they may change from run to run. You have seen the bug if there is **no error message**, and an alarm, a temperature and lamps from bytes that you never sent.
+There is **no error message**. "Alarm no", "lamps 5" and "0.00 C" come from bytes that you never sent. On the breadboard, red and green would have lit up for it. The program has read memory behind the data, and called it weather. 0.00 °C is a temperature that you would believe.
 
-This output is from my run, and it is alarming. The temperature was never sent, yet the program reports a believable 12.80 °C. The code read memory behind the data and called it weather.
-
-Ask AddressSanitizer from module 01 for its opinion. Compile again with `-fsanitize=address,undefined` added, and run the same command:
+Which read is the first wrong one? The span has three elements, at the positions 0, 1 and 2. So it is `bytes[3]`, the status, and after it `bytes[4]` and `bytes[5]`. Now see what a tool finds. Ask Valgrind, as in module 01:
 
 ```text
-==26982==ERROR: AddressSanitizer: heap-buffer-overflow …
-READ of size 1 at 0x502000000054 thread T0
-    #0 … in decode(std::span<unsigned char const, …>) …
+pi@sentinel:~/bench $ NK_SIM=1 valgrind -q ./read_report 07 01 2c
+…
+==2890816== Invalid read of size 1
+==2890816==    at 0x10BFD4: decode(…) (read_report.cpp:105)
+==2890816==    by 0x10C3A7: run(int, char**) (read_report.cpp:134)
+==2890816==    by 0x10C46F: main (read_report.cpp:146)
+==2890816==  Address 0x4de3124 is 0 bytes after a block of
+             size 4 alloc'd
+…
 ```
 
-Now add the check as the first thing in `decode`:
+(Shortened. The line numbers are ours.) An invalid read in `decode`, right behind the vector's block of memory. That is `bytes[4]`, and a second message follows for `bytes[5]`.
+
+Why no such message for `bytes[3]`? Valgrind knows nothing about your span. It watches blocks of memory, and the vector had asked for a block of four bytes, one more than it uses. **Reserved room is not data.** `bytes[3]` is as forbidden as the other two, although Valgrind lets the read pass. It only notices later that nobody ever wrote that byte: `Conditional jump or move depends on uninitialised value(s)`.
+
+GCC's library can check the index itself, if you ask for it. Compile once more with `-D_GLIBCXX_ASSERTIONS` added to the command, and run the same three bytes. Now the program stops at the first wrong read, `bytes[3]`:
+
+```text
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
+…span:286: …
+  Assertion '__idx < size()' failed.
+```
+
+(Shortened too.) A tool that says nothing about a line has not declared it correct. The rule is the span's size, and the cure is to check it yourself.
+
+Now add the check, as the first thing in `decode`:
 
 ```cpp
   if (bytes.size() != 6) {
@@ -343,25 +385,25 @@ Now add the check as the first thing in `decode`:
   }
 ```
 
-Compile without the sanitizer again, and **run it**:
+Compile with the usual command, and **run it** again:
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c
+pi@sentinel:~/bench $ NK_SIM=1 ./read_report 07 01 2c
   byte 0   07   0000 0111
   byte 1   01   0000 0001
   byte 2   2c   0010 1100
-error: a report has 6 bytes, this has 3
+read_report: a report has 6 bytes, this has 3
 ```
 
-Send one byte too many as well, `07 01 2c 8d ff 38 00`. The program lists all seven bytes, because `print_bytes` runs before `decode`. Then it refuses the report: `a report has 6 bytes, this has 7`.
+Send one byte too many as well, `NK_SIM=1 ./read_report 07 01 2c 8d ff 38 00`. All seven are listed, because `print_bytes` runs before `decode`. Then the report is refused: `a report has 6 bytes, this has 7`.
 
-**Why.** A wrong value that looks right is worse than an error. This format has a fixed size, so one comparison is enough. It is `!=` and not `<`, because a report that is too long is damaged too, and decoding its first six bytes would hide that. A message with a name in it has no fixed size, and then you need a check at every field. That is the problem `ByteReader` solves in the lab.
+**Why.** A wrong value that looks right is worse than an error. This format has a fixed size, so a single comparison is enough. It is `!=` and not `<`, because a report that is too long is damaged too, and decoding its first six bytes would hide that.
+
+A report with a name in it has no fixed size. Then you need a check at every field, as in lesson 10. That is the job of `ByteReader`, in the lab.
 
 ## Step 6: Answer in bytes
 
-**Goal.** Build the next report from values.
-
-Add this below `print_report`:
+**Goal.** Build the next report from values. Add below `print_report`:
 
 ```cpp
 std::vector<std::uint8_t> encode(const Report& report) {
@@ -369,31 +411,30 @@ std::vector<std::uint8_t> encode(const Report& report) {
                           (report.lamps & 0x07);
   const auto temperature = static_cast<std::uint16_t>(report.temperature);
   return {static_cast<std::uint8_t>(report.node),
-          static_cast<std::uint8_t>(report.sequence >> 8),
-          static_cast<std::uint8_t>(report.sequence),
+          static_cast<std::uint8_t>(report.number >> 8),
+          static_cast<std::uint8_t>(report.number),
           static_cast<std::uint8_t>(status),
           static_cast<std::uint8_t>(temperature >> 8),
           static_cast<std::uint8_t>(temperature)};
 }
 ```
 
-In `run`, remove the `const` in front of `Report report`, because you are about to change it. Then add this after the three-second pause:
+In `run`, below `lamps.off();` at the end, add:
 
 ```cpp
-  report.sequence = static_cast<std::uint16_t>(report.sequence + 1);
+
+  report.number = static_cast<std::uint16_t>(report.number + 1);
   report.alarm = false;
   report.retries = 0;
   std::cout << "next report:\n";
   print_bytes(encode(report));
 ```
 
-**Run it.**
+**Run it** with the whole report, all six bytes. The end of the output:
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 07 01 2c 8d ff 38
-node 7, report 300
-alarm yes, retries 1, lamps 5
-temperature -2.00 C
+pi@sentinel:~/bench $ ./read_report 07 01 2c 8d ff 38
+…
 next report:
   byte 0   07   0000 0111
   byte 1   01   0000 0001
@@ -403,14 +444,15 @@ next report:
   byte 5   38   0011 1000
 ```
 
-(The first listing is left out here.) Byte 2 went up by one, and the alarm and the retries are gone from byte 3. The lamps are still 5.
+Byte 2 went up by one. The alarm and the retries are gone from byte 3, and the lamps are still 5.
 
-**Why.** `encode` is `decode` backwards: mask, shift up, combine. The temperature is turned into its unsigned pattern first, and then cut into two bytes.
+**Why.** `encode` is `decode` backwards: mask, shift up, join. The temperature becomes its unsigned pattern first, and is then cut into two bytes.
 
-Now test the edge. Which report comes after number 65535? Work it out on paper, then run it:
+Now the edge. Which report comes after number 65,535? Work it out on paper, and then run it:
 
 ```text
-pi@sentinel:~/course/code $ ~/my_report 03 ff ff 02 09 29
+pi@sentinel:~/bench $ ./read_report 03 ff ff 02 09 29
+…
 node 3, report 65535
 alarm no, retries 0, lamps 2
 temperature 23.45 C
@@ -423,14 +465,21 @@ next report:
   byte 5   29   0010 1001
 ```
 
-A 16-bit counter starts again at 0, like the counter wheels in lesson 3. Whoever receives these reports has to know that.
+A 16-bit counter starts again at 0, like the wheels in lesson 5. Whoever receives these reports has to know that, or will one day take the newest report for a very old one.
 
-## What you have
+## What you built
 
-You have a working decoder and encoder for a real binary format, with a display. Look at how the code is built, because the lab changes exactly this:
+- A decoder and an encoder for a real binary format, with a display of three bits.
+- A program that refuses what is too short or too long, because you have seen what it says otherwise.
 
-- `decode` uses fixed positions: `bytes[4]`, `bytes[5]`. Insert one field in the middle, and every number after it must change.
-- `encode` repeats the same cast and shift for each two-byte field.
-- The length check knows the size of this one message only.
+Look at how it is built, because the lab changes exactly this:
 
-In the lab you write a reader and a writer that remember the position for you, check every step, and work for every message format in the rest of the course.
+- `decode` uses fixed positions, `bytes[4]` and `bytes[5]`. Insert one field in the middle, and every number after it changes.
+- `encode` repeats the same two casts for each field of 16 bits.
+- The check knows the size of this one message, and no other.
+
+In the lab you write a reader and a writer that keep track of the position for you, check every step, and work for every format in the rest of the course. It starts in the course folder:
+
+```sh
+cd ~/course/code
+```

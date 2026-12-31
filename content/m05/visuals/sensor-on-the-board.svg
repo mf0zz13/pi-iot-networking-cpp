@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 617.5" role="img" aria-labelledby="t" style="max-width:470px;margin:auto;background:var(--bg)">
+<title id="t">The finished board of module 03, pale, with the TMP102 breakout in column g and four new wires to header pins 1, 3, 5 and 9</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+text{font:14.5px system-ui,sans-serif;fill:var(--ink)}
+.m{text-anchor:middle}.e{text-anchor:end}.b{font-weight:700}.s{fill:var(--soft)}.r{fill:var(--red)}.t{font-size:16px}
+.tag,.tag2{paint-order:stroke;stroke:var(--field);stroke-width:4px;stroke-linejoin:round}.tag2{stroke:var(--bg);stroke-width:7px}
+.board{fill:var(--field);stroke:var(--soft)}.header{fill:var(--field);stroke:var(--soft)}
+.holes{stroke:var(--soft);stroke-width:4;stroke-linecap:round;opacity:.45}
+.pin{fill:var(--bg);stroke:var(--line)}.taken{fill:var(--bg);stroke:var(--soft)}.used{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.never{fill:var(--bg);stroke:var(--red);stroke-width:2;stroke-dasharray:4 2.5}
+.old{opacity:.5}.w{fill:none;stroke:var(--soft);stroke-width:2}.oldend{fill:var(--soft)}.part{fill:var(--bg);stroke:var(--soft);stroke-width:2}
+.led{fill:var(--bg);stroke-width:3}.red{stroke:var(--red)}.yellow{stroke:var(--yellow)}.green{stroke:var(--green)}.blue{stroke:var(--blue)}.ink{stroke:var(--ink)}
+.back{fill:none;stroke:var(--bg);stroke-width:7}.thin{stroke-width:5}.new{fill:none;stroke-width:3;stroke-linejoin:round}.end{fill:var(--ink)}
+.chip{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+</style>
+<rect class="board" x="136" y="60" width="202" height="491.5" rx="6"/>
+<text x="146" y="78" class="m b">−</text>
+<text x="161" y="78" class="m b">+</text>
+<text x="186" y="78" class="m s">a</text>
+<text x="200.5" y="78" class="m s">b</text>
+<text x="215" y="78" class="m s">c</text>
+<text x="229.5" y="78" class="m s">d</text>
+<text x="244" y="78" class="m s">e</text>
+<text x="271" y="78" class="m s">f</text>
+<text x="285.5" y="78" class="m s">g</text>
+<text x="300" y="78" class="m s">h</text>
+<text x="314.5" y="78" class="m s">i</text>
+<text x="329" y="78" class="m s">j</text>
+<path class="holes" d="M146 92h.01M161 92h.01M186 92h.01M200.5 92h.01M215 92h.01M229.5 92h.01M244 92h.01M271 92h.01M285.5 92h.01M300 92h.01M314.5 92h.01M329 92h.01M146 109.5h.01M161 109.5h.01M186 109.5h.01M200.5 109.5h.01M215 109.5h.01M229.5 109.5h.01M244 109.5h.01M271 109.5h.01M285.5 109.5h.01M300 109.5h.01M314.5 109.5h.01M329 109.5h.01M146 127h.01M161 127h.01M186 127h.01M200.5 127h.01M215 127h.01M229.5 127h.01M244 127h.01M271 127h.01M285.5 127h.01M300 127h.01M314.5 127h.01M329 127h.01M146 144.5h.01M161 144.5h.01M186 144.5h.01M200.5 144.5h.01M215 144.5h.01M229.5 144.5h.01M244 144.5h.01M271 144.5h.01M285.5 144.5h.01M300 144.5h.01M314.5 144.5h.01M329 144.5h.01M146 162h.01M161 162h.01M186 162h.01M200.5 162h.01M215 162h.01M229.5 162h.01M244 162h.01M271 162h.01M285.5 162h.01M300 162h.01M314.5 162h.01M329 162h.01M146 179.5h.01M161 179.5h.01M186 179.5h.01M200.5 179.5h.01M215 179.5h.01M229.5 179.5h.01M244 179.5h.01M271 179.5h.01M285.5 179.5h.01M300 179.5h.01M314.5 179.5h.01M329 179.5h.01M146 197h.01M161 197h.01M186 197h.01M200.5 197h.01M215 197h.01M229.5 197h.01M244 197h.01M271 197h.01M285.5 197h.01M300 197h.01M314.5 197h.01M329 197h.01M146 214.5h.01M161 214.5h.01M186 214.5h.01M200.5 214.5h.01M215 214.5h.01M229.5 214.5h.01M244 214.5h.01M271 214.5h.01M285.5 214.5h.01M300 214.5h.01M314.5 214.5h.01M329 214.5h.01M146 232h.01M161 232h.01M186 232h.01M200.5 232h.01M215 232h.01M229.5 232h.01M244 232h.01M271 232h.01M285.5 232h.01M300 232h.01M314.5 232h.01M329 232h.01M146 249.5h.01M161 249.5h.01M186 249.5h.01M200.5 249.5h.01M215 249.5h.01M229.5 249.5h.01M244 249.5h.01M271 249.5h.01M285.5 249.5h.01M300 249.5h.01M314.5 249.5h.01M329 249.5h.01M146 267h.01M161 267h.01M186 267h.01M200.5 267h.01M215 267h.01M229.5 267h.01M244 267h.01M271 267h.01M285.5 267h.01M300 267h.01M314.5 267h.01M329 267h.01M146 284.5h.01M161 284.5h.01M186 284.5h.01M200.5 284.5h.01M215 284.5h.01M229.5 284.5h.01M244 284.5h.01M271 284.5h.01M285.5 284.5h.01M300 284.5h.01M314.5 284.5h.01M329 284.5h.01M146 302h.01M161 302h.01M186 302h.01M200.5 302h.01M215 302h.01M229.5 302h.01M244 302h.01M271 302h.01M285.5 302h.01M300 302h.01M314.5 302h.01M329 302h.01M146 319.5h.01M161 319.5h.01M186 319.5h.01M200.5 319.5h.01M215 319.5h.01M229.5 319.5h.01M244 319.5h.01M271 319.5h.01M285.5 319.5h.01M300 319.5h.01M314.5 319.5h.01M329 319.5h.01M146 337h.01M161 337h.01M186 337h.01M200.5 337h.01M215 337h.01M229.5 337h.01M244 337h.01M271 337h.01M285.5 337h.01M300 337h.01M314.5 337h.01M329 337h.01M146 354.5h.01M161 354.5h.01M186 354.5h.01M200.5 354.5h.01M215 354.5h.01M229.5 354.5h.01M244 354.5h.01M271 354.5h.01M285.5 354.5h.01M300 354.5h.01M314.5 354.5h.01M329 354.5h.01M146 372h.01M161 372h.01M186 372h.01M200.5 372h.01M215 372h.01M229.5 372h.01M244 372h.01M271 372h.01M285.5 372h.01M300 372h.01M314.5 372h.01M329 372h.01M146 389.5h.01M161 389.5h.01M186 389.5h.01M200.5 389.5h.01M215 389.5h.01M229.5 389.5h.01M244 389.5h.01M271 389.5h.01M285.5 389.5h.01M300 389.5h.01M314.5 389.5h.01M329 389.5h.01M146 407h.01M161 407h.01M186 407h.01M200.5 407h.01M215 407h.01M229.5 407h.01M244 407h.01M271 407h.01M285.5 407h.01M300 407h.01M314.5 407h.01M329 407h.01M146 424.5h.01M161 424.5h.01M186 424.5h.01M200.5 424.5h.01M215 424.5h.01M229.5 424.5h.01M244 424.5h.01M271 424.5h.01M285.5 424.5h.01M300 424.5h.01M314.5 424.5h.01M329 424.5h.01M146 442h.01M161 442h.01M186 442h.01M200.5 442h.01M215 442h.01M229.5 442h.01M244 442h.01M271 442h.01M285.5 442h.01M300 442h.01M314.5 442h.01M329 442h.01M146 459.5h.01M161 459.5h.01M186 459.5h.01M200.5 459.5h.01M215 459.5h.01M229.5 459.5h.01M244 459.5h.01M271 459.5h.01M285.5 459.5h.01M300 459.5h.01M314.5 459.5h.01M329 459.5h.01M146 477h.01M161 477h.01M186 477h.01M200.5 477h.01M215 477h.01M229.5 477h.01M244 477h.01M271 477h.01M285.5 477h.01M300 477h.01M314.5 477h.01M329 477h.01M146 494.5h.01M161 494.5h.01M186 494.5h.01M200.5 494.5h.01M215 494.5h.01M229.5 494.5h.01M244 494.5h.01M271 494.5h.01M285.5 494.5h.01M300 494.5h.01M314.5 494.5h.01M329 494.5h.01M146 512h.01M161 512h.01M186 512h.01M200.5 512h.01M215 512h.01M229.5 512h.01M244 512h.01M271 512h.01M285.5 512h.01M300 512h.01M314.5 512h.01M329 512h.01M146 529.5h.01M161 529.5h.01M186 529.5h.01M200.5 529.5h.01M215 529.5h.01M229.5 529.5h.01M244 529.5h.01M271 529.5h.01M285.5 529.5h.01M300 529.5h.01M314.5 529.5h.01M329 529.5h.01"/>
+<rect class="header" x="67" y="150.5" width="51" height="234" rx="4"/>
+<g class="old">
+<path class="back" d="M80 293.5V280.5H123V92H186"/>
+<path class="w" d="M80 293.5V280.5H123V92H186"/>
+<circle class="oldend" cx="186" cy="92" r="3.6"/>
+<path class="back" d="M80 319.5V306.5H129V214.5H186"/>
+<path class="w" d="M80 319.5V306.5H129V214.5H186"/>
+<circle class="oldend" cx="186" cy="214.5" r="3.6"/>
+<path class="back" d="M80 345.5V332.5H129V337H186"/>
+<path class="w" d="M80 345.5V332.5H129V337H186"/>
+<circle class="oldend" cx="186" cy="337" r="3.6"/>
+<path class="back" d="M105 345.5H123V494.5H186"/>
+<path class="w" d="M105 345.5H123V494.5H186"/>
+<circle class="oldend" cx="186" cy="494.5" r="3.6"/>
+<path class="back" d="M105 319.5H146"/>
+<path class="w" d="M105 319.5H146"/>
+<circle class="oldend" cx="146" cy="319.5" r="3.6"/>
+<path class="back" d="M186 179.5H146"/>
+<path class="w" d="M186 179.5H146"/>
+<circle class="oldend" cx="146" cy="179.5" r="3.6"/>
+<circle class="oldend" cx="186" cy="179.5" r="3.6"/>
+<path class="back" d="M186 302H146"/>
+<path class="w" d="M186 302H146"/>
+<circle class="oldend" cx="146" cy="302" r="3.6"/>
+<circle class="oldend" cx="186" cy="302" r="3.6"/>
+<path class="back" d="M186 424.5H146"/>
+<path class="w" d="M186 424.5H146"/>
+<circle class="oldend" cx="146" cy="424.5" r="3.6"/>
+<circle class="oldend" cx="186" cy="424.5" r="3.6"/>
+<path class="back" d="M329 529.5V543.5H146V529.5"/>
+<path class="w" d="M329 529.5V543.5H146V529.5"/>
+<circle class="oldend" cx="146" cy="529.5" r="3.6"/>
+<circle class="oldend" cx="329" cy="529.5" r="3.6"/>
+<path class="w" d="M200.5 92V162"/>
+<rect class="part" x="195" y="107" width="11" height="40" rx="3"/>
+<circle class="oldend" cx="200.5" cy="92" r="3.6"/>
+<circle class="oldend" cx="200.5" cy="162" r="3.6"/>
+<path class="w" d="M244 162H227M244 179.5H227"/>
+<circle class="led red" cx="227" cy="170.75" r="10"/>
+<circle class="oldend" cx="244" cy="162" r="3.6"/>
+<circle class="oldend" cx="244" cy="179.5" r="3.6"/>
+<path class="w" d="M200.5 214.5V284.5"/>
+<rect class="part" x="195" y="229.5" width="11" height="40" rx="3"/>
+<circle class="oldend" cx="200.5" cy="214.5" r="3.6"/>
+<circle class="oldend" cx="200.5" cy="284.5" r="3.6"/>
+<path class="w" d="M244 284.5H227M244 302H227"/>
+<circle class="led yellow" cx="227" cy="293.25" r="10"/>
+<circle class="oldend" cx="244" cy="284.5" r="3.6"/>
+<circle class="oldend" cx="244" cy="302" r="3.6"/>
+<path class="w" d="M200.5 337V407"/>
+<rect class="part" x="195" y="352" width="11" height="40" rx="3"/>
+<circle class="oldend" cx="200.5" cy="337" r="3.6"/>
+<circle class="oldend" cx="200.5" cy="407" r="3.6"/>
+<path class="w" d="M244 407H227M244 424.5H227"/>
+<circle class="led green" cx="227" cy="415.75" r="10"/>
+<circle class="oldend" cx="244" cy="407" r="3.6"/>
+<circle class="oldend" cx="244" cy="424.5" r="3.6"/>
+<rect class="part" x="239" y="487.5" width="37" height="49" rx="4"/><circle class="part" cx="257.5" cy="512" r="11"/>
+<circle class="oldend" cx="244" cy="494.5" r="3.6"/>
+<circle class="oldend" cx="271" cy="494.5" r="3.6"/>
+<circle class="oldend" cx="244" cy="529.5" r="3.6"/>
+<circle class="oldend" cx="271" cy="529.5" r="3.6"/>
+</g>
+<text x="228.5" y="201" class="m s tag">red</text>
+<text x="228.5" y="323.5" class="m s tag">yellow</text>
+<text x="228.5" y="446" class="m s tag">green</text>
+<text x="280" y="517" class="s tag">button</text>
+<rect class="used" x="70" y="155.0" width="20" height="17" rx="3"/>
+<text x="80" y="168.5" class="m b">1</text>
+<rect class="never" x="95" y="155.0" width="20" height="17" rx="3"/>
+<text x="105" y="168.5" class="m r">2</text>
+<rect class="used" x="70" y="181.0" width="20" height="17" rx="3"/>
+<text x="80" y="194.5" class="m b">3</text>
+<rect class="never" x="95" y="181.0" width="20" height="17" rx="3"/>
+<text x="105" y="194.5" class="m r">4</text>
+<rect class="used" x="70" y="207.0" width="20" height="17" rx="3"/>
+<text x="80" y="220.5" class="m b">5</text>
+<rect class="pin" x="95" y="207.0" width="20" height="17" rx="3"/>
+<text x="105" y="220.5" class="m s">6</text>
+<rect class="pin" x="70" y="233.0" width="20" height="17" rx="3"/>
+<text x="80" y="246.5" class="m s">7</text>
+<rect class="pin" x="95" y="233.0" width="20" height="17" rx="3"/>
+<text x="105" y="246.5" class="m s">8</text>
+<rect class="used" x="70" y="259.0" width="20" height="17" rx="3"/>
+<text x="80" y="272.5" class="m b">9</text>
+<rect class="pin" x="95" y="259.0" width="20" height="17" rx="3"/>
+<text x="105" y="272.5" class="m s">10</text>
+<rect class="taken" x="70" y="285.0" width="20" height="17" rx="3"/>
+<text x="80" y="298.5" class="m s">11</text>
+<rect class="pin" x="95" y="285.0" width="20" height="17" rx="3"/>
+<text x="105" y="298.5" class="m s">12</text>
+<rect class="taken" x="70" y="311.0" width="20" height="17" rx="3"/>
+<text x="80" y="324.5" class="m s">13</text>
+<rect class="taken" x="95" y="311.0" width="20" height="17" rx="3"/>
+<text x="105" y="324.5" class="m s">14</text>
+<rect class="taken" x="70" y="337.0" width="20" height="17" rx="3"/>
+<text x="80" y="350.5" class="m s">15</text>
+<rect class="taken" x="95" y="337.0" width="20" height="17" rx="3"/>
+<text x="105" y="350.5" class="m s">16</text>
+<rect class="pin" x="70" y="363.0" width="20" height="17" rx="3"/>
+<text x="80" y="376.5" class="m s">17</text>
+<rect class="pin" x="95" y="363.0" width="20" height="17" rx="3"/>
+<text x="105" y="376.5" class="m s">18</text>
+<rect class="chip" x="278.5" y="205.5" width="58.5" height="105.5" rx="4"/>
+<circle class="end" cx="285.5" cy="214.5" r="3.6"/>
+<text x="292" y="219.5" class="b">GND</text>
+<circle class="end" cx="285.5" cy="232" r="3.6"/>
+<text x="292" y="237" class="b">SCL</text>
+<circle class="end" cx="285.5" cy="249.5" r="3.6"/>
+<text x="292" y="254.5" class="b">SDA</text>
+<circle class="end" cx="285.5" cy="267" r="3.6"/>
+<text x="292" y="272" class="b">V+</text>
+<circle class="end" cx="285.5" cy="284.5" r="3.6"/>
+<text x="292" y="289.5" class="s">ADD0</text>
+<circle class="end" cx="285.5" cy="302" r="3.6"/>
+<text x="292" y="307" class="s">ALT</text>
+<text x="303" y="328.5" class="m b tag">TMP102</text>
+<path class="back thin" d="M70 267.5H6V34H263.0V214.5H271"/>
+<path class="new ink" d="M70 267.5H6V34H263.0V214.5H271"/>
+<circle class="end" cx="271" cy="214.5" r="3.6"/>
+<circle class="end" cx="69" cy="267.5" r="3.6"/>
+<text x="63" y="272.5" class="e b tag2">GND</text>
+<path class="back thin" d="M70 215.5H13V40H258.7V232H271"/>
+<path class="new blue" d="M70 215.5H13V40H258.7V232H271"/>
+<circle class="end" cx="271" cy="232" r="3.6"/>
+<circle class="end" cx="69" cy="215.5" r="3.6"/>
+<text x="63" y="220.5" class="e b tag2">SCL</text>
+<path class="back thin" d="M70 189.5H20V46H254.4V249.5H271"/>
+<path class="new blue" d="M70 189.5H20V46H254.4V249.5H271"/>
+<circle class="end" cx="271" cy="249.5" r="3.6"/>
+<circle class="end" cx="69" cy="189.5" r="3.6"/>
+<text x="63" y="194.5" class="e b tag2">SDA</text>
+<path class="back thin" d="M70 163.5H27V52H250.1V267H271"/>
+<path class="new red" d="M70 163.5H27V52H250.1V267H271"/>
+<circle class="end" cx="271" cy="267" r="3.6"/>
+<circle class="end" cx="69" cy="163.5" r="3.6"/>
+<text x="63" y="168.5" class="e b tag2">V+</text>
+<text x="359" y="97" class="e s">1</text>
+<text x="359" y="167" class="e s">5</text>
+<text x="359" y="184.5" class="e s">6</text>
+<text x="359" y="219.5" class="e b">8</text>
+<text x="359" y="237" class="e b">9</text>
+<text x="359" y="254.5" class="e b">10</text>
+<text x="359" y="272" class="e b">11</text>
+<text x="359" y="289.5" class="e s">12</text>
+<text x="359" y="307" class="e s">13</text>
+<text x="359" y="342" class="e s">15</text>
+<text x="359" y="412" class="e s">19</text>
+<text x="359" y="429.5" class="e s">20</text>
+<text x="359" y="499.5" class="e s">24</text>
+<text x="359" y="534.5" class="e s">26</text>
+<text x="4" y="18" class="b t">Four new wires for the sensor</text>
+<text x="67" y="402.5" class="s">… to 40</text>
+<text x="4" y="440.5" class="r b">2 and 4:</text>
+<text x="4" y="458.5" class="r">5 V, keep away</text>
+<path class="new ink" d="M4 567.5h30"/>
+<text x="42" y="572.5">new: pins 1, 3, 5 and 9</text>
+<g class="old"><path class="w" d="M4 587.5h30"/></g>
+<text x="42" y="592.5">from module 03, nothing of it moves</text>
+<text x="4" y="612.5" class="b">Your breakout may have another order.</text>
+</svg>

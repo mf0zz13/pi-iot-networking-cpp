@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift first or widen first?</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html {
+  color-scheme: light dark;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.visual {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.badge {
+  flex-shrink: 0;
+  min-width: 6.4em;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 6px;
+}
+.choice,
+.ctrl {
+  min-height: 44px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 0;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 5px;
+  font-size: 13px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.choice[aria-pressed="true"] {
+  background: var(--field);
+}
+.choice-check {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+}
+.choice-check svg {
+  visibility: hidden;
+  display: block;
+}
+.choice[aria-pressed="true"] .choice-check svg {
+  visibility: visible;
+}
+.choice-label {
+  text-align: center;
+}
+.expr-top,
+.expr-shift {
+  display: block;
+  white-space: nowrap;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zone {
+  border-radius: 6px;
+  padding: 8px;
+}
+.zone-bytes {
+  background: var(--field);
+  border: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.zone-state {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+}
+.zone-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.halves-row,
+.bytes-row,
+.sign-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.halves-row {
+  margin-bottom: 4px;
+}
+.half-label {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.2;
+}
+.half-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 3px;
+}
+.slot {
+  height: 38px;
+  border-radius: 4px;
+}
+.slot.is-empty {
+  border: 1px dashed var(--soft);
+  background: transparent;
+}
+.card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.card-zero {
+  border: 1px solid var(--soft);
+}
+.card-byte {
+  border: 2px solid var(--blue);
+}
+.card-wrong {
+  border: 1.5px dashed var(--red);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--red) 15%, var(--bg)) 0 4px,
+    var(--bg) 4px 8px
+  );
+}
+.sign-row {
+  min-height: 25px;
+}
+.sign-cell {
+  display: flex;
+  justify-content: center;
+}
+.sign-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  visibility: hidden;
+}
+.sign-mark.is-shown {
+  visibility: visible;
+}
+.sign-line {
+  width: 1.5px;
+  height: 8px;
+  background: var(--red);
+  margin-bottom: 2px;
+}
+.sign-word {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.field-item {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 5px 8px;
+  background: var(--bg);
+}
+.field-item dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.field-item dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.field-item dd.is-negative {
+  color: var(--red);
+}
+.flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 6px;
+  z-index: 10;
+}
+.flight-clip {
+  position: absolute;
+  contain: paint;   /* cuts off at its edges, and is no box that could scroll */
+}
+.flight-card {
+  position: absolute;
+  margin: 0;
+}
+.status-box {
+  display: grid;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.status-live,
+.status-sizer {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.status-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ctrl {
+  padding: 0 4px;
+  font-size: 14px;
+}
+.choice:focus-visible,
+.ctrl:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.ctrl:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .ctrl:not(:disabled):hover {
+    background: var(--field);
+  }
+}
+@media (min-width: 520px) {
+  body {
+    font-size: 14px;
+  }
+  .visual {
+    padding: 12px;
+    gap: 12px;
+  }
+  .header {
+    gap: 12px;
+  }
+  .title {
+    font-size: 17px;
+  }
+  .badge {
+    font-size: 14px;
+  }
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .choice {
+    gap: 4px;
+    padding: 8px;
+    font-size: 14px;
+  }
+  .expr-top,
+  .expr-shift {
+    display: inline;
+  }
+  .stage {
+    gap: 12px;
+  }
+  .zone {
+    padding: 14px;
+  }
+  .zone-bytes {
+    padding-bottom: 10px;
+  }
+  .zone-title {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .halves-row,
+  .bytes-row,
+  .sign-row {
+    column-gap: 20px;
+  }
+  .halves-row {
+    margin-bottom: 6px;
+  }
+  .half-label {
+    font-size: 14px;
+  }
+  .half-group {
+    column-gap: 6px;
+  }
+  .slot {
+    height: 52px;
+  }
+  .card {
+    font-size: 16px;
+  }
+  .sign-row {
+    min-height: 29px;
+  }
+  .sign-line {
+    height: 10px;
+  }
+  .sign-word {
+    font-size: 14px;
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+    gap: 8px;
+  }
+  .field-item {
+    padding: 7px 10px;
+  }
+  .field-item dt,
+  .field-item dd {
+    font-size: 14px;
+  }
+  .status-box {
+    padding: 10px 14px;
+  }
+  .status-live,
+  .status-sizer {
+    font-size: 14px;
+  }
+  .controls {
+    gap: 8px;
+  }
+}
+@media (min-width: 700px) {
+  .visual {
+    padding: 16px;
+  }
+  .zone {
+    padding: 16px;
+  }
+  .zone-bytes {
+    padding-bottom: 12px;
+  }
+  .halves-row,
+  .bytes-row,
+  .sign-row {
+    column-gap: 28px;
+  }
+  .half-group {
+    column-gap: 8px;
+  }
+  .slot {
+    height: 60px;
+  }
+  .card {
+    font-size: 18px;
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.7fr) minmax(0, 0.8fr);
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-layer {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+<main class="visual">
+  <header class="header">
+    <h1 class="title">Shift first or widen first?</h1>
+    <div class="badge" id="stepBadge">Ready</div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Expression">
+    <button type="button" class="choice" data-choice="shift-first" aria-pressed="true">
+      <span class="choice-check" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5 4.8 9.2 10 3"/></svg></span>
+      <span class="choice-label">top &lt;&lt; 24</span>
+    </button>
+    <button type="button" class="choice" data-choice="widen-first" aria-pressed="false">
+      <span class="choice-check" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5 4.8 9.2 10 3"/></svg></span>
+      <span class="choice-label"><span class="expr-top">std::uint64_t{top}</span> <span class="expr-shift">&lt;&lt; 24</span></span>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-bytes" aria-label="The bytes of the number">
+      <h2 class="zone-title">The bytes of the number</h2>
+      <div class="halves-row" aria-hidden="true">
+        <div class="half-label">upper half</div>
+        <div class="half-label">lower half</div>
+      </div>
+      <div class="bytes-row">
+        <div class="half-group">
+          <div class="slot is-empty" data-slot="0"></div>
+          <div class="slot is-empty" data-slot="1"></div>
+          <div class="slot is-empty" data-slot="2"></div>
+          <div class="slot is-empty" data-slot="3"></div>
+        </div>
+        <div class="half-group">
+          <div class="slot is-empty" data-slot="4"></div>
+          <div class="slot is-empty" data-slot="5"></div>
+          <div class="slot is-empty" data-slot="6"></div>
+          <div class="slot" data-slot="7"><div class="card card-byte">80</div></div>
+        </div>
+      </div>
+      <div class="sign-row">
+        <div class="half-group" aria-hidden="true"></div>
+        <div class="half-group">
+          <div class="sign-cell">
+            <div class="sign-mark" id="signMark" aria-hidden="true">
+              <span class="sign-line"></span>
+              <span class="sign-word">sign</span>
+            </div>
+          </div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-state" aria-label="What C++ has now">
+      <h2 class="zone-title">What C++ has now</h2>
+      <dl class="fields">
+        <div class="field-item">
+          <dt>type</dt>
+          <dd id="fieldType">std::uint8_t</dd>
+        </div>
+        <div class="field-item">
+          <dt>value in hex</dt>
+          <dd id="fieldHex">80</dd>
+        </div>
+        <div class="field-item">
+          <dt>negative</dt>
+          <dd id="fieldNeg">no</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="flight-layer" id="flightLayer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box" id="statusBox">
+    <p class="status-live" id="statusLine" aria-live="polite">One byte, 80. It shall go to the fourth place of a 64-bit number.</p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="ctrl" data-control="play">Play</button>
+    <button type="button" class="ctrl" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl" data-control="step">Step</button>
+    <button type="button" class="ctrl" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const STATES = {
+    'shift-first': [
+      {
+        cards: [null, null, null, null, null, null, null, '80'],
+        sign: false,
+        type: 'std::uint8_t',
+        hex: '80',
+        negative: 'no',
+        status: 'One byte, 80. It shall go to the fourth place of a 64-bit number.',
+        pauseMs: 0
+      },
+      {
+        cards: [null, null, null, null, '00', '00', '00', '80'],
+        sign: false,
+        type: 'int',
+        hex: '80',
+        negative: 'no',
+        status: 'Before it calculates, C++ turns the byte into an int. On the Pi, that has 32 bits.',
+        pauseMs: 3500
+      },
+      {
+        cards: [null, null, null, null, '80', '00', '00', '00'],
+        sign: true,
+        type: 'int',
+        hex: '80000000',
+        negative: 'yes',
+        status: 'Shift by 24: zeros come in from the right. The top bit of the byte is now the top bit of the int, and that one means negative.',
+        pauseMs: 3500
+      },
+      {
+        cards: ['ff', 'ff', 'ff', 'ff', '80', '00', '00', '00'],
+        sign: false,
+        type: 'std::uint64_t',
+        hex: 'ffffffff80000000',
+        negative: 'no',
+        status: 'Widened to 64 bits: to keep the minus, the upper half fills with ones. But a std::uint64_t has no sign, so this is now a huge number.',
+        pauseMs: 0
+      }
+    ],
+    'widen-first': [
+      {
+        cards: [null, null, null, null, null, null, null, '80'],
+        sign: false,
+        type: 'std::uint8_t',
+        hex: '80',
+        negative: 'no',
+        status: 'One byte, 80. It shall go to the fourth place of a 64-bit number.',
+        pauseMs: 0
+      },
+      {
+        cards: ['00', '00', '00', '00', '00', '00', '00', '80'],
+        sign: false,
+        type: 'std::uint64_t',
+        hex: '80',
+        negative: 'no',
+        status: 'Widen first. A std::uint8_t is never negative, so zeros come in above it.',
+        pauseMs: 3500
+      },
+      {
+        cards: ['00', '00', '00', '00', '80', '00', '00', '00'],
+        sign: false,
+        type: 'std::uint64_t',
+        hex: '80000000',
+        negative: 'no',
+        status: 'Shift by 24, in 64 bits. The byte lands in the fourth place, and no sign is involved.',
+        pauseMs: 0
+      }
+    ]
+  };
+
+  const stepBadge = document.getElementById('stepBadge');
+  const signMark = document.getElementById('signMark');
+  const fieldType = document.getElementById('fieldType');
+  const fieldHex = document.getElementById('fieldHex');
+  const fieldNeg = document.getElementById('fieldNeg');
+  const statusBox = document.getElementById('statusBox');
+  const statusLine = document.getElementById('statusLine');
+  const flightLayer = document.getElementById('flightLayer');
+  const slots = Array.from(document.querySelectorAll('.slot'));
+  const choiceBtns = Array.from(document.querySelectorAll('.choice'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let choice = 'shift-first';
+  let step = 0;
+  let playing = false;
+  let animating = false;
+  let targetStep = null;
+  let activeAnims = [];
+  let pauseTimer = null;
+  let animToken = 0;
+
+  // Hidden copies of every status line keep the status box height fixed at all widths.
+  const seenStatuses = new Set();
+  Object.keys(STATES).forEach(function (key) {
+    STATES[key].forEach(function (entry) {
+      if (seenStatuses.has(entry.status)) return;
+      seenStatuses.add(entry.status);
+      const sizer = document.createElement('span');
+      sizer.className = 'status-sizer';
+      sizer.setAttribute('aria-hidden', 'true');
+      sizer.textContent = entry.status;
+      statusBox.appendChild(sizer);
+    });
+  });
+
+  function lastStep() {
+    return STATES[choice].length - 1;
+  }
+
+  function makeCard(value) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (value === '80') {
+      card.classList.add('card-byte');
+    } else if (value === 'ff') {
+      card.classList.add('card-wrong');
+    } else {
+      card.classList.add('card-zero');
+    }
+    card.textContent = value;
+    return card;
+  }
+
+  function setSlotEmpty(slotEl) {
+    slotEl.className = 'slot is-empty';
+    slotEl.replaceChildren();
+  }
+
+  function updateControls() {
+    const atEnd = !animating && step >= lastStep();
+    playBtn.disabled = atEnd || playing;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd || targetStep === lastStep();   // nothing comes after the last movement
+    resetBtn.disabled = false;
+  }
+
+  function drawState(choiceKey, stepNumber) {
+    const list = STATES[choiceKey];
+    const state = list[stepNumber];
+
+    choiceBtns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === choiceKey ? 'true' : 'false');
+    });
+
+    stepBadge.textContent = stepNumber === 0
+      ? 'Ready'
+      : 'Step ' + stepNumber + ' of ' + (list.length - 1);
+
+    slots.forEach(function (slotEl, index) {
+      const value = state.cards[index];
+      if (value === null) {
+        setSlotEmpty(slotEl);
+      } else {
+        slotEl.className = 'slot';
+        slotEl.replaceChildren(makeCard(value));
+      }
+    });
+
+    signMark.classList.toggle('is-shown', state.sign);
+    signMark.setAttribute('aria-hidden', state.sign ? 'false' : 'true');
+
+    fieldType.textContent = state.type;
+    fieldHex.textContent = state.hex;
+    fieldNeg.textContent = state.negative;
+    fieldNeg.classList.toggle('is-negative', state.negative === 'yes');
+
+    statusLine.textContent = state.status;
+    updateControls();
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearAnimations() {
+    animToken += 1;
+    activeAnims.forEach(function (anim) {
+      anim.cancel();
+    });
+    activeAnims = [];
+    flightLayer.replaceChildren();
+  }
+
+  function cancelAll() {
+    clearPauseTimer();
+    clearAnimations();
+    animating = false;
+    targetStep = null;
+    playing = false;
+  }
+
+  function completeMovement() {
+    clearPauseTimer();
+    clearAnimations();
+    if (targetStep !== null) {
+      step = targetStep;
+    }
+    animating = false;
+    targetStep = null;
+    if (step >= lastStep()) {
+      playing = false;
+    }
+    drawState(choice, step);
+  }
+
+  function schedulePause() {
+    clearPauseTimer();
+    const delay = STATES[choice][step].pauseMs;
+    pauseTimer = window.setTimeout(function () {
+      pauseTimer = null;
+      if (playing && !animating && step < lastStep()) {
+        startTransition(step + 1);
+      }
+    }, delay);
+  }
+
+  function makeClone(value, rect, layerRect, zIndex) {
+    const clone = makeCard(value);
+    clone.classList.add('flight-card');
+    clone.style.left = (rect.left - layerRect.left) + 'px';
+    clone.style.top = (rect.top - layerRect.top) + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.zIndex = String(zIndex);
+    flightLayer.appendChild(clone);
+    return clone;
+  }
+
+  function addSlideAnim(clone, dx, dy, duration) {
+    const anim = clone.animate(
+      [
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+        { transform: 'translate(0px, 0px)' }
+      ],
+      { duration: duration, easing: 'ease-in-out', fill: 'forwards' }
+    );
+    activeAnims.push(anim);
+  }
+
+  function startEnter(indices, rects, layerRect, duration) {
+    // Shift all entering cards together so even the rightmost starts outside the frame.
+    const dx = -(rects[6].right - layerRect.left + 4);
+    indices.forEach(function (idx) {
+      const clone = makeClone('00', rects[idx], layerRect, 1);
+      addSlideAnim(clone, dx, 0, duration);
+    });
+  }
+
+  // A left shift by three bytes. All bytes move to the left together. What leaves the number at
+  // its left edge is gone, and fresh zeros come in from the right. first: 4 for an int, 0 for 64 bits.
+  function startShift(first, rects, layerRect, duration) {
+    slots.slice(first).forEach(function (slotEl) { setSlotEmpty(slotEl); });
+    const edge = { left: rects[first].left, top: rects[first].top };
+    const clip = document.createElement('div');
+    clip.className = 'flight-clip';
+    clip.style.left = (edge.left - layerRect.left) + 'px';
+    clip.style.top = (edge.top - layerRect.top) + 'px';
+    clip.style.width = (rects[7].right - edge.left) + 'px';
+    clip.style.height = rects[7].height + 'px';
+    flightLayer.appendChild(clip);
+
+    const away = 3 * (rects[7].left - rects[6].left);
+    for (let from = first; from < 11; from += 1) {   // 8, 9 and 10 are the zeros that wait outside
+      const to = from - 3;
+      const endLeft = to >= first ? rects[to].left : rects[from].left - away;
+      const startLeft = from <= 7 ? rects[from].left : rects[to].left + away;
+      const base = rects[Math.min(from, 7)];
+      const rect = { left: endLeft, top: base.top, width: base.width, height: base.height };
+      const clone = makeClone(from === 7 ? '80' : '00', rect, edge, from === 7 ? 5 : 1);
+      clip.appendChild(clone);
+      addSlideAnim(clone, startLeft - endLeft, 0, duration);
+    }
+  }
+
+  function startSignExtend(rects, layerRect, duration) {
+    [0, 1, 2, 3].forEach(function (idx) {
+      const clone = makeClone('ff', rects[idx], layerRect, idx + 1);
+      const dx = rects[4].left - rects[idx].left;
+      const dy = rects[4].top - rects[idx].top;
+      addSlideAnim(clone, dx, dy, duration);
+    });
+    // Keep a static 80 clone above the ff clones so they emerge from behind it.
+    makeClone('80', rects[4], layerRect, 10);
+  }
+
+  function startTransition(nextStep) {
+    if (motionQuery.matches) {
+      step = nextStep;
+      animating = false;
+      targetStep = null;
+      if (step >= lastStep()) {
+        playing = false;
+      }
+      drawState(choice, step);
+      if (playing && step < lastStep()) {
+        schedulePause();
+      }
+      return;
+    }
+
+    const token = ++animToken;
+    animating = true;
+    targetStep = nextStep;
+    updateControls();
+
+    const layerRect = flightLayer.getBoundingClientRect();
+    const rects = slots.map(function (el) {
+      return el.getBoundingClientRect();
+    });
+    flightLayer.replaceChildren();
+
+    if (choice === 'shift-first' && nextStep === 1) {
+      startEnter([4, 5, 6], rects, layerRect, 1450);
+    } else if (choice === 'shift-first' && nextStep === 2) {
+      startShift(4, rects, layerRect, 1400);
+    } else if (choice === 'shift-first' && nextStep === 3) {
+      startSignExtend(rects, layerRect, 1400);
+    } else if (choice === 'widen-first' && nextStep === 1) {
+      startEnter([0, 1, 2, 3, 4, 5, 6], rects, layerRect, 1550);
+    } else if (choice === 'widen-first' && nextStep === 2) {
+      startShift(0, rects, layerRect, 1400);
+    }
+
+    Promise.all(activeAnims.map(function (anim) { return anim.finished; }))
+      .then(function () {
+        if (token !== animToken) return;
+        activeAnims = [];
+        flightLayer.replaceChildren();
+        animating = false;
+        step = nextStep;
+        targetStep = null;
+        if (step >= lastStep()) {
+          playing = false;
+        }
+        drawState(choice, step);
+        if (playing && step < lastStep()) {
+          schedulePause();
+        }
+      })
+      .catch(function () {});
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (animating) {
+      playing = true;
+      updateControls();
+      return;
+    }
+    if (step >= lastStep()) return;
+    playing = true;
+    updateControls();
+    startTransition(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (animating) {
+      completeMovement();
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener('click', function () {
+    clearPauseTimer();
+    playing = false;
+    if (animating) {
+      completeMovement();
+    }
+    if (step < lastStep()) {
+      startTransition(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener('click', function () {
+    cancelAll();
+    step = 0;
+    drawState(choice, 0);
+  });
+
+  choiceBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      cancelAll();
+      choice = btn.dataset.choice;
+      step = 0;
+      drawState(choice, 0);
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    if (!animating) return;
+    const wasPlaying = playing;
+    completeMovement();
+    if (wasPlaying && step < lastStep()) {
+      playing = true;
+      updateControls();
+      schedulePause();
+    }
+  });
+
+  drawState(choice, 0);
+}());
+</script>
+</body>
+</html>

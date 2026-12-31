@@ -1,0 +1,51 @@
+{
+ "module": "05",
+ "passed": true,
+ "when": "2026-12-30T23:20:28-05:00",
+ "checked": {
+  "finger-in-between.html": {
+   "sha256": "1a904fe81e1c2b36852349243edfbfb8497fc95e765222cc673132d1c10742c5",
+   "problems": [],
+   "notes": []
+  },
+  "nine-ticks.html": {
+   "sha256": "5157f18f75a7f4f5af40473d870af32ae78ff082d4b05de52fd5f56fda4a72c4",
+   "problems": [],
+   "notes": []
+  },
+  "one-hand-is-enough.html": {
+   "sha256": "ae9da7d5dde17b0863e4721c9faa3fd0df801e2f6a48077881648968eaa0654a",
+   "problems": [],
+   "notes": []
+  },
+  "point-in-the-bits.html": {
+   "sha256": "5a1726d91e459c60048a862cc3b101d2030672add398af1e7b51f6555c8fa98e",
+   "problems": [],
+   "notes": []
+  },
+  "sensor-on-the-board.svg": {
+   "sha256": "82c3656e9c03854480749d70d8314ce69067fd78d02c950560376ef6056c3622",
+   "problems": [],
+   "notes": []
+  },
+  "two-limits.html": {
+   "sha256": "728d8863a5f859b27ddc3f5cfc9e5bdc6ebead08ad3d7de46b6a078c3e704dc4",
+   "problems": [],
+   "notes": []
+  },
+  "when-a-bit-counts.svg": {
+   "sha256": "188aa7cdea65a14cfe0d1b32acf202364a6d5066110acffe0ed1aa029057bc7a",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "one-hand-is-enough.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the heading said that the Pi reads the current, an empty animation rule removed, hover colour",
+  "when-a-bit-counts.svg": "gemini-helium-xhigh proposed it, claude-opus-5-6 drew it with a script",
+  "nine-ticks.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: 0x in front of the addresses, SDA goes high in tick 9 and does not stay high",
+  "sensor-on-the-board.svg": "claude-opus-5-6 drew it from the wiring tables with a script; gemini-helium-xhigh looked",
+  "finger-in-between.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the lock was never closed, the bus belongs to a program during every transaction, Pause as in the model",
+  "point-in-the-bits.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: title on one line on the phone; later f8 a0 in place of f6 00, and the numbers under both brackets",
+  "two-limits.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the status line said 'down to' also when nothing went down, a rule for the slider that browsers dropped, an empty animation rule removed"
+ }
+}

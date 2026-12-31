@@ -19,7 +19,7 @@ struct Bench {
   std::unique_ptr<OutputPin> red, yellow, green;
   std::unique_ptr<InputPin> button;
   std::unique_ptr<I2cBus> bus;           // never null
-  std::unique_ptr<Sensor> temperature;   // may use *bus, so it is declared (and destroyed) in this order
+  std::unique_ptr<Sensor> temperature;   // may use *bus. Destroyed before it: the last member goes first
   bool simulated;
 };
 

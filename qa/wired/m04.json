@@ -1,0 +1,170 @@
+{
+ "module": "04",
+ "checks": [
+  {
+   "id": "04-W01",
+   "place": "01-three-spellings.md › Run it › 1",
+   "what": "> **On the bench:** Show 5 on the LEDs without a program of your own. `gpioset` takes several pins at once: `gpioset -c gpiochip0 17=1 27=0 22=1`. Red and green light up, 4 + 1. Press Ctrl-C, and do the same for 3 and 6. At the end, switch ",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W02",
+   "place": "02-eight-switches.md › Run it › 1",
+   "what": "> **On the bench:** Look at the end of the output line `red over`: `1011`. The last three digits are the lamps: 0 for red, 1 for yellow, 1 for green. Light that pattern with `gpioset`, as in lesson 1, and switch it off again afterwards.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W03",
+   "place": "03-fields-in-a-byte.md › Run it › 1",
+   "what": "> **On the bench:** In the tutorial you will send the lamps field to the LEDs with one line per LED. For now, decode the status byte `2e` on paper, and light its lamps with `gpioset`. (No alarm, 5 retries, lamps 6: red and yellow.)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W04",
+   "place": "04-int-inside.md › Run it › 1",
+   "what": "> **On the bench:** Run `./build/m04/int_inside 33`, but predict the last line first, from what you know about the lowest five bits. Then remember that you may not rely on it.",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W05",
+   "place": "05-below-zero.md › Run it › 1",
+   "what": "> **On the bench:** Your three LEDs can show signed numbers as well. With three bits, red is the sign bit. Which number do red, yellow and green show together, and which does red show alone? (All three: 7 − 8 = −1. Red alone: 4 − 8 = −4.)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W06",
+   "place": "06-char-that-changes.md › Run it › 1",
+   "what": "> **On the bench:** If you have a Linux PC, copy `char_sign.cpp` to it, compile it there without any switch, and compare. This is the first program of the course that is *supposed* to give another answer there.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W07",
+   "place": "07-which-byte-first.md › Run it › 1",
+   "what": "> **On the bench:** Copy the demo to `~/bench`, change `received` to `{0x2C, 0x01}`, compile it with `g++ -std=c++20 ~/bench/byte_order.cpp -o ~/bench/byte_order`, and predict both numbers before you run it. (The labels are fixed text and s",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W08",
+   "place": "08-struct-is-no-message.md › Run it › 1",
+   "what": "> **On the bench:** Copy the demo to `~/bench` and change the order of the fields: `node`, `status`, `number`, `temperature`. Predict `sizeof` and the four offsets, then compile it as in lesson 7 and run it. (6, and 0, 1, 2, 4: there is no ",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W09",
+   "place": "09-bytes-as-text.md › Run it › 1",
+   "what": "> **On the bench:** Look at that file: `od -A x -t x1z /sys/class/thermal/thermal_zone0/temp`. When we ran it, it showed `33 35 30 35 30 0a`. Read your own number from the hex column, without looking at the right-hand side.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W10",
+   "place": "10-lengths-that-lie.md › One check, not twenty › 1",
+   "what": "> **On the bench:** Make a short message by hand and dump it: `printf '\\x03ok' | od -A x -t x1z`. Say what `decode_name` would do with it, before you look at question 1.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W11",
+   "place": "lab.md › On the bench › 1",
+   "what": "## On the bench",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W12",
+   "place": "lab.md › On the bench › 2",
+   "what": "Compare this with your paper. Now decode it. Expected on the Pi: these two lines, and red and green are lit for three seconds. (Without the breadboard, write `NK_SIM=1` in front of `./build/m04/lab_report`.)",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W13",
+   "place": "tutorial.md › Step 3: Three bits on three LEDs › 1",
+   "what": "**Run it** with `./read_report count`. Expected on the Pi: the terminal prints the left half of this, one line per second, and the LEDs do what the right half says.",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:44:26-05:00"
+  },
+  {
+   "id": "04-W14",
+   "what": "The built programs print on the bench Pi what the text shows under its pi@sentinel prompts: show_bits (both runs), switches, fields, int_inside (also 32), twos_complement, char_sign, byte_order, struct_trap, text_bytes (also é1), length_lies (also 'checks'), and read_report as in tutorial steps 4 to 6. So far compared on studio with NK_SIM=1 only; bench.py run is closed until the LEDs are wired",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:55:33-05:00"
+  },
+  {
+   "id": "04-W15",
+   "what": "On the bench Pi, by hand: int_inside built with UBSan (lesson 4; on a terminal the message comes just before the last line, finding 04-23), char_sign built with -fsigned-char, the direct 1u << 32 (warning, prints 0), the printf | od lines, tutorial steps 1, 2 and 5 with Valgrind and -D_GLIBCXX_ASSERTIONS, and ./check.sh 04 on the untouched starter ending 0/13 and 2/6",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:55:35-05:00"
+  },
+  {
+   "id": "04-W16",
+   "what": "Tutorial step 3: stop './read_report count' with Ctrl-C while an LED is lit, note whether it stays lit, then 'gpioset -c gpiochip0 -t 0 17=0 27=0 22=0' leaves all three dark and ends at once",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-30T16:55:38-05:00"
+  }
+ ]
+}

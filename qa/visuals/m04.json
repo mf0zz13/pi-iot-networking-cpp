@@ -1,0 +1,45 @@
+{
+ "module": "04",
+ "passed": true,
+ "when": "2026-12-30T16:08:42-05:00",
+ "checked": {
+  "finger-moves.html": {
+   "sha256": "3880015e6d374aec32f251b5497280b1383be3a2da27abc43fec1b56c16b9b94",
+   "problems": [],
+   "notes": []
+  },
+  "gaps-stay.html": {
+   "sha256": "fe512ce69156f9a7abe09f345cc48ce9edb53603011e197206a197400d491cf1",
+   "problems": [],
+   "notes": []
+  },
+  "slide-then-mask.html": {
+   "sha256": "929cef2ba052c2f1e990795a7b09a64906b6e8ff47b8a720aa83d1b0d69199ee",
+   "problems": [],
+   "notes": []
+  },
+  "two-readings.html": {
+   "sha256": "ed6b4afe86bcd36709f4af9097da1ab326a5344a58742d3360a74fb31e00536b",
+   "problems": [],
+   "notes": []
+  },
+  "value-not-memory.html": {
+   "sha256": "8515d2ff72ec728e700a85adc9beced14d21d0ce0d4ddce2e34775641a15b83d",
+   "problems": [],
+   "notes": []
+  },
+  "widen-first.html": {
+   "sha256": "cd66b9c6a9e7be541b0092a0098a6e64a4f47a3ab2df6c15fae735926325e174",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "slide-then-mask.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: bit numbers above their cards on the computer, the row is called status >> 3 after the shift, title, hover colour",
+  "widen-first.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the shift crashed, why zeros or ones come in, 32 bits on the Pi, and the shift moves every byte to the left (it had rotated the lower half)",
+  "two-readings.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the subtraction stays on one line, an empty animation rule removed",
+  "value-not-memory.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: shorter names for the two ways, Pause as in the model",
+  "gaps-stay.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: the gaps are counted when they are passed, 'never sent' in place of 'left behind', hover colour",
+  "finger-moves.html": "gemini-helium-xhigh drafted; claude-opus-5-6 corrected it: no arrowhead on an honest length, the tick and the cross in the check were invisible, title, hover colour"
+ }
+}

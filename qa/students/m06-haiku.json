@@ -1,0 +1,92 @@
+{
+ "student": "haiku",
+ "module": "06",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T01:45:14-05:00",
+  "session": "local-c0908e98ba555fd4792a0e943b6c8df749f7458bb0a54e4a2228a34c78c14029",
+  "started": "2026-12-31T01:37:25-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "06",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "12/12",
+  "test_runs": 2,
+  "learned": [
+   "An IPv4 address is one 32-bit number, and the dots are only there for people. The prefix length says how many leading bits name the network, and one AND with the mask shows whether an address is in my network or outside it.",
+   "Reading digits strictly means checking the limit after every single digit, so a long number cannot wrap around and sneak through. Leading zeros and leftover characters count as errors, and the reader only moves its view forward when the whole part is good.",
+   "The kernel picks a route by the most network bits that match, then by the lowest metric. A gateway route means the frame goes to the router's MAC address, and a route on a dead cable can still win on metric while the frame cannot leave."
+  ],
+  "confusing": [
+   {
+    "where": "read/09-a-borrowed-address.md, '## Pull the cable'",
+    "what": "The table of expected behaviour reads like a measured result, but the text later says 'We haven't measured this'. I could not tell which of the six-second claims to trust."
+   },
+   {
+    "where": "read/07-edges-of-a-subnet.md, '## The mask, and the shift that is one too far'",
+    "what": "The text says a shift by 32 is undefined behaviour, and then explains what the Pi's processor does with the low five bits. I could not tell whether to rely on the hardware explanation or only on the rule that the result is not promised."
+   },
+   {
+    "where": "read/lab.md, '## Test it'",
+    "what": "SAN=1 needs Valgrind and points to a table in module 01 that is not in this pack. I could not finish that step: Valgrind is not installed here and I have no sudo."
+   }
+  ],
+  "undefined_terms": [
+   "std::popcount (used by me, not explained in any lesson)",
+   "std::optional::value_or (used in tutorial step 3, not explained)",
+   "std::map::contains (used in nat_story.cpp, not explained)",
+   "std::chrono::ceil and milliseconds (used in tutorial step 5, not explained)",
+   "RTF_UP and RTF_GATEWAY (called only 'in use' and 'goes through a gateway' in the lessons)",
+   "NetworkManager, nmcli, poll, pollfd (named in the lessons but only partly explained)"
+  ],
+  "needed_but_not_taught": [
+   "How to tell <bit> functions apart from manual bit counting, and when to choose which.",
+   "How to test a header with your own small program when the course tests are the only check given (I wrote one under scratch/).",
+   "What to do when two routes tie on both prefix length and metric. The task does not say, and no lesson covers it."
+  ],
+  "errors_found": [
+   "lab.md 'Test it' says the second command needs a Valgrind table from module 01. That table is not in the pack, so the step cannot be followed as written on a machine without Valgrind.",
+   "Not run: the tutorial, the demos, and the Pi network steps (ping, tcpdump, ip neigh) were read but not executed here. The lab tests did not need them, and this environment has no network to record."
+  ],
+  "hardest_step": "take_number in ipv4.hpp (TODO 1): keeping the digit count, checking the limit after each digit, refusing a leading zero only after counting, and removing digits from the string_view only when everything is accepted.",
+  "explain_back": "An IPv4 address is only a 32-bit number, and the dots are there to make it readable for people. The prefix length tells how many leading bits name the network, and one AND with the mask says whether two addresses sit in the same network.\n\nReading a number from text has to be strict, because a long number can wrap around a 32-bit value and look harmless. So the reader checks the limit after each digit, rejects leading zeros and leftover characters, and only shortens its input once the whole part is accepted.\n\nThe kernel chooses a route by the most matching network bits, and then by the lowest metric. If the route has a gateway, the frame goes to the router's MAC address, and a route on a dead cable can still win on metric even though the frame cannot leave.",
+  "task_notes": "Most helpful: lesson 8 (reading /proc/net/route, backwards addresses, the gateway flag 0x2) and lesson 9 (metric, linkdown not counted by default, so unplugged routes are still chosen). Lesson 6 gave the mask comparison. I missed a rule for a tie on both prefix length and metric: I kept the first route in the table, but no lesson backs that. I also assumed the route must have the UP flag (0x1); the lessons mention it only as 'in use'. I checked the header against the two examples and an unplugged case with my own program, not against the hidden test."
+ },
+ "evidence": {
+  "pack_id": "449ab4621cb249b79b2fd29d0a5f34b2",
+  "pack": "sha256:b55b61b11f31240b363f13935998915b0d10ac385282f55382c0f8dfe6fab287",
+  "source": "sha256:4ad14535f3a0898a220358658aff96b4aead8a02ae67396d9191ce3b8b021232",
+  "revision": "3a326712df6dab855ff21bc7f953d41e5317a33f",
+  "graded": "2026-12-31T01:46:21-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}
