@@ -3,9 +3,9 @@
  "module": "09",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T09:01:50-05:00",
-  "session": "local-c4f8c8f454109186be45144e7150a3a522d981bf6300369ea3ecbeb0bf9ba451",
-  "started": "2026-12-31T08:51:52-05:00",
+  "judged": "2026-12-31T11:15:01-05:00",
+  "session": "local-b46f6831c43f18b43fb5906512070d87f18c24e4406010699610c3cfd217e469",
+  "started": "2026-12-31T11:06:20-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -36,51 +36,49 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "24/24, 6/6, 8/8",
-  "test_runs": 2,
+  "test_runs": 1,
   "learned": [
-   "Bytes from TCP have no message boundaries, so the sender has to put them in (an end mark or a length in front), and the receiver has to cope with any cutting or gluing.",
-   "A streaming decoder keeps the unfinished bytes, hands out only complete messages, and answers 'not yet' or 'never' in different cases; it judges the header before waiting for the payload.",
-   "Every length from outside must be checked against a limit before any memory is reserved, and the conversation has a state (for example, Hello must come first) that decides which messages are allowed."
+   "A TCP stream has no message edges, so the program has to mark them itself, either with an end byte or with a length in front. The receiver must work whatever the size of the pieces and whatever gluing happens.",
+   "A streaming decoder keeps the unfinished bytes on a table: feed adds to it, next hands out one complete message or says need more, and the caller must keep calling next until it says need more.",
+   "A receiver checks each field as soon as its bytes are there, before waiting for the payload. After a bad header it cannot find the next frame, so it closes the connection, and it caps every length so one peer cannot fill the memory."
   ],
   "confusing": [
    {
-    "where": "read/08-an-order-from-a-stranger.md, '## The number of SNP'",
-    "what": "The 192 KiB total is stated after the table, but the lesson does not show why a growing vector adds 64 KiB of spare room. I had to trust the number, and quiz question 2 depends on it."
+    "where": "read/08-an-order-from-a-stranger.md, heading 'The number of SNP'",
+    "what": "The block table (64 + 128 KiB, then 128 + 64 KiB, 192 KiB) is given as the result of a measurement, but the text never says how the blocks were counted. I could not reproduce the 192 KiB from the text, so I took the number on trust."
    },
    {
-    "where": "read/12-who-may-speak-now.md, '## The states of the node' and 'Three kinds of wrong'",
-    "what": "Quiz question 4 asks about a client that waits for each answer while telemetry can arrive at any time. The lesson says telemetry may come between request and answer, but does not say what a single 'if' does when a telemetry frame and an answer arrive in one receive. I could not settle it from the text."
+    "where": "read/12-who-may-speak-now.md, heading 'The states of the node'",
+    "what": "The state diagram is hard to follow: the arrow labels (Hello / Hello, anything else or 5 seconds are over, Ping / Pong) sit on different lines from the states they belong to. I had to work out which arrow was which from the prose below it."
    },
    {
-    "where": "read/11-clear-the-table-once.md, '## See it in C++'",
-    "what": "The demo clear_once() only counts how far it would move and returns table.size(); it does not show next() or consumed_ at all, so the link to the lesson's two-function rule is only in the prose. I had to work out the connection myself."
+    "where": "read/13-the-page-that-settles-it.md, heading 'SNP, version 1', paragraph Limits",
+    "what": "The sentence 'The node also hangs up if it wants to send, and for 5 seconds the connection takes not one byte' is unclear. I could not tell whether it means a send that moves no byte for 5 seconds, or a deadline of some other kind, so the send limit in my code is my own reading."
    }
   ],
   "undefined_terms": [
-   "ByteView (used in lesson 4 'a ByteView points into the buffer' and in the demos before its meaning is given; only the span type from module 02 is taught)",
-   "std::string_view::ends_with and remove_suffix (used in the lesson 3 demo before being explained)",
-   "poll and POLLIN (in the given snp_node.cpp; module 03 mentions poll only as one descriptor)"
+   "ByteView: used from lesson 2 on, and only named in the code, never explained in the lessons",
+   "string_view::ends_with: called in lesson 3 with one sentence of explanation, but its return value and its C++20 origin are not stated"
   ],
   "needed_but_not_taught": [
-   "The signatures of recv_some and send_all: which buffer types they accept, and what recv_some returns. I read them from the tutorial and the demo code and guessed the rest.",
-   "How to parse decimal digits from a byte stream safely: limiting the value as it grows, and rejecting leading zeros. Lesson 4 teaches ASCII and bounds checks, but not this.",
-   "The std::ptrdiff_t cast needed for erase() on a vector or string with a size_t offset. Only the tutorial comment mentions it.",
-   "How to decide a rule when the spec is silent (for example, whether a terminator is checked as soon as it arrives or only when the whole item is complete). I chose early checking because lesson 4 says to judge at once."
+   "reinterpret_cast<const char*>(...) to append a byte view to a std::string; needed for LineDecoder::feed (lab TODO 5) and for my Labels.receive, and not shown anywhere in the lessons",
+   "Aggregate initialisation of a struct with braces, as in Frame{type, payload} and returning {MsgType::Ack, {}} from a function; the lab hints use it, the lessons do not",
+   "How SAN=1 picks a memory checker when AddressSanitizer cannot start: the check script says to install valgrind and libc6-dbg, and the lessons never show that step (lesson 1 only names Valgrind)"
   ],
   "errors_found": [
-   "SAN=1 ./check.sh 09 refused to configure on this Pi: it needs valgrind and libc6-dbg, which are not installed and which I did not install (the sealed room does not allow it). So the memory-checker run in lab.md could not be done. The plain run passed 24/24, 6/6 and 8/8.",
-   "I did not build or run the demos in read/, so I cannot say whether their printed outputs match. I only checked the arithmetic in lesson 8 (790,644,820 bytes is about 754 MiB) and in lesson 7 (the Telemetry offsets), and both matched."
+   "lab.md, 'On the bench', step 2 answer: 'the Ack begins at 33' for the cpu_temperature variant is hexadecimal 0x33 (51 in decimal), but the paragraph before it counts in decimal (47). The base is not marked, so a reader will take 33 for decimal.",
+   "SAN=1 ./check.sh 09 does not run on this Pi: cmake stops at configure with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed, and I was not allowed to fetch it, so the sanitizer run of the lab was not done. The normal build with check.sh passed 24/24, 6/6, 8/8."
   ],
-  "hardest_step": "In lab TODO 3 and 4, getting the order of the checks right and moving consumed_ only by the bytes of the whole frame. I first wrote the payload copy with two reader calls in one expression, which is unsequenced; I found it on reading and fixed it. For the new task, the hardest part was the early error rules for the length digits, which nothing in the lessons spells out.",
-  "explain_back": "First, TCP gives you bytes with no edges: the sender must mark where a message ends, either with a special byte or with a number that says how long it is, and the receiver must assume the bytes can arrive cut or glued in any way. Second, a streaming decoder is a small table where unfinished bytes wait; it hands out a message only when it is complete, and it says 'not yet' for a message that might still come but 'never' for one that can't be valid, which tells you when to keep waiting and when to hang up. Third, anything the other side tells you must be checked before you act on it: the length is compared with a limit before any memory is reserved, and the program remembers the conversation state, so a message that is fine in general can still be wrong at that moment.",
-  "task_notes": "Lessons that helped: lesson 2 (the table with feed and next, and calling next until it returns nothing), lesson 4 (judging a line at once, before it is complete, so an endless input cannot fill memory), lesson 5 (a length in front instead of an end mark), and lesson 9 (the difference between 'not yet' and 'never', and not removing bytes until the whole item is there). What I missed: nothing in the lessons shows how to read a decimal number from a byte stream, so the length parsing with its leading-zero and too-large rules is my own design; I also did not reread the lessons while writing, so I relied on memory of them. I did not run a timing test for the megabyte-of-tiny-labels rule; my design is linear, but I only reasoned that, I did not measure it."
+  "hardest_step": "The task (Labels). Deciding where to put the check on the byte after the body: the header rules from lesson 9 are clear, but the ';' that must follow a counted body is not a header and the lessons do not say whether it should be refused at once or only when the whole label has come. I chose to refuse as soon as that byte arrives, because it is cheap and matches the 'as soon as the bytes can no longer turn into a valid label' rule of the task.",
+  "explain_back": "A TCP connection gives you bytes, not messages, so you must mark where each message ends yourself, with an end byte or with a length in front. A streaming decoder copes with any cut or gluing of those bytes: it keeps what has arrived and hands out only complete messages.\n\nYou keep the unfinished bytes on a table, feed adds to it, and next takes one complete message off at a time until it says need more. Nothing leaves the table until the whole message is there, so a half message is never lost.\n\nCheck each header field as soon as its bytes are there, before waiting for the payload, and cap the length so one sender cannot fill your memory. When a header is wrong you cannot know where the next message starts, so the only safe answer is to close that connection.",
+  "task_notes": "Lesson 9 (not yet or never) helped most: it gave me the order of checks and the rule that nothing is taken off the table while the answer is need more. Lesson 10 (never skip ahead) gave the rule that a decoder which has failed must keep failing, which I did with a failed flag. Lesson 11 (clear the table once) gave the consumed counter, with erase only in receive; that is what keeps the stress case with 250,000 labels fast. Lesson 2 gave the feed and next shape. What I missed: the lessons do not say how to check a single delimiting byte after a counted body, so I decided that myself, and I checked my own cases in a scratch file (examples, every cut into pieces of 1 to 4 bytes, leading zero, missing length, sign, too long, the stress case). I did not read the course test, and I did not compile it."
  },
  "evidence": {
-  "pack_id": "1cd0698505fb475ba0e31dd995e5296d",
-  "pack": "sha256:c4e274b73589deb737738071ccf616db4457a0d15a061bbc24da8cca72408d94",
-  "source": "sha256:e048f6b62c7ffba9324b7b1897a8ad4a412bcacc9887cbc91204b87d5b5953f9",
-  "revision": "f2c30565ca6cdbca2da0b31fd2271994d1c667d7",
-  "graded": "2026-12-31T09:07:12-05:00",
+  "pack_id": "35cf426b4f0649bdb80e50b221a268ad",
+  "pack": "sha256:8601b54ac4801689d92b7a8f8705d79fc7e785293070128bf156fe350c710f1e",
+  "source": "sha256:ed558487d7a0f8cb26df1a1a7ae5de35a6dbf8e2664069caeb9c45ba3f57dd52",
+  "revision": "cd74c02bbc0bf5b635dad0c4ea99ebe52be32df9",
+  "graded": "2026-12-31T11:17:24-05:00",
   "handed_in": [
    "quiz",
    "task",

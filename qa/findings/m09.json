@@ -495,6 +495,17 @@
    "claim": "module changed since the students took it",
    "evidence": "evidence.py 09 at 9009202: blind, luna and haiku are stale, made from f2c30565ca. Rooms filled again, pack 35cf426b4f06; exam-check says the hidden task is fair.",
    "suggestion": "box.py grade 09 when all three are done.",
+   "status": "closed",
+   "closed_by": "course-checker",
+   "closure_evidence": "Ran box.py grade 09 at e888cc6 on pack 35cf426b4f06: both reader trials count (read everything, lab handed in). blind 5/12, new task passed; luna 11/12, lab passed, new task failed; haiku 12/12, lab passed, new task passed. evidence.py 09: blind, luna and haiku current. Luna's score stands."
+  },
+  {
+   "id": "09-42",
+   "severity": "minor",
+   "where": "content/m09/lab.md, 'On the bench', answer to step 2",
+   "claim": "An offset is given in hexadecimal without saying so, between offsets counted in decimal.",
+   "evidence": "The answer says 'the Ack begins at 47. That is <code>2f</code>' and then, for cpu_temperature, 'the Ack begins at <code>33</code>'. 'temperature' has 11 letters and 'cpu_temperature' 15, so the offset is 47 + 4 = 51 = 0x33. Read in the same base as 'begins at 47', 33 is wrong. Reported by the reader haiku on pack 35cf426b4f06.",
+   "suggestion": "'begins at 51, that is 33 in the dump'.",
    "status": "open"
   }
  ]
