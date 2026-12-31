@@ -32,13 +32,24 @@ There is one shopping list. Everything goes on one breadboard, in one circuit, a
 | Official 5 V / 3 A USB-C power supply | 1 | module 01 | steady power |
 | microSD card, 16 GB or larger, and a way to write it from your laptop | 1 | module 01 | the Pi's disk |
 | Network cable, if your router is near | 1 | module 01 | the easiest first connection |
-| Breadboard | 1 | module 03 | holds parts without soldering |
-| Jumper wires, male-to-female | 10 or more | module 03 | Pi pins to breadboard |
-| Jumper wires, male-to-male | a few | module 03 | breadboard to breadboard |
+| Breadboard with a − rail and at least 30 rows | 1 | module 03 | holds parts without soldering |
+| Jumper wires, male-to-female, about 20 cm | 10 or more | module 03 | Pi pins to breadboard |
+| Jumper wires, male-to-male, 10 cm or longer | 4 or more | module 03 | breadboard to breadboard |
 | LEDs: 1 red, 1 yellow, 1 green | 3 | module 03 | error, busy, healthy |
-| 330 Ω resistors | 3 | module 03 | protect the LEDs and the Pi |
-| Push button for breadboards | 1 | module 03 | user input |
-| TMP102 temperature breakout board, header pins already soldered | 1 | module 05 | the real sensor |
+| 330 Ω resistors with wire legs | 3 | module 03 | protect the LEDs and the Pi |
+| Push button with four legs, 6 × 6 mm | 1 | module 03 | user input |
+| TMP102 temperature breakout board, pins already soldered, address `0x48` | 1 | module 05 | the real sensor |
+
+**Before you order,** compare the product page with this table. Four of the parts are sold in kinds that don't suit our circuit:
+
+| Part | What the page must show |
+|---|---|
+| Breadboard | Numbered rows, up to 30 or higher. Columns a to e and f to j, with a gap between them. A long line of holes marked − beside column a: that is the **− rail**. Boards with 400 or 830 holes usually have all this. A mini board with 170 holes has too few rows and no rail. |
+| Push button | Four legs that go into holes ("through-hole", not "SMD"). It has to stand across the gap, with two legs on each side. |
+| LEDs | Two legs, one longer than the other, and a forward voltage of about 2 V. A "pure green" LED with about 3 V works, but stays dim. |
+| TMP102 | Made for 3.3 V, with pins that fit a breadboard, in one row or in two. The description says that the address is `0x48` as delivered, or that `ADD0` is joined to GND, which means the same. If it gives another address, or none, choose another board. |
+
+The address is the number by which the Pi will call the sensor. You check it once more in module 05, lesson 3, before you wire anything.
 
 If the TMP102 is late or missing, keep going. The course falls back to the temperature sensor inside the Pi's own processor, which is also the one you use in this module.
 
