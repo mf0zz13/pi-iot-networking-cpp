@@ -51,7 +51,7 @@ The server sees two visitors with one address. The Pi came first and kept its po
 
 Now the server answers to 198.51.100.7:23181. The router finds that port in its book, and the laptop behind it. And a packet for a port that isn't in the book, such as 22, is thrown away: nobody in the house has asked for it.
 
-Here the outside port alone leads back, because both machines talk to the same server at the same port. In general it takes four numbers to identify a conversation (lesson 10), and a real router can use them all. We saw that, too. When the laptop wrote from port 40000 to *another* port of the server, 9002, it was allowed to keep 40000, although the Pi was using it. The answers come from two different ports, so the router can still tell them apart.
+Here the outside port alone leads back, because both machines talk to the same server at the same port. In general it takes four numbers to identify a conversation (lesson 10), and a real router can use them all. We saw that in a separate run, which began with an empty book. The Pi wrote to port 9001 again, but the laptop wrote only to *another* port of the server, 9002. Both used port 40000, and this time both kept it outside. The answers come from two different ports, so the router can still tell them apart.
 
 ```visual
 file: routers-book.html

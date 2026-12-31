@@ -304,11 +304,12 @@
       "closure_evidence": "temp=21.50: the point is the eighth character, and the eighth byte of the array's last line is 0x2e."
     },
     {
-      "id": "06-30", "severity": "major", "status": "open",
+      "id": "06-30", "severity": "major", "status": "fixed",
       "where": "content/m06/12-the-way-back.md, line 54, 'Here the outside port alone leads back ...'",
       "claim": "The sentence added for 06-16 reports an observation that does not happen in the story the lesson is telling: after the laptop has sent from port 40000 to server port 9001 (and got 23181 outside), its packet from 40000 to port 9002 does not keep 40000.",
       "evidence": "Practice network with the course's own nat.nft, server side tcpdump. Pi to 9001, laptop to 9001, laptop to 9002, all from 40000: outside 40000, 59406, 59406 (again with a 3 s pause: 40000, 18683, 18683). Only when the laptop has no earlier entry (Pi to 9001, laptop to 9002) do both keep 40000. The writer's probe (net06/fix1.sh) sent the laptop to 9002 first, and the lesson does not say so.",
-      "suggestion": "Name the condition, for example that this was a separate run in which the laptop had written only to 9002, with no entry for it in the book yet; or drop the sentence about 9002 and keep the four numbers of lesson 10. Check 06-16's answer 3 and the recap still agree."
+      "suggestion": "Name the condition, for example that this was a separate run in which the laptop had written only to 9002, with no entry for it in the book yet; or drop the sentence about 9002 and keep the four numbers of lesson 10. Check 06-16's answer 3 and the recap still agree.",
+      "response": "Reproduced, each order twice in a fresh practice network (net06/fix4.sh, output in fix4.out). Pi 9001, laptop 9001, laptop 9002: outside 40000, 5406, 5406 (second time 40000, 41761, 41761). Pi 9001, laptop 9002 only: both keep 40000. The lesson now says that this was a separate run, begun with an empty book, in which the laptop wrote only to 9002. Read again and unchanged, because they speak only of the recording to port 9001: answer 3, the recap, the picture and its text, nat_story and quiz question 11."
     }
   ]
 }
