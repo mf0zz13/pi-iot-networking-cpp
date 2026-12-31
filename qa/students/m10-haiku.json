@@ -3,9 +3,9 @@
  "module": "10",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T14:23:12-05:00",
-  "session": "local-bee80b3b12af707607a1cd3966bf9d25d26878013a58716a06057c6cf65b0c52",
-  "started": "2026-12-31T14:15:57-05:00",
+  "judged": "2026-12-31T15:29:11-05:00",
+  "session": "local-f626e0a9d1a4e82c293f85d590648a338beb0de44b4d096acc09bae513b349db",
+  "started": "2026-12-31T15:18:08-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -35,52 +35,53 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "28/28 (test_discovery 15/15, test_responder 2/2, test_udp 11/11)",
-  "test_runs": 1,
+  "tests_passed": "15/15, 2/2, 11/11",
+  "test_runs": 3,
+  "explain_back": [
+   "UDP sends each message as its own datagram with no connection: one sendto gives one message, and one recvfrom returns exactly one, so a receive buffer that is too small silently loses the end, and a success only means the kernel took it, not that anybody got it.",
+   "Datagrams can be lost, doubled or overtaken, so a receiver has to notice: sequence numbers show gaps and repeats but never a lost last message. A question needs an id, a deadline and a limited number of tries, and it is only safe to repeat requests whose effect does not change when repeated.",
+   "Multicast and broadcast let you find devices without knowing their address: a receiver binds to 0.0.0.0 and joins the group on the right interface, and discovery sends a question to the group, gets answers at the sender's address, and counts answers by id over a few rounds and a deadline."
+  ],
+  "task_notes": "withheld: about the hidden task",
   "learned": [
-   "UDP keeps message boundaries: one receive returns one whole datagram, and if the buffer is too small the rest of that datagram is thrown away without any error. A successful send only means the kernel took the datagram; it says nothing about arrival.",
-   "Most UDP loss happens because the receiver's buffer is full, and the newest data is the part that gets dropped. Sequence numbers can show gaps, repeats and late arrivals, but a lost last message leaves no gap, so silence is not something a number can reveal.",
-   "To find devices without knowing their address, the finder sends one question to a multicast group and each device answers to the address the question came from. The finder asks several rounds with one fixed id, collects answers until a deadline, and counts each device once."
+   "A UDP receiver binds to a port and gets one whole datagram per recvfrom, including the sender's address, which is the only way to know whom to answer.",
+   "To receive a multicast group the socket must bind to 0.0.0.0 and join the group with IP_ADD_MEMBERSHIP on the right interface; a socket bound to one address only hears datagrams sent to that address.",
+   "Discovery is a question to a group, answers sent back to the sender's address, an id to match answers, several rounds and one deadline for each round."
   ],
   "confusing": [
    {
-    "where": "read/03-lost-doubled-overtaken.md, heading 'Follow the first seven'",
-    "what": "The step-by-step picture is described in words, and the text next to it says 'Guess what the receiver prints'. I could follow the table afterwards, but I could not tell from the picture alone whether step 3 really shows a gap or only a delay. The paragraph about late versus lost, which explains that the two look the same at the moment of the gap, only became clear to me after reading the table twice."
+    "where": "read/05-who-is-there.md, 'One box, two owners'",
+    "what": "The prose says that of two sockets on one port the one bound first still hears the first kind (own address), but the table in the same section says that for the Pi's own address only the socket bound last gets the datagrams. I could not tell which is right without running it, so I followed the table."
    },
    {
-    "where": "read/05-who-is-there.md, heading 'The two halves of a membership'",
-    "what": "The 'Picture, described in words' paragraph lists three machines and three kinds of address, but it does not say clearly what the printer's network card does. I understood that the printer has to look at the broadcast frame, but I did not understand why the multicast frame can be skipped early. The later table about one port shared by two sockets is also hard to picture."
+    "where": "read/04-ask-again.md, 'What the demo leaves out'",
+    "what": "The loop that goes back to 'time left' after EINTR or EAGAIN was hard to pin down, especially how the deadline, the zero-timeout case and the ceil rounding fit together. The arrow diagram helped but I still had to reason out why a zero timeout must still call poll once."
    },
    {
-    "where": "read/tutorial.md, heading 'Step 6: Say it three times'",
-    "what": "The RingLog class is short, but its rules are spread over several paragraphs: a new session resets the last number, a number that is lower is silently dropped, and the missed count only appears after a new number. I had to work out by hand what happens when two bells ring in turn, and I am still not sure that my answer to quiz question 12 is what the author meant."
+    "where": "quiz_questions.json, question 12 (not a lesson)",
+    "what": "The question does not say how many rings each bell gives or what number each ring carries. I assumed each bell rings once first, and that the second ring of bell A is number 2, so the answer is 7 lines. This is an assumption, not something I could check."
    }
   ],
   "undefined_terms": [
-   "MSG_NOSIGNAL on a UDP socket (only the lab hint mentions it)",
-   "withheld: about the hidden task"
+   "ip_mreq and its fields imr_multiaddr and imr_interface: used in the lessons' code before any text explains the struct.",
+   "MSG_NOSIGNAL: named in a lab hint and in the given udp.hpp, but not explained in the lessons.",
+   "/proc/sys/net/core/rmem_default: used in lesson 3 without an explanation of what the buffer size means in the kernel."
   ],
   "needed_but_not_taught": [
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "lab.md 'Requirements' item 6 says the name and port of a Question are not looked at, but the TODO 5 comment in discovery.hpp says to check the name before encoding, for every message. I followed the requirement (check only non-Question messages), and the tests pass that way. Either the comment or the requirement should be fixed.",
-   "withheld: about the hidden task"
+   "read/05-who-is-there.md, 'One box, two owners': the prose sentence about the socket bound first contradicts the table in the same section (see confusing).",
+   "My own process error, not the course: my first check.sh run did not set BUILD_ROOT, so it built in code/build; I then set BUILD_ROOT=build-lab for the later runs. One earlier invocation returned exit 255 with no output and I did not find out why; the next run was normal."
   ],
-  "hardest_step": "withheld: about the hidden task",
-  "explain_back": [
-   "UDP sends each message as one separate unit, and a receive call returns exactly one of them. If your buffer is smaller than the datagram, the extra bytes are simply gone and nothing tells you; a send that succeeded only means the message left your program.",
-   "Datagrams get lost, duplicated or arrive out of order, and in practice the usual cause is a full receive buffer rather than a broken cable. Numbering messages lets you spot gaps, but a dropped last message leaves nothing to spot, so questions need a timeout, retries, and an id to match each answer with its question.",
-   "A device can be found by asking a multicast group, while the answer goes straight back to the address the question came from, so nobody has to type an address. The finder repeats the question with the same id a few times and collects answers until a fixed deadline, and it must count each device only once."
-  ],
-  "task_notes": "withheld: about the hidden task"
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "e96e6a018cb941d19e700e12a12dab6c",
-  "pack": "sha256:e37f74723f5e011bf64fc31936566c4ab6040a1c9729cee5869dd33f4066f3fd",
-  "source": "sha256:1b5ffb224e036db0fae734e9b02f8f4b488db55a0ce7eab6cc043674cda74986",
-  "revision": "3a76e89bd903994656ae33d63961a17b54036dac",
-  "graded": "2026-12-31T14:26:21-05:00",
+  "pack_id": "42186a0b38554bde9e0c03e982845cbe",
+  "pack": "sha256:88ee44ed6cb5ce1e0e7e87bc235b3256be553e80e3a5af014e90cb277836ee19",
+  "source": "sha256:7e04f85eb0409d99ff014d49a0f9d9762f6748167776d0bc93617f48fe03bc77",
+  "revision": "b86b9d7e745bd5c98e27dda57a937ab4e222d1d6",
+  "graded": "2026-12-31T15:31:34-05:00",
   "handed_in": [
    "quiz",
    "task",

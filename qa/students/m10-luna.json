@@ -3,9 +3,9 @@
  "module": "10",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T14:23:12-05:00",
-  "session": "local-be35941f6843d6c2bda73a96e19ab17e6d4f0016511dad9eba78fdfa5560588c",
-  "started": "2026-12-31T14:16:57-05:00",
+  "judged": "2026-12-31T15:29:10-05:00",
+  "session": "local-4bb83a32d7106e3a539c3232663a661f35f7484f14a0d7dfaaa8a9c136f60771",
+  "started": "2026-12-31T15:20:10-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,75 +13,76 @@
  },
  "quiz": {
   "module": "10",
-  "score": 7,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
-    2,
+    4,
     4
    ],
    "applied": [
-    2,
+    3,
     4
    ],
    "course": [
-    3,
+    4,
     4
    ]
   },
   "wrong": [
-   3,
-   4,
-   5,
-   6,
-   12
+   6
   ]
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "35/35 (test_discovery 15/15, test_responder 2/2, test_udp 11/11 plus overall test suite passed)",
-  "test_runs": 2,
+  "tests_passed": "15/15; test_responder 2/2; test_udp 11/11",
+  "test_runs": 3,
   "learned": [
-   "UDP keeps each message separate, but the receiver must make room for the whole datagram or the end disappears. Sending successfully only means the local system accepted the send.",
-   "Messages can disappear, repeat, or arrive out of order, so numbering helps us notice some trouble; a missing final message can still be invisible. For requests, ids, deadlines, bounded retries, and repeat-safe actions keep late replies from being mistaken for new ones.",
-   "A group message can help devices find each other locally: listeners bind to all addresses and join the group on the right interface. Answers include the sender address, and repeating discovery questions helps with loss."
+   "A UDP call handles one complete message at a time, but a short receive buffer throws away the part that does not fit. Empty messages count as messages too, so zero does not mean a client hung up.",
+   "UDP can lose, repeat, or reorder datagrams, and a send succeeding does not prove delivery. A counter helps show missing numbers, while retries need a timeout and matching id so a late reply is not mistaken for a new one.",
+   "Broadcast reaches the local network and multicast reaches members of a joined group. A listener must bind broadly and join on the proper interface; discovery uses group questions and direct replies."
   ],
   "explain_back": [
-   "UDP hands over one envelope per receive, unlike TCP's continuous stream. If the envelope is larger than the buffer, the extra part is discarded, and an empty envelope is still a real message.",
-   "Packets can be lost, repeated, or reordered without the sender noticing. Sequence numbers show gaps and repeats, while request ids and a fixed deadline let a client retry without accepting a stale answer.",
-   "Broadcast and multicast let a device announce itself without knowing every other address. To hear multicast, a program needs both a wildcard bind and membership on the chosen network interface."
+   "With UDP, each send is its own envelope and each receive opens one envelope. If the receiver did not leave enough room, the extra bytes are just gone.",
+   "Envelopes can disappear or show up twice or in a different order, with no reliable warning to the sender. Numbering lets you notice some gaps, and request ids plus a deadline help keep retries from confusing old replies with new ones.",
+   "A broadcast shouts to the whole local network, while multicast is delivered to machines that joined a group. For finding devices, ask the group and let each device answer straight back to you."
   ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/03-lost-doubled-overtaken.md — Counter::received table and missing_ logic",
-    "what": "I initially mixed up 'missing' numbers with the next expected number, especially when a late packet closes a gap."
+    "where": "read/02-how-big.md \u2014 Why cutting is a bad idea",
+    "what": "I had to connect the fragment-loss probability with the fact that a whole datagram fails when any piece is missing."
    },
    {
-    "where": "read/04-ask-again.md — What the demo leaves out",
-    "what": "I needed to reread why poll readiness is only a hint and recvfrom must use MSG_DONTWAIT."
+    "where": "read/03-lost-doubled-overtaken.md \u2014 Number every message",
+    "what": "It took me a while to keep the highest expected number separate from the set of still-missing older numbers."
    },
    {
-    "where": "read/05-who-is-there.md — The two halves of a membership",
-    "what": "I first thought joining the group was enough; the separate wildcard bind requirement took a second read."
+    "where": "read/04-ask-again.md \u2014 What the demo leaves out",
+    "what": "I did not immediately see why poll is only a hint and why recvfrom still needs MSG_DONTWAIT."
    }
   ],
-  "undefined_terms": [],
-  "needed_but_not_taught": [
-   "withheld: about the hidden task"
+  "undefined_terms": [
+   "IP_PMTUDISC_PROBE",
+   "ip_mreq",
+   "MSG_DONTWAIT"
   ],
-  "errors_found": [],
-  "hardest_step": "withheld: about the hidden task",
-  "task_notes": "withheld: about the hidden task"
+  "needed_but_not_taught": [
+   "I used chrono::ceil<milliseconds> in the wait loop so the remaining time would not be rounded down and end early; I knew about rounding, but the lessons did not explicitly tell me to round up there."
+  ],
+  "errors_found": [
+   "My first udp_receive implementation used duration_cast, and test_udp showed that silence returned too early; changing to ceil fixed both timeout timing checks."
+  ],
+  "hardest_step": "Getting udp_receive's deadline loop right while handling EINTR and EAGAIN without extending the original wait."
  },
  "evidence": {
-  "pack_id": "e96e6a018cb941d19e700e12a12dab6c",
-  "pack": "sha256:e37f74723f5e011bf64fc31936566c4ab6040a1c9729cee5869dd33f4066f3fd",
-  "source": "sha256:1b5ffb224e036db0fae734e9b02f8f4b488db55a0ce7eab6cc043674cda74986",
-  "revision": "3a76e89bd903994656ae33d63961a17b54036dac",
-  "graded": "2026-12-31T14:24:55-05:00",
+  "pack_id": "42186a0b38554bde9e0c03e982845cbe",
+  "pack": "sha256:88ee44ed6cb5ce1e0e7e87bc235b3256be553e80e3a5af014e90cb277836ee19",
+  "source": "sha256:7e04f85eb0409d99ff014d49a0f9d9762f6748167776d0bc93617f48fe03bc77",
+  "revision": "b86b9d7e745bd5c98e27dda57a937ab4e222d1d6",
+  "graded": "2026-12-31T15:30:33-05:00",
   "handed_in": [
    "quiz",
    "task",

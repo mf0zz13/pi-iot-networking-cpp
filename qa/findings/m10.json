@@ -481,6 +481,19 @@
       "evidence": "evidence.py 10 at d7c0741: blind, luna and haiku are stale, made from 3a76e89bd9; what students get has changed since.",
       "suggestion": "box.py pack 10, run the three students again, box.py grade 10.",
       "from": "checker",
+      "status": "closed",
+      "response": "The three students worked again on pack 42186a0b3855 (t_f79dd852, t_da33043b, t_e3bf7372).",
+      "closed_by": "course-checker",
+      "closure_evidence": "trial.py 10: both reader trials count. box.py grade 10, once: blind 2/12, task failed; luna 11/12, task and lab passed; haiku 12/12, task and lab passed. evidence.py 10 at b86b9d7: blind, luna and haiku current."
+    },
+    {
+      "id": "10-39",
+      "severity": "minor",
+      "where": "content/m10/05-who-is-there.md, the sentence below the table of the two SO_REUSEADDR sockets",
+      "claim": "'the one bound first would still hear the first kind, but never the second' can be read the wrong way round. 'First kind' means the questions to the group, named first in the sentence before; the table just above begins with the Pi's own address.",
+      "evidence": "Haiku's report on pack 42186a0b3855 reads 'first kind' as the own address and finds a contradiction with the table (it followed the table and had quiz 4 right). The fact itself holds: two SO_REUSEADDR sockets in one group on loopback, the one bound first got only the group datagram, the one bound last got both.",
+      "suggestion": "At the next change of lesson 5 name the two kinds: 'would still hear the questions to the group, but never those to the own address'. Not changed now: a lesson change would make the students' round stale.",
+      "from": "checker",
       "status": "open",
       "response": ""
     }
