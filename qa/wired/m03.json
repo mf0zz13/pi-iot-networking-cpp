@@ -79,7 +79,7 @@
   {
    "id": "03-W08",
    "place": "04-asking-for-a-pin.md › Run it › 2",
-   "what": "Now make it fail on purpose. Keep the pin busy with `gpioset -c gpiochip0 17=1` in one terminal, and start `blink` in a second one. Expected on the Pi:",
+   "what": "Now make it fail on purpose. Keep the pin busy with `gpioset -c gpiochip0 17=1` in one terminal, and start `blink` in a second one. Log in there too, and type `cd ~/course/code` first. Expected on the Pi:",
    "needs": [
     "leds"
    ],
@@ -110,7 +110,7 @@
   {
    "id": "03-W11",
    "place": "05-a-pin-that-listens.md › Run it › 2",
-   "what": "> **On the bench:** Run `pinctrl get 23` after the program. It shows `pu`: the kernel left the pull-up as your program had set it. Then `sudo reboot`, log in, and run it again. Expected on the Pi: `pd`, the wrong spring from the table.",
+   "what": "> **On the bench:** Run `pinctrl get 23` after the program. It shows `pu`: the kernel left the pull-up as your program had set it. Then `sudo reboot`, log in, and run `pinctrl get 23` again, before any other program. Expected on the Pi: `pd`, the wrong spring from the table.",
    "needs": [
     "leds",
     "hands"

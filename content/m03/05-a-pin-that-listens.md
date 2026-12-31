@@ -167,7 +167,7 @@ looked 100 times
 
 The same finger, the same wire, and the opposite numbers. In the second run, 1 means "pressed", and that is how the rest of the course reads it.
 
-If something else happens, use this table. Shut down and unplug before you move a wire.
+If something else happens, use this table. Shut down and unplug before you move a wire, and after the next login, go back with `cd ~/course/code`.
 
 | What you see | Likely cause |
 |---|---|
@@ -177,7 +177,7 @@ If something else happens, use this table. Shut down and unplug before you move 
 
 Now tap the button as briefly as you can, several times. Some taps don't show up. The program looks once every 100 ms, and a short tap can begin and end between two looks. You could look more often, and the processor would be busy with looking, all day long, at a button that nobody presses.
 
-> **On the bench:** Run `pinctrl get 23` after the program. It shows `pu`: the kernel left the pull-up as your program had set it. Then `sudo reboot`, log in, and run it again. Expected on the Pi: `pd`, the wrong spring from the table.
+> **On the bench:** Run `pinctrl get 23` after the program. It shows `pu`: the kernel left the pull-up as your program had set it. Then `sudo reboot`, log in, and run `pinctrl get 23` again, before any other program. Expected on the Pi: `pd`, the wrong spring from the table.
 
 ## Check yourself
 

@@ -1,6 +1,16 @@
 {
  "student": "luna",
  "module": "03",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T18:42:40-05:00",
+  "session": "local-1709d0217c66764389a509faf6d7e2c7b86432f043c4aaa3245428616e896193",
+  "started": "2026-12-31T18:37:49-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "03",
   "score": 12,
@@ -26,43 +36,45 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "16/16",
-  "test_runs": 1,
+  "test_runs": 2,
   "learned": [
-   "A resistor limits the current through an LED; the pin has its own limit and the whole board has another limit, so both need checking.",
-   "The kernel can own a GPIO line and tell us about button changes; with active-low, a press becomes an active rising edge, and a pull-up keeps the released input at a known value.",
-   "If program logic talks to an interface rather than directly to hardware, fake parts can exercise it. The fake button needs a descriptor so poll works the same way as with a real pin."
+   "GPIO current needs a closed path, and the resistor—not the pin's drive setting—keeps it safe. I should check the limit for each pin as well as the total.",
+   "A GPIO line is requested from the kernel and the returned descriptor owns it. For a button, a pull-up and active-low make a press become a clean active event.",
+   "Interfaces let the same logic use real parts or fakes. A fake button needs a descriptor-like pipe so poll-based waiting can be tested too."
   ],
   "explain_back": [
-   "An LED needs a resistor so it cannot take too much current. I have to check both the current for one GPIO and the combined current, not just one of them.",
-   "GPIO software numbers and physical header positions are different things, and the breadboard holes only connect within certain strips. A button input needs a pull-up, and kernel edge events let a program wait instead of checking repeatedly.",
-   "Interfaces let the same control code work with a real part or a fake. A fake can check the logic and event history, but it cannot prove the wiring or a real kernel request is correct."
+   "Use a resistor in series with each LED because the LED cannot stop current by itself. Calculate current from the voltage left after the LED, and check both pin and board limits.",
+   "The kernel owns the GPIO hardware, so a program opens the chip, requests a line, then uses the descriptor it gets back. The button needs a pull-up; active-low makes a press count as active, and edge events plus poll avoid constant checking.",
+   "Keep program logic behind small interfaces so it does not care whether pins are real or fake. The fake button uses a pipe so tests can exercise the same event and poll behavior."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-asking-for-a-pin.md — The values: which lines, and what",
-    "what": "I had to slow down to follow why mask and bits are separate; I could lose track of which one identifies the line and which one gives the value."
+    "what": "I had to keep straight that mask identifies a requested line while bits carries its value; forgetting mask makes the ioctl fail."
    },
    {
     "where": "read/06-edges-and-poll.md — poll: is there something to read?",
-    "what": "The poll return count and the revents flags both describe readiness, and at first I mixed up what each one tells me."
+    "what": "The return count alone is not enough; I need to check revents for POLLIN and treat the other notifications differently."
    },
    {
     "where": "read/09-a-button-nobody-presses.md — A pipe plays the button",
-    "what": "I did not immediately understand why the fake needs a pipe and a descriptor instead of only a list of events; the answer is that poll has to work on it too."
+    "what": "A pipe is a byte stream, not a queue of structs, so both sides must transfer complete events or reads can lose alignment."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [],
+  "needed_but_not_taught": [
+   "withheld: about the hidden task"
+  ],
   "errors_found": [],
-  "hardest_step": "I found writing the fake input event path hardest, especially keeping the state truthful if the nonblocking pipe is full."
+  "hardest_step": "Implementing all lab pieces while keeping descriptor ownership and edge/event behavior correct."
  },
  "evidence": {
-  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
-  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
-  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
-  "revision": "93540000db436aa5973500fd45ec84837acaee96",
-  "graded": "2026-12-30T12:24:15-05:00",
+  "pack_id": "229e6063e4ba431ea97fab9587561666",
+  "pack": "sha256:4ec4908795df871b1b82cb76b30a2f4818ba2cb6e289cc1420ee1d8efe6fa00f",
+  "source": "sha256:ead2f40edb685e174847765af874bf7d55cbd80590969649893eaef314a2bf2f",
+  "revision": "9bfdf6333e2bacd92afe9b67de245d684fcff974",
+  "graded": "2026-12-31T18:43:43-05:00",
   "handed_in": [
    "quiz",
    "task",

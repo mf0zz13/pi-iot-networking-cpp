@@ -250,9 +250,10 @@ int main() {
 
 ## Run it
 
-Expected on the Pi, with two seconds of light for each line:
+Since the login in step 7 you are in your home folder, and the program is not there. So go to the course folder first. Expected on the Pi, with two seconds of light for each line:
 
 ```text
+pi@sentinel:~ $ cd ~/course/code
 pi@sentinel:~/course/code $ ./build/m03/led_walk
 GPIO17 (header pin 11): the red LED is on
 GPIO27 (header pin 13): the yellow LED is on

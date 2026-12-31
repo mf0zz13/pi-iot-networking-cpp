@@ -153,6 +153,6 @@ If the tests pass and the board stays dark, go to the table "Nothing lights up" 
 
 ## Stretch goals
 
-- Compile your `crossing.cpp` from the tutorial with `-I ~/course/code/m03-gpio/lab/starter/include` *before* the other `-I`. It then runs on your own header.
+- Go to `~/bench` and compile your `crossing.cpp` from the tutorial with `-I ~/course/code/m03-gpio/lab/starter/include` *before* the other `-I`. It then runs on your own header.
 - Write a program that tells a short press from a long one (over 800 ms), using `timestamp_ns`. Test the decision with invented events before you try it with your finger.
 - Run `lab_bench_check` while `gpiomon` from lesson 6 is watching GPIO23 in a second terminal. Predict the message first.
