@@ -13,7 +13,8 @@
     "Ran lab_responder, lab_finder locally, across the veth and through the relay. Announcement, 'sentinel  192.168.1.50:7009', '1 found', then m09 lab_snp_node and lab_snp_hub returned 'Hello from sentinel', '[green] ON', 'Ack'. Ten-second strace -c of simulated responder: 194 ppoll, 297 total calls. Checked ND sizes, 1b 61 = 7009, ports 7011/7012, and bench.hpp GPIO 17/27/22/23 and sensor fallback. NK_SIM=1; no physical Pi bench, button, TMP102, cable, Wi-Fi range, macOS or Windows verification.",
     "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final.",
     "course-checker, t_0a31e15e, at 3a76e89 (main b85c584 merged; no commit that exists only on course/m10-exception is in). Reviewed the writer's changes: the two sentences of lesson 4 and the lab paragraph hold (ask_again serve, ask and numbered receive stopped and continued six times each: all kept running, no EINTR; module 09's node on 0.0.0.0 warns; finder, node and hub of the lab run with module 09 as published). New 100-device test against wrong finders of my own: 2, 5 and 50 ms per answer and 5 ms per new device pass the old test and fail the new one; 600 ms per device takes 72 s with the old test and 8 s with the new; solution 3 of 3 under UBSan + Memcheck at load about 5. gate.py 10 PASSED. Old findings 10-01 to 10-26 repeated on this text and all still closed (private network namespace, NK_SIM=1; 10-19 and 10-20: the visuals are unchanged and passed the browser check; 10-11, 10-16, 10-17, 10-21, 10-23 read). 10-27 to 10-31 are records of earlier rounds. Nothing ran on the bench Pi in this check; button, LEDs, TMP102 and cable untested.",
-    "course-checker, t_0a31e15e, second run: trial.py before grading (both count), box.py grade 10 once. Repeated the experiments behind quiz questions 3, 4, 5, 6 and 12, the five that luna missed: the demos built from the branch and driven over loopback, and two SO_REUSEADDR sockets in one group. All five keys hold (4 never arrived; 1 and 2 datagrams; gave up after 4 tries; highest number 2, missing 0; 7 lines). The students' text about the hidden task is withheld from qa/students/; full records are kept outside git."
+    "course-checker, t_0a31e15e, second run: trial.py before grading (both count), box.py grade 10 once. Repeated the experiments behind quiz questions 3, 4, 5, 6 and 12, the five that luna missed: the demos built from the branch and driven over loopback, and two SO_REUSEADDR sockets in one group. All five keys hold (4 never arrived; 1 and 2 datagrams; gave up after 4 tries; highest number 2, missing 0; 7 lines). The students' text about the hidden task is withheld from qa/students/; full records are kept outside git.",
+    "t_eb05ee3b, checker round 1 at bd5a7ee: read lesson 3 and tutorial step 6 (the writer's handoff was already on screen from kanban_show). Built numbered, lossy_relay and doorbell myself and ran in a private network: the lesson 3 table state after each arrival, the first seven, the seeded runs of lesson 3 and step 6, the six rows of the step 6 table, and quiz 12's scenario; all printed text agrees with the programs. Compared expects per step in seven-datagrams.html with the trace. gate.py 10 with Valgrind passed. Not checked: screenshots at 360 px, bench Pi, hardware."
   ],
   "findings": [
     {
@@ -404,8 +405,10 @@
       "evidence": "grep -rn -i -E 'MTU|maximum transmission|largest frame|1518|1514|1500' content/m06 (all .md and .json) finds nothing about a size limit of a frame; module 06's 'introduces' has none. The writer found the same.",
       "suggestion": "'In module 06 you learned that everything travels in frames. A frame has a limited size.' Lesson 2 explains the MTU itself, so no reader is stuck. Not changed in this round: it is outside this card, and a change would cost a new round of students.",
       "from": "checker",
-      "status": "fixed",
-      "response": "Lesson 2 now says: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Only the first sentence is credited to module 06."
+      "status": "closed",
+      "response": "Lesson 2 now says: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Only the first sentence is credited to module 06.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the diff eb8f1d4..bd5a7ee of content/m10/02-how-big.md: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Module 06 is now credited with the first sentence only."
     },
     {
       "id": "10-33",
@@ -439,8 +442,32 @@
       "evidence": "A reader of this round reported it as a contradiction. Read the comment, lab.md requirement 6 and the solution: the sentence stands inside 'If it is not a question', and the solution checks the name only then. So the two agree, but the wording invites the other reading.",
       "suggestion": "'If it is not a question, first check the name with valid_name() ..., then add service port, name length and name.' Not changed in this round: a change to the starter makes the students' results stale.",
       "from": "checker",
-      "status": "fixed",
-      "response": "The starter's comment of TODO 5 now follows the order of the work: the 8 bytes, a question ends there and nobody looks at its name or port, for the other kinds first check the name, then add port, name length and name. No code changed."
+      "status": "closed",
+      "response": "The starter's comment of TODO 5 now follows the order of the work: the 8 bytes, a question ends there and nobody looks at its name or port, for the other kinds first check the name, then add port, name length and name. No code changed.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the new comment of TODO 5 against lab.md requirement 6 and lab/solution/discovery.hpp: the solution writes magic, version, kind, id, returns a Question as it is, and otherwise checks valid_name() before port, length and name. The comment gives the same order. gate.py 10 passed."
+    },
+    {
+      "id": "10-36",
+      "severity": "major",
+      "where": "content/m10/tutorial.md, step 6: line 6 of the table with its bullet, and 'as in line 6' under 'Why'",
+      "claim": "The new worked case is the case that quiz question 12 asks about, against point 5 of card t_eb05ee3b ('no worked case may be the case that a quiz question asks about'). Rows 1, 5 and 6 are bell A, bell B, bell A again, with the lines printed for each, and the sentence about two bells points to line 6.",
+      "evidence": "Fed the built doorbell (NK_SIM=1, private network) Q12's scenario A1, B1, A2: 2, 2 and 3 lines, 7 in all, which is the key. The table rows S1, T1, S3 print 2, 2 and 3 lines: the third one is 'a bell has started', 'missed 2', 'ring 3' against 'a bell has started', 'missed 1', 'ring 2'. A reader can count the answer off the table without applying the three rules.",
+      "suggestion": "No row in which an earlier bell comes back and prints 'missed'. For example let line 6 be the copy 'S, 1' (it still shows the surprise: ring 1 is reported a second time; it prints two lines, so copying the table gives a wrong count), or drop line 6 and say in one sentence that a copy from before a restart can be reported again. Take 'as in line 6' out of the sentence about two bells. Keep the quiz as it is. Do not add words.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
+    },
+    {
+      "id": "10-37",
+      "severity": "minor",
+      "where": "content/m10/03-lost-doubled-overtaken.md, 'One limit', last but one sentence",
+      "claim": "'If 12 comes next, it skips only the 11' is a step without the state after it (point 1 of the card: the state after each datagram visible).",
+      "evidence": "Read the paragraph; ran the real numbered with 0 1 2 3 4 5 8 6 8 10 2000 12: the receiver then expects 13 and misses 7, 9, 11. The paragraph gives neither value after the 12.",
+      "suggestion": "Delete the sentence (shorter, and it leads towards question 6), or give both values.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
     }
   ]
 }
