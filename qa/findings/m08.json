@@ -481,7 +481,9 @@
       "claim": "The register of wired checks still expects that the LEDs stay on after Ctrl-C, which the lessons now say only may happen.",
       "evidence": "08-W17 'the program is gone and the GREEN LED IS STILL ON', 08-W20 'After Ctrl-C the LEDs keep their state'; tutorial.md step 5 and lab.md now say 'may stay on, depends on the kernel version'. A dark LED on the bench would then look like a failure of a lesson that promised nothing of the kind.",
       "suggestion": "Word both entries as something to note: whether the LED stays on, and with which kernel.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Bench step: withdrew 08-W17 and 08-W20 with wired.py and added 08-W22 and 08-W23, which say the LEDs may stay on and that the tester notes what they do, as tutorial.md step 5 and lab.md do. Read back with 'wired.py list 08'."
     },
     {
       "id": "08-40",

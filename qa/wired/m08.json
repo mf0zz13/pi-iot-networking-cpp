@@ -174,8 +174,11 @@
     "leds",
     "hands"
    ],
-   "status": "waiting",
-   "since": "2026-12-30T08:57:27-05:00"
+   "status": "withdrawn",
+   "since": "2026-12-30T08:57:27-05:00",
+   "by": "course-checker",
+   "evidence": "Finding 08-39: tutorial.md step 5 and meta.json say green may stay on and that it depends on the kernel version; no lesson says it is still on. Replaced by a new entry with the text's wording.",
+   "when": "2026-12-31T08:10:57-05:00"
   },
   {
    "id": "08-W18",
@@ -204,8 +207,11 @@
     "leds",
     "hands"
    ],
-   "status": "waiting",
-   "since": "2026-12-30T08:57:29-05:00"
+   "status": "withdrawn",
+   "since": "2026-12-30T08:57:29-05:00",
+   "by": "course-checker",
+   "evidence": "Finding 08-39: lab.md says the LEDs may stay on when the server ends; the entry expected that they keep their state. Replaced by a new entry with the text's wording.",
+   "when": "2026-12-31T08:10:58-05:00"
   },
   {
    "id": "08-W21",
@@ -215,6 +221,63 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T08:57:30-05:00"
+  },
+  {
+   "id": "08-W22",
+   "what": "Tutorial, step 5: Ctrl-C while the desk is free: the program is gone. The text promises only that green MAY stay on (it depends on the kernel version): note what the LED does, neither answer is a failure. The next start puts it right",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:00-05:00"
+  },
+  {
+   "id": "08-W23",
+   "what": "Lab, bench steps 2 and 3: led_server 5050 0.0.0.0 prints its warning; the laptop stays silent, 'led green on' from the Pi: green comes on about 30 seconds later. After Ctrl-C the LEDs may stay on (depends on the kernel version): note what they do",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:01-05:00"
+  },
+  {
+   "id": "08-W24",
+   "what": "Lessons 1 to 5 and 7 to 11: the runs on the Pi alone, in two to four SSH windows, show what the text shows: claim_port (refused between bind and listen, 'Permission denied' for port 80), free_port, full_house with backlog 0 and 1 (ss numbers) and the 18 waiting bytes, visitor_book (descriptor 4 each time, strace), who_can_knock (practice addresses differ, 'Cannot assign requested address'), nc 0.0.0.0, whose_problem fragile and sturdy, who_hangs_up (port back after about a minute, at once if the visitor hung up first), restart, one_at_a_time with knock (0 ms, then the wait; about 5 and 15 s with a limit of 5) and 0.0 %CPU in top. Times, ports and process numbers vary. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:02-05:00"
+  },
+  {
+   "id": "08-W25",
+   "what": "Lessons 3 and 6, claims about the Pi: the kernel cuts a backlog down to 4096 (cat /proc/sys/net/core/somaxconn), and the processor has no AES instructions (no 'aes' among the Features in /proc/cpuinfo). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:04-05:00"
+  },
+  {
+   "id": "08-W26",
+   "what": "Tutorial, steps 1 to 5 with NK_SIM=1 on the Pi: the g++ command of the tutorial prints nothing for the finished temp_desk.cpp, and the runs print what the text shows ('usage' for 10.0.0, 'Connection reset by peer', 'Resource temporarily unavailable' after 10 s, the red/yellow/green lines). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:05-05:00"
+  },
+  {
+   "id": "08-W27",
+   "what": "Lab, On the bench: lab_led_server prints 'Listening on 127.0.0.1:5050' with the real LEDs; started while temp_desk still runs it says 'Device or resource busy'",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T08:11:07-05:00"
   }
  ]
 }
