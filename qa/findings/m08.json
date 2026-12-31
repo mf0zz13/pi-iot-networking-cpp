@@ -1,0 +1,244 @@
+{
+  "checked": [
+    "Reviewed revision 51e7a618e5d77647beb9e3ed1444496f3852f061. Compared the module 07 client, tutorial and lab with the handoff; read module 08's metadata, 11 lessons, tutorial, lab, review, quiz, visuals and C++ including starter, solution and tests. Checked the explanations and hints against TODOs 1–7. All ten demo .cpp files and door.hpp occur verbatim in the lessons.",
+    "Started second_reader.py 08 first. Rechecked all five claims. Four are marked from: second reader. For Q6 I verified the address-family issue, not the suggested explanation about failed calls; see 08-03.",
+    "second reader, rejected: lesson 4 necessarily needs another restart before the two simultaneous visitors, because the intervening strace example (04:120–131) already starts visitor_book again and leaves it waiting after one visit. Ran strace -e trace=accept4,close visitor_book 5050, one nc -d, then nc -d 127.0.0.1 5050 & nc -d 127.0.0.1 5050; wait. Visitors 2 and 3 each got fd 4, then close(3) and exit 0.",
+    "box.py grade 08 and all three student records: blind 5/12 (2, 3, 5, 6, 7; 0/4 course), below the giveaway threshold. Of the checker's predicted general-knowledge items, 3, 6, 7 and tentative 5 were right; 1, 4 and 8 were missed. The blind reason for 2 does not support the right choice. Luna 0/12 was an empty answers object, not twelve demonstrated misconceptions. Haiku 12/12. Both taught students passed the lab.",
+    "Read the transfer brief, attempts and grading evidence privately. Blind and Luna both failed; Haiku passed. This pair gives no evidence of successful transfer despite Luna's lab pass. The explain-backs distinguish door from conversation and visitor from listener errors; Luna could describe the idle/total distinction but struggled to apply it. See the lesson 3 and 11 findings. No private material reproduced here.",
+    "Built outside the tree with CMake -j2. Starter: 0/6, 0/9, 0/15; solution passes. gate.py 08 initially lacked a usable memory checker. Repeated with the local Valgrind bin, VALGRIND_LIB and extra debug info: solution under UBSan + Memcheck passed, but the fresh browser record failed. After restoring the committed visual record as instructed, the final gate reported 'module 08: PASSED'. That gate read the saved record; see 08-22 for the two live browser runs. No claim of hardware verification.",
+    "Focus: cmp of netkit and solution nk/tcp_server.hpp succeeded. Both build what at :21 before bind :29; who_can_knock and lessons 3 and 5 do likewise. lab-review.md:34–48 explains why. Control test_tcp_server: 15/15. Restoring only the inline address.to_string() in a scratch copy gave 14/15: expected 'bind 127.0.0.1:33547: Address already in use', got 'bind 127.0.0.1:33547: Inappropriate ioctl for device'.",
+    "test_tcp_server.cpp:209–210 now checks child < 0. strace -e trace=clone,clone3 -e inject=clone:error=EAGAIN:when=1 on that test produced 'unexpected exception: test: fork: Resource temporarily unavailable' and 14/15, not a hung accept. No change requested for either focus fix.",
+    "Ran claim_port, free_port, full_house, visitor_book, who_can_knock, whose_problem, who_hangs_up, restart, one_at_a_time and knock. Used isolated Linux networking, local /32 aliases and NK_SIM=1, not a physical LAN or breadboard. Checked the pin list against the course map. Did not run git pull, power off, reboot, signal an example PID, or use the real bench.",
+    "Checked bind errors on 80 (no bind privilege), a duplicate and a nonlocal address; rejected 65536. Checked 5050/47635 and 11652/33837 byte swaps, range 32768–60999, somaxconn 4096, nc on 9000, automatic binding and the no-bind case. Backlog 1: two ESTAB and two SYN-SENT, 0: one ESTAB and two SYN-SENT. Saw 18 queued bytes and a successful connect while the server was stopped. Listener recv/send with MSG_NOSIGNAL on send: errno 107/32.",
+    "Verified the practice address matrix locally. Tested the SSH command syntax and a real disposable loopback-only SSH tunnel on the alternate local port 6050 to who_can_knock, temp_desk and the LED server: loopback peer, temperature 21.0 C, LED status and OK bye, then Connection refused after teardown. Security questions below are for the checker only.",
+    "Exercised the bash /dev/tcp disconnect: fragile exited on reset, sturdy dropped visitor 2 and echoed hello to visitor 3. Timed who_hangs_up, inspected TIME-WAIT with ss, ran restart and rebuilt visitor_book without the option in scratch: even the restored version initially got Address already in use. With both servers opting in, restart worked; parallel duplicate did not.",
+    "Observed LISTEN 1 64, ESTAB 3 0 and ESTAB 0 0 while knock waited. The five-second runs answered after 4935 and 14731 ms; quiz 7's B and C got their lines at 12.03 and 17.04 seconds. Compiled the tutorial cumulatively from the printed C++ for steps 1–5. Ran invalid arguments, greetings, reset, timeout, LEDs, polite and combined requests and step 6 locally; the second greeting waited 10.05 seconds. Button checked in source only.",
+    "Exercised the solution with nc, including case/error priority, status across clients, quit with trailing input, EOF mid-command, LF and CRLF limits, IPv6 and bad resolution. The waiting green command ran after 30.99 seconds. With ten silent clients and a five-second limit, knock reported 'answered after 50886 ms'.",
+    "Ran visuals.py check 08 twice. Opened 360 px light and dark starts and all recorded steps across the runs. Also captured and inspected every settled step of every choice at 360 and 1100 px with Playwright, read the scripts and compared the lesson text. All five say Simulation. Restored qa/visuals/m08.json as required; the committed pass is not a fresh all-green browser run."
+  ],
+  "findings": [
+    {
+      "id": "08-01", "severity": "blocker", "where": "content/m08/09-restart-at-once.md:158–168; 07-whose-problem-is-it.md:159",
+      "claim": "Copying the printed kill command can terminate an unrelated process and lose work.",
+      "evidence": "The example says '`kill 2550433` ends it, if it is yours.' My ss -tlnp 'sport = :5050' showed whose_problem with pid=3258373, not 2550433. Being owned by the reader is not evidence of being this server. Lesson 7 also asks for kill -9 from another window without identifying the nc process. Module 07, 07:125 warns 'whatever it hasn't saved is lost' and explains that jobs -l is window-specific.",
+      "suggestion": "Use Ctrl-C in the known server window. For the deliberate abrupt client exit, identify and verify only that exercise's nc; never give a literal example PID to kill or transfer a job number between shells.", "status": "open"
+    },
+    {
+      "id": "08-02", "severity": "blocker", "where": "content/m08/04-one-door-many-conversations.md:36; quiz.json:70–78 (Q6)", "from": "second reader",
+      "claim": "The supposed 16-byte IPv4 then 28-byte IPv6 sequence cannot happen on the stated TCP listener.",
+      "evidence": "Q6 binds 127.0.0.1 but says 'until an IPv6 visitor comes'; lesson 4 says that visitor 'gets the first 16'. The demo's AF_INET listener returned [128 => 16] and cannot take an IPv6 peer. Even on a Linux AF_INET6 listener bound to :: with IPV6_V6ONLY=0, strace -e trace=accept4 showed AF_INET6 ::ffff:127.0.0.1 [28] followed by AF_INET6 ::1 [28]. The peer's address representation follows the listener family.",
+      "suggestion": "Keep the fresh-capacity rule. Demonstrate truncation with an explicitly undersized buffer, or reuse a buffer across two different listeners. Keep Q6's normal IPv4 answer but change its rationale.", "status": "open"
+    },
+    {
+      "id": "08-03", "severity": "major", "where": "content/m08/lab.md:34; lab-review.md:75–80; quiz.json:78; code/m08-tcp-servers/lab/tests/bad_day.hpp:55–61",
+      "claim": "The course presents a synthetic change to addrlen on failed accept4 as normal Linux behavior.",
+      "evidence": "The requirement says 'After a failed attempt you can't rely on the length that is left.' bad_day.hpp itself does '*length = 0' with the comment 'after a failure nobody promises what stands here'. Linux man 2 accept, RETURN VALUE: 'On error, -1 is returned, errno is set and addrlen is left unchanged.' The review's unknown address is produced by the double. Luna specifically reported confusion about resetting the length.",
+      "suggestion": "Distinguish a successful call's output length from this deliberately stricter test of defensive initialization. Do not teach the injected value as Linux's contract.", "status": "open"
+    },
+    {
+      "id": "08-04", "severity": "blocker", "where": "content/m08/10-one-silent-client.md:3,69–71; tutorial.md:167–169,252,295; code/m08-tcp-servers/{demos/one_at_a_time.cpp,tutorial/temp_desk.cpp}",
+      "claim": "The supposedly robust servers after lesson 7 still exit on the very accept4 errors the student was taught to retry.",
+      "evidence": "07:16–17,179 repeats EINTR and ECONNABORTED. The tutorial promises 'No visitor can end the desk' but both programs have 'if (!visitor) nk::throw_errno(\"accept\");' outside the visit handler. With NK_SIM=1 and strace -e trace=accept4 -e inject=accept4:error=ECONNABORTED:when=1, one_at_a_time 5050 printed 'one_at_a_time: accept: Software caused connection abort' and temp_desk printed 'temp_desk: accept: Software caused connection abort'; both ended.",
+      "suggestion": "Carry forward lesson 7's retry loop, preserving peer information, in both programs and their printed versions. Still let fatal listener errors reach the outer catch.", "status": "open"
+    },
+    {
+      "id": "08-05", "severity": "blocker", "where": "content/m08/tutorial.md:175–193,225–244,284–299,359,371–388",
+      "claim": "The tutorial leaves the previous server running across rebuilds and address changes, so students can test the wrong executable or fail to start the new one.",
+      "evidence": "Step 2 explicitly restarts and leaves the loop running at :183–184; Step 3 says to visit it and expect readings. With the compiled Step 2 still up, launching Step 3 gave 'temp_desk: bind 127.0.0.1:5080: Address already in use'. Step 2 says only 'Hello.'. Likewise starting Step 6's wildcard command with Step 5 running gave 'temp_desk: bind 0.0.0.0:5080: Address already in use'. After Step 4's timeout, nc was still running at 12 s (ss: CLOSE-WAIT). Step 5 runs NK_SIM=1 immediately before asking the reader to hold the physical button.",
+      "suggestion": "At each change say which windows to free with Ctrl-C, when to rebuild and what to launch in A before visiting from B. Preserve the intentional live Step 3 → rude visitor transition. Give a separate real-board restart without NK_SIM for the button, and a simulator skip.", "status": "open"
+    },
+    {
+      "id": "08-06", "severity": "blocker", "where": "content/m08/01-a-name-and-a-door.md:26,166; 09-restart-at-once.md:11–17,193; lab.md:29",
+      "claim": "The rule 'There is only one of each port' drops the local address and predicts the wrong result for two ordinary listeners.",
+      "evidence": "Lesson 9 concludes 'It doesn't let two servers listen at one port.' In one Linux network namespace, two TCP sockets with no reuse options both succeeded at bind then listen, simultaneously: listening ('127.0.0.1', 5050) and listening ('127.0.0.2', 5050). Lesson 1 itself defines bind as giving 'an address and a port'.",
+      "suggestion": "For the examples say same TCP port and overlapping local addresses; include the wildcard case. Keep a collision on the very same endpoint distinct from two specific addresses.", "status": "open"
+    },
+    {
+      "id": "08-07", "severity": "major", "where": "content/m08/01-a-name-and-a-door.md:142–153",
+      "claim": "The ss transcript shows an empty queue after a successful call that claim_port never accepts.",
+      "evidence": "Following the sequence claim_port 5050, Enter, nc -v 127.0.0.1 5050, interrupt nc, ss -tln 'sport = :5050' produced 'LISTEN 1 64', not the printed 'LISTEN 0 64'. ss -tn on the port showed 'CLOSE-WAIT 1 0'. The client closing does not remove that pending visit.",
+      "suggestion": "Measure the empty queue before nc or show the actual post-nc queue and point ahead to lesson 3.", "status": "open"
+    },
+    {
+      "id": "08-08", "severity": "major", "where": "content/m08/03-the-queue-at-the-door.md:156,188; 05-who-can-knock.md:126–161; 06-through-the-tunnel.md:50–92; 07-whose-problem-is-it.md:159",
+      "claim": "The run sequence reuses 5050 without releasing the previous foreground listener.",
+      "evidence": "03:156 starts full_house 5050 64, :188 starts it again without ending the first; 05:129 starts the wildcard loop, :161 repeats it. The tunnel exercise takes down ssh, not who_can_knock. Lesson 7 says 'Leave ... sturdy running'. I repeated the two launches and got 'full_house: bind 127.0.0.1:5050: Address already in use' and 'who_can_knock: bind 0.0.0.0:5050: Address already in use'. With sturdy still up, one_at_a_time also got Address already in use.",
+      "suggestion": "End the second full_house with Enter. Close each long-running server in A explicitly before the next launch, or say to reuse it. Stop the tunnel separately. If sturdy is kept for lesson 9, say so and stop it there.", "status": "open"
+    },
+    {
+      "id": "08-09", "severity": "major", "where": "content/m08/10-one-silent-client.md:139–190,210; 11-a-limit-is-no-cure.md:39–64,119",
+      "claim": "The timing experiment needs a free observation window and an explicit switch from the unlimited server to the timed one.",
+      "evidence": "Lesson 10 allocates three windows; A runs the server, B is blocked in knock and C in nc. It releases C before showing ss for the wait. My ss during the wait showed LISTEN 1 64 and ESTAB 3 0; after C left, B finished. Lesson 11 shows knock before the new server command. Starting one_at_a_time 5050 5 over the unbounded one gave 'one_at_a_time: bind 127.0.0.1:5050: Address already in use'. The old server never drops the silent visitor.",
+      "suggestion": "Put ss/top in D while C stays silent. End the previous server, start A with 5050 5, then give the exact C and B commands in order. Release any real pins before the next program.", "status": "open"
+    },
+    {
+      "id": "08-10", "severity": "major", "where": "content/m08/07-whose-problem-is-it.md:159; lab.md:169–184",
+      "claim": "The interactive nc commands can leave the reader waiting at a terminal even after the supposed end of a visit.",
+      "evidence": "Lesson 7 prints 'nc 127.0.0.1 5050' but then says 'Ctrl-D (with -N)'. With sturdy, I sent hello and closed stdin to that exact command: hello echoed but nc was still running. The lesson's echo hello | nc -N 127.0.0.1 5050 finished. In the lab, after a plain nc sent quit and received 'OK bye', its process was still alive and ss showed CLOSE-WAIT, even though the server logged finished.",
+      "suggestion": "Put -N in the actual Ctrl-D example. Tell readers how to return to the prompt after a server-initiated close if nc stays in the foreground.", "status": "open"
+    },
+    {
+      "id": "08-11", "severity": "major", "where": "content/m08/03-the-queue-at-the-door.md:11,141,182; quiz.json:57–65",
+      "claim": "The definition makes the backlog an exact seat count even though the experiment and Q5 depend on it not being that count.",
+      "evidence": "'It says how many finished connections may wait' versus 'Linux lets in one more than you say.' With sequential local visitors and no accept, full_house 5050 1 gave LISTEN 2 1 and full_house 5050 0 gave LISTEN 1 0. Haiku reported difficulty applying the one example to zero. The code passes the argument through; it doesn't convert a desired seat count.",
+      "suggestion": "Define a requested queue limit first. Work the 0 and 1 cases side by side for this Linux experiment, separate Send-Q from Recv-Q, and avoid promising an exact portable capacity.", "status": "open"
+    },
+    {
+      "id": "08-12", "severity": "major", "where": "content/m08/04-one-door-many-conversations.md:24,160–162",
+      "claim": "The visitor's port need not change, and its number alone cannot tell whether it was assigned automatically or will have a listener tomorrow.",
+      "evidence": "'The visitor's port is a different one each time' and '51514 is an ephemeral port ... nobody listens there.' I called visitor_book 5051 three times using socket.create_connection with explicit source_address on three loopback addresses. It printed 127.0.0.1:51514, 127.0.0.2:51514 and 127.0.0.3:51514, each descriptor 4.",
+      "suggestion": "Say which part of the four-tuple changes in this particular run. The server cannot rely on a callback without a separately agreed listening endpoint.", "status": "open"
+    },
+    {
+      "id": "08-13", "severity": "major", "where": "content/m08/05-who-can-knock.md:31,136; code/m08-tcp-servers/demos/who_can_knock.cpp",
+      "claim": "The categorical 'It is no address that somebody can dial' gives the wrong prediction for a Linux local test of 0.0.0.0.",
+      "evidence": "With who_can_knock 127.0.0.1 5050, nc -v -d 0.0.0.0 5050 printed 'Connection to 0.0.0.0 5050 port [tcp/*] succeeded!' and the server logged '127.0.0.1:37518 has dialled 127.0.0.1:5050'. That log shows the local endpoint, not necessarily the literal address the user typed.",
+      "suggestion": "Keep the advice to use a concrete destination. Explain that the wildcard is not the Pi's remote address; local Linux success is not evidence of remote reachability.", "status": "open"
+    },
+    {
+      "id": "08-14", "severity": "major", "where": "code/m08-tcp-servers/demos/who_can_knock.cpp; content/m08/05-who-can-knock.md:73–76; lab/{starter,solution}/led_server.cpp:46–56",
+      "claim": "The startup messages can advertise a port or an address string that is not the bound endpoint.",
+      "evidence": "who_can_knock 127.0.0.1 0 printed 'open at 127.0.0.1:0'; ss -tlnp showed that process on 127.0.0.1:38861. The lab uses local_port but concatenates the input host and colon: the solution with 5050 ::1 printed 'Listening on ::1:5050', versus ss '[::1]:5050'. nk/address.hpp:35–36 explicitly uses brackets to disambiguate IPv6.",
+      "suggestion": "Report getsockname on the listener via SocketAddress::to_string, preserving the lab's startup prefix and IPv4 format, or reject unsupported inputs explicitly. Keep demo and listing synchronized.", "status": "open"
+    },
+    {
+      "id": "08-15", "severity": "major", "where": "content/m08/06-through-the-tunnel.md:3,88,110–112",
+      "claim": "Security question: Is it justified to promise that the forwarded port is 'only for you' rather than describe precisely what SSH protects?",
+      "evidence": "The opening says SSH 'lets in only you' and the recap promises 'encrypted, and only for you'. The lesson itself says 'Everybody who has an account on the Pi can use a tunnel' and 'An address is no password.'",
+      "suggestion": "Checker to assess the scope of the promise and align the recap with the warning.", "status": "open"
+    },
+    {
+      "id": "08-16", "severity": "major", "where": "content/m08/02-any-free-port.md:117,123; 05-who-can-knock.md:126–157,175; lab.md:184–186",
+      "claim": "Security question: Should the restrictions on opening a wildcard listener precede the first command that opens it, and is the NAT assurance sufficiently qualified?",
+      "evidence": "Lesson 2 demonstrates automatic 0.0.0.0 and asks for nc -l 9000. Lesson 5 runs who_can_knock 0.0.0.0 5050 at :129 before 'Never do it in a café, at school or at work' at :157, then says 'NAT stops calls from the internet'. The lab orders 'start it ... Read the warning' before Safety. In contrast tutorial.md:383 warns before :388.",
+      "suggestion": "Checker to review these passages and the order in which a literal reader encounters the restrictions.", "status": "open"
+    },
+    {
+      "id": "08-17", "severity": "major", "where": "content/m08/07-whose-problem-is-it.md:16–21,72,179; code/m08-tcp-servers/demos/whose_problem.cpp",
+      "claim": "The example's two-error retry policy is presented as a complete way to tell whether the listening socket is broken.",
+      "evidence": "The table labels 'accept4: anything else' yours; the comment says 'Everything else does.' Linux man 2 accept: 'Linux accept() (and accept4()) passes already-pending network errors on the new socket as an error code from accept().' It recommends treating these like EAGAIN and retrying; EPROTO is one example. Conversely a normal close before my accept succeeded and recv returned b'', not ECONNABORTED.",
+      "suggestion": "Label the course policy as a simplification, distinguish a normal queued close from an abort, and avoid teaching that every other failure proves a bad listener. Preserve the agreed lab interface.", "status": "open"
+    },
+    {
+      "id": "08-18", "severity": "major", "where": "content/m08/08-a-minute-of-memory.md:21,33–37,182,204–205; quiz.json:18–26",
+      "claim": "The recap treats the first close as sufficient to start TIME_WAIT, and the reboot explanation attributes loss of kernel state to elapsed time.",
+      "evidence": "'Whoever hangs up first keeps a note ... for 60 seconds.' Closing the accepted socket while leaving the peer open gave FIN-WAIT-2 in ss -tan 'sport = :5052'; only after the peer closed did it show TIME-WAIT. Lesson 7:120 also distinguishes a reset with unread data. Lesson 8:25 says 'The note belongs to the kernel', but :182 says reboot helps 'because a reboot takes longer than the note lasts'. A new kernel does not inherit that live socket table.",
+      "suggestion": "Qualify the rule and Q2 with a completed orderly close like the demo's. Remove the reboot-duration claim; do not ask readers to reboot.", "status": "open"
+    },
+    {
+      "id": "08-19", "severity": "major", "where": "content/m08/09-restart-at-once.md:13–34,178–184",
+      "claim": "The restart table omits the old socket's option and the troubleshooting answer omits sockets that are bound but not listening.",
+      "evidence": "The table says 'only notes in TIME_WAIT | refused | works' yet the experiment says 'only in the new server: Address already in use'. The answer gives only LISTEN or TIME-WAIT. I bound 127.0.0.1:5050 without listening and without reuse, then tried a second bind with reuse: errno 98, with neither ss -tln nor ss -tan state time-wait showing a row for that port. This is lesson 1's locked door.",
+      "suggestion": "Include both sides' option settings in the table and add the bound-only case or ask for two common reasons, not 'the two possible reasons'.",
+      "status": "open"
+    },
+    {
+      "id": "08-20", "severity": "major", "where": "content/m08/11-a-limit-is-no-cure.md:15–17,123–129; code/netkit/include/nk/tcp.hpp:61–69,88–95",
+      "claim": "A per-call timeout is not a hard upper bound on recv_some, and working out the remaining time without limiting the next wait does not enforce a deadline.",
+      "evidence": "'recv_some then waits for five seconds at most.' It retries EINTR. On one_at_a_time 5050 1 with a silent visitor, stopping just that process after 0.65 s and resuming 0.05 s later gave EOF after 1.725 s. The answer stops at 'work out how much time is left'; tcp.hpp says 'Zero switches the timeout off.' Luna: 'I initially thought a timeout limited the total visit'; Haiku also reported difficulty with this distinction.",
+      "suggestion": "Use one worked timeline distinguishing a blocking call, a retry and the whole visit. Show that expiration ends the wait before another call, a positive remainder must bound that call, and retries require recomputation. Never turn an expired budget into a zero socket timeout.", "status": "open"
+    },
+    {
+      "id": "08-21", "severity": "major", "where": "content/m08/tutorial.md:365; lab.md:190; meta.json:19",
+      "claim": "The module turns possible LED persistence after Ctrl-C into a hardware guarantee.",
+      "evidence": "'Green stays on' and 'The pins keep their state when the server ends' cite module 03. Its 04-asking-for-a-pin.md:164 actually says 'the LED may stay lit'. code/netkit/include/nk/gpio.hpp:85–86 says what happens after closing 'depends on the kernel version'.",
+      "suggestion": "Keep the precaution of switching lights off first, but say they may remain lit. Separate simulation logs from an observation on a specific kernel.", "status": "open"
+    },
+    {
+      "id": "08-22", "severity": "major", "where": "content/m08/visuals/{one-counter,five-seconds}.html, final Step transition; browser check at 360-light",
+      "claim": "Neither fresh full browser check passed: a phone tap timed out around the last Step transition, on a different visual each time.",
+      "evidence": "python3 hermes/scripts/visuals.py check 08 twice, unchanged source: first one-counter.html, then five-seconds.html, '360-light: does not answer: ... (Locator.tap: Timeout 10000ms exceeded.)'. Each passed in the other run. The last captured steps showed the final hi still moving with Step enabled. visuals.py:246–262 tests for disabled, taps, waits 250 + 700 ms and takes a picture. Both final flights take 1300 ms (one-counter:359–364,429–443,525; five-seconds:630,831–834). With separate Playwright touch checks I found Step still enabled at 950 ms, disabled at 1900 ms on both; Reset, Play and Pause worked. This suggests a timing race, not a permanently dead control.",
+      "suggestion": "Make the final Step unavailable as soon as its last transition is committed, or coordinate a settled-state wait with the checker owner. Preserve the chosen motion speed. Repeat touch, reset, pause and keyboard checks.", "status": "open"
+    },
+    {
+      "id": "08-23", "severity": "major", "where": "content/m08/10-one-silent-client.md:135,176,195–206; visuals/one-counter.html:232; code/m08-tcp-servers/demos/knock.cpp:19–32",
+      "claim": "The lesson mistakes cumulative whole-millisecond readings for exact operation costs and a sleeping process's CPU figure for the whole computer's load.",
+      "evidence": "The visual says 'The kernel does that by itself, so it takes 0 ms'; the lesson says 'all four were idle'. All three calls use duration_cast<milliseconds> from the same start. My waiting knock showed 'connected after 3 ms', 'sent after 3 ms', 'answered after 7565 ms'. top -b -n1 -p on the server showed 0.0 %CPU for the process and 16.7 id for the system in that sample.",
+      "suggestion": "Explain elapsed time and truncation: 0 means under one millisecond since start. Label the simulated percentage as the server's CPU use while blocked, not a measurement of all cores.", "status": "open"
+    },
+    {
+      "id": "08-24", "severity": "major", "where": "content/m08/lab.md:19; code/m08-tcp-servers/lab/{starter,solution}/led_session.hpp:23–34; tests/test_led_session.cpp:127–129",
+      "claim": "The advertised 128-byte line boundary differs between the two supported endings because read_line counts the CR before stripping it.",
+      "evidence": "The lab describes the line 'without its ending (\\n or \\r\\n)' and a limit of 128 bytes. I sent status padded to 128 bytes through nc -N: LF got 'OK red=on yellow=off green=off'; CRLF got 'dropped: line too long'. At 127 bytes CRLF worked. The boundary tests use only LF.",
+      "suggestion": "Specify whether the cap is payload or bytes before LF; align the given readers and test both endings at the boundary without changing the protocol silently.", "status": "open"
+    },
+    {
+      "id": "08-25", "severity": "major", "where": "content/m08/lab.md:30; code/netkit/include/nk/{tcp_server.hpp:20,address.hpp:57–62}",
+      "claim": "The requirement that every tcp_listen failure throw system_error conflicts with the resolution code given to students.",
+      "evidence": "'Every failure throws a std::system_error, through throw_errno.' The supplied resolve(...).front() runs first. resolve calls throw_errno for EAI_SYSTEM, but for other nonzero codes does 'throw std::runtime_error(...)'. The solution with 5050 'not a host' printed 'led_server: resolve not a host: Name or service not known'.",
+      "suggestion": "Scope the requirement to socket, setsockopt, bind and listen. Explain that the supplied resolver propagates its module 07 exceptions.", "status": "open"
+    },
+    {
+      "id": "08-26", "severity": "minor", "where": "content/m08/06-through-the-tunnel.md:80,92", "from": "second reader",
+      "claim": "The bench exercise assumes a Linux laptop immediately after supporting native Windows PowerShell.",
+      "evidence": "Line 80 gives 'On Windows ... PowerShell' and ncat. Line 92 asks for 'ss -tln on both machines'. The Linux ss command is not provided by PowerShell or ncat.",
+      "suggestion": "Specify a Linux laptop for ss or supply a Windows equivalent such as netstat -ano.", "status": "open"
+    },
+    {
+      "id": "08-27", "severity": "minor", "where": "content/m08/06-through-the-tunnel.md:39–46; tutorial.md:111–119; lab/solution/led_server.cpp:46–51", "from": "second reader",
+      "claim": "The shared loopback default is illustrated as though all three programs have the same argument order and opening helper.",
+      "evidence": "'As you will see it in the tutorial and in the lab' shows optional argv[2] as address and open_door. Running temp_desk 5080 gave 'usage: temp_desk [ADDRESS PORT]'; it calls open_desk. Running who_can_knock without arguments gave 'usage: who_can_knock ADDRESS PORT'. Only the lab puts the address second and it calls tcp_listen.",
+      "suggestion": "Label the two lines illustrative, then contrast the actual command lines and defaults explicitly.", "status": "open"
+    },
+    {
+      "id": "08-28", "severity": "minor", "where": "content/m08/meta.json:28; 01-a-name-and-a-door.md:137,161; 05-who-can-knock.md:142; 08-a-minute-of-memory.md:71", "from": "second reader",
+      "claim": "The metadata promises three symbolic bind errors that the lessons never map to their messages.",
+      "evidence": "Searching content/m08 for EADDRINUSE, EACCES and EADDRNOTAVAIL found only the metadata list and 'if (errno == EADDRINUSE)' in lesson 8. Lessons 1 and 5 show 'Address already in use', 'Permission denied' and 'Cannot assign requested address' without their symbols.",
+      "suggestion": "Pair each name with its demonstrated message and cause on first use.", "status": "open"
+    },
+    {
+      "id": "08-29", "severity": "minor", "where": "content/m08/01-a-name-and-a-door.md:3",
+      "claim": "The handoff incorrectly says the previous module's answering peer was always nc -l.",
+      "evidence": "'That was always nc -l.' Module 07 lab.md:166–170 explicitly calls 'lab_ask example.com 80' and describes a web server answering.",
+      "suggestion": "Say that nc -l played the server in the local exercises.", "status": "open"
+    },
+    {
+      "id": "08-30", "severity": "minor", "where": "content/m08/02-any-free-port.md:119–121; 04-one-door-many-conversations.md:146,156–158",
+      "claim": "The resource-limit examples treat port 0 as infallible and a thousand descriptors as a fixed failure point even in a three-visit program.",
+      "evidence": "'Because it always works. It does' versus Linux man 2 bind: EADDRINUSE when the port is zero and 'all port numbers in the ephemeral port range are currently in use'. ulimit -Sn here returned 4096. Lesson 4's vector answer says 'The server never hangs up ... After about a thousand visitors'; visitor_book.cpp:23 actually stops after number <= 3, destroying a local vector then.",
+      "suggestion": "Say 'a free port if available', check ulimit -Sn and put the vector thought experiment in an explicitly unbounded server.", "status": "open"
+    },
+    {
+      "id": "08-31", "severity": "minor", "where": "content/m08/09-restart-at-once.md:32–34",
+      "claim": "Setting SO_REUSEADDR after a successful bind is too late for that bind, but it is not necessarily without effect.",
+      "evidence": "'After it, the line does no harm and has no effect.' I bound an IPv4 socket to port 0, then set SO_REUSEADDR, listened, accepted, closed the server side first and closed the client and listener. ss showed TIME-WAIT on 127.0.0.1:34097. A new socket with the option bound 127.0.0.1:34097 immediately. Compare restart's failure when only the new socket has the option.",
+      "suggestion": "Retain the before-bind rule and explain that an option cannot retroactively change a bind result.", "status": "open"
+    },
+    {
+      "id": "08-32", "severity": "minor", "where": "content/m08/visuals/who-keeps-the-note.html:650–669,735–754,936–994; 08-a-minute-of-memory.md:175,178",
+      "claim": "The restart animation sends the new bind request and its answer while still labeling the old server as running.",
+      "evidence": "The word description says 'the old server has stopped, and a new one asks'. In 360-light-04-step.png the 'no: in use' card is already returning while running still says 'the old server'. The two 800 ms flights precede renderState at :993, which finally changes running to 'a new server'. Settled frames are correct.",
+      "suggestion": "Change the running label before animating the request in both choices; keep the result for the end.", "status": "open"
+    },
+    {
+      "id": "08-33", "severity": "minor", "where": "content/m08/11-a-limit-is-no-cure.md:71,88–94; visuals/five-seconds.html:645–657",
+      "claim": "The text alternative skips the first send in the every-three-seconds simulation.",
+      "evidence": "The initial frame says 'A says 1' at 0 s and the first step says 'A says 2'. The description starts with the four arrivals at 3, 6, 9 and 12, then EOF at 15. The shell example echoes five lines, starting before the first sleep.",
+      "suggestion": "Say that at time zero the first line has already arrived and the next four are 2 through 5.", "status": "open"
+    },
+    {
+      "id": "08-34", "severity": "minor", "where": "content/m08/tutorial.md:193,205–209,248",
+      "claim": "The Step 3 goal promises one reading per Enter although the code deliberately serves one reading per nonempty receive.",
+      "evidence": "'Every Enter gives a fresh reading' versus 'two quick presses of Enter may arrive together, and earn one reading'. I sent two newlines together with nc -N and got one temperature line; two spaced writes got 21.0 C then 21.2 C.",
+      "suggestion": "State the shortcut before the exercise and ask readers to wait for the reply before pressing Enter again.", "status": "open"
+    },
+    {
+      "id": "08-35", "severity": "minor", "where": "content/m08/lab.md:153; code/m08-tcp-servers/lab/tests/{watchdog.hpp,test_tcp_server.cpp,test_led_session.cpp,test_led_server.cpp}",
+      "claim": "The lab promises ten-second diagnostics and a source line for failures that are not covered by those mechanisms.",
+      "evidence": "'If one of your functions never returns, the test ends after ten seconds ... Then SAN=1 shows you the line.' alarm(10) is in Watchdog. Only selected accept and serve_client tests construct one; the direct run_command cases and test_led_server do not. code/cmake/Course.cmake:122,126 instead specifies CTest timeouts of 180 or 60 seconds. A timeout alone is not a memory-checker diagnosis.",
+      "suggestion": "Distinguish selected watchdog messages, the suite timeout and possible sanitizer reports. Don't infer a crash solely from no output.", "status": "open"
+    },
+    {
+      "id": "08-36", "severity": "minor", "where": "code/m08-tcp-servers/lab/tests/test_tcp_server.cpp:97–125; bad_day.hpp; content/m08/lab.md:29–32,93",
+      "claim": "The tests do not detect ignoring the required failure result of setsockopt.",
+      "evidence": "Lab: 'a check after each of them' and 'SO_REUSEADDR' as the exception text. In a scratch header I kept the setsockopt call but removed only its return check and throw. Compiling test_tcp_server.cpp with that include path first still gave '15/15 passed'. The restart test exercises a successful option call, not its failure.",
+      "suggestion": "Inject one option failure in the existing test double and assert its error code, label and descriptor cleanup. Keep the lab progress table in sync.", "status": "open"
+    },
+    {
+      "id": "08-37", "severity": "minor", "where": "code/m08-tcp-servers/lab/tests/test_led_server.cpp:83–95,137–147",
+      "claim": "The bad-client test diagnoses a dead server even when a live server sends a wrong status line.",
+      "evidence": "hear() returns a received line at :90, '(no answer)' on EAGAIN, or '(closed)'. still_there tests only reply != 'OK red=off yellow=off green=off' and reports 'the next one got no answer: the server has ended' for every mismatch, including a real reply.",
+      "suggestion": "Report the actual response and distinguish a mismatch, timeout and closure before suggesting a missing catch.", "status": "open"
+    }
+  ]
+}
