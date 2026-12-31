@@ -1,6 +1,16 @@
 {
  "student": "haiku",
  "module": "02",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T17:55:35-05:00",
+  "session": "local-3602545ead2335a3e2496ce9c67ce35b36bb425fb0e83fa4f46c914b592cdc33",
+  "started": "2026-12-31T17:49:39-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "02",
   "score": 12,
@@ -28,53 +38,55 @@
   "tests_passed": "19/19",
   "test_runs": 3,
   "learned": [
-   "A copied descriptor is just a copied number, so exactly one object must own it and close it, which is why copies are deleted and moves are allowed.",
-   "A destructor runs at a fixed line on every way out, return or throw, so cleanup written there cannot be forgotten, and it must not throw.",
-   "Failures that should not happen become exceptions carrying errno, normal empty answers become std::optional, and span and string_view only borrow, so they can dangle."
+   "A class that owns a file descriptor should forbid copying and close the descriptor in its destructor, because a copied number is a stale ticket that can close someone else's file later.",
+   "A move hands ownership to the new object and leaves the source empty; for an int like a descriptor the move is only a copy, so the source must be emptied by hand (release() or std::exchange), and move assignment must first close what the target already owns and skip the self-move case.",
+   "Failures should be thrown as std::system_error with the saved errno, so the destructors run on the way up and one catch reports the reason; a normal 'nothing' answer (no line, text that is not a number) belongs in std::optional instead."
   ],
   "confusing": [
    {
-    "where": "read/05-a-class-that-moves.md, '## Two situations, two functions'",
-    "what": "The 4-row table with '–' cells made it unclear which steps apply to move construction and which to move assignment; I had to work out for myself that the 'finish with what I own' step is only for assignment."
+    "where": "read/05-a-class-that-moves.md, heading 'Picture, described in words' (the two versions, step 2 forgotten)",
+    "what": "The picture is a long list of steps for two versions side by side; it took me a second read to see that only the disk differs between them."
    },
    {
-    "where": "read/tutorial.md, 'Step 5: Failures that come late'",
-    "what": "The finish() plus destructor interplay was clear, but the strace inject line said 'try 6 or 8' if the 7th close is not the log, and I could not tell from the text how to identify the log's close."
+    "where": "read/03-errors-that-travel.md, heading 'Three limits', first item",
+    "what": "It says C++ 'lets a class lift that ban' on destructors that throw, but does not say how, and the sentence about a second exception is hard to follow without it."
    },
    {
-    "where": "read/03-errors-that-travel.md, '## Three limits', bullet about destructors",
-    "what": "The parenthesis 'C++ lets a class lift that ban. But if the destructor runs because of a first exception, a second one still ends the program' did not explain how a class lifts the ban, and I did not follow it."
+    "where": "read/06-borrowing.md, heading 'See it in C++' (the line std::span(buffer).first(got))",
+    "what": "The span is built without naming its element type, and the text never explains that the compiler works out the template type from the argument."
    }
   ],
   "undefined_terms": [
-   "withheld: about the hidden task",
-   "pgrep -n (lab on-bench command; used without explanation in the tutorial)",
-   "strace -e inject=... (fault injection flag; used in the tutorial without explanation)",
-   "valgrind / libc6-dbg (named in the SAN=1 section but never introduced in this pack)"
+   "std::span(buffer) with the type left out (class template argument deduction), used in read/06 before it is explained",
+   "static_cast<char>, used in read/01 and read/07 without explanation",
+   "ssize_t, used in the tutorial as if it were known",
+   "move_if_noexcept (implied by 'std::vector looks for this word'), read/05"
   ],
   "needed_but_not_taught": [
+   "How to let a destructor throw (noexcept(false)) and why a second exception then ends the program, which lesson 3 mentions but does not show.",
+   "Why std::vector only moves elements that have a noexcept move, and how that is checked.",
    "withheld: about the hidden task",
-   "How to know whether the lab's SAN=1 check needs a package that is not installed; the lab text says 'takes about a minute' and points to the module 01 table, which is not in this pack, and check.sh's header says valgrind and libc6-dbg are required. I had no sudo, so SAN=1 could not run.",
-   "The module 01 table referred to in the lab's SAN=1 paragraph is not in this pack, so I could not follow that cure."
+   "withheld: about the hidden task"
   ],
   "errors_found": [
-   "lab.md, 'Test it': 'If it stops before any test has run, the table in module 01, lesson 6, has the cure' refers to material outside this pack; following it was not possible from here.",
-   "lab.md, 'Test it' and check.sh header: SAN=1 needs valgrind and libc6-dbg, which the lab text does not mention. On my machine (no sudo) SAN=1 stopped at cmake configure with 'ASan cannot start on this kernel', not a test failure."
+   "./check.sh 02 (run from code/ with BUILD_ROOT set) printed nothing and exited 255, although the build succeeded and ctest run directly passed both programs. I could not see the cause from the script alone; the lab text does not mention this case.",
+   "withheld: about the hidden task",
+   "The lab text's test output shows a 'Test it' section with check.sh printing '4/4 passed' and '15/15 passed'; with the failing check.sh run I got no such lines, so I used the test binaries directly to read the counts."
   ],
+  "hardest_step": "withheld: about the hidden task",
   "explain_back": [
-   "Copying a descriptor copies only the number, not the open file, so two objects holding the same number would both think they must close it. That is why a descriptor owner deletes its copy operations and allows moves, so that exactly one object is responsible at any time.",
-   "An object's destructor runs at its closing brace on every exit path, including a return or an exception, so cleanup written there cannot be forgotten. Because it runs during stack unwinding, a destructor must not throw.",
-   "A failed system call becomes an exception that keeps errno and a message, which one catch in main can report, while a normal empty answer such as a text that is not a number is returned as std::optional instead. span and string_view only look at data that someone else owns, so they are safe only while that owner is alive and has not moved its data."
+   "The most important idea is that a file descriptor is just a number, so copying it copies a ticket and not the file, which is why one object must own it and close it exactly once. A class does that by deleting its copy operations and closing in its destructor, which runs on every way out of a block.",
+   "Ownership can be handed over with a move, which gives the new object the resource and leaves the old one empty. An int has nothing to hand over, so moving a descriptor is only a copy, and you must empty the source yourself with release() or std::exchange.",
+   "Errors should travel as exceptions that carry the saved errno, and one catch in main reports them after the cleanup has already run. Results that are normally empty, such as a line that is not there, use std::optional so that the caller must look before it reads."
   ],
-  "task_notes": "withheld: about the hidden task",
-  "hardest_step": "withheld: about the hidden task"
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
-  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
-  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
-  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
-  "graded": "2026-12-29T22:52:56-05:00",
+  "pack_id": "97c2c77a87864afda9d8b395027a17c1",
+  "pack": "sha256:18f91355abaee04d492ba69fb132d1c8bc45095cf78c6162b0506c33d065c728",
+  "source": "sha256:055400186ba21664d978fe8e1a9e830b73624c0b13a10b34b0bb53660515de6d",
+  "revision": "c80995ec2f19f2a7c39acdd402689f2bed7d8265",
+  "graded": "2026-12-31T17:57:12-05:00",
   "handed_in": [
    "quiz",
    "task",

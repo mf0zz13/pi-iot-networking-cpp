@@ -401,7 +401,9 @@
       "where": "qa/students/m02-*.json",
       "claim": "module changed since the students took it",
       "evidence": "a95b679 and 343a26c changed the starts of lessons 1 to 3 and the end of lesson 2 after the round on c95e644; evidence.py 02 calls all three results stale.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Fresh rooms (box.py pack 02, pack 97c2c77a, revision c80995e), three new student cards (t_d61455d0, t_bd396c64, t_74e03419), all handed in; trial.py 02: Luna and Haiku count; box.py grade 02: blind 5/12, Luna 12/12, Haiku 12/12, labs passed. Any later change to lessons, starter or quiz makes these results stale again."
     }
   ]
 }
