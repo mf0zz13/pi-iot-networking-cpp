@@ -1,17 +1,20 @@
 // led_thermometer: the LEDs show how far the temperature has risen above a reference.
 //   led_thermometer [SECONDS]      press the button to make "now" the new reference
+#include <charconv>
 #include <chrono>
-#include <cstdlib>
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <thread>
 
 #include "nk/bench.hpp"
 
 using namespace std::chrono_literals;
 
-// The chip makes a new measurement four times a second. Asking faster returns the same number.
+// The chip makes a new measurement four times a second, so faster questions learn little.
 double average(nk::Sensor& sensor, int count) {
   double sum = 0;
   for (int i = 0; i < count; ++i) {
@@ -31,21 +34,37 @@ int next_level(int level, double rise) {
   return level;
 }
 
+// First the LEDs that must be dark, then the one that must be lit. So there are never two at once.
 void show(nk::Bench& bench, int level) {
-  bench.green->set(level == 0);
-  bench.yellow->set(level == 1);
-  bench.red->set(level == 2);
+  nk::OutputPin* const leds[] = {bench.green.get(), bench.yellow.get(), bench.red.get()};
+  for (int i = 0; i < 3; ++i) {
+    if (i != level) leds[i]->set(false);
+  }
+  leds[level]->set(true);
 }
 
-// Leaves the breadboard dark, whichever way the program ends.
+// If one LED fails, the others still get their request. Only then is the failure reported.
+void all_off(nk::Bench& bench) {
+  std::string problem;
+  for (nk::OutputPin* led : {bench.green.get(), bench.yellow.get(), bench.red.get()}) {
+    try {
+      led->set(false);
+    } catch (const std::exception& e) {
+      problem += std::string(problem.empty() ? "" : "; ") + e.what();
+    }
+  }
+  if (!problem.empty()) throw std::runtime_error("cannot switch off: " + problem);
+}
+
+// Leaves the breadboard dark when the program ends, also after an exception.
 class DarkAtTheEnd {
  public:
   explicit DarkAtTheEnd(nk::Bench& bench) : bench_(bench) {}
   ~DarkAtTheEnd() {
     try {
-      show(bench_, -1);   // no LED has this level
+      all_off(bench_);
     } catch (const std::exception&) {
-      // a destructor must not throw
+      // a destructor must not throw, and all_off() has tried all three
     }
   }
   DarkAtTheEnd(const DarkAtTheEnd&) = delete;
@@ -61,12 +80,27 @@ bool button_was_pressed(nk::InputPin& button) {
   return pressed;
 }
 
+int parse_seconds(std::string_view text) {
+  int seconds = 0;
+  const char* const end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, seconds);
+  if (result.ec != std::errc{} || result.ptr != end || seconds < 1) {
+    throw std::invalid_argument("give the number of seconds, such as 30");
+  }
+  return seconds;
+}
+
+void check_output() {
+  if (!std::cout) throw std::runtime_error("cannot write to standard output");
+}
+
 int run(int seconds) {
   nk::Bench bench = nk::open_bench();
   const DarkAtTheEnd guard(bench);
 
   const nk::Reading first = bench.temperature->read();
   std::cout << "watching " << first.metric << " in " << first.unit << std::endl;
+  check_output();
 
   double reference = average(*bench.temperature, 4);
   std::cout << std::fixed << std::setprecision(2) << "reference " << reference << std::endl;
@@ -82,15 +116,17 @@ int run(int seconds) {
     show(bench, level);
     std::cout << now << "  rise " << std::showpos << now - reference << std::noshowpos << "  level "
               << level << std::endl;
+    check_output();
   }
+  all_off(bench);   // here a failure is reported, and the guard could not do that
   return 0;
 }
 
 int main(int argc, char** argv) {
   try {
-    return run(argc > 1 ? std::atoi(argv[1]) : 30);
+    return run(argc > 1 ? parse_seconds(argv[1]) : 30);
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "led_thermometer: " << problem.what() << "\n";
     return 1;
   }
 }

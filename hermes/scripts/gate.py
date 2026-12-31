@@ -4,8 +4,8 @@
   gate.py NN --ready    also: student results, findings, bench Pi. Needed before a merge.
 Writes qa/gates/mNN.json, with the version it is about. Every check has a state:
   ok | failed | missing (no result) | stale (a result for another version) | malformed (a file of evidence that cannot be read, or a student's
-  record that cannot be right: a wrong type, an impossible score, a result for something not handed in) | no verdict (a tool, a connection or a student's model stopped half-way:
-  neither passed nor failed) | deferred (waits for the wired bench: not passed, but no reason to hold a release)
+  record that cannot be right: a wrong type, an impossible score, a result for something not handed in) | no verdict (a tool, a connection or a student's model stopped half-way, or a reader's trial is void
+  because the module was not read, see trial.py: neither passed nor failed) | deferred (waits for the wired bench: not passed, but no reason to hold a release)
 Exit code 0: software ready (ok and deferred only). 1: something failed. 2: nothing failed, but evidence is not there or cannot be used.
 "hardware_verified" is a separate answer. It is true only if nothing is deferred either."""
 import os, re, sys

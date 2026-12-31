@@ -8,6 +8,7 @@ which it removes. It never looks at a real room, exam or record. It needs what p
 coursebox, and Valgrind where ASan cannot start. Elsewhere box.py never starts Valgrind, so the tests in which a stand-in for it breaks down are skipped.
 Every line of the invented hidden test that can be quoted holds a marker, new in each run."""
 import json, os, pathlib, shutil, stat, subprocess, sys, tempfile, unittest, uuid
+import pretend_log
 
 HERE = pathlib.Path(__file__).resolve().parent; REPO = HERE.parents[1]
 BOX_PY = pathlib.Path(os.environ.get("BOX_PY", HERE / "box.py")).resolve()
@@ -72,17 +73,18 @@ class Grade(unittest.TestCase):
         cls.course, cls.work, cls.box, tmp = (cls.dir / n for n in ("course", "work", "box", "tmp")); cls.grading = cls.work / "grading"; cls.records = cls.course / "qa/students"
         write(cls.course, COURSE); write(cls.work / f"exam/m{NN}", EXAM); cls.box.mkdir(); tmp.mkdir()
         (cls.course / "hermes/scripts").mkdir(parents=True); shutil.copy(BOX_PY, cls.course / "hermes/scripts/box.py")
-        for f in (HERE / "common.py", HERE / "evidence.py"): shutil.copy(f, cls.course / "hermes/scripts")
+        for f in (HERE / "common.py", HERE / "evidence.py", HERE / "trial.py"): shutil.copy(f, cls.course / "hermes/scripts")
         for f in ("make_pack.py", "grade.py"): shutil.copy(REPO / "qa" / f, cls.course / "qa")
         write(cls.dir, {"bin/valgrind": VALGRIND}); (cls.dir / "bin/valgrind").chmod(0o755)
         if (REAL_TMP / "vg").exists(): (tmp / "vg").symlink_to(REAL_TMP / "vg")   # box.py's unpacked Valgrind, read only
         keep = {k: v for k, v in os.environ.items() if not k.startswith(("COURSE_", "GIT_"))}   # an inherited GIT_DIR would send the commit below to a real repository
         cls.env = {**keep, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "PYTHONDONTWRITEBYTECODE": "1",
-                   "COURSE_ROOT": str(cls.course), "COURSE_WORK": str(cls.work), "COURSE_TMP": str(tmp), "COURSE_BOX": str(cls.box)}
+                   "COURSE_ROOT": str(cls.course), "COURSE_WORK": str(cls.work), "COURSE_TMP": str(tmp), "COURSE_BOX": str(cls.box), "COURSE_PROFILES": str(cls.dir / "profiles")}
         cls.git("init", "-q"); cls.git("add", "."); cls.git("-c", "user.name=test", "-c", "user.email=test@invalid", "commit", "-qm", "course")
         r = cls.run_box("pack")
         if r.returncode: raise AssertionError(f"pack failed ({r.returncode}):\n{r.stdout}{r.stderr}")
         cls.uses_valgrind = "Valgrind" in r.stdout
+        for who in ROOMS[1:]: room = cls.box / f"m{NN}" / who; pretend_log.write(cls.dir / "profiles", who, room, pretend_log.everything(room))   # both read the module. Nobody hands in a lab here, so both trials are void, and graded all the same
 
     @classmethod
     def git(cls, *args): return subprocess.run(["git", "-C", str(cls.course), *args], env=cls.env, check=True, capture_output=True, text=True).stdout
@@ -122,14 +124,16 @@ class Grade(unittest.TestCase):
     def assertNoOutput(self, who, passed):
         self.assertNotIn("transfer_output", self.record(who)); self.assertIs(self.record(who)["transfer_passed"], passed); self.assertFalse(self.stored(who).exists())
 
+    TRIALS = [f"{NN} {who:6} trial void: no lab handed in" for who in ROOMS[1:]]
+    def again(self, who): return f"{NN} {who:6} the trial is void, this score says nothing. Once more, with the same pack: box.py pack {NN} {who}, then a new card for {who}"
     ALL_LINES = [f"{MARKER} line {i}\n" for i in range(1, LINES + 1)]
     ALL_CHECKS = [f"{MARKER} check {i}\n" for i in range(1, CHECKS + 1)]
 
     def test_failed_test(self):
         r = self.grade(blind=FAILS, luna=FAILS); self.assertOutput("blind", *self.ALL_LINES); self.assertOutput("luna", *self.ALL_LINES)
-        self.assertEqual(r.stdout.split("\n")[1:], [f"{NN} blind  quiz none/12  new task failed", f"{NN} luna   quiz none/12  new task failed  lab not handed in",
-                                                    f"{NN} haiku  quiz none/12  new task not handed in  lab not handed in", ""])
-        self.assertEqual(list(self.record("luna")), ["student", "module", "quiz", "quiz_problem", "transfer_passed", "transfer_output", "lab_verified", "report", "evidence"])
+        self.assertEqual(r.stdout.split("\n")[1:], [*self.TRIALS, f"{NN} blind  quiz none/12  new task failed", f"{NN} luna   quiz none/12  new task failed  lab not handed in", self.again("luna"),
+                                                    f"{NN} haiku  quiz none/12  new task not handed in  lab not handed in", self.again("haiku"), ""])
+        self.assertEqual(list(self.record("luna")), ["student", "module", "trial", "quiz", "quiz_problem", "transfer_passed", "transfer_output", "lab_verified", "report", "evidence"])
 
     def test_compile_error_that_quotes_the_hidden_test(self):
         self.grade(luna=BROKEN); self.assertOutput("luna", "does not compile: ", *self.ALL_CHECKS)
@@ -175,7 +179,7 @@ class Grade(unittest.TestCase):
     def refused(self, breaks=None):
         """blind passes and is recorded. luna gets no verdict, because the output cannot be stored or Valgrind breaks down: exit 2, and her earlier record stays as it was."""
         old = '{"earlier": "record"}\n'; write(self.records, {f"m{NN}-luna.json": old})
-        r = self.grade(code=2, breaks=breaks, blind=PASSES, luna=FAILS); self.assertIn("infrastructure error, no verdict", r.stderr); self.assertNotIn("luna ", r.stdout)
+        r = self.grade(code=2, breaks=breaks, blind=PASSES, luna=FAILS); self.assertIn("infrastructure error, no verdict", r.stderr); self.assertNotIn("luna   quiz", r.stdout)
         self.assertNoOutput("blind", True); self.assertEqual((self.records / f"m{NN}-luna.json").read_text(), old); self.assertFalse((self.records / f"m{NN}-haiku.json").exists()); return r
 
     @unittest.skipIf(os.geteuid() == 0, "root can write everywhere")
@@ -194,7 +198,7 @@ class Grade(unittest.TestCase):
         if not self.uses_valgrind: self.skipTest("ASan works here, so box.py never starts Valgrind")
         r = self.refused(breaks=how); path = self.stored("luna"); text = path.read_text()
         self.assertEqual(r.stderr, f"infrastructure error, no verdict: Valgrind failed on the answer of luna; it needs libc6-dbg of the same version as libc6. Its output can quote the hidden test, so it is only in {path}\n")
-        self.assertEqual(r.stdout.split("\n")[1:], [f"{NN} blind  quiz none/12  new task passed", ""])
+        self.assertEqual(r.stdout.split("\n")[1:], [*self.TRIALS, f"{NN} blind  quiz none/12  new task passed", ""])
         self.assertEqual([p for p in (*self.ALL_LINES, f"{MARKER} on stderr\n", *parts) if p not in text], [])
         self.assertEqual((mode(self.grading), mode(path)), ("0o700", "0o600"))
 

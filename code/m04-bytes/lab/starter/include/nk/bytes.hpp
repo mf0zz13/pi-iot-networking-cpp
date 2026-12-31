@@ -42,13 +42,14 @@ class ByteWriter {
     (void)v;
     throw std::logic_error("TODO 2: ByteWriter::u64");
   }
+  // v must not look at this writer's own bytes: they may move while the vector grows. Copy them first.
   ByteWriter& bytes(ByteView v) {
     // TODO 3: append every byte of v, in order.
     (void)v;
     throw std::logic_error("TODO 3: ByteWriter::bytes");
   }
-  ByteWriter& text(std::string_view v) {
-    // TODO 3, continued: append every character of v. No length in front, no zero at the end.
+  ByteWriter& text(std::string_view v) {   // the same rule as for bytes()
+    // TODO 3, continued: append every byte of v. No length in front, no zero at the end.
     (void)v;
     throw std::logic_error("TODO 3: ByteWriter::text");
   }

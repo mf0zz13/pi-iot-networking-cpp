@@ -39,6 +39,7 @@ struct Sensor {
 
 // The TMP102 sends 12 bits, most significant first, at the top of two bytes:
 //   TTTTTTTT TTTT0000     one step is 1/16 degree Celsius; negative values: two's complement
+// This only calculates. It does not check that the lowest four bits are 0.
 inline double decode_tmp102(ByteView two_bytes) {
   if (two_bytes.size() != 2) throw ParseError("TMP102: expected 2 bytes");
   const std::uint32_t raw = static_cast<std::uint32_t>(ByteReader(two_bytes).u16()) >> 4;
@@ -71,13 +72,13 @@ class CpuTempSensor : public Sensor {
 
   Reading read() override {
     // Open it again for each reading: the kernel produces the text when the file is read.
+    const std::string what = "CPU temperature in " + path_;   // before the calls: it may change errno
     const UniqueFd fd(::open(path_.c_str(), O_RDONLY | O_CLOEXEC));
-    if (!fd) throw_errno("open " + path_);
+    if (!fd) throw_errno(what);
     char text[32];
-    ssize_t size = 0;
-    while ((size = ::read(fd.get(), text, sizeof text)) < 0) {
-      if (errno != EINTR) throw_errno("read " + path_);
-    }
+    ssize_t size = ::read(fd.get(), text, sizeof text);
+    while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
+    if (size < 0) throw_errno(what);
     int millidegrees = 0;
     if (std::from_chars(text, text + size, millidegrees).ec != std::errc{}) {
       throw ParseError(path_ + " does not contain a number");
