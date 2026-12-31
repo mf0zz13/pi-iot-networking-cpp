@@ -42,7 +42,7 @@
       "evidence": "'Each `--` is a ninth tick that stayed high'; 'the fault is on the breadboard.' bus_check asks I2C_FUNCS, not for a transfer. Debian i2c-tools 4.4 tools/i2cdetect.c:73–110 prints -- for a negative probe result, not just NACK, and UU for EBUSY selecting a claimed address. With capability checks successful and the wrapped SMBus calls returning ETIMEDOUT, i2cdetect -y 1 printed only --; with EBUSY at 0x48, row 40 column 8 was UU, not 48. Neither observation locates a wiring fault.",
       "suggestion": "Keep the example grid. Describe -- as unsuccessful probe, NACK as a common explanation, and UU as in use, not missing. Follow with a targeted error-reporting read when appropriate before recommending a wiring change.",
       "status": "fixed",
-      "response": "Lesson 4 now says: '--' is a call that did not succeed, usually a NACK, but the tool does not say which; 'UU' is an address in use, not a missing chip. Before any wire is touched the learner runs raw_registers for the reason, and the table separates Remote I/O error from timeout / EIO. Common mistake, answer 1 and recap follow. The tmp102 overlay behind UU was looked up in /boot/firmware/overlays/README. What the real scan shows stays in 05-W07 and 05-W29."
+      "response": "Lesson 4 now says: '--' is a call that did not succeed, usually a NACK, but the tool does not say which; 'UU' is an address in use, not a missing chip. Before any wire is touched the learner runs raw_registers for the reason, and the table separates Remote I/O error from timeout / EIO. Common mistake, answer 1 and recap follow. The tmp102 overlay behind UU was looked up in /boot/firmware/overlays/README. What the real scan shows stays in 05-W07 and 05-W29. Not repeated by me: the run of i2cdetect with a wrapped bus. i2c-tools is not installed here, so I took the reviewer's output and source lines."
     },
     {
       "id": "05-04",
@@ -233,7 +233,7 @@
       "evidence": "Lesson 4 gives '/usr/sbin/i2cdetect'; lesson 6 only 'i2ctransfer -y 1 w1@0x48 0x00 r2'. Extracting Debian i2c-tools_4.4-2_arm64.deb with dpkg-deb -x located both under usr/sbin; the extracted usr/sbin/i2ctransfer -V printed 'i2ctransfer version 4.4'. This matters when /usr/sbin is absent from PATH, not on every shell.",
       "suggestion": "Give /usr/sbin/i2ctransfer as the fallback, not sudo.",
       "status": "fixed",
-      "response": "Lesson 6 gives /usr/sbin/i2ctransfer and says that it needs no sudo. 05-W11 notes which was needed."
+      "response": "Lesson 6 gives /usr/sbin/i2ctransfer and says that it needs no sudo. 05-W11 notes which was needed. Not repeated by me: the look into the Debian package; I took the reviewer's path."
     },
     {
       "id": "05-23",
