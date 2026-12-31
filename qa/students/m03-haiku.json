@@ -1,6 +1,16 @@
 {
  "student": "haiku",
  "module": "03",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T18:42:40-05:00",
+  "session": "local-21e1a6638fc61a2b302ee2bb2f1eeec17295181d7e65f2ad99ae5ef6bfda0505",
+  "started": "2026-12-31T18:36:49-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "03",
   "score": 12,
@@ -21,57 +31,59 @@
   },
   "wrong": []
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "16/16 (./check.sh 03, not sanitized; SAN=1 could not run)",
-  "test_runs": 1,
+  "tests_passed": "16/16",
+  "test_runs": 2,
+  "lab_notes": "Run 1: ./check.sh 03 (official build, plain) gave 16/16. Run 2: SAN=1 ./check.sh 03 refused at configure (ASan cannot start on this kernel; valgrind is not installed and sudo needs a password, so I could not install it). I then compiled the same test file by hand with g++ -fsanitize=undefined and it gave 16/16. No Valgrind or ASan leak check was run, and I did not run the bench (real GPIO) part.",
   "learned": [
-   "An LED needs a series resistor because it does not limit its own current; with a 330 ohm resistor a red LED on a 3.3 V pin takes about 4 mA, and the Pi 4B allows 8 mA per pin and 50 mA for all pins together.",
-   "On a breadboard, holes in the same row (a to e or f to j) are one strip of metal, so a part must sit across two strips, and the header pin number (11) is a different thing from the GPIO number (17).",
-   "Programs talk to the kernel through /dev/gpiochip0 with open and ioctl, a line gets its own descriptor, a button needs a pull-up and ACTIVE_LOW so that pressed reads 1, and edges come out of a queue that poll can wait on."
+   "A GPIO line is owned by the kernel: open /dev/gpiochip0, ask with ioctl for one line and flags, and the returned descriptor owns that pin until it is closed.",
+   "A button needs the pull-up to read high when open; with ACTIVE_LOW the kernel reports pressed as 1, and rising and falling edges (on that logical value) come with timestamps through a queue of 16 that poll can wait on.",
+   "Keep the program logic behind the OutputPin and InputPin interfaces, test it with fakes built on a pipe, and only open the real pins after the test passes."
   ],
   "confusing": [
    {
-    "where": "read/02-strips-and-pins.md, 'Check yourself', question 3",
-    "what": "The question asks which header pin goes to 3.3 V when GPIO27 is switched on, but the answer gives pin 13, which is the place of GPIO27 and not a 3.3 V pin. The question and the answer do not match, so I could not tell what was meant."
+    "where": "read/07-one-press-many-edges.md, heading '## Let the kernel do it'",
+    "what": "It does not say when the kernel's debounced timestamp is taken (at the change, or at the end of the quiet time). The tutorial then says the report comes about 5 ms after the finger. I could not tell which to believe."
    },
    {
-    "where": "read/lab.md, 'Test it' (the SAN=1 command)",
-    "what": "SAN=1 needs Valgrind and libc6-dbg, but the lab does not say how a student installs them on this Pi. Valgrind is not installed here, and I could not get the sanitizer run to start."
+    "where": "read/05-a-pin-that-listens.md, heading '## The wrong spring'",
+    "what": "withheld: about the hidden task"
    },
    {
-    "where": "read/07-one-press-many-edges.md, 'Let the kernel do it'",
-    "what": "The lesson says the kernel's time stamp for a debounced event is left open, and that nothing should be built on it. I could not tell from the lab whether 'held for N ms' is measured from the change or from the end of the quiet time."
+    "where": "lab.md, heading '## Test it'",
+    "what": "It points to a Valgrind table in 'module 01, lesson 6' that is not in this pack. So the SAN=1 route could not be followed here, and I used a manual UBSan build instead."
    }
   ],
   "undefined_terms": [
-   "ssize_t (used in casts of read's result, never explained)"
+   "ssize_t (used in the lab header before it is explained)",
+   "std::in_range (used in the given GpioInput constructor; only the comment explains it)",
+   "std::chrono::ceil, floor and round (tutorial steps 3 to 5)",
+   "withheld: about the hidden task"
   ],
   "needed_but_not_taught": [
-   "How a student gets Valgrind and libc6-dbg on the Pi when the check needs them (check.sh names them, nothing says how to install them)."
+   "How to get Valgrind and libc6-dbg when they are missing and sudo is not available (the referenced table is not in this pack).",
+   "withheld: about the hidden task"
   ],
   "errors_found": [
-   "read/02-strips-and-pins.md, 'Check yourself' question 3: the question asks about 3.3 V but the answer names GPIO27's header pin 13, which is not a 3.3 V pin.",
-   "SAN=1 ./check.sh 03 fails at configure on this Pi with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. Valgrind is absent here, so the sanitizer part of the lab could not be done.",
-   "I did not run the bench check (lab_bench_check) because I have no access to the breadboard from this session; the 16/16 result is from the fakes and the pipe tests only."
+   "lab.md, '## Test it': the cross-reference 'module 01, lesson 6' has no table in this pack.",
+   "read/04-asking-for-a-pin.md, '## The form': it says 'The two braces in gpio_v2_line_request request{};', but there is one pair of braces.",
+   "read/03-wire-the-board.md refers to 'Lesson 5 explains -b and -l' for gpioget, but lesson 5 explains only the pull-up and active-low ideas, not the -b and -l options.",
+   "read/07-one-press-many-edges.md versus tutorial.md step 4 ('the report comes about 5 ms after the finger'): the two texts disagree about when a debounced event happens; see confusing item 1.",
+   "Not verified by me: read/08-a-panel-for-the-parts.md says a missing virtual destructor gives no warning. I did not compile the lesson code, so I cannot confirm it."
   ],
-  "hardest_step": "withheld: about the hidden task",
-  "explain_back": [
-   "A resistor in line with an LED is needed because the LED does not limit its own current. With the voltage left over after the LED's drop divided by the resistance, a 330 ohm resistor gives about 4 mA for a red LED, and the Pi lets one pin give 8 mA and all pins 50 mA together.",
-   "On a breadboard, the holes of one row in a to e are one metal strip, so a part only works if its two legs stand on two different strips. The header pin number and the GPIO number are two different names for a pin, and software uses the GPIO number.",
-   "A program asks /dev/gpiochip0 with an ioctl for a line and gets its own descriptor back, and a button needs a pull-up with ACTIVE_LOW so that a press reads as 1. Edges come out of a kernel queue that poll waits on, and the fake button uses a pipe so that the same poll-based code can be tested without hardware."
-  ],
+  "hardest_step": "withheld: about the hidden task. In the lab, the hardest part was the do/while retry loop for EINTR in the read functions.",
+  "explain_back": "The kernel owns each GPIO pin, and you get one only by opening /dev/gpiochip0, asking with ioctl for a line, and keeping the descriptor it hands back. The line is yours until that descriptor is closed, and the kernel does the debouncing and time-stamps each press. A button wired to a pull-up reads high when open and low when pressed, and ACTIVE_LOW flips that so pressed reads as 1.\n\nYour program should talk to pins only through two small interfaces, OutputPin and InputPin, so the logic doesn't care whether the pin is real. A fake made from a pipe lets you test that logic with no hardware, and the test confirms which presses count. Only after the test passes should the program open the real pins.\n\nA pin that nothing holds reads whatever the air gives it, so you must always request a pull. Poll sleeps until an event is waiting, which is better than polling in a loop that sleeps for fixed times.",
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
-  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
-  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
-  "revision": "93540000db436aa5973500fd45ec84837acaee96",
-  "graded": "2026-12-30T12:24:37-05:00",
+  "pack_id": "229e6063e4ba431ea97fab9587561666",
+  "pack": "sha256:4ec4908795df871b1b82cb76b30a2f4818ba2cb6e289cc1420ee1d8efe6fa00f",
+  "source": "sha256:ead2f40edb685e174847765af874bf7d55cbd80590969649893eaef314a2bf2f",
+  "revision": "9bfdf6333e2bacd92afe9b67de245d684fcff974",
+  "graded": "2026-12-31T18:44:37-05:00",
   "handed_in": [
    "quiz",
    "task",

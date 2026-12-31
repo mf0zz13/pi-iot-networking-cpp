@@ -512,6 +512,18 @@
    "claim": "module changed since the students took it",
    "evidence": "Lessons 1 to 6 and lab.md changed at 284c8a2 (P1-06 to P1-08). evidence.py 03 at f521717 says stale for blind, luna and haiku (made from 93540000db).",
    "suggestion": "box.py pack 03 with a new hidden task, one round in the three rooms, box.py grade 03 once.",
+   "status": "closed",
+   "closed_by": "course-checker",
+   "closure_evidence": "Pack 229e6063e4ba at 9bfdf63, one round: trial.py 03 says both reader trials count; box.py grade 03 run once: blind 4/12, luna 12/12, haiku 12/12, both labs passed, both readers passed the new task. evidence.py 03 says current for all three."
+  },
+  {
+   "id": "03-39",
+   "severity": "minor",
+   "from": "course-checker",
+   "where": "Module 03 — content/m03/03-wire-the-board.md:163, gpioget's -b and -l",
+   "claim": "Lesson 3 says that lesson 5 explains -b and -l, but lesson 5 names neither option.",
+   "evidence": "Line 163: 'Lesson 5 explains `-b` and `-l`.' Lesson 5 explains the pull-up (\"Bias\") and ACTIVE_LOW, and contains no -b and no -l. gpioget --help: -b is --bias, -l is --active-low. Reported by the haiku reader of this round; also true on main before this card.",
+   "suggestion": "Name the two options where lesson 5 explains the two ideas, or say it in lesson 3. Not changed now: a change of text would make this round stale.",
    "status": "open"
   }
  ]

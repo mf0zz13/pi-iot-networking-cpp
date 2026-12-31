@@ -1,11 +1,11 @@
 {
  "module": "03",
- "gate": "build",
- "passed": true,
+ "gate": "ready",
+ "passed": false,
  "hardware_verified": false,
- "revision": "f5217170b6e4d701b11db58cfae1b6b4d74ee69a",
+ "revision": "9bfdf6333e2bacd92afe9b67de245d684fcff974",
  "source": "sha256:ead2f40edb685e174847765af874bf7d55cbd80590969649893eaef314a2bf2f",
- "when": "2026-12-31T18:30:18-05:00",
+ "when": "2026-12-31T18:48:45-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -16,9 +16,9 @@
   },
   {
    "check": "solution under the memory checkers",
-   "ok": true,
-   "state": "ok",
-   "detail": ""
+   "ok": false,
+   "state": "no verdict",
+   "detail": "a memory checker is missing or cannot start"
   },
   {
    "check": "no files outside this module",
@@ -49,6 +49,114 @@
    "ok": true,
    "state": "ok",
    "detail": ""
+  },
+  {
+   "check": "everything is committed",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/bench/m03-tests.json, qa/bench/m03.json, qa/findings/m03.json, qa/students/m03-blind.json, qa/students/m03-haiku.json, qa/students/m03-luna.json, qa/wired/m03.json"
+  },
+  {
+   "check": "the evidence can be read",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence is in the commit",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/students/m03-blind.json, qa/students/m03-luna.json, qa/students/m03-haiku.json, qa/findings/m03.json, qa/bench/m03.json, qa/bench/m03-tests.json, qa/wired/m03.json"
+  },
+  {
+   "check": "student luna: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student luna: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "a student passed the new task",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "blind quiz 6 of 12 or less",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "findings file is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no open blocker or major finding",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "ordinary tests passed on the bench Pi",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "register of wired checks is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "every promise about the real Pi is in the register",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no known failure on the hardware",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "wired checks done",
+   "ok": false,
+   "state": "deferred",
+   "detail": "55 wait for the wired bench: 03-W01, 03-W02, 03-W03, 03-W04, 03-W05, 03-W06, 03-W07, 03-W08, 03-W09, 03-W10, 03-W11, 03-W12, 03-W13, 03-W14, 03-W15, 03-W16, 03-W17, 03-W18, 03-W19, 03-W20, 03-W21, 03-W22, 03-W23, 03-W24, 03-W25, 03-W26, 03-W27, 03-W28, 03-W29, 03-W30, 03-W31, 03-W32, 03-W33, 03-W34, 03-W35, 03-W36, 03-W37, 03-W38, 03-W39, 03-W40, 03-W41, 03-W42, 03-W43, 03-W44, 03-W45, 03-W46, 03-W47, 03-W48, 03-W49, 03-W50, 03-W51, 03-W52, 03-W53, 03-W54, 03-W55"
+  },
+  {
+   "check": "bench verdict by a checker",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is still committed at the end",
+   "ok": false,
+   "state": "failed",
+   "detail": "qa/bench/m03-tests.json, qa/bench/m03.json, qa/findings/m03.json, qa/students/m03-blind.json, qa/students/m03-haiku.json, qa/students/m03-luna.json, qa/wired/m03.json"
   },
   {
    "check": "nothing changed while the gate ran",
