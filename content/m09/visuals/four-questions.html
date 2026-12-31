@@ -647,7 +647,7 @@
     </section>
 
     <section class="zone zone-world" aria-labelledby="z2-title">
-      <h2 class="zone-title" id="z2-title">On the table</h2>
+      <h2 class="zone-title" id="z2-title">On the table, as <span class="mono">next()</span> finds it</h2>
       <div class="header-row">
         <span class="header-label" aria-hidden="true">header</span>
         <div class="header-cells" id="header-cells" role="group" aria-label="header">
@@ -762,7 +762,7 @@
           answers: { eight: 'yes', header: 'yes', payload: 'yes' },
           deciding: 'payload',
           result: 'frame',
-          status: 'Everything is here. Header and payload leave the table together.'
+          status: 'Everything is here. next() hands out the frame, header and payload together.'
         }
       ],
       browser: [
@@ -806,7 +806,7 @@
           answers: { eight: 'yes', header: 'not asked', payload: 'no' },
           deciding: 'payload',
           result: 'wait',
-          status: 'Of six bytes of payload, none is here. Nobody has looked at the header yet.'
+          status: 'The length has been read: 6, and none of them is here. Nobody has checked the header yet.'
         },
         {
           answers: { eight: 'yes', header: 'yes', payload: 'yes' },

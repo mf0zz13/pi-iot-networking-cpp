@@ -29,6 +29,11 @@ TEST_CASE("session: Hello is answered with Hello and the node's name") {
   CHECK_EQ(rig.session.ready(), false);
   expect_reply(rig.session.handle({MsgType::Hello, text_payload("hub")}), MsgType::Hello, "sentinel");
   CHECK_EQ(rig.session.ready(), true);
+
+  for (const char* name : {"", "two\nlines", "\xff"}) {   // the name is for people: nobody judges it
+    Rig other;
+    expect_reply(other.session.handle({MsgType::Hello, text_payload(name)}), MsgType::Hello, "sentinel");
+  }
 }
 
 TEST_CASE("session: nothing works before Hello") {

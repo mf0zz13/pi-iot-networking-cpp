@@ -7,6 +7,7 @@
 #include "memory.hpp"
 #include "nk/bytes.hpp"
 
+// Knows only \n. Here a \r would count as text, so this is not yet the decoder of the lab.
 class LineTable {
  public:
   LineTable(std::size_t max_line, bool judges_unfinished_lines)

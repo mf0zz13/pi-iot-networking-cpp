@@ -27,7 +27,7 @@ The header of SNP. All numbers have the highest byte first, as in module 04:
 
 To find the next message, the length is enough. The other three are there because of things that go wrong in real life.
 
-**Magic.** Somebody types the address of your Pi into a web browser, with your port. The browser sends `GET / HTTP/1.1`. Without magic, your decoder would take some of these letters for a length. With magic it sees after two bytes that a stranger is calling. `4e 4b` are the letters `NK`.
+**Magic.** Somebody types the address of your Pi into a web browser, with your port. The browser sends `GET / HTTP/1.1`. A decoder that looks only for a length would take some of these letters for one. With magic, the first two bytes show that a stranger is calling. `4e 4b` are the letters `NK`.
 
 > **Key term — magic number:** fixed bytes at the start of a message or a file, by which a reader recognises the format.
 
@@ -126,7 +126,7 @@ a hub with a new idea
     SNP, but there is no type 9. Read as a length, the last four bytes say 6
 ```
 
-Look at the web browser. The letters `/ HT`, read as a length, say 790,644,820. A receiver without magic would sit there and wait for 754 MiB. The browser would wait for an answer. Neither of them would ever say what is wrong.
+Look at the web browser. The letters `/ HT`, read as a length, say 790,644,820. A receiver that believes these four bytes, and checks nothing else, would sit there and wait for 754 MiB. The browser would wait for an answer. Neither of them would ever say what is wrong.
 
 The third caller comes from the future. Its header begins with the same magic, but what stands behind the version is arranged differently. Our program doesn't know that arrangement, but it knows that it doesn't know it. That is what the version byte is for.
 

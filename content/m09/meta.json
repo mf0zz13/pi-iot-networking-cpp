@@ -36,6 +36,7 @@
   "telemetry",
   "hostile input",
   "std::length_error",
+  "pointers to functions as parameters, std::ptrdiff_t",
   "incomplete and invalid input",
   "why not to look for the next frame after an error",
   "clearing a buffer once for each receive",

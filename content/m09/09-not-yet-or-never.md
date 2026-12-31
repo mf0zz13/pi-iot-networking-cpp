@@ -10,11 +10,16 @@ Both tables are empty at that moment. What counts is whether waiting can still h
 
 > **Key term — incomplete and invalid:** a frame is incomplete if more bytes can still make it good. It is invalid if no more bytes can.
 
-| State | Answer of `next()` | What happens to the table |
+That is what is *true* about the bytes. What a decoder *says* depends on when it looks. Ours judges a header only when all eight bytes are here:
+
+| On the table | Answer of `next()` | What happens to the table |
 |---|---|---|
-| incomplete | `std::nullopt`, not yet | nothing at all |
-| invalid | `ParseError`, never | nothing either, the caller hangs up |
-| complete | the frame | the frame is taken off |
+| a part of a header, good or bad | `std::nullopt`, not yet | nothing at all |
+| a whole header, and it is invalid | `ParseError`, never | nothing either, the caller hangs up |
+| a good header, and a part of the payload | `std::nullopt`, not yet | nothing at all |
+| a whole frame | the frame | the frame is taken off |
+
+So `nullopt` means: there is no complete frame, and I have found nothing wrong so far. It doesn't promise that the bytes are good.
 
 ## Four questions, in this order
 
@@ -34,7 +39,7 @@ Both tables are empty at that moment. What counts is whether waiting can still h
 
 Each question has its place:
 
-**Fewer than eight: no judgement.** Suppose six bytes are there, and they begin with `GE`. You could refuse already. Our decoder says "not yet", and refuses with the eighth. That costs two more bytes of waiting, and buys a simple rule: a header is either incomplete, or it is judged as a whole.
+**Fewer than eight: no judgement.** Suppose six bytes are there, and they begin with `GE`. No byte in the world can repair that, and you could refuse already. Our decoder doesn't look yet. It says "not yet", and refuses with the eighth byte. That costs two more bytes of waiting, and buys a simple rule: a header is either incomplete, or it is judged as a whole.
 
 **Then the whole header, at once.** Eight bytes are here, so everything that can be wrong is known. The payload can't make a wrong header right.
 
@@ -109,7 +114,8 @@ int main() {
 - `enum class Verdict` has three values, and that is the point of this lesson. A `bool` would have room for only two of them.
 - The check functions only judge. They hand out nothing and take nothing off the table. In the lab, `next()` does all of it.
 - `reader.remaining()` is what lies behind the header. It is compared with the length directly, and nothing is added up.
-- `watch` gives the function one byte more each time, until there is a verdict.
+- `watch` gets a function as its last parameter. `Verdict (*judge)(nk::ByteView)` is read from the inside: `judge` is a pointer, `*`, to a function that takes a `ByteView` and returns a `Verdict`. In `main` we hand over the name `header_first` or `payload_first`, without brackets behind it, and `judge(…)` then calls that one. It is the plain form of `std::function` from module 02. It can hold a function, and no lambda that has captured something.
+- `watch` gives that function one byte more each time, until there is a verdict.
 
 ## Run it
 
@@ -134,9 +140,9 @@ The liar is the expensive one. In the second order a million bytes have been sto
 ```visual
 file: four-questions.html
 caption: Choose a sender and an order of the questions. For which senders does the order make a difference?
-text: At the top are the pieces that are still on their way. In the middle is the table, with eight places for the header, and below them what the length says and how much of the payload is here. At the bottom are the questions of next(), from top to bottom, with their answers, and then the result. The checks of the header are drawn as one question here. You choose the sender and the order of the last two questions.
-  With every sender five bytes come first. That is no whole header, so the answer is "not yet", in both orders.
-  Our hub: with eight bytes the header is complete and good, and says 6. None of the payload is here, so the answer is "not yet". With 14 bytes everything is here, and next() hands out the frame "red on". In both orders the result is the same.
+text: At the top are the pieces that are still on their way. In the middle is the table as next() finds it, with eight places for the header, and below them what the length says and how much of the payload is here. At the bottom are the questions of next(), from top to bottom, with their answers, and then the result. The checks of the header are drawn as one question here. You choose the sender and the order of the last two questions.
+  With every sender five bytes come first. That is no whole header, so nobody judges it, and the answer is "not yet", in both orders.
+  Our hub: with eight bytes the header is complete and good, and says 6. None of the payload is here, so the answer is "not yet". With 14 bytes everything is here, and next() hands out the frame "red on". In both orders the result is the same. But with the payload first, the length is read and used before anybody has checked the header.
   Web browser, header first: after eight bytes the header is judged. 47 45 is not 4e 4b, so the answer is "never", and the caller hangs up. The length has not been read at all.
   Web browser, payload first: the letters / HT are read as a length, 790,644,820. After eight bytes and after all 45 bytes the answer is "not yet". The browser waits as well, and nobody reports an error.
   Liar, header first: the length says 4,294,967,295. That is above 65,536, so the answer after eight bytes is "never".
@@ -160,19 +166,19 @@ So take off the header and the payload **together**, or nothing. Reading the eig
 
 1. The table holds `4e 4b 01 09 00 00`. What does `next()` say, and what does it say after two more bytes, `00 64`?
 
-<details><summary>Answer</summary>First "not yet": there are only six bytes. Then "never": there is no type 9. That the 100 bytes of payload are missing doesn't matter.</details>
+<details><summary>Answer</summary>First "not yet": there are only six bytes, and a part of a header isn't judged, although the wrong <code>09</code> is here already. Then "never": there is no type 9. That the 100 bytes of payload are missing doesn't matter.</details>
 
 2. A good header says 5, and four bytes of payload are here. What may the decoder take off the table?
 
 <details><summary>Answer</summary>Nothing. It says "not yet", and with the next byte it begins again at the header.</details>
 
-3. Eight bytes have arrived, and then the partner says nothing more. The header is good. Who ends that?
+3. Eight bytes have arrived, and then the partner says nothing more. The header is good, and it announces 5 bytes of payload. Who ends that?
 
-<details><summary>Answer</summary>Not the decoder. For it, "not yet" is true, and it stays true. The program around it needs a time limit (module 08, lesson 11).</details>
+<details><summary>Answer</summary>Not the decoder. For it, "not yet" is true, and it stays true. If nobody may wait that long, the program around it needs a time limit (module 08, lesson 11). With a length of 0 there would be nothing to wait for: the frame is complete with its header.</details>
 
 ## Recap
 
-- "Not yet" and "never" are two different answers. Waiting helps with the first only.
+- "Not yet" and "never" are two different answers. After the first the caller goes on receiving, and after the second it hangs up.
 - First the whole header, then its judgement, and then the question whether the payload is here.
 - As long as the answer is "not yet", nothing is taken off the table.
 

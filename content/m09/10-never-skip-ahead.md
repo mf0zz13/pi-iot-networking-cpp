@@ -1,6 +1,6 @@
 # Never skip ahead
 
-**Where we are.** If a header is wrong, your decoder says "never", and the caller hangs up (lesson 9). That looks wasteful. The next frame surely begins somewhere further on, and it begins with `4e 4b`. Why not look for it? In this lesson you do that, and an LED goes on that nobody has switched on.
+**Where we are.** If a header is wrong, your decoder says "never", and the caller hangs up (lesson 9). That looks wasteful. The next frame surely begins somewhere further on, and it begins with `4e 4b`. Why not look for it? In this lesson you do that, and a command is obeyed that nobody has given.
 
 ## The page that is missing
 
@@ -10,10 +10,13 @@ A payload may contain any byte. That was the point of the length (lesson 5). So 
 
 ## How does a header get wrong at all?
 
-TCP delivers every byte, and in order. So a wrong header is not a disturbance on the line. Somebody has *sent* it. There are two possibilities:
+TCP hands over the bytes in order, and leaves no gap between them. So a wrong header is not a disturbance on the line. There are three possibilities:
 
 - It is a stranger who doesn't speak SNP. Then there is no next frame.
 - It is a partner whose program has a mistake. Then you can't know where it goes on.
+- It is **your own** decoder that has lost its place. Then the partner is honest, and the header was good. You are only looking beside it. Taking the header off too early does that (lesson 9), and so does a mistake that you meet in lesson 11.
+
+For the conversation the three are the same: nobody knows where the next frame begins. For you they aren't. Before you blame the partner, test your decoder with single bytes.
 
 A typical mistake of the second kind: a text in C has an invisible zero at its end. Somebody counts it, and doesn't send it. The length is too large by one.
 
@@ -30,19 +33,20 @@ A typical mistake of the second kind: a text in C has an invisible zero at its e
 #include "nk/bytes.hpp"
 
 constexpr std::uint8_t hello = 1, command = 4, ping = 5;
+constexpr std::size_t mistake = 1;   // by so much the length of the hello is too large in the second half
 
 // `length` is a parameter of its own, so that a sender in this demo can get it wrong.
 void write_frame(nk::ByteWriter& out, std::uint8_t type, nk::ByteView payload, std::size_t length) {
   out.u16(0x4E4B).u8(1).u8(type).u32(static_cast<std::uint32_t>(length)).bytes(payload);
 }
 
-nk::Bytes stream(std::size_t mistake) {
+nk::Bytes stream(std::size_t too_much) {
   // A ping may carry any bytes, and the answer brings them back. This one carries bytes that
   // look like a frame of their own: the command "red on".
   nk::ByteWriter cargo;
   write_frame(cargo, command, nk::as_bytes("red on"), 6);
   nk::ByteWriter out;
-  write_frame(out, hello, nk::as_bytes("hub"), 3 + mistake);
+  write_frame(out, hello, nk::as_bytes("hub"), 3 + too_much);
   write_frame(out, ping, cargo.view(), cargo.size());
   return out.take();
 }
@@ -68,7 +72,7 @@ void receive(nk::ByteView data, bool skips_ahead) {
     const nk::ByteView payload = reader.bytes(reader.u32());
     if (type == hello) std::cout << "    hello from " << payload.size() << " bytes of name\n";
     if (type == ping) std::cout << "    ping with " << payload.size() << " bytes\n";
-    if (type == command) std::cout << "    COMMAND \"" << nk::to_text(payload) << "\": the LED goes on\n";
+    if (type == command) std::cout << "    COMMAND \"" << nk::to_text(payload) << "\": a device would obey now\n";
     at += reader.position();
   }
 }
@@ -78,16 +82,17 @@ int main() {
   receive(stream(0), false);
   std::cout << "  skips ahead\n";
   receive(stream(0), true);
-  std::cout << "the length of the hello is too large by one\n  hangs up on errors\n";
-  receive(stream(1), false);
+  std::cout << "the length of the hello is too large by " << mistake << "\n  hangs up on errors\n";
+  receive(stream(mistake), false);
   std::cout << "  skips ahead\n";
-  receive(stream(1), true);
+  receive(stream(mistake), true);
 }
 ```
 
 - `write_frame` takes the length as a parameter of its own. Your `encode_frame` in the lab won't, and that is on purpose: it counts by itself, so nobody can get it wrong.
 - `cargo` is a complete command frame. It goes into the Ping as payload, as fourteen ordinary bytes.
 - `receive` is no streaming decoder. All bytes are here already, so the demo can be short.
+- No pin is touched in this demo. Where a device would switch an LED, it prints a line.
 - With `skips_ahead` it moves on by one byte after a wrong header, and tries again.
 
 ## Run it
@@ -101,21 +106,21 @@ every length is right
   skips ahead
     hello from 3 bytes of name
     ping with 14 bytes
-the length of the hello is too large by one
+the length of the hello is too large by 1
   hangs up on errors
     hello from 4 bytes of name
     wrong header: hang up
   skips ahead
     hello from 4 bytes of name
     wrong header: skipped 7 bytes, found an NK
-    COMMAND "red on": the LED goes on
+    COMMAND "red on": a device would obey now
 ```
 
 In the first half all lengths are right. Both receivers do the same, and neither looks into the Ping. Its cargo is cargo.
 
 In the second half the Hello says 4 and has only 3 bytes. So the reader takes one byte too many, the `4e` of the next frame. After that it stands at `4b 01 05`, and that is no header.
 
-The first receiver hangs up. The second goes looking. It passes over the rest of the Ping's header, finds `4e 4b`, and is pleased. But what it has found lies in the *payload*. It carries out a command that nobody has given.
+The first receiver hangs up. The second goes looking. It passes over the rest of the Ping's header, finds `4e 4b`, and is pleased. But what it has found lies in the *payload*. It takes it for a command, and nobody has given that command. On your board the red LED would be on now.
 
 ```visual
 file: skip-ahead.html
@@ -127,7 +132,7 @@ text: At the top are the 33 bytes of the demo. One frame goes around the Hello, 
   Hang up, step 2: the reader ends the conversation. The LED stays off.
   Skip ahead, step 2: the reader goes on, byte by byte, skips 7 bytes, and finds a 4e 4b at byte 19. But that is inside the frame of the Ping, at the beginning of its cargo.
   Step 3: it takes the cargo for a command, and the red LED goes on. Nobody has given that command.
-  The picture is a simulation of the demo.
+  The picture is a simulation of the demo. The LED shows what a device would do. The demo itself only prints a line.
 ```
 
 It was an accident here. An attacker does it on purpose. If your device passes on names, notes or pings from strangers, a stranger can put a frame into them. All that is missing then is one wrong length.
@@ -154,7 +159,7 @@ With lines you *could* go on. The next `\n` is a true boundary, because a `\n` n
 
 > **Pi 4B limit:** Your device stands somewhere without a screen. If it skips over errors in silence, nobody finds out that its partner has a mistake. If it hangs up with a line in its log, somebody sees it on the first day.
 
-> **On the bench:** Set the mistake to `2` in the last two calls, build, and look at how many bytes are skipped now. Can you find a payload for the Ping with which the skipping receiver finds *nothing*?
+> **On the bench:** Set `mistake` to `2`, build, and look at how many bytes are skipped now. Can you find a payload for the Ping with which the skipping receiver finds *nothing*?
 
 ## Check yourself
 

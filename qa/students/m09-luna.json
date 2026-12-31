@@ -1,0 +1,86 @@
+{
+ "student": "luna",
+ "module": "09",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T09:01:49-05:00",
+  "session": "local-59796220a0c26a25e74a157fb3660b7eb952be1e584aef37fe2bd933c69bc91c",
+  "started": "2026-12-31T08:53:53-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "09",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   7
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "24/24 framing, 6/6 session, 8/8 node",
+  "test_runs": 2,
+  "learned": [
+   "TCP is just an ordered stream, so one receive can contain half a message or several messages. The receiver needs a decoder that saves unfinished bytes and returns every finished message.",
+   "A frame's header tells what it is and how long it is, but that length comes from the other side. Check the header and a sensible size limit before waiting for or storing the payload.",
+   "A good frame is not automatically allowed in the conversation. Remember the protocol state, and distinguish bad framing or out-of-order messages from an unknown command that should get an Error reply."
+  ],
+  "explain_back": [
+   "TCP keeps bytes in order but does not preserve where messages start and end. A decoder needs a buffer so it can join pieces and pull out every complete message.",
+   "A length prefix and header make arbitrary bytes readable, but the sender can lie about the length. Validate the complete header and cap the payload before trusting it.",
+   "Messages also have to arrive at the right time in the conversation. State tells the program what is legal now, while a valid but unknown command can receive an error without ending the connection."
+  ],
+  "task_notes": "Lessons 2 and 9 helped most: keep partial bytes, parse only when enough has arrived, and do not consume data until a whole item is ready; lesson 11's consumed counter helps avoid repeatedly moving all the remaining bytes. I initially got lost on distinguishing an incomplete decimal length from an invalid one, and on making sure a bad label poisons later calls while already-complete labels before it still come out first. I compiled answer.hpp with a small C++20 command, but the supplied task test was not available to me and I did not run it.",
+  "confusing": [
+   {
+    "where": "read/09-not-yet-or-never.md — Four questions, in this order",
+    "what": "I had to reread why a short header is always 'not yet' even when the bytes already look wrong, and why header validation must happen before checking for a payload."
+   },
+   {
+    "where": "read/11-clear-the-table-once.md — Two mistakes that this trick invites",
+    "what": "It took me a bit to track how consumed_ can advance while old bytes remain in the vector, then reset only when feed clears the front."
+   },
+   {
+    "where": "read/13-the-page-that-settles-it.md — Conversation",
+    "what": "The request/answer ordering and telemetry arriving between them confused me until I separated message types from conversation state."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "For the new task I used std::string_view to inspect the buffered prefix without copying; I knew it from an earlier module, not from this module's lessons."
+  ],
+  "errors_found": [],
+  "hardest_step": "The new task's decimal length prefix: deciding early when the prefix is malformed or already over the configured maximum, without confusing an unfinished valid prefix with a complete label."
+ },
+ "evidence": {
+  "pack_id": "1cd0698505fb475ba0e31dd995e5296d",
+  "pack": "sha256:c4e274b73589deb737738071ccf616db4457a0d15a061bbc24da8cca72408d94",
+  "source": "sha256:e048f6b62c7ffba9324b7b1897a8ad4a412bcacc9887cbc91204b87d5b5953f9",
+  "revision": "f2c30565ca6cdbca2da0b31fd2271994d1c667d7",
+  "graded": "2026-12-31T09:04:08-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

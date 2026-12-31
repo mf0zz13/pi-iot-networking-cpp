@@ -4,7 +4,7 @@ You are going to design a small protocol and build the device that speaks it. So
 
 You need:
 
-- The breadboard from module 05, with nothing new to wire, and no `sudo`.
+- The breadboard from module 05, with nothing new to wire, and no `sudo`: your user is in the groups `gpio` and `i2c`. `open_bench()` opens the whole board, the three LEDs, the button and the sensor, although this program needs only the LEDs. If no TMP102 answers, it says so and goes on without it.
 - Two SSH windows, A for the device and B for the sender.
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
@@ -308,11 +308,11 @@ In `main` one line is missing, below the one with `play_example`:
     if (mode == "serve") serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
 ```
 
-**Run it.** Start `./blink_node serve` in window A. In B, send the five bytes from step 1. `printf` makes the byte 0x02 of `\x02`, and `nc -N` hangs up after sending. Then send the same frame once more, but cut in the middle of a step, with two seconds between the halves:
+**Run it.** Start `./blink_node serve` in window A. In B, send the five bytes from step 1. `printf` makes the byte 0x02 of `\x02`, and `nc -N` hangs up after sending. Then send the same frame once more, but cut in the middle of the first step, between its lights and its ticks, with two seconds in between:
 
 ```text
 pi@sentinel:~/bench $ printf '\x02\x01\x0a\x04\x0a' | nc -N 127.0.0.1 7010
-pi@sentinel:~/bench $ (printf '\x02\x01\x0a'; sleep 2; printf '\x04\x0a') | nc -N 127.0.0.1 7010
+pi@sentinel:~/bench $ (printf '\x02\x01'; sleep 2; printf '\x0a\x04\x0a') | nc -N 127.0.0.1 7010
 ```
 
 Window A, without the board:
@@ -329,8 +329,8 @@ client connected
 [green] off
 client finished
 client connected
-  3 bytes arrived
   2 bytes arrived
+  3 bytes arrived
   playing 2 steps
 [red] ON
 [red] off
@@ -339,7 +339,7 @@ client connected
 client finished
 ```
 
-**Why.** The second client delivered 3 bytes, and then 2. A server without a table would have taken the 3 bytes for a message. Yours waited, and played one pattern.
+**Why.** The second client delivered 2 bytes, and then 3. A server without a table would have taken the 2 bytes for a message. Yours waited, and played one pattern.
 
 `serve_client` has the two loops from lesson 2. The outer one receives, and the inner one empties the decoder. The `try` in `serve` surrounds one visit, so a mistake costs one visit (module 08, lesson 7).
 
@@ -373,7 +373,7 @@ This decoder can't see that a stranger is calling. **That** is what magic is for
 
 To play patterns from your laptop, build a tunnel as in module 08, lesson 6: `ssh -N -L 7010:127.0.0.1:7010 pi@sentinel.local`. Then send to port 7010 of the laptop, from a shell that has `printf` and `nc`.
 
-Stop the device with Ctrl-C when you have finished.
+When you have finished, stop in this order: send nothing more, wait until window A says `client finished` and all LEDs are dark, and only then press Ctrl-C. Ctrl-C ends the program at once. In the middle of a pattern, the lines that switch the LEDs off wouldn't run, and an LED may stay on. If that has happened, let `./blink_node play` run to its end: it leaves all three dark.
 
 ## What you built
 

@@ -87,7 +87,9 @@ int main() {
 
 - Both functions get the table **by value**, so each works on a copy of its own (module 02).
 - `clear_every_time` counts how many bytes `erase` has to move.
-- In `clear_once`, a finished frame is one addition. At the end there is a single `erase`.
+- In `clear_once`, a finished frame is one addition. At the end there is a single `erase`. In your decoder the two halves are in two functions: the `while` stands for the calls of `next()`, `consumed` for the member `consumed_`, and the `erase` for the next `feed()`.
+- `static_cast<std::ptrdiff_t>(consumed)` turns the number into one with a sign. An iterator can be moved forward and back, so it is moved by a `std::ptrdiff_t`, which may be negative. `consumed` is a `std::size_t`, which can't be. The cast says that this conversion is meant.
+- `work` in `measure` is a pointer to a function, like `judge` in lesson 9.
 - The 5 additional bytes are the beginning of a frame that hasn't arrived yet. They have to survive in both cases.
 
 ## Run it
@@ -120,11 +122,13 @@ The trick has a price: there are now two things that have to fit together, the b
 
 **`consumed_` isn't set back to 0.** The front has been erased, and the number still says "begin at 31". So `next` begins in the middle of a frame, or behind the end of the buffer. The first frames work, because it takes a second `feed` to go wrong.
 
-**Nothing is erased at all.** Everything works! Every frame comes out right, and in every test. But the buffer keeps everything that has ever arrived. A node that receives one frame a second has gathered 2.7 MB after a day, and a gigabyte after a year. Then it ends, for no reason that anybody can see. The tests of the lab look for this one, too.
+**`feed` only appends.** Both lines are missing, the `erase` and the `consumed_ = 0`. Everything works! Every frame comes out right, and in every test. But the buffer keeps everything that has ever arrived. A node that receives one frame a second has gathered 2.7 MB after a day, and a gigabyte after a year. Then it ends, for no reason that anybody can see. The tests of the lab look for this one, too.
+
+(If only the `erase` is missing, you notice at once. `consumed_ = 0` then sends `next` back to the old frames, and it hands them out a second time.)
 
 > **Common mistake:** Returning a *view* of the payload from `next()`, to save the copy. A `ByteView` points into the buffer, and the next `feed` moves everything there. Whoever still holds the view then reads somebody else's bytes. That is why `next()` hands out a payload that owns its bytes.
 
-> **Pi 4B limit:** The 4 GB in the last block took our Pi 4B more than half a second. During that time the program hears no command and reads no sensor. On a small computer it pays to ask how the work grows with the load.
+> **Pi 4B limit:** The 4 GB in the last block took more than half a second. During that time the program hears no command and reads no sensor. On a small computer it pays to ask how the work grows with the load.
 
 > **On the bench:** Change the numbers in the last loop to `32000`, and predict both times first. Then build and run it. Which of the two did you guess better?
 

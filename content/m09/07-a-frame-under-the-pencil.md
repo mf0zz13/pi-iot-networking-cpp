@@ -4,7 +4,7 @@
 
 ## 31 bytes from a node
 
-This frame was sent by the program that you finish in the lab. It is printed as your own `hexdump` prints it:
+This frame was sent by the program that you finish in the lab. The bytes are real. The temperature isn't: the program ran with the simulated sensor (`NK_SIM=1`). It is printed as your own `hexdump` prints it:
 
 ```text
 0000  4e 4b 01 03 00 00 00 17  00 00 01 a2 a6 5b 52 23
@@ -34,9 +34,10 @@ How to read the payload depends on the type. The word **telemetry** means readin
 | 16 | `00 00 54 72` | 32 bits with a sign | 0x5472 = 21618 thousandths, **21.618** °C |
 | 20 | `74 65 6d 70 65 72 61 74 75 72 65` | text, up to the end | `temperature` |
 
-Three decisions are hidden in there:
+Some decisions are hidden in there:
 
 - **The value is a whole number of thousandths.** So nobody has to agree on how a `double` looks in memory. Below zero it is two's complement (module 04): −0.5 °C is −500, and that is `ff ff fe 0c`.
+- **Thousandths are finer than your sensor.** The TMP102 goes in steps of 0.0625 °C (module 05), so your board never sends 21.618. The simulated sensor does.
 - **The time has 64 bits.** You know milliseconds since 1970 from module 05. They have not fitted into 32 bits for a long time.
 - **The name has no length of its own.** It is the last field, so it ends where the payload ends. The header has said it already.
 
@@ -47,7 +48,7 @@ Three decisions are hidden in there:
 `demos/decode_by_hand.cpp` does with code what you have done with the pencil. The frame is complete here. Frames that arrive in pieces come in lesson 9.
 
 ```cpp
-// One real frame, captured from the node you will finish in the lab, read field by field.
+// One frame, read field by field. It comes from the node of the lab, with the simulated sensor.
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -70,6 +71,7 @@ int main() {
     const int type = reader.u8();
     const std::uint32_t length = reader.u32();
     std::cout << "type " << type << ", payload of " << length << " bytes\n";
+    if (type != 3) throw nk::ParseError("not Telemetry, and we can read nothing else");
 
     // From here on we read only inside the payload, whatever comes after it.
     nk::ByteReader payload(reader.bytes(length));
@@ -86,7 +88,8 @@ int main() {
 ```
 
 - The reads stand in the order of the table. `ByteReader` moves on by itself, so there is no offset in the code that could be wrong.
-- `reader.bytes(length)` cuts out the payload, and a **second** `ByteReader` works on that part alone. That is the most important line. If the payload is shorter than its fields need, `u64()` throws. It can't read on into the next frame.
+- `reader.bytes(length)` cuts out the payload, and a **second** `ByteReader` works on that part alone. That is the most important line. If the *frame* is cut short, `reader.bytes(length)` throws. If the *payload* is too short for its fields, one of the reads from `payload` throws. None of them can read on into the next frame.
+- This program understands Telemetry only, so it refuses every other type before it reads the payload. In a Command the same bytes would be text. A program that knows several types chooses here how to go on.
 - `nk::sign_extend(…, 32)` turns the 32 bits into a number with a sign. Without it, a frost of −0.5 °C would become more than four million degrees.
 - `payload.bytes(payload.remaining())` means "everything that is left". That is the last field.
 
@@ -104,11 +107,11 @@ temperature = 21.618 at 1798087332387
 
 In the column on the right you see `Tr` in the middle of the number, because `54` and `72` happen to be letters. Bytes don't know what they are. Only the protocol says whether `54 72` is 21618 or "Tr".
 
-> **Common mistake:** Reading the fields from the same reader that has read the header. With good frames nothing happens. If a telemetry frame has only 10 bytes of payload, the value is then taken from the header of the *next* frame. You get a temperature of some kind, and no error.
+> **Common mistake:** Reading the fields from the same reader that has read the header. With good frames nothing happens. But take a Telemetry frame with only 10 bytes of payload: 8 for the time, and then `00 00`, half a value. With a reader of its own for the payload, `u64()` still works, and `u32()` throws, because it needs 4 bytes and 2 are left. With one reader for everything, `u32()` takes these 2 bytes and the first 2 of the *next* frame. We tried it: `00 00 4e 4b` is 20.043 °C. That is a believable temperature, and no error.
 
 > **Pi 4B limit:** The time in this frame comes from a computer that has no clock with a battery. Until your Pi has asked a time server, it may be wrong by days. The protocol can't repair that. So its description has to say it, and in lesson 13 it does.
 
-> **On the bench:** Change one byte in the demo, predict what happens, and then build and run it. First the magic, then the version. Then make `0x17` into `0x18`: the payload would end one byte behind the data. Who notices, and with which message?
+> **On the bench:** Change one byte in the demo, predict what happens, and then build and run it. First the magic, then the version, then the type. Then make `0x17` into `0x18`: the payload would end one byte behind the data. Who notices, and with which message?
 
 ## Check yourself
 

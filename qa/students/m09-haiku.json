@@ -1,0 +1,90 @@
+{
+ "student": "haiku",
+ "module": "09",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T09:01:50-05:00",
+  "session": "local-c4f8c8f454109186be45144e7150a3a522d981bf6300369ea3ecbeb0bf9ba451",
+  "started": "2026-12-31T08:51:52-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "09",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "24/24, 6/6, 8/8",
+  "test_runs": 2,
+  "learned": [
+   "Bytes from TCP have no message boundaries, so the sender has to put them in (an end mark or a length in front), and the receiver has to cope with any cutting or gluing.",
+   "A streaming decoder keeps the unfinished bytes, hands out only complete messages, and answers 'not yet' or 'never' in different cases; it judges the header before waiting for the payload.",
+   "Every length from outside must be checked against a limit before any memory is reserved, and the conversation has a state (for example, Hello must come first) that decides which messages are allowed."
+  ],
+  "confusing": [
+   {
+    "where": "read/08-an-order-from-a-stranger.md, '## The number of SNP'",
+    "what": "The 192 KiB total is stated after the table, but the lesson does not show why a growing vector adds 64 KiB of spare room. I had to trust the number, and quiz question 2 depends on it."
+   },
+   {
+    "where": "read/12-who-may-speak-now.md, '## The states of the node' and 'Three kinds of wrong'",
+    "what": "Quiz question 4 asks about a client that waits for each answer while telemetry can arrive at any time. The lesson says telemetry may come between request and answer, but does not say what a single 'if' does when a telemetry frame and an answer arrive in one receive. I could not settle it from the text."
+   },
+   {
+    "where": "read/11-clear-the-table-once.md, '## See it in C++'",
+    "what": "The demo clear_once() only counts how far it would move and returns table.size(); it does not show next() or consumed_ at all, so the link to the lesson's two-function rule is only in the prose. I had to work out the connection myself."
+   }
+  ],
+  "undefined_terms": [
+   "ByteView (used in lesson 4 'a ByteView points into the buffer' and in the demos before its meaning is given; only the span type from module 02 is taught)",
+   "std::string_view::ends_with and remove_suffix (used in the lesson 3 demo before being explained)",
+   "poll and POLLIN (in the given snp_node.cpp; module 03 mentions poll only as one descriptor)"
+  ],
+  "needed_but_not_taught": [
+   "The signatures of recv_some and send_all: which buffer types they accept, and what recv_some returns. I read them from the tutorial and the demo code and guessed the rest.",
+   "How to parse decimal digits from a byte stream safely: limiting the value as it grows, and rejecting leading zeros. Lesson 4 teaches ASCII and bounds checks, but not this.",
+   "The std::ptrdiff_t cast needed for erase() on a vector or string with a size_t offset. Only the tutorial comment mentions it.",
+   "How to decide a rule when the spec is silent (for example, whether a terminator is checked as soon as it arrives or only when the whole item is complete). I chose early checking because lesson 4 says to judge at once."
+  ],
+  "errors_found": [
+   "SAN=1 ./check.sh 09 refused to configure on this Pi: it needs valgrind and libc6-dbg, which are not installed and which I did not install (the sealed room does not allow it). So the memory-checker run in lab.md could not be done. The plain run passed 24/24, 6/6 and 8/8.",
+   "I did not build or run the demos in read/, so I cannot say whether their printed outputs match. I only checked the arithmetic in lesson 8 (790,644,820 bytes is about 754 MiB) and in lesson 7 (the Telemetry offsets), and both matched."
+  ],
+  "hardest_step": "In lab TODO 3 and 4, getting the order of the checks right and moving consumed_ only by the bytes of the whole frame. I first wrote the payload copy with two reader calls in one expression, which is unsequenced; I found it on reading and fixed it. For the new task, the hardest part was the early error rules for the length digits, which nothing in the lessons spells out.",
+  "explain_back": "First, TCP gives you bytes with no edges: the sender must mark where a message ends, either with a special byte or with a number that says how long it is, and the receiver must assume the bytes can arrive cut or glued in any way. Second, a streaming decoder is a small table where unfinished bytes wait; it hands out a message only when it is complete, and it says 'not yet' for a message that might still come but 'never' for one that can't be valid, which tells you when to keep waiting and when to hang up. Third, anything the other side tells you must be checked before you act on it: the length is compared with a limit before any memory is reserved, and the program remembers the conversation state, so a message that is fine in general can still be wrong at that moment.",
+  "task_notes": "Lessons that helped: lesson 2 (the table with feed and next, and calling next until it returns nothing), lesson 4 (judging a line at once, before it is complete, so an endless input cannot fill memory), lesson 5 (a length in front instead of an end mark), and lesson 9 (the difference between 'not yet' and 'never', and not removing bytes until the whole item is there). What I missed: nothing in the lessons shows how to read a decimal number from a byte stream, so the length parsing with its leading-zero and too-large rules is my own design; I also did not reread the lessons while writing, so I relied on memory of them. I did not run a timing test for the megabyte-of-tiny-labels rule; my design is linear, but I only reasoned that, I did not measure it."
+ },
+ "evidence": {
+  "pack_id": "1cd0698505fb475ba0e31dd995e5296d",
+  "pack": "sha256:c4e274b73589deb737738071ccf616db4457a0d15a061bbc24da8cca72408d94",
+  "source": "sha256:e048f6b62c7ffba9324b7b1897a8ad4a412bcacc9887cbc91204b87d5b5953f9",
+  "revision": "f2c30565ca6cdbca2da0b31fd2271994d1c667d7",
+  "graded": "2026-12-31T09:07:12-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

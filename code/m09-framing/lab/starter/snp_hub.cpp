@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,35 @@
 #include "nk/tcp.hpp"
 #include "port.hpp"
 #include "snp_session.hpp"
+
+// The class from lesson 12: what may the node send now?
+enum class HubState { WaitingForHello, Idle, WaitingForReply };
+
+class HubSession {
+ public:
+  HubState state() const { return state_; }
+
+  void command_sent() {
+    if (state_ != HubState::Idle) throw std::logic_error("one command at a time");
+    state_ = HubState::WaitingForReply;
+  }
+
+  // Throws ParseError if the node breaks the rules. run() then ends, and the connection with it.
+  void received(nk::MsgType type) {
+    if (state_ == HubState::WaitingForHello) {
+      if (type != nk::MsgType::Hello) throw nk::ParseError("SNP: expected Hello first");
+      state_ = HubState::Idle;
+      return;
+    }
+    if (type == nk::MsgType::Telemetry) return;   // welcome at any time, also before an answer
+    const bool reply = type == nk::MsgType::Ack || type == nk::MsgType::Error;
+    if (!reply || state_ != HubState::WaitingForReply) throw nk::ParseError("SNP: message not allowed here");
+    state_ = HubState::Idle;
+  }
+
+ private:
+  HubState state_ = HubState::WaitingForHello;
+};
 
 void print(const nk::Frame& frame) {
   switch (frame.type) {
@@ -44,6 +74,7 @@ void run(const std::string& address, std::uint16_t port, const std::vector<std::
   nk::set_io_timeout(node.get(), std::chrono::seconds(10));   // telemetry comes every 2 seconds
   nk::send_all(node.get(), nk::encode_frame({nk::MsgType::Hello, text_payload("hub")}));
 
+  HubSession session;
   nk::FrameDecoder decoder;
   std::array<std::uint8_t, 2048> chunk{};
   std::size_t next_command = 0;
@@ -53,14 +84,13 @@ void run(const std::string& address, std::uint16_t port, const std::vector<std::
     decoder.feed(nk::ByteView(chunk).first(count));
     while (const auto frame = decoder.next()) {
       print(*frame);
-      // Hello, Ack and Error all mean: the node is ready for the next command. Telemetry does
-      // not. It can arrive at any time, also between a command and its answer.
-      const bool may_continue = frame->type == nk::MsgType::Hello ||
-                                frame->type == nk::MsgType::Ack || frame->type == nk::MsgType::Error;
-      if (may_continue && next_command < commands.size()) {
+      session.received(frame->type);
+      // This hub waits for each answer before it sends the next command. SNP doesn't ask for that.
+      if (session.state() == HubState::Idle && next_command < commands.size()) {
         std::cout << "> " << commands[next_command] << std::endl;
         const nk::Frame command{nk::MsgType::Command, text_payload(commands[next_command])};
         nk::send_all(node.get(), nk::encode_frame(command));
+        session.command_sent();
         ++next_command;
       }
     }

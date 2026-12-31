@@ -84,7 +84,7 @@ int main() {
 }
 ```
 
-- `feed` is one line. It can't fail, and it has no opinion.
+- `feed` is one line. It has no opinion about the bytes, so nothing that a sender writes can make it fail. It does need memory for them, and that can run out. Lessons 4 and 8 are about that.
 - `find(';')` returns the position of the first `;`, or `std::string::npos` for "there is none".
 - If there is none, `next` returns and has changed **nothing**. That is what "stays on the table" means in code.
 - `substr` copies the record. Then `erase` removes the record **and** its end mark.
@@ -122,7 +122,7 @@ text: At the top are the four pieces of the demo, in the middle is the table ins
   Steps 2 and 3: "d on;gree" joins it. Now "red on;" is complete and is handed out. "gree" stays.
   Steps 4 to 7: "n off;;yellow on;bl" completes three records at once. next() hands out "green off", then the empty record, then "yellow on". "bl" stays.
   Steps 8 and 9: "ink;" comes, and "blink" is handed out. All five records are out, and the table is empty.
-  If, steps 1 to 3: the same as before.
+  If, steps 1 to 3: the same pieces come, and the same record is handed out. The difference is in the last question: "while" has asked once more and heard "I need more", and "if" has not asked again.
   Steps 4 and 5: three records are complete, but the program asks only once and gets "green off". The other two stay on the table.
   Steps 6 and 7: "ink;" comes, the program asks once more, and gets the empty record. "yellow on" and "blink" are complete, and nobody takes them.
   The picture is a simulation of the demo, and of the same demo with "if".
@@ -134,7 +134,7 @@ text: At the top are the four pieces of the demo, in the middle is the table ins
 
 > **Pi 4B limit:** Each system call is a trip into the kernel and back. With one call for everything that has arrived, a message gets *cheaper* when the Pi is busy: the longer your program was away, the more it takes with the next call.
 
-> **On the bench:** Change the pieces in `main`, and predict the output first. Try all four records in one piece. Then try one letter for each piece. The records must be the same each time. That is the test for every decoder, and the tests of the lab do exactly this to yours.
+> **On the bench:** Change the pieces in `main`, and predict the output first. Try all five records in one piece, the empty one too. Then try one letter for each piece. The records must be the same each time. That is the test for every decoder, and the tests of the lab do exactly this to yours.
 
 ## Check yourself
 

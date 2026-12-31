@@ -6,10 +6,13 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "nktest.hpp"
 #include "watchdog.hpp"
@@ -83,10 +86,31 @@ class Hub {
   nk::FrameDecoder decoder_;
 };
 
+// One receive may bring less than was sent. So the tests don't guess what your function has got:
+// this recv() stands in front of the real one and counts. It can also hand over small pieces.
+static struct {
+  int fd = -1;   // the node's end of the connection. All others are left alone
+  std::size_t largest_piece = SIZE_MAX;
+  std::size_t bytes = 0;
+  int calls = 0;
+} received;
+
+extern "C" ssize_t recv(int fd, void* data, std::size_t size, int flags) {
+  const bool ours = fd == received.fd;
+  const ssize_t count = ::recvfrom(fd, data, ours ? std::min(size, received.largest_piece) : size, flags, nullptr, nullptr);
+  if (ours) ++received.calls;
+  if (ours && count > 0) received.bytes += static_cast<std::size_t>(count);
+  return count;
+}
+
 // Your function on one end, a hub on the other, and no node program in between.
 struct Rig {
   Rig() : listener(nk::tcp_listen(0)), hub(nk::tcp_connect("127.0.0.1", nk::local_port(listener.get()))),
-          node(nk::tcp_accept(listener.get()).fd) {}
+          node(nk::tcp_accept(listener.get()).fd) {
+    received = {};
+    received.fd = node.get();
+  }
+  ~Rig() { received = {}; }
   nk::UniqueFd listener;
   Hub hub;
   nk::UniqueFd node;
@@ -97,7 +121,18 @@ struct Rig {
   bool turn() {
     const Watchdog dog("receive_and_answer() does not return. It should receive ONCE, answer what is\n"
                        "        complete, and return true, also if nothing is complete yet.");
-    return receive_and_answer(node.get(), decoder, session);
+    const int before = received.calls;
+    const bool result = receive_and_answer(node.get(), decoder, session);
+    const int calls = received.calls - before;
+    if (calls != 1) throw nktest::Failure{"one call of receive_and_answer() must receive once, and it received " + std::to_string(calls) + " times"};
+    return result;
+  }
+  // Sends, and calls your function until it has received all of it. How many calls that takes
+  // depends on your buffer, and every size is fine.
+  void deliver(ByteView data) {
+    const std::size_t end = received.bytes + data.size();
+    hub.send(data);
+    while (received.bytes < end) CHECK_EQ(turn(), true);
   }
 };
 
@@ -105,41 +140,51 @@ struct Rig {
 
 TEST_CASE("TODO 8: one frame in, one answer out") {
   Rig rig;
-  rig.hub.send(frames({hello()}));
-  CHECK_EQ(rig.turn(), true);
+  rig.deliver(frames({hello()}));
   CHECK_EQ(rig.hub.hear(), "Hello sentinel");
 }
 
-TEST_CASE("TODO 8: three frames in one receive get three answers at once") {
-  Rig rig;
-  rig.hub.send(frames({hello(), command("red on"), command("purple on")}));
-  CHECK_EQ(rig.turn(), true);
-  for (const char* expected : {"Hello sentinel", "Ack", "Error unknown command"}) {
-    const std::string got = rig.hub.hear(300ms);
-    if (got != expected) {
-      throw nktest::Failure{"three frames came with one receive, and one call must answer all of them.\n"
-                            "        Expected \"" + std::string(expected) + "\", got \"" + got +
-                            "\". Do you call next() until it returns nullopt?"};
+TEST_CASE("TODO 8: every frame that is complete is answered at once") {
+  const std::vector<Frame> sent{hello(), command("red on"), command("purple on")};
+  const std::vector<std::string> answers{"Hello sentinel", "Ack", "Error unknown command"};
+  // First as much as your buffer takes, then at most 20 bytes, so that a frame is cut.
+  for (const std::size_t largest_piece : {SIZE_MAX, std::size_t{20}}) {
+    Rig rig;
+    received.largest_piece = largest_piece;
+    const Bytes stream = frames(sent);
+    rig.hub.send(stream);
+    std::size_t answered = 0, complete = 0, end = 0;
+    while (received.bytes < stream.size()) {
+      CHECK_EQ(rig.turn(), true);
+      while (complete < sent.size() && end + nk::encode_frame(sent[complete]).size() <= received.bytes) {
+        end += nk::encode_frame(sent[complete]).size();
+        ++complete;
+      }
+      for (; answered < complete; ++answered) {
+        const std::string got = rig.hub.hear(300ms);
+        if (got == answers[answered]) continue;
+        throw nktest::Failure{"your function has received " + std::to_string(received.bytes) + " bytes by now, and with them " +
+                              std::to_string(complete) + " complete frame(s).\n        Answer " + std::to_string(answered + 1) +
+                              " should be \"" + answers[answered] + "\", got \"" + got +
+                              "\". Do you call next() until it returns nullopt?"};
+      }
     }
+    CHECK_EQ(rig.red.get(), true);
   }
-  CHECK_EQ(rig.red.get(), true);
 }
 
 TEST_CASE("TODO 8: half a frame is no answer and no error") {
   Rig rig;
   const Bytes stream = frames({hello()});
-  rig.hub.send(ByteView(stream).first(5));
-  CHECK_EQ(rig.turn(), true);
+  rig.deliver(ByteView(stream).first(5));
   CHECK_EQ(rig.hub.hear(100ms), "(no answer)");
-  rig.hub.send(ByteView(stream).subspan(5));
-  CHECK_EQ(rig.turn(), true);
+  rig.deliver(ByteView(stream).subspan(5));
   CHECK_EQ(rig.hub.hear(), "Hello sentinel");
 }
 
 TEST_CASE("TODO 8: false when the hub hangs up, also in the middle of a frame") {
   Rig rig;
-  rig.hub.send(ByteView(frames({hello()})).first(5));
-  CHECK_EQ(rig.turn(), true);
+  rig.deliver(ByteView(frames({hello()})).first(5));
   rig.hub.hang_up();
   CHECK_EQ(rig.turn(), false);
 }
@@ -148,8 +193,7 @@ TEST_CASE("TODO 8: errors are for the caller, and good frames in front are answe
   Rig rig;
   Bytes stream = frames({hello(), {MsgType::Ping, {'4', '2'}}});
   for (const std::uint8_t byte : nk::as_bytes("garbage!")) stream.push_back(byte);
-  rig.hub.send(stream);
-  CHECK_THROWS(rig.turn(), nk::ParseError);
+  CHECK_THROWS(rig.deliver(stream), nk::ParseError);
   CHECK_EQ(rig.hub.hear(), "Hello sentinel");
   CHECK_EQ(rig.hub.hear(), "Pong 42");
 }

@@ -353,9 +353,13 @@ TEST_CASE("lines: too long is refused, finished or not") {
   half_an_end.feed(nk::as_bytes("x"));
   CHECK_THROWS(half_an_end.next(), nk::ParseError);
 
+  nk::LineDecoder letters(4);            // three letters, but two bytes each
+  letters.feed(nk::as_bytes("\u00e9\u00e9\u00e9\n"));
+  CHECK_THROWS(letters.next(), nk::ParseError);
+
   nk::LineDecoder normal;                // the default limit is 4096
   normal.feed(nk::as_bytes(std::string(4096, 'x')));
-  expect(!normal.next(), "4096 characters are allowed by default");
+  expect(!normal.next(), "4096 bytes are allowed by default");
   normal.feed(nk::as_bytes("x"));
   CHECK_THROWS(normal.next(), nk::ParseError);
 }

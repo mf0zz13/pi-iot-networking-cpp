@@ -112,7 +112,7 @@ A good test for such a page: could somebody write the other side with nothing el
 | 6 | Pong | node | the same bytes as in the Ping |
 | 7 | Error | node | the reason, text |
 
-Text is UTF-8, without an end mark or a newline.
+Text is UTF-8, without an end mark or a newline. That is a rule for the sender. The receiver doesn't have to check it, and doesn't hang up because of it: a Hello counts whatever name it carries, and a Command with a text that isn't in the list below gets an Error. Whoever prints a text from outside has to expect any bytes in it.
 
 **Telemetry payload**
 
@@ -128,16 +128,16 @@ The node may have no correct time after a start. The hub must not rely on the ti
 
 **Conversation**
 
-1. The hub sends Hello first. The node answers with Hello. Before that, nothing else is allowed.
-2. Then the node sends Telemetry at once, and again about every 2 seconds.
+1. The hub speaks first, and its first message is Hello. The node sends nothing before that, and answers with Hello. The hub needn't wait for this answer: Commands and Pings may follow its own Hello at once.
+2. After its Hello the node sends a first Telemetry, and then one about every 2 seconds.
 3. The node answers every Command with Ack (done) or with Error (nothing was changed), and every Ping with Pong. Answers come in the order of the requests.
-4. Telemetry can arrive at any time after Hello, also between a request and its answer.
-5. Any other message from the hub, including a second Hello, breaks the rules.
+4. Telemetry can arrive at any time after the node's Hello, also between a request and its answer. The first one may come before or after the first answer.
+5. Any other message from the hub, including a second Hello, breaks the rules. The same holds for the node: after its Hello it sends only Telemetry, and one answer for each request.
 6. When the connection ends, the node switches all LEDs off.
 
-**Errors.** After a frame with a wrong magic, version, type or length, or a message that breaks the rules, the receiver closes the connection. It doesn't look for the next frame, and it sends nothing about it. An unknown command is no such error; see rule 3.
+**Errors.** After a frame with a wrong magic, version, type or length, or a message that breaks the rules of the conversation, the receiver closes the connection. It doesn't look for the next frame, and it sends nothing about it. An unknown command is no such error; see rule 3.
 
-**Limits.** Payload: 65536 bytes. The hub's Hello must be complete 5 seconds after connecting. The node hangs up if the hub accepts no data for 5 seconds.
+**Limits.** Payload: 65536 bytes. The hub's Hello must be complete 5 seconds after the node has begun to serve the connection. A hub that waits in the queue behind another one hasn't used up any of this time. The node also hangs up if it wants to send, and for 5 seconds the connection takes not one byte.
 
 **Security.** SNP has no password and no encryption. Use it only inside a network that you trust.
 
@@ -155,13 +155,14 @@ magic |v |t | length=6 | r  e  d     o  n
 - **The node listens, and the hub calls.** In module 07 the Pi called the laptop, and devices on the internet usually do it that way. Here the node is always on, and the hub is a program that you start when you need it. Whoever calls speaks first. The price: a router with NAT keeps calls from the internet out (module 06), so this works in your own network only.
 - **Unknown types are refused.** The length would allow you to skip them, and some protocols do that, so that old programs can live with new messages. We want to notice mistakes early. The price: a new type needs version 2, and all devices have to learn it.
 - **Rule 6 gives the LEDs a known state.** Whoever switched them on is gone. A device shouldn't go on doing something that nobody controls any more. For three LEDs that is right. A freezer should do the opposite, and go on cooling. So the page has to say it.
+- **The second limit is about a full pipe, and not about reading.** A hub that stops reading isn't noticed for a long time, because its kernel goes on accepting for it (module 07, lesson 10). We tried it with both ends on one machine: 88,248 Telemetry frames went in before the kernel refused. That is two days of readings. Only then would the 5 seconds begin.
 - **The paragraph on security is honest.** Magic and Hello keep out accidents. Whoever reaches the port can switch your LEDs. Encryption comes in module 16.
 
 > **Common mistake:** Describing only what happens when all goes well. Most quarrels between two programs are about the rest: an empty payload, the largest length, the order of the answers, and who hangs up after a mistake. About half of the page above is about such things.
 
 > **Pi 4B limit:** Two sentences on the page exist only because of your board. It has no clock with a battery, so the time isn't reliable. And it serves one hub at a time, because its server is still the simple one from module 08.
 
-> **On the bench:** Write down the bytes for `green off` with a pencil, header included, from the page alone. In the lab you send them to your node by hand.
+> **On the bench:** Write down the bytes for `green on` with a pencil, header included, from the page alone. In the lab you send them to your node by hand.
 
 ## Check yourself
 

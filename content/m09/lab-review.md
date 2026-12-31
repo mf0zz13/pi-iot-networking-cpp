@@ -1,6 +1,6 @@
 # Lab walkthrough: from bytes to a conversation
 
-Keep your own version open beside this text. If your tests pass and your code looks different, compare the reasons and not the letters. The complete solution is in `m09-framing/lab/solution`. The failure messages below are real: each wrong version was built and tested on a Pi 4B.
+Keep your own version open beside this text. If your tests pass and your code looks different, compare the reasons and not the letters. The complete solution is in `m09-framing/lab/solution`. The failure messages below are real: we built each wrong version and ran the tests on it.
 
 ## The idea behind it
 
@@ -45,7 +45,7 @@ Clear up, remember that the front is clean, lay down the new piece (lesson 11). 
 
 "One whole frame, then nullopt" still passes, because it takes a second `feed` to go wrong. That is why the tests feed the same conversation in so many different ways.
 
-**Without `erase`** every frame comes out right, and one test looks at the memory:
+**Without both lines**, so that `feed` only appends, every frame comes out right, and one test looks at the memory:
 
 ```text
   FAIL  frames: what was handed out does not stay in memory
@@ -53,6 +53,13 @@ Clear up, remember that the front is clean, lay down the new piece (lesson 11). 
 ```
 
 No user would ever have reported this one. Your device would have ended after a year or so.
+
+**Without `erase`, but with `consumed_ = 0`,** the old frames are at the front again, and `next` hands them out once more:
+
+```text
+  FAIL  frames: cut in two at every possible place
+        cut after byte 11: sent 5 frames, got 6
+```
 
 ## TODO 3 and 4: decode a frame
 
@@ -163,7 +170,7 @@ First the state, then the type. `ready_ = true` stands behind the check. The oth
 
 ```text
   FAIL  session: nothing works before Hello
-        test_session.cpp:39: rig.session.ready() was true, expected false
+        test_session.cpp:44: rig.session.ready() was true, expected false
 ```
 
 The unknown command *returns* a frame, and `default` *throws*. That is the line between the second and the third kind of wrong in lesson 12. If you throw for both, one typing mistake ends the conversation.
@@ -186,10 +193,12 @@ return true;
 Everything from this module meets in these lines. The version that people write first has an `if` where the `while` stands:
 
 ```text
-  FAIL  TODO 8: three frames in one receive get three answers at once
-        three frames came with one receive, and one call must answer all of them.
-        Expected "Ack", got "(no answer)". Do you call next() until it returns nullopt?
+  FAIL  TODO 8: every frame that is complete is answered at once
+        your function has received 42 bytes by now, and with them 3 complete frame(s).
+        Answer 2 should be "Ack", got "(no answer)". Do you call next() until it returns nullopt?
 ```
+
+The test counts what `recv` has handed over, so it knows which frames your function could answer. With a buffer of 32 bytes two of the three are complete after the first call, and that is just as right.
 
 With a hub that waits for each answer, you would never notice. One that sends two commands at once gets the second answer when it sends a third.
 
@@ -220,6 +229,10 @@ while (true) {
 
 The node has two jobs: a reading every two seconds, and an answer to every command at once. If it stood in `recv_some`, the readings would stop. So it waits with `poll` and a time limit, as you did for the button in module 03: "wake me when something comes, or when the next reading is due". The deadline for the Hello uses the same wait.
 
+`send_limit` belongs to `set_io_timeout`. It ends a `send` in which not one byte moves for five seconds. That happens when all buffers on the way are full, long after the hub has stopped reading.
+
+**One case has no clock.** We sent a Hello, then a header that announces 65,536 bytes, and then nothing. After 13 seconds this hub was still connected, and got its readings. The decoder is right, the frame may still come. And the node wants it so: a quiet hub is welcome. In memory it costs a limited amount. But it has the only place, and the next hub waits. That is the price of serving one at a time, and modules 12 and 13 are about it.
+
 This is what the node printed during the visit in "On the bench", step 1:
 
 ```text
@@ -233,7 +246,7 @@ SNP node on 127.0.0.1 port 7009
 [green] off
 ```
 
-> **Pi 4B limit:** Your decoder needs at most 192 KiB for a client, whatever the client sends (lesson 8). That is a result of this lab, and not a small one. In modules 12 and 13 many clients come at once, and you can work out beforehand what they cost.
+> **Pi 4B limit:** Your decoder needs about 200 KiB for a client that sends the largest frames, as long as you receive in small pieces and empty it after each one (lesson 8). That is a result of this lab, and not a small one. In modules 12 and 13 many clients come at once, and you can work out beforehand what they cost.
 
 ## Where this goes next
 

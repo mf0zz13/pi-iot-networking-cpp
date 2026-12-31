@@ -33,6 +33,8 @@ In SNP the Pi is the **node**. The program that calls it is the **hub**. The nod
 
 (`Ping / Pong` means: a Ping comes in, and a Pong goes out.)
 
+The picture is about what the *hub* may send. The node has its rules as well. Before the hub's Hello it sends nothing. After its own Hello it sends Telemetry whenever a reading is due, and one answer for each request.
+
 Why a Hello at all? It shows that the other side speaks SNP before the node sends anything. And both sides have a name then that they can write into their logs.
 
 ## Three kinds of wrong
@@ -52,6 +54,8 @@ The third line is the one that people get wrong. A typing mistake is no reason t
 ## See it in C++
 
 You write the node's side in the lab. Here is the **hub's** side, `demos/hub_conversation.cpp`. There are no sockets and no bytes in it, only the rules. They are easier to see that way, and easier to test.
+
+This hub is stricter with itself than SNP is. It waits for the node's Hello, and then for each answer, before it sends the next command. That is its own choice, and it keeps the program simple. The hub of the lab does the same.
 
 ```cpp
 // The hub's side of an SNP conversation, reduced to its rules. No sockets, no bytes:
@@ -79,6 +83,7 @@ class HubSession {
  public:
   HubState state() const { return state_; }
 
+  // Our own choice: SNP would also allow several commands before the first answer.
   void command_sent() {
     if (state_ != HubState::Idle) throw std::logic_error("one command at a time");
     state_ = HubState::WaitingForReply;
@@ -129,7 +134,7 @@ int main() {
 - With an `enum class` and warnings switched on, the compiler tells you if a `switch` has forgotten one of the values.
 - `received` asks for the state first, and then for the type. The first `if` deals with everything that can happen before the Hello, and it leaves the function in both cases.
 - Telemetry returns early and changes nothing. It is no answer to anything.
-- `command_sent` throws a `std::logic_error`, and not a `ParseError`. A second command before the answer would be a mistake in our own program (lesson 8).
+- `command_sent` throws a `std::logic_error`, and not a `ParseError`. SNP allows a second command before the answer. This hub has decided against it, so here it would be a mistake in our own program (lesson 8).
 
 ## Run it
 
@@ -159,27 +164,44 @@ text: At the top is the hub with its state and what it has received last. In the
   So the same command is right in one state and ends the call in the other, and with the Hello it is the other way round. The picture is a simulation.
 ```
 
+## A hub that doesn't wait
+
+Must a hub wait for the node's Hello before it sends a command? No. Its *own* Hello has to come first, and TCP keeps the order. We tried both with the node of the lab. This is what the two hubs sent and received:
+
+```text
+ waits for each answer     sends both at once
+ --> Hello                 --> Hello, Command red on
+ <-- Hello                 <-- Hello
+ --> Command red on        <-- Ack
+ <-- Telemetry             <-- Telemetry
+ <-- Ack
+```
+
+On the left, the node sent its first reading right after its Hello, before it received again. On the right it found both frames in one receive, answered both, and only then sent the reading. Both conversations keep to the rules. So a hub may not count on the first Telemetry coming before the first answer, nor on the opposite.
+
 ## A state with a clock
 
 "Waiting for Hello" has a weakness. A visitor who never says anything stays there for ever, and your node serves one hub at a time. You know the remedy from module 08, a time limit. And you know the visitor who got round it, by saying a little every three seconds (lesson 11 there).
 
-For this state there is a better clock. The node doesn't measure the pauses. It sets a **deadline** when the hub connects: in five seconds the Hello has to be here, *completely*. Whoever sends one byte a second has five bytes by then, and is thrown out all the same.
+For this state there is a better clock. The node doesn't measure the pauses. It sets a **deadline** when it begins to serve the hub, right after `tcp_accept`: in five seconds the Hello has to be here, *completely*. Whoever sends one byte a second has about five bytes by then, and is thrown out all the same.
+
+The clock can't begin earlier. A hub that calls while another one is being served waits in the queue. Its `connect` has succeeded (module 08, lesson 3), but the node doesn't know about it yet.
 
 > **Key term — deadline:** a point in time by which something has to be finished. A pause limit begins anew with each sign of life. A deadline doesn't.
 
-Why not a deadline for the whole conversation? Because an honest hub may stay for hours, to collect temperatures. The state says which clock fits.
+Why not a deadline for the whole conversation? Because an honest hub may stay for hours, to collect temperatures. The state says which clock fits. That has a price: after its Hello, a hub can also stop in the middle of a frame and stay. It costs the node a limited amount of memory (lesson 8), and its only place.
 
 > **Common mistake:** Setting the state before the check: `ready = true; if (type != Hello) throw …`. The exception does come. But whoever catches it and goes on using the object has one that believes the Hello has happened.
 
 > **Pi 4B limit:** The node sends "about every two seconds", and it means "about". Linux on your Pi is no real-time system (module 03). A reading may come late by a few milliseconds, or by more if the Pi is busy. A hub that hangs up after 2.001 seconds would be a mistake in the hub.
 
-> **On the bench:** In the demo, let the hub send its command *before* it has received the Hello. Who complains, and with which exception? Then decide which of the two sides made the mistake.
+> **On the bench:** In the demo, let the hub send its command *before* it has received the Hello. Which exception comes, and whose rule was broken: one of SNP, or one that this hub has made for itself?
 
 ## Check yourself
 
 1. A hub sends Hello and, without waiting for the answer, `red on`. Is that allowed?
 
-<details><summary>Answer</summary>Yes. The Hello comes first, and TCP keeps the order. The node may find both frames in one receive. That is why it calls <code>next()</code> until nullopt.</details>
+<details><summary>Answer</summary>Yes. The Hello comes first, and TCP keeps the order. The node may find both frames in one receive. That is why it calls <code>next()</code> until nullopt. The Ack may then come before the first Telemetry.</details>
 
 2. After the Hello, the hub sends a perfect Telemetry frame to the node. What does the node do?
 

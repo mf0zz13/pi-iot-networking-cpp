@@ -17,7 +17,7 @@ All commands of the lessons run in `~/course/code`. The breadboard stays as it i
 
 ## A tape without marks
 
-TCP is the paper tape from module 07. Everything that was typed comes out of the slot, complete and in order. Nothing on the tape shows where the writer paused.
+TCP is the paper tape from module 07. The bytes come out of the slot in the order in which they were typed, and none is missing in between. If the line breaks, the tape ends early (module 07, lesson 7). But nothing on it shows where the writer paused.
 
 > **Key term — message boundary:** the place in a stream of bytes where one message ends and the next begins. TCP doesn't transmit it. If your program needs it, your program has to put it into the bytes.
 
@@ -142,7 +142,7 @@ Three ideas come to everybody. Hold each of them against the four scenes:
 | Idea | Helps in | Fails in |
 |---|---|---|
 | Sleep a little between the sends | scene 2, if the device is busy for a shorter time than you sleep | scene 2 with a longer wait, scene 4 |
-| Make the receive buffer larger | scene 3, a little | scene 2, scene 4 |
+| Make the receive buffer larger | none: scene 3 becomes a second scene 2 | scenes 2, 3 and 4 |
 | Wait for the answer before you send the next command | scenes 2 and 3 | scene 4 |
 
 The third idea is a good one, and many protocols work that way. If the next command isn't sent before the answer is there, two commands are never on the way together. But one command can still arrive in parts. And it needs a partner who answers everything. Our device will send temperatures every two seconds without being asked, and it shouldn't have to wait for permission.
@@ -174,7 +174,7 @@ You will build the last two. Lessons 2 to 4 are about the end mark, and lessons 
 
 2. You make the receive buffer 64 KiB, so that every message fits. Which scenes still fail?
 
-<details><summary>Answer</summary>Scenes 2 and 4. Several messages can still arrive glued together, and one message can still arrive in parts. <code>recv_some</code> returns what is there. It doesn't wait until the buffer is full.</details>
+<details><summary>Answer</summary>Scenes 2, 3 and 4. In scene 3 the pieces aren't cut any more, but now all 24 bytes come with one receive, as in scene 2, and it is still 0 of 3. In scene 4 one message still arrives in parts. <code>recv_some</code> returns what is there. It doesn't wait until the buffer is full.</details>
 
 3. Why is scene 1 dangerous, although it obeys all three commands?
 

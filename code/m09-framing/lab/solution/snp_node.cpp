@@ -22,8 +22,8 @@
 using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 
-constexpr std::chrono::milliseconds hello_limit = 5s;        // the whole Hello must be here by then
-constexpr std::chrono::milliseconds send_limit = 5s;         // a hub that never reads may not stay
+constexpr std::chrono::milliseconds hello_limit = 5s;        // for the whole Hello, from the start of serve()
+constexpr std::chrono::milliseconds send_limit = 5s;         // for a send in which not one byte moves
 constexpr std::chrono::milliseconds reading_interval = 2s;
 
 // Receives once, and answers every frame that is complete now. Returns false if the hub has hung

@@ -135,7 +135,15 @@ text: At the top is the tape with nine bytes. Lines above it show which bytes be
 You could also keep the end mark:
 
 - **Write numbers as text.** `10.0` has no `0a` in it. Many protocols do that, and for small devices it is often a good decision. It costs more bytes, and both sides have to turn text into numbers.
-- **Replace the forbidden byte.** Send some other pair of bytes whenever an `0a` comes up, and turn it back at the other end. Some protocols do that, too. Both sides have to look at every byte.
+- **Replace the forbidden byte.** Choose one byte as a signal, say `1b`. For each `0a` in the message send `1b 6e`, **and for each `1b` send `1b 1b`**. The other end turns both back. Some protocols do that, too. Both sides have to look at every byte.
+
+The second half of that rule is easily forgotten. Without it, two different messages look the same on the way, and nobody can turn them back:
+
+```text
+ message          0a 1b 6e         1b 6e 0a
+ only 0a replaced 1b 6e 1b 6e      1b 6e 1b 6e
+ 1b replaced, too 1b 6e 1b 1b 6e   1b 1b 6e 1b 6e
+```
 
 So which one do you take?
 
@@ -156,7 +164,7 @@ Neither is better in general. If a person is at one end, take lines. For reading
 
 1. Somebody sends the length as **text**, and then the message: `2`, then the two bytes. What is still missing?
 
-<details><summary>Answer</summary>The end of the number. Is it <code>2</code>, or the beginning of <code>25</code>? A number as text needs an end mark itself. That is why we send it as a number with a fixed size.</details>
+<details><summary>Answer</summary>The end of the number. Is it <code>2</code>, or the beginning of <code>25</code>? A number that may have one digit or several needs an end mark itself. Always three digits, <code>002</code>, would do as well: that is a fixed size, and so is our one byte.</details>
 
 2. A length prefix has one byte. How long can a message be?
 
@@ -164,7 +172,7 @@ Neither is better in general. If a person is at one end, take lines. For reading
 
 3. One byte gets lost in the middle of a stream with lengths. What happens to the messages after that? (TCP doesn't let it happen, but a mistake in a sender does.)
 
-<details><summary>Answer</summary>Everything behind it is read wrongly. The reader takes one byte too many, and then takes some ordinary byte for a length. With an end mark you would be right again at the next one. Lesson 10 is about that.</details>
+<details><summary>Answer</summary>Nobody can say, and that is the trouble. Take the <code>09</code> out of our tape. The reader takes <code>00 02</code> for the first reading, and then the <code>0a</code> for a length, and waits for ten bytes. It may hit a true boundary again by accident, and read a later message correctly. But it can't know that. With an end mark you would be right again at the next one, for certain. Lesson 10 is about that.</details>
 
 ## Recap
 

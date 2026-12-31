@@ -11,275 +11,314 @@
   ],
   "findings": [
     {
-      "id": "09-01", "severity": "blocker", "status": "open",
+      "id": "09-01", "severity": "blocker", "status": "fixed",
       "where": "content/m09/08-an-order-from-a-stranger.md:83–92,115; lab-review.md:236; quiz.json Q2",
       "claim": "The module teaches a measured 192 KiB example as an upper bound per client, but the decoder has no such guarantee.",
       "evidence": "The table says 'At most'; the walkthrough says 'whatever the client sends'. Lab rule 3 accepts any feed size; framing.hpp:47–52 inserts the entire piece, and :71–73 copies the payload while the vector is still live. Even with the node's 2048-byte chunk limit, logging operator new sizes in a C++20 probe around feed/next for one valid 65536-byte Ping cut as 1, 32 × 2048, 7 gave '1 2049 4098 8194 16386 32770 65538 131074 65536  final buffer+copy=196610 vs 196608'. Equal 2048-byte pieces gave 196608. A single feed of several frames need not fit either. Haiku: 'I had to trust the number, and quiz question 2 depends on it.'",
-      "suggestion": "Call this a measured example with its chunking, allocator and exclusions; give Q2 an explicit capacity. Bound actual waiting bytes separately: up to 65543 unfinished bytes plus the next bounded receive when drained each time. Capacity, temporary allocations and other connection costs are different quantities."
+      "suggestion": "Call this a measured example with its chunking, allocator and exclusions; give Q2 an explicit capacity. Bound actual waiting bytes separately: up to 65543 unfinished bytes plus the next bounded receive when drained each time. Capacity, temporary allocations and other connection costs are different quantities.",
+      "response": "Reproduced with an operator new that logs: one 65536-byte frame in 2048-byte pieces peaks at 196608 bytes, with a first piece of 1 byte at 196612, four such frames in one feed at 327712. Lesson 8 now bounds the waiting bytes (65,543 + one receive of 2048 = 67,591), explains why a growing vector holds two blocks for a moment, shows 192 KiB as a measurement with its cutting, and names what it does not promise. 'Reckon with 200 KiB' replaces 'at most' there, in the bench task and in the walkthrough. Quiz Q2 states the capacity and the growth."
     },
     {
-      "id": "09-02", "severity": "blocker", "status": "open",
+      "id": "09-02", "severity": "blocker", "status": "fixed",
       "where": "code/m09-framing/lab/tests/test_snp_node.cpp:86–125,147–155; content/m09/lab.md:55–57,116–118",
       "claim": "The grader assumes one TCP send becomes one complete receive and can reject a correct TODO 8 for doing exactly one read.",
       "evidence": "Rules 15–16 require one recv_some and answers for frames 'complete now'; starter/snp_node.cpp:33–37 specifies no minimum chunk. Rig uses real TCP. The test sends 42 bytes, calls turn() once, and declares 'three frames came with one receive'. Recompiled test_snp_node.cpp against a scratch solution changing only chunk from 2048 to 32: 'Expected \"Error unknown command\", got \"(no answer)\". Do you call next() until it returns nullopt?' and '7/8 passed'. The while loop was unchanged. The last frame could not be complete. A large buffer alone doesn't guarantee a full TCP read either.",
-      "suggestion": "Make the unit test control the bytes returned by recv_some or test draining a known piece separately from live TCP. Keep an integration test that permits short reads and a diagnostic that distinguishes short input from failing to drain."
+      "suggestion": "Make the unit test control the bytes returned by recv_some or test draining a known piece separately from live TCP. Keep an integration test that permits short reads and a diagnostic that distinguishes short input from failing to drain.",
+      "response": "Reproduced. test_snp_node.cpp now puts its own recv() in front of the real one (as module 07's tests do). It counts the bytes handed over, works out which frames they complete, and expects exactly those answers after each call. A second pass hands over at most 20 bytes at a time. The message says how many bytes and frames had arrived. Correct solutions with buffers of 32, 7 and 1 bytes pass 8/8; `if` instead of `while` still fails, and so does receiving twice (new message). Lab rule 15 says that the buffer size is free and that a receive may be short. The walkthrough shows the new failure text from a real run."
     },
     {
-      "id": "09-03", "severity": "blocker", "status": "open", "from": "second reader",
+      "id": "09-03", "severity": "blocker", "status": "fixed", "from": "second reader",
       "where": "content/m09/13-the-page-that-settles-it.md:140; quiz.json Q11; code/m09-framing/lab/{starter,solution}/snp_node.cpp, send_limit",
       "claim": "A five-second socket I/O timeout does not disconnect the hub five seconds after its application stops reading.",
       "evidence": "The specification says 'The node hangs up if the hub accepts no data for 5 seconds.' The code comments 'a hub that never reads may not stay' but calls set_io_timeout. nk/tcp.hpp:61–72 says 'a send or receive that makes no progress' and 'the kernel has it, not that the peer has read it'. On NK_SIM=1 loopback I sent Hello, did not read for 6.4 s, then sent Ping(ab). The same socket returned types [1, 3, 3, 3, 3, 6], ending in Pong(ab).",
-      "suggestion": "Describe the blocked send with no progress, not a timer on peer reads or a total deadline on send_all. Keep it separate from the Hello deadline."
+      "suggestion": "Describe the blocked send with no progress, not a timer on peer reads or a total deadline on send_all. Keep it separate from the Hello deadline.",
+      "response": "Reproduced: after 6.4 s without reading, the same socket got Hello, four readings and the Pong. Specification, both snp_node.cpp comments and quiz Q11 now speak of a send in which not one byte moves for 5 s. Lesson 13 adds a measurement: 88,248 Telemetry frames went into the buffers before the kernel refused, two days of readings. The walkthrough says the same beside the loop."
     },
     {
-      "id": "09-04", "severity": "blocker", "status": "open",
+      "id": "09-04", "severity": "blocker", "status": "fixed",
       "where": "content/m09/12-who-may-speak-now.md:54,82–85,176–182; 13-the-page-that-settles-it.md:131–134; quiz.json Q12",
       "claim": "The rules do not consistently tell a hub whether it may send a Command before receiving the node's Hello or what that means for the first Telemetry.",
       "evidence": "Lesson 12 explicitly answers 'Yes' to sending without waiting. Its demo, presented as 'only the rules', threw std::logic_error 'one command at a time' when I did the bench edit. Rule 1 says 'The node answers with Hello. Before that, nothing else is allowed.' test_snp_node.cpp:113–125 requires glued Hello and Commands to work. On loopback a single write with Hello + red on got [1, 2, 3] (Hello, Ack, Telemetry); the supplied hub waited and got Hello, Telemetry, Ack. snp_node.cpp:36–38 drains the whole piece before :61–67 sends the first reading. Q12 says 'It is on its way before the command has arrived'; the code orders processing, not wire arrival.",
-      "suggestion": "State the protocol's allowed order in each direction, distinguish the example hub's stricter local policy, and show the two traces. Keep Q12 scoped to the waiting hub."
+      "suggestion": "State the protocol's allowed order in each direction, distinguish the example hub's stricter local policy, and show the two traces. Keep Q12 scoped to the waiting hub.",
+      "response": "Reproduced both orders. Rule 1 now says that the hub needn't wait for the node's Hello; rules 2 and 4 say that the first Telemetry may come before or after the first answer. This describes what the node and its test always did; nothing on the wire has changed. Lesson 12 has a new section with the two recorded conversations side by side, and says that the demo's 'one command at a time' is the hub's own choice (text, code comment, bench task). Q12 is about the waiting hub, and its explanation is about the order in which the node works."
     },
     {
-      "id": "09-05", "severity": "blocker", "status": "open",
+      "id": "09-05", "severity": "blocker", "status": "fixed",
       "where": "content/m09/05-at-ten-degrees-it-breaks.md:135–138, 'Replace the forbidden byte'",
       "claim": "Replacing only the delimiter with a pair of bytes loses information when that pair can itself occur in the payload.",
       "evidence": "The recipe says 'Send some other pair of bytes whenever an 0a comes up, and turn it back at the other end.' Tested b.replace(b'\\x0a', b'\\x1b\\x6e') plus LF: both 0a 1b 6e and 1b 6e 0a encoded as 1b 6e 1b 6e 0a. There is no unique inverse.",
-      "suggestion": "Escape the escape byte as well and show both round trips, or leave this as a named alternative rather than an incomplete recipe."
+      "suggestion": "Escape the escape byte as well and show both round trips, or leave this as a named alternative rather than an incomplete recipe.",
+      "response": "Reproduced. Lesson 5 now escapes the escape byte as well (1b -> 1b 1b) and shows both messages with and without that rule. Checked in a script: every string of up to five bytes over 0a, 1b, 6e, 41 comes back. Quiz Q3 asks about it."
     },
     {
-      "id": "09-06", "severity": "major", "status": "open",
+      "id": "09-06", "severity": "major", "status": "fixed",
       "where": "content/m09/09-not-yet-or-never.md:11–17,37,161–163,175; 06-eight-bytes-in-front.md:30",
       "claim": "The definition makes 'not yet' mean more bytes could repair the prefix, while the actual decoder deliberately withholds judgment on impossible short prefixes.",
       "evidence": "'It is invalid if no more bytes can' maps to ParseError in the table. But line 37 says a GE prefix waits for byte eight; even the exercise's type 09 gets 'not yet' at six bytes. My solution probe returned 'GE -> nullopt'. Lesson 6 says the decoder sees the stranger 'after two bytes'. Luna: 'I had to reread why a short header is always ... not yet ... even when the bytes already look wrong'.",
-      "suggestion": "Separate could detect from chooses to check. Define nullopt as no complete frame and no error reported yet, including a deferred check."
+      "suggestion": "Separate could detect from chooses to check. Define nullopt as no complete frame and no error reported yet, including a deferred check.",
+      "response": "Reproduced (GE -> nullopt). Lesson 9 separates what is true about the bytes from what the decoder says and when it looks; the table has four rows, and nullopt is defined as 'no complete frame, and nothing found wrong so far'. Recap, answer 1 and the text of the visual follow. Lesson 6 no longer says that the decoder sees it after two bytes."
     },
     {
-      "id": "09-07", "severity": "major", "status": "open",
+      "id": "09-07", "severity": "major", "status": "fixed",
       "where": "content/m09/09-not-yet-or-never.md:169–171, Check yourself 3",
       "claim": "Eight good header bytes do not necessarily leave the decoder waiting for a payload.",
       "evidence": "The answer says '\"not yet\" is true, and it stays true'. Lesson 6:145 explicitly allows a Ping of length 0. With 4e 4b 01 05 00 00 00 00 my FrameDecoder probe printed 'empty Ping -> frame'.",
-      "suggestion": "Specify a positive declared length or ask for both cases."
+      "suggestion": "Specify a positive declared length or ask for both cases.",
+      "response": "Reproduced (an empty Ping is returned at once). The question now announces 5 bytes of payload, and the answer mentions length 0."
     },
     {
-      "id": "09-08", "severity": "major", "status": "open",
+      "id": "09-08", "severity": "major", "status": "fixed",
       "where": "content/m09/12-who-may-speak-now.md:164–168; 13-the-page-that-settles-it.md:140; quiz.json Q10; code/m09-framing/lab/solution/snp_node.cpp:52–67,88–93",
       "claim": "The Hello deadline starts when the node begins serving the accepted connection, not when the hub connects.",
-      "evidence": "Lesson 13: 'complete 5 seconds after connecting'. Module 08 lesson 10:204 has B connected but still queued. Here serve sets Clock::now() + hello_limit after accept. With one active hub and a second connected on loopback, I waited over six seconds before sending the second Hello, closed the first and got '1 8 b\u0027sentinel\u0027' on the second. The time check is also before wait_for_data, not a timestamp on the final byte.",
-      "suggestion": "Name the event the implementation can observe and distinguish it from connect returning on a queued client."
+      "evidence": "Lesson 13: 'complete 5 seconds after connecting'. Module 08 lesson 10:204 has B connected but still queued. Here serve sets Clock::now() + hello_limit after accept. With one active hub and a second connected on loopback, I waited over six seconds before sending the second Hello, closed the first and got '1 8 b'sentinel'' on the second. The time check is also before wait_for_data, not a timestamp on the final byte.",
+      "suggestion": "Name the event the implementation can observe and distinguish it from connect returning on a queued client.",
+      "response": "Reproduced with a second hub that queued for 6.2 s and was then served. Lesson 12, the specification, the code comment and Q10 now count from the moment the node begins to serve the connection, and say that a queued hub has used none of it."
     },
     {
-      "id": "09-09", "severity": "major", "status": "open",
+      "id": "09-09", "severity": "major", "status": "fixed",
       "where": "code/m09-framing/lab/{starter,solution}/snp_hub.cpp:50–66; content/m09/12-who-may-speak-now.md:87–101; 13-the-page-that-settles-it.md:138",
       "claim": "The supplied hub does not enforce the conversation state machine taught as the hub's rules.",
       "evidence": "The demo throws 'expected Hello first' and allows Ack/Error only in WaitingForReply. The specification tells a receiver to close on a rule violation. The lab hub prints each frame and sets may_continue for any Hello, Ack or Error, without checking state: even an Ack instead of the initial Hello advances to the first command. An unexpected type goes through print's default and the loop continues.",
-      "suggestion": "Apply the taught checks in the given hub or explicitly identify it as a partial diagnostic client and state the missing checks."
+      "suggestion": "Apply the taught checks in the given hub or explicitly identify it as a partial diagnostic client and state the missing checks.",
+      "response": "The given hub now has the HubSession of lesson 12 and closes on a broken rule. Run against fake nodes: Ack or Telemetry before Hello, an Ack without a request, a Ping, and a second Hello each end it with 'expected Hello first' or 'message not allowed here', exit 1. Against the real node its output is as printed in the lab. Same file in starter and solution. Rule 5 names what the node may send."
     },
     {
-      "id": "09-10", "severity": "major", "status": "open",
+      "id": "09-10", "severity": "major", "status": "fixed",
       "where": "content/m09/13-the-page-that-settles-it.md:107–115,138; lab.md:50–51; code/m09-framing/lab/solution/snp_session.hpp:52–64",
       "claim": "The specification mandates UTF-8 text without a newline but the node and lab rules treat any Hello payload as a valid name.",
       "evidence": "Lesson 13 calls Hello 'the sender's name, text', defines text as 'UTF-8, without an end mark or a newline' and says to close on a message breaking the rules. Rule 13 in the lab requires a Hello reply based on type. handle checks only frame.type, sets ready_ and returns Hello without looking at frame.payload at all. A name containing a newline thus has conflicting verdicts.",
-      "suggestion": "Distinguish sender requirements from what this receiver validates and define the disposition of malformed text versus an unknown command."
+      "suggestion": "Distinguish sender requirements from what this receiver validates and define the disposition of malformed text versus an unknown command.",
+      "response": "The specification now says that UTF-8 without a newline binds the sender, that a receiver needn't check it, that a Hello counts whatever name it carries, and that an unknown command text gets an Error. Lab rule 13 says so too, and test_session checks an empty name, one with a newline and one that is no UTF-8."
     },
     {
-      "id": "09-11", "severity": "major", "status": "open",
+      "id": "09-11", "severity": "major", "status": "fixed",
       "where": "content/m09/01-marks-of-your-own.md:145,175–177, Check yourself 2",
       "claim": "Increasing the buffer also leaves scene 3 failing, although the key lists only scenes 2 and 4.",
       "evidence": "Scene 3 is the same busy receiver as scene 2 with a 10-byte buffer. Rebuilt glued_messages.cpp with the scene 3 argument false, 65536 instead of false, 10: '[red ongreen offyellow on]' then 'obeyed: 0 of 3'. It becomes scene 2, not a working receiver.",
-      "suggestion": "Name all failing runs and explain which failure modes remain distinct."
+      "suggestion": "Name all failing runs and explain which failure modes remain distinct.",
+      "response": "Corrected in the table (helps nowhere: scene 3 becomes a second scene 2) and in answer 2 (scenes 2, 3 and 4)."
     },
     {
-      "id": "09-12", "severity": "major", "status": "open",
+      "id": "09-12", "severity": "major", "status": "fixed",
       "where": "content/m09/02-a-table-for-the-pieces.md:59,87; 08-an-order-from-a-stranger.md:133; lab.md:34",
       "claim": "The module conflates not judging the input with feed being unable to fail, leaving readers with the mistaken idea that no memory is reserved before validation.",
       "evidence": "Lesson 2: 'It can't fail' for table_ += piece. Forcing the next allocation to fail when feeding a string beyond small-string storage gave 'RecordDecoder feed threw bad_alloc'. Haiku explained back 'before any memory is reserved'; Luna wrote 'before waiting for or storing the payload'. In framing.hpp:52,68, feed inserts the whole receive, possibly including payload, before next checks length. Lab rule 3 correctly qualifies 'because of what they say'.",
-      "suggestion": "Say feed may allocate for actual bytes; never allocate or wait on the strength of an unchecked advertised length."
+      "suggestion": "Say feed may allocate for actual bytes; never allocate or wait on the strength of an unchecked advertised length.",
+      "response": "Reproduced (feed threw std::bad_alloc). Lesson 2 says that no content can make feed fail, but that it needs memory. The recap of lesson 8 says: compare before you make room or wait for that many bytes; what has really arrived is stored in any case."
     },
     {
-      "id": "09-13", "severity": "minor", "status": "open",
+      "id": "09-13", "severity": "minor", "status": "fixed",
       "where": "content/m09/02-a-table-for-the-pieces.md:119–128,137; visuals/while-or-if.html, step 3",
       "claim": "The bench asks for four records instead of five and the fallback misses a difference already visible on the second piece.",
       "evidence": "The caption says 'Four pieces, five records'; the bench says 'all four records'. Feeding the concatenation returned [red on], [green off], [], [yellow on], [blink]. The text says 'If, steps 1 to 3: the same as before.' At settled step 3, while shows 'I need more' after an extra next(), if shows 'a record'. The handed-out list is the same, the last answer is not.",
-      "suggestion": "Count the empty record and distinguish equal output so far from equal calls."
+      "suggestion": "Count the empty record and distinguish equal output so far from equal calls.",
+      "response": "The bench task asks for five records with the empty one. The description of 'if' names the missing last question, and the status line of the visual says 'the same record has come out'. Browser check run again."
     },
     {
-      "id": "09-14", "severity": "major", "status": "open",
+      "id": "09-14", "severity": "major", "status": "fixed",
       "where": "content/m09/03-two-ways-to-end-a-line.md:134–148, On the bench",
       "claim": "The printed order runs both senders before either single-use listener is ready.",
       "evidence": "Lines 137–138 list both window B pipelines; only at 142 and 145 are the nc -N -l 9000 commands shown. In a clean loopback namespace both printed senders exited 1 in that order. Running A first, then B, restarting A, then B with -C produced the expected 00000b and 00000c lengths.",
-      "suggestion": "Interleave A1, B1, A2, B2, explicitly saying to leave A waiting each time."
+      "suggestion": "Interleave A1, B1, A2, B2, explicitly saying to leave A waiting each time.",
+      "response": "Reproduced (exit 1 without a listener). The exercise now goes A, B, A again, B with -C, and says each time that A must be waiting."
     },
     {
-      "id": "09-15", "severity": "minor", "status": "open", "from": "second reader",
+      "id": "09-15", "severity": "minor", "status": "fixed", "from": "second reader",
       "where": "content/m09/03-two-ways-to-end-a-line.md:74–75,88,122,158",
       "claim": "Printing the raw trailing carriage return followed by the diagnostic does not display red on beside unknown command as promised.",
       "evidence": "Line 88 correctly says 'the cursor jumps to the left, and the rest is written over the beginning of the line'; line 122 says 'you read red on on your screen, and beside it unknown command'. In a fresh tmux pane, printf '[red on\\r] unknown command\\n' followed by capture-pane showed '] unknown command'.",
-      "suggestion": "Distinguish printing the word alone from following the raw CR with more text, and keep visible() for the unambiguous comparison."
+      "suggestion": "Distinguish printing the word alone from following the raw CR with more text, and keep visible() for the unambiguous comparison.",
+      "response": "Reproduced in tmux: '] unknown command'. The text separates printing the line alone from printing something behind it, and check question 2 uses exactly this symptom."
     },
     {
-      "id": "09-16", "severity": "major", "status": "open",
+      "id": "09-16", "severity": "major", "status": "fixed",
       "where": "content/m09/03-two-ways-to-end-a-line.md:142,145, listener commands",
       "claim": "Security question: should this two-window local exercise use a wildcard listener when both senders explicitly use loopback?",
-      "evidence": "The lesson prints 'nc -N -l 9000' twice with senders addressed to 127.0.0.1. The analogous m08/02-any-free-port.md:123 specifies 'nc -l 127.0.0.1 9000'; m08/06-through-the-tunnel.md:3 distinguishes loopback from 0.0.0.0. For checker decision."
+      "evidence": "The lesson prints 'nc -N -l 9000' twice with senders addressed to 127.0.0.1. The analogous m08/02-any-free-port.md:123 specifies 'nc -l 127.0.0.1 9000'; m08/06-through-the-tunnel.md:3 distinguishes loopback from 0.0.0.0. For checker decision.",
+      "response": "Both listeners are now bound to 127.0.0.1, as in module 08. Ran both ways: lengths 0b and 0c. For the checker to decide."
     },
     {
-      "id": "09-17", "severity": "major", "status": "open",
+      "id": "09-17", "severity": "major", "status": "fixed",
       "where": "content/m09/04-the-line-that-never-ends.md:61–66,134–147,163–165; code/m09-framing/demos/endless_line.cpp:17–28",
       "claim": "The lesson's early-checking decoder commits the CR counting mistake the page warns against, with no indication it is LF-only.",
       "evidence": "LineTable compares newline or table_.size() directly to max_line_ and returns substr(0, newline). The exercise promises wait, then abcd for abcd\\r followed by LF at limit four. Compiled the demo class and the lab decoder against that example: 'demo first: line too long', 'solution first: 0', 'second: abcd'.",
-      "suggestion": "Label the demonstration as simplified and explicitly bridge it to both line endings, or use the stated CR rule in the example."
+      "suggestion": "Label the demonstration as simplified and explicitly bridge it to both line endings, or use the stated CR rule in the example.",
+      "response": "Labelled as simplified in the code and in the first bullet, with a pointer to the section that adds the carriage return. Answer 2 says that this LineTable would refuse the example. I did not put the full rule into the demo, because that would be TODO 6 of the lab."
     },
     {
-      "id": "09-18", "severity": "major", "status": "open",
+      "id": "09-18", "severity": "major", "status": "fixed",
       "where": "content/m09/lab.md:45, requirement 11; 04-the-line-that-never-ends.md:128–151",
       "claim": "The line limit is expressed in characters even though the lab rejects by byte count.",
       "evidence": "The requirement says 'more than max_line characters'. m04/09-bytes-as-text.md:22 distinguishes UTF-8 letters from bytes. In nk/framing.hpp:95–100 the comparison uses string_view::size(); feeding the UTF-8 string ééé followed by LF to LineDecoder(4) produced 'line too long' for three letters.",
-      "suggestion": "Give the limit in bytes excluding the permitted terminator."
+      "suggestion": "Give the limit in bytes excluding the permitted terminator.",
+      "response": "Reproduced. The limit is in bytes in lab rule 11, in lesson 4 and in the test's message; both texts say that é has two. A new check feeds three é to LineDecoder(4)."
     },
     {
-      "id": "09-19", "severity": "minor", "status": "open",
+      "id": "09-19", "severity": "minor", "status": "fixed",
       "where": "content/m09/04-the-line-that-never-ends.md:151, 'Which number?'",
       "claim": "Fourteen is the longest canonical spelling, not the longest command accepted by the previous LED server.",
       "evidence": "'The longest command of your LED server has 14 characters' versus m08/lab.md:54 'There may be several spaces between the words.' For example, len('led   yellow  off') = 17; m08/lab.md:19 limits the bytes before LF to 128, including CR.",
-      "suggestion": "Qualify the 14 as using exactly one space and contrast the old CR accounting with the new rule."
+      "suggestion": "Qualify the 14 as using exactly one space and contrast the old CR accounting with the new rule.",
+      "response": "Qualified with one space between the words, and the old counting of the \\r is contrasted with the new rule."
     },
     {
-      "id": "09-20", "severity": "minor", "status": "open",
+      "id": "09-20", "severity": "minor", "status": "fixed",
       "where": "content/m09/05-at-ten-degrees-it-breaks.md:157–159, Check yourself 1",
       "claim": "A textual length needs a known boundary but does not necessarily need an end mark.",
       "evidence": "The answer says 'A number as text needs an end mark itself'. Lesson 1:158 already gives 'fixed size' as a boundary. An agreed three decimal digits such as 002 followed by ab identifies both fields without an end mark.",
-      "suggestion": "Restrict the answer to a variable number of digits with no other framing rule."
+      "suggestion": "Restrict the answer to a variable number of digits with no other framing rule.",
+      "response": "The answer is about numbers with one digit or several, and names three fixed digits as another way out."
     },
     {
-      "id": "09-21", "severity": "major", "status": "open",
+      "id": "09-21", "severity": "major", "status": "fixed",
       "where": "content/m09/05-at-ten-degrees-it-breaks.md:165–167, Check yourself 3",
       "claim": "Losing a byte removes the guarantee of synchronization, not the possibility of reading a later message correctly.",
       "evidence": "'Everything behind it is read wrongly.' Tested a loop taking the first byte as n, then the next n bytes, then repeating. For 01 41 01 00 01 43 it returned 'A', 00, 'C'. Removing 41 gave 01, empty, 'C'. The last message was still decoded correctly.",
-      "suggestion": "Say the receiver can be out of step indefinitely and cannot tell whether it has landed on a true boundary."
+      "suggestion": "Say the receiver can be out of step indefinitely and cannot tell whether it has landed on a true boundary.",
+      "response": "Reproduced. The answer walks through our own tape without the 09, and says that the reader may hit a true boundary by accident but can't know it."
     },
     {
-      "id": "09-22", "severity": "minor", "status": "open",
+      "id": "09-22", "severity": "minor", "status": "fixed",
       "where": "content/m09/06-eight-bytes-in-front.md:30,79–88,109,129",
       "claim": "Removing just the magic check does not make this decoder wait for 754 MiB of HTTP data.",
       "evidence": "Line 129 says 'A receiver without magic would sit there and wait for 754 MiB.' In judge, after the first two bytes the version must be 1; the demo's GET prefix has T (54 hex) there, then a space where the type should be. The separate meet calculation on line 109 explicitly models a receiver reading 'nothing but a length'.",
-      "suggestion": "Use 'if it trusted only the last four bytes without checking the header or a limit' in the conclusion too."
+      "suggestion": "Use 'if it trusted only the last four bytes without checking the header or a limit' in the conclusion too.",
+      "response": "Both sentences are now about a receiver that believes the length and checks nothing else."
     },
     {
-      "id": "09-23", "severity": "major", "status": "open",
+      "id": "09-23", "severity": "major", "status": "fixed",
       "where": "content/m09/07-a-frame-under-the-pencil.md:65–80,89,107; code/m09-framing/demos/decode_by_hand.cpp",
       "claim": "The walkthrough identifies the wrong read as failing on its own short Telemetry example and mislocates the bytes of the unbounded read.",
       "evidence": "Line 89 says 'If the payload is shorter than its fields need, u64() throws.' Line 107 uses 10 payload bytes and says the value comes from the next header. A 10-byte ByteReader probe printed 'u64 succeeded, 2 left' then 'u32: message ends too early'. With a single unbounded reader and more bytes available, two bytes of the four-byte value still come from this payload and only two from the next header.",
-      "suggestion": "Walk the 10-byte case through both readers with offsets, including the distinction between a short outer message and a short inner field."
+      "suggestion": "Walk the 10-byte case through both readers with offsets, including the distinction between a short outer message and a short inner field.",
+      "response": "Reproduced both readers. The text separates a short frame (bytes(length) throws) from a short payload (a read from `payload` throws), and walks through the 10 bytes: u64 works, u32 throws. With one reader the value is 00 00 4e 4b, 20.043 degrees, from two bytes of its own and two of the next header."
     },
     {
-      "id": "09-24", "severity": "major", "status": "open",
+      "id": "09-24", "severity": "major", "status": "fixed",
       "where": "content/m09/07-a-frame-under-the-pencil.md:29,67–80; code/m09-framing/demos/decode_by_hand.cpp",
       "claim": "The sample tells students to check the header but silently interprets any type as Telemetry.",
       "evidence": "'How to read the payload depends on the type' and 'Check it before believing any of it.' Changed only type 03 to 04 in the scratch demo, rebuilt and ran: 'type 4, payload of 23 bytes', 'temperature = 21.618 at 1798087332387', '0 bytes left over', exit 0. Lesson 6 names 4 Command.",
-      "suggestion": "Require type 3 before the Telemetry reads or label this explicitly as an already identified sample and explain the missing dispatch."
+      "suggestion": "Require type 3 before the Telemetry reads or label this explicitly as an already identified sample and explain the missing dispatch.",
+      "response": "The demo refuses every type but 3 before it reads the payload. With type 04 it prints 'refused: not Telemetry, and we can read nothing else'. A bullet explains why, and the bench task includes the type."
     },
     {
-      "id": "09-25", "severity": "minor", "status": "open",
+      "id": "09-25", "severity": "minor", "status": "fixed",
       "where": "content/m09/07-a-frame-under-the-pencil.md:7,34,50,101; code/m09-framing/demos/decode_by_hand.cpp:1",
       "claim": "The capture is described as a real frame without distinguishing the real bytes from a simulated temperature.",
       "evidence": "The demo says 'One real frame, captured from the node' with metric temperature and value 21.618. Running the lab payload conversion on SimulatedSensor produced 'sim[3] 21.618 -> 21.618'. Adjacent TMP102 values from decode_tmp102(15 90) and (15 a0) were 21.5625 and 21.625. Lab.md:148 explicitly labels the simulated sensor in its recording, unlike this example.",
-      "suggestion": "Identify the sensor source for this capture so a reader does not expect that resolution from the board."
+      "suggestion": "Identify the sensor source for this capture so a reader does not expect that resolution from the board.",
+      "response": "The lesson and the demo's first line name the simulated sensor, and a new point says that the TMP102 goes in steps of 0.0625 degrees and never sends 21.618."
     },
     {
-      "id": "09-26", "severity": "minor", "status": "open",
+      "id": "09-26", "severity": "minor", "status": "fixed",
       "where": "content/m09/visuals/four-questions.html:765,809; 09-not-yet-or-never.md:71–77,137–139",
       "claim": "The hub animation conflates reading a header field with validating it and does not say when its final table was sampled.",
       "evidence": "At payload first, step 2, the settled panel says 'the length says 6' yet 'Nobody has looked at the header yet.' The C++ skips four bytes and reads u32 before it validates anything. At header first, step 3, 'Header and payload leave the table together' accompanies a still-full 'On the table' with payload here 6; lesson 11:148 explains that physical erasure waits until feed.",
-      "suggestion": "Say 'read the length but not checked the header'; label the displayed bytes as the input to the decision and separate logical consumption from physical removal."
+      "suggestion": "Say 'read the length but not checked the header'; label the displayed bytes as the input to the decision and separate logical consumption from physical removal.",
+      "response": "The zone is now called 'On the table, as next() finds it'. The two status lines say that the length has been read and the header not checked, and that next() hands out the frame. The description says the same. Looked at 324 and 760 px, light and dark; browser check run again."
     },
     {
-      "id": "09-27", "severity": "major", "status": "open",
+      "id": "09-27", "severity": "major", "status": "fixed",
       "where": "content/m09/09-not-yet-or-never.md:80–83; 11-clear-the-table-once.md:65,69,88–91; tutorial.md:168",
       "claim": "Two demos introduce raw function-pointer parameters without teaching how to read them, and the signed iterator offset is explained only after its first use.",
       "evidence": "The declarations are 'Verdict (*judge)(nk::ByteView)' and 'std::uint64_t (*work)(nk::Bytes)'; the walkthrough discusses what the functions do, not what (*name) means. Searching m01–08 lesson Markdown for 'function pointer', 'pointer to a function', (*name)( or std::ptrdiff_t found none. Lesson 11 uses static_cast<std::ptrdiff_t>(consumed); tutorial:168 later says 'an iterator wants to be moved by a number with a sign'. Haiku specifically reported the cast as not taught.",
-      "suggestion": "Introduce the parameter syntax where watch first appears, point to the two functions passed in, and explain the signed difference type beside the first erase."
+      "suggestion": "Introduce the parameter syntax where watch first appears, point to the two functions passed in, and explain the signed difference type beside the first erase.",
+      "response": "Lesson 9 explains `Verdict (*judge)(nk::ByteView)` from the inside out where it first appears. Lesson 11 explains std::ptrdiff_t beside the first cast and refers back for `work`. It also says which part of the demo is next() and which is feed(), which Haiku had missed. meta.json lists both as introduced."
     },
     {
-      "id": "09-28", "severity": "major", "status": "open",
+      "id": "09-28", "severity": "major", "status": "fixed",
       "where": "content/m09/10-never-skip-ahead.md:13–18, 'How does a header get wrong at all?'",
       "claim": "The two purportedly exhaustive explanations blame the sender even when a receiver has just lost its place.",
       "evidence": "'Somebody has sent it. There are two possibilities' lists a stranger or a buggy partner. Lesson 9:149 says removing the header early makes the next call take payload for a header and 'an honest partner gets thrown out'. Lesson 11:121 likewise explains how an unreset consumed_ starts in the middle of a frame.",
-      "suggestion": "Qualify the two cases with a receiver at a known boundary or include a local decoder bug in the diagnosis; keep the close-on-error policy."
+      "suggestion": "Qualify the two cases with a receiver at a known boundary or include a local decoder bug in the diagnosis; keep the close-on-error policy.",
+      "response": "The lesson now has three cases. The third is your own decoder that has lost its place, with the two ways to get there and what to do before blaming the partner. Hanging up stays."
     },
     {
-      "id": "09-29", "severity": "minor", "status": "open",
+      "id": "09-29", "severity": "minor", "status": "fixed",
       "where": "content/m09/10-never-skip-ahead.md:3,111–118; code/m09-framing/demos/skip_ahead.cpp:45–48,57–60",
       "claim": "The lesson promises an LED going on although the demonstration only prints a hypothetical action.",
       "evidence": "The opening says 'an LED goes on' and line 118 says 'It carries out a command'. The only command branch is std::cout at skip_ahead.cpp:47; there is no pin operation. The later label 'simulation of the demo' describes the picture, not the executable. Changing stream(1) to stream(2) also leaves the printed title 'too large by one' while the output says 'hello from 5 bytes of name'.",
-      "suggestion": "State before running that GPIO is not involved, and derive the printed mistake size from the exercise parameter."
+      "suggestion": "State before running that GPIO is not involved, and derive the printed mistake size from the exercise parameter.",
+      "response": "The introduction and a bullet say that no pin is touched, the demo prints 'a device would obey now', and the description of the visual says what its LED stands for. `mistake` is one constant that the title prints; with 2 it says 'too large by 2' and skips 6 bytes."
     },
     {
-      "id": "09-30", "severity": "major", "status": "open",
+      "id": "09-30", "severity": "major", "status": "fixed",
       "where": "content/m09/11-clear-the-table-once.md:121–123; lab-review.md:32–34,48–55",
       "claim": "Deleting only erase as described replays previously returned frames instead of merely retaining their memory.",
       "evidence": "The walkthrough says 'Without erase every frame comes out right'. In a scratch framing.hpp I deleted only the vector erase, leaving consumed_ = 0 as printed. A Ping followed by next(), feed({}), next() printed 'first 1' and 'after empty feed 1'. Nothing new had arrived. Keeping the advancing cursor as well as keeping the old bytes is a different edit.",
-      "suggestion": "Show the exact wrong variant: omit erase AND the reset to demonstrate retention alone. Describe replay if the reset remains."
+      "suggestion": "Show the exact wrong variant: omit erase AND the reset to demonstrate retention alone. Describe replay if the reset remains.",
+      "response": "Reproduced. Lesson 11 and the walkthrough now separate three variants: no reset; neither erase nor reset (only memory grows, 23/24); erase alone missing (frames come again, 19/24). The failure text is from a run."
     },
     {
-      "id": "09-31", "severity": "minor", "status": "open",
+      "id": "09-31", "severity": "minor", "status": "fixed",
       "where": "content/m09/tutorial.md:37–45,311–315",
       "claim": "The second send splits the frame between steps, not in the middle of a step as instructed.",
       "evidence": "The layout is count | lights ticks | lights ticks. The command sends 02 01 0a, sleeps, then sends 04 0a. My serve log showed '3 bytes arrived', '2 bytes arrived', 'playing 2 steps'. The first step is already complete at byte three.",
-      "suggestion": "Say between steps, or split after the first lights byte and re-record."
+      "suggestion": "Say between steps, or split after the first lights byte and re-record.",
+      "response": "The command now cuts between lights and ticks of the first step, which is the better test. Recorded again: 2 bytes, then 3."
     },
     {
-      "id": "09-32", "severity": "major", "status": "open",
+      "id": "09-32", "severity": "major", "status": "fixed",
       "where": "content/m09/tutorial.md:200–210,376; lab.md:216",
       "claim": "The tutorial's shutdown instruction omits the wait for playback to finish that keeps Ctrl-C from bypassing LED cleanup.",
       "evidence": "'Stop the device with Ctrl-C when you have finished.' blink_node.cpp:75–84 sets the outputs, sleeps, then switches them off only after the loop. The permitted pattern duration is up to 32 seconds. The lab later warns 'Stop the node with Ctrl-C while an LED is on, and the LED may stay on.' That warning arrives after the tutorial shutdown.",
-      "suggestion": "Stop sending first, wait for client finished and dark LEDs, then stop the listener."
+      "suggestion": "Stop sending first, wait for client finished and dark LEDs, then stop the listener.",
+      "response": "The tutorial ends with an order: send nothing more, wait for 'client finished' and dark LEDs, then Ctrl-C. It also says how to get the LEDs dark if one stayed on."
     },
     {
-      "id": "09-33", "severity": "major", "status": "open",
+      "id": "09-33", "severity": "major", "status": "fixed",
       "where": "content/m09/lab.md:220, first stretch goal",
       "claim": "The instruction to warm the powered TMP102 with a finger drops the contact precautions from the sensor lesson.",
       "evidence": "'Warm the TMP102 with a finger' versus m05/tutorial.md:394 'touch the top of the small black chip with a clean, dry finger. Don't touch the pins or any wire: skin joins them a little, and that disturbs the bus.' The lab has the node and sensor running at this point.",
-      "suggestion": "Repeat the safe contact instruction or refer directly to the module 05 safety box before asking for contact."
+      "suggestion": "Repeat the safe contact instruction or refer directly to the module 05 safety box before asking for contact.",
+      "response": "The stretch goal repeats the contact rule of module 05."
     },
     {
-      "id": "09-34", "severity": "minor", "status": "open",
+      "id": "09-34", "severity": "minor", "status": "fixed",
       "where": "content/m09/tutorial.md:5–12,240; lab.md:139–146",
       "claim": "The real-board commands omit which groups make 'no sudo' work and which devices open_bench actually requests.",
       "evidence": "AUTHORING.md:101 asks for the user/group/sudo for each hardware step. m05/tutorial.md:13 says 'your user is in the groups gpio and i2c'. Here the prerequisite is just 'no sudo'. nk/bench.hpp:40–50 opens all three outputs, input 23 and attempts I2C even for the light-pattern program; failure of the sensor can select CPU readings.",
-      "suggestion": "Add a short prerequisite for the normal Pi account, GPIO access and I2C for TMP102, and identify the fallback when checking readings."
+      "suggestion": "Add a short prerequisite for the normal Pi account, GPIO access and I2C for TMP102, and identify the fallback when checking readings.",
+      "response": "Tutorial and lab name the groups gpio and i2c, what open_bench() opens, and the message that means CPU readings."
     },
     {
-      "id": "09-35", "severity": "minor", "status": "open",
+      "id": "09-35", "severity": "minor", "status": "fixed",
       "where": "content/m09/13-the-page-that-settles-it.md:164; lab.md:186",
       "claim": "The promised hand-send exercise changes the command and therefore the required length between pages.",
       "evidence": "Lesson 13 asks for green off and says 'In the lab you send them to your node by hand.' The lab asks for green_on and green on. The former has length 09 (od: 4e 4b 01 04 00 00 00 09), the latter worked with length 08.",
-      "suggestion": "Use the prepared bytes or explicitly ask for both transitions."
+      "suggestion": "Use the prepared bytes or explicitly ask for both transitions.",
+      "response": "Lesson 13 asks for `green on`, as the lab does. Sent by hand to the node: Ack, and green on."
     },
     {
-      "id": "09-36", "severity": "major", "status": "open",
+      "id": "09-36", "severity": "major", "status": "fixed",
       "where": "content/m09/quiz.json Q1–4; AUTHORING.md:94",
       "claim": "The concept section tests unstated SNP policies and an unstated single-frame assumption instead of four general concepts.",
       "evidence": "AUTHORING distinguishes 'general knowledge taught here' from 'only answerable from THIS module's specifics'. Q1 requires SNP's silent close and Q3 requires rejecting rather than skipping an unknown type; its own explanation says other protocols skip. Q4 says a client waits before sending the next command, not that it sends no other frames. Lesson 12:180–182 allows Hello + first Command together; with if the server can answer Hello only, leaving that sole command waiting despite no second command. Q4 says 'never a second frame' and 'only ... two commands at once'.",
-      "suggestion": "Supply policy premises or replace the policy recall questions; make Q4 explicitly one incoming frame total per round trip, including setup. Give Q2 its allocation assumptions as in 09-01."
+      "suggestion": "Supply policy premises or replace the policy recall questions; make Q4 explicitly one incoming frame total per round trip, including setup. Give Q2 its allocation assumptions as in 09-01.",
+      "response": "Q1 and Q3 are new and general: what is known about the next byte after the buffer was thrown away, and which messages an incomplete replacement rule changes. Q2 states its assumptions. Q4 says one single request at a time, and nothing else. The two policy questions are gone."
     },
     {
-      "id": "09-37", "severity": "major", "status": "open",
+      "id": "09-37", "severity": "major", "status": "fixed",
       "where": "content/m09/lab-review.md:3; 11-clear-the-table-once.md:127",
       "claim": "The walkthrough and timing note make specific Pi 4B execution claims without corresponding evidence in the module's bench records.",
       "evidence": "The walkthrough says 'each wrong version was built and tested on a Pi 4B'; lesson 11 says 'took our Pi 4B more than half a second'. AGENTS.md rule 2 requires qa/bench evidence. At f2c3056 qa/bench/baseline.json:78–84 has only a plain pass for 09 (39 seconds, empty tail); there is no m09.json or m09-tests.json recording this timing or the wrong variants. Reproducing a symptom in a scratch build does not establish the provenance of the printed runs.",
-      "suggestion": "Retain only supportable attribution, or have the bench lane link the matching run records; do not infer verification of the wrong variants from a solution pass."
+      "suggestion": "Retain only supportable attribution, or have the bench lane link the matching run records; do not infer verification of the wrong variants from a solution pass.",
+      "response": "Removed the attribution to a Pi 4B from the walkthrough and from lesson 11. The runs are real, but qa/bench has no record of them. All wrong versions quoted in the walkthrough were built and run again."
     },
     {
-      "id": "09-38", "severity": "major", "status": "open",
+      "id": "09-38", "severity": "major", "status": "fixed",
       "where": "content/m09/08-an-order-from-a-stranger.md:123–125, Check yourself 2; lab-review.md:206–217",
       "claim": "Security question: is the blanket assurance about server time limits for a legal header whose payload never comes justified in every conversation state?",
-      "evidence": "The answer says 'the time limits of the server take care of the rest'. The given loop in lab-review.md:210 checks '!session.ready() && Clock::now() >= hello_deadline'; line 216 uses 'session.ready() ? next_reading : hello_deadline'. Lesson 12:170 explicitly distinguishes a conversation that may last hours. Please have the checker assess the assurance; no abuse test performed."
+      "evidence": "The answer says 'the time limits of the server take care of the rest'. The given loop in lab-review.md:210 checks '!session.ready() && Clock::now() >= hello_deadline'; line 216 uses 'session.ready() ? next_reading : hello_deadline'. Lesson 12:170 explicitly distinguishes a conversation that may last hours. Please have the checker assess the assurance; no abuse test performed.",
+      "response": "The assurance was wrong, and is gone. Tried it: Hello, then a header that announces 65,536 bytes, then nothing: still connected after 13 s, and it got its readings. Lessons 8 and 12 and the walkthrough now say that only the Hello has a clock, what this costs (limited memory, and the node's only place), and that modules 12 and 13 are about it. The code is unchanged. For the checker to decide."
     },
     {
-      "id": "09-39", "severity": "major", "status": "open",
+      "id": "09-39", "severity": "major", "status": "fixed",
       "where": "content/m09/01-marks-of-your-own.md:20; 10-never-skip-ahead.md:13",
       "claim": "The module reintroduces an unconditional delivery guarantee that module 07 explicitly qualified for broken connections.",
       "evidence": "'Everything that was typed comes out of the slot, complete and in order' and 'TCP delivers every byte, and in order.' But m07/07-the-end-of-the-stream.md:85 says 'With -1 the line broke, and something may be missing', and m07/lab.md:57 promises only 'the kernel has taken every byte' when send_all returns. In the simulated lab I also saw 'dropped: recv: Connection reset by peer', distinct from 'left'.",
-      "suggestion": "Say TCP presents the bytes it delivers in order, without message boundaries, and a connection error can leave a prefix; local send success alone does not establish delivery."
+      "suggestion": "Say TCP presents the bytes it delivers in order, without message boundaries, and a connection error can leave a prefix; local send success alone does not establish delivery.",
+      "response": "Lesson 1 says that the bytes come in order with none missing in between, and that the tape ends early if the line breaks, with the reference to module 07. Lesson 10 claims only order and no gaps."
     }
   ]
 }

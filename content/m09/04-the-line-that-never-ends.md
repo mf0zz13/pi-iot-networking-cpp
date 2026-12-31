@@ -29,7 +29,7 @@ There are two places where you can compare the length with the limit:
                                      (B) judges at once
 ```
 
-(A) comes to mind first: "a line may have at most 4096 characters", so you look at a line and count. But a line that never ends is never looked at. The check is there, it is right, and it never runs.
+(A) comes to mind first: "a line may have at most 4096 bytes", so you look at a line and count. But a line that never ends is never looked at. The check is there, it is right, and it never runs.
 
 In (B) you also count what is **unfinished**. If the beginning is too long already, no byte in the world can make the line shorter.
 
@@ -47,6 +47,7 @@ In (B) you also count what is **unfinished**. If the beginning is too long alrea
 #include "memory.hpp"
 #include "nk/bytes.hpp"
 
+// Knows only \n. Here a \r would count as text, so this is not yet the decoder of the lab.
 class LineTable {
  public:
   LineTable(std::size_t max_line, bool judges_unfinished_lines)
@@ -105,6 +106,7 @@ int main() {
 }
 ```
 
+- `LineTable` is simplified: it knows only `\n`. A `\r` counts as text here. What has to change for `\r\n` comes below, and in the lab you build it.
 - `length` is the length of the finished line, or of everything that waits.
 - `(finished || judges_unfinished_lines_)` is the difference between (A) and (B).
 - `ParseError` is yours, from module 04. It means "what came from outside is not what it should be".
@@ -125,19 +127,21 @@ judges unfinished lines, too
   refused after 64 KiB: line too long
 ```
 
-The first decoder has a limit of 4096 characters, and stores 32 MiB. Only when the newline came at last did it look, and refuse. We stopped at 32 MiB, because the demo shouldn't bring your Pi down. A stranger has no such reason.
+The first decoder has a limit of 4096 bytes, and stores 32 MiB. Only when the newline came at last did it look, and refuse. We stopped at 32 MiB, because the demo shouldn't bring your Pi down. A stranger has no such reason.
 
 The second one refused after the first piece. It never held more than its limit and one receive.
 
 ## What counts, and what doesn't
 
-The limit is about the text, and not about its end mark. Otherwise a line of exactly 4096 characters would be allowed on Linux and refused from Windows, although both have written the same.
+The limit is about the text, and not about its end mark. Otherwise a line of exactly 4096 bytes would be allowed on Linux and refused from Windows, although both have written the same.
+
+The limit counts bytes, and not letters, because bytes are what fills the memory. With `é`, one letter has two of them (module 04, lesson 9).
 
 For unfinished lines there is a catch, and you know it from lesson 3: a `\r` at the end may be the first half of an end mark. With a limit of 6:
 
 | On the table | Text so far | Verdict |
 |---|---|---|
-| `red on` | 6 characters | wait |
+| `red on` | 6 bytes | wait |
 | `red on\r` | 6, the `\r` may be half an end | wait |
 | `red on\r\n` | 6 | hand out `red on` |
 | `red on\rx` | 8, it was text after all | refuse |
@@ -148,7 +152,7 @@ So the order in the decoder is: find the `\n`. Take the text in front of it, or 
 
 ## Which number?
 
-Far above what an honest sender needs, and far below what hurts you. The longest command of your LED server has 14 characters, `led yellow off`. The `read_line` of module 08 allowed 128. The `LineDecoder` of the lab allows 4096 if you say nothing, because later modules use it for longer lines, and because 4096 bytes hurt nobody.
+Far above what an honest sender needs, and far below what hurts you. The longest command of your LED server has 14 bytes, `led yellow off`, if there is one space between the words. The `read_line` of module 08 allowed 128, and it counted a `\r` as one of them. The new rule doesn't. The `LineDecoder` of the lab allows 4096 if you say nothing, because later modules use it for longer lines, and because 4096 bytes hurt nobody.
 
 > **Pi 4B limit:** Your Pi has between 1 and 8 GB of memory, and everything that runs on it shares them. When they are used up, Linux ends some program to save the rest. It usually takes the largest one, and that is yours. The LEDs stay as they are, and nobody is there to start it again. A stranger who never finishes a line must cost you kilobytes.
 
@@ -162,7 +166,7 @@ Far above what an honest sender needs, and far below what hurts you. The longest
 
 2. The limit is 4. The decoder gets `abcd\r` and then `\n`. What does it say after each piece?
 
-<details><summary>Answer</summary>First "I need more": the <code>\r</code> may be half an end mark, so there are 4 characters. Then it hands out <code>abcd</code>.</details>
+<details><summary>Answer</summary>First "I need more": the <code>\r</code> may be half an end mark, so there are 4 bytes of text. Then it hands out <code>abcd</code>. (The simplified <code>LineTable</code> would refuse the first piece, because it counts the <code>\r</code>.)</details>
 
 3. Isn't a time limit from module 08 enough? Whoever sends nothing for 30 seconds is dropped.
 

@@ -42,17 +42,17 @@ All commands start in `~/course/code`. Please leave `netkit/include/nk/framing.h
 **`LineDecoder`**
 
 10. `next` returns lines without their end, `\n` or `\r\n`. Empty lines come as empty strings. Only one `\r` is taken away, and only directly in front of the `\n`. Every other `\r` belongs to the text.
-11. A line with more than `max_line` characters throws `ParseError`, also if its end hasn't arrived yet, and again with every further call. The end doesn't count. A `\r` that is the last byte waiting may be half an end, so it doesn't count either. Good lines in front are returned first.
+11. A line with more than `max_line` bytes throws `ParseError`, also if its end hasn't arrived yet, and again with every further call. The end doesn't count. (Bytes, and not letters: `é` has two.) A `\r` that is the last byte waiting may be half an end, so it doesn't count either. Good lines in front are returned first.
 12. For `feed` and for the memory the same holds as in 3 and 9.
 
 **`NodeSession::handle(frame)`**
 
-13. Before the Hello, a Hello is answered with a Hello that carries the text `sentinel`, and from then on `ready()` is true. Any other type throws `ParseError`, switches no LED, and `ready()` stays false.
+13. Before the Hello, a Hello is answered with a Hello that carries the text `sentinel`, and from then on `ready()` is true. The name in the hub's Hello isn't checked. It may be empty, or no proper text. Any other type throws `ParseError`, switches no LED, and `ready()` stays false.
 14. After the Hello: a Ping is answered with a Pong that has the same payload. A Command goes to `apply_command`. If that returns true, the answer is an Ack with an empty payload, and otherwise an Error with the text `unknown command`. Every other type, also a second Hello, throws `ParseError`.
 
 **`receive_and_answer(hub, decoder, session)`**
 
-15. It calls `recv_some` **once**. If the hub has hung up, it returns false, also in the middle of a frame.
+15. It calls `recv_some` **once**. The size of your buffer is up to you. What arrives may be less than the hub has sent, whatever the size. If the hub has hung up, it returns false, also in the middle of a frame.
 16. Otherwise it gives the decoder what has arrived, sends one answer for each frame that is complete now, in their order, and returns true. If nothing is complete yet, it returns true as well.
 17. It catches no exception. Answers to good frames in front of a mistake have been sent by then.
 
@@ -113,7 +113,7 @@ With the state, as <code>received</code> in <code>hub_conversation.cpp</code> do
 <code>return {nk::MsgType::Pong, frame.payload};</code> makes a <code>Frame</code>. <code>text_payload("…")</code> turns text into bytes, and <code>nk::to_text</code> turns bytes into text.
 </details>
 
-<details><summary>TODO 8: "expected Ack, got (no answer)"</summary>
+<details><summary>TODO 8: "should be Ack, got (no answer)"</summary>
 You take one frame from the decoder and return. The second one stays on the table until the hub sends something again (lesson 2).
 </details>
 
@@ -143,7 +143,7 @@ pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 pi@sentinel:~/course/code $ ./build/m09/lab_snp_node
 ```
 
-If it says `Device or resource busy`, another program still holds the pins, perhaps `blink_node`.
+You need no `sudo`, as in the tutorial. If it says `Device or resource busy`, another program still holds the pins, perhaps `blink_node`. If it says `No TMP102 (…): using the CPU temperature instead`, the readings come from the processor.
 
 **1. Be the hub.** In window B, and watch the LEDs. (Recorded with simulated LEDs and a simulated sensor.)
 
@@ -217,6 +217,6 @@ To command the LEDs from your laptop, build a tunnel to port 7009 (module 08, le
 
 ## Stretch goals
 
-- Warm the TMP102 with a finger, and watch the telemetry. Which bytes of the frame change, and which never do?
+- Warm the TMP102, and watch the telemetry. Breathe on it, or touch the **top of the small black chip** with a clean, dry finger. Don't touch the pins or any wire (module 05). Which bytes of the frame change, and which never do?
 - Write a hub in another language, with nothing but lesson 13 in your hands. Note down every question that the page doesn't answer.
 - Add a command `all off` to `apply_command`. Which lines of the specification have to change? Does the version?

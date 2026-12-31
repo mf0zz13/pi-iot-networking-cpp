@@ -119,7 +119,7 @@ takes one \r away as well
       line [red on\r] unknown command
 ```
 
-In the first half the second command is refused, and that is a nasty mistake. If you print the line in the usual way, you read `red on` on your screen, and beside it `unknown command`. Your eyes say that both are equal. The comparison says no, because one text has 7 characters.
+In the first half the second command is refused, and that is a nasty mistake. If you print the line alone, you read `red on`, and your eyes say that it is the right command. The comparison says no, because this text has 7 characters. If you print `[red on\r] unknown command`, it gets stranger still: the cursor jumps back at the `\r`, the rest is written over the beginning, and all you see is `] unknown command`.
 
 The second piece, `red on\r`, brings nothing in either half. The answer comes with the `\n` in the third piece.
 
@@ -131,18 +131,34 @@ Then look at the last two results at the bottom. `red\ron` and `red on\r` are st
 
 > **Pi 4B limit:** Your Pi writes `\n`, your Windows laptop may write `\r\n`, and both are going to talk to the same device. A device has no user who could say "ah, that was the wrong key". It must cope with both, or it must say in its description which one it wants.
 
-> **On the bench:** `nc` can play the other kind of sender. With `-C` it ends each line with `\r\n`. Send the same line both ways from window B, and look at the bytes in window A with `od` from module 04:
+> **On the bench:** `nc` can play the other kind of sender. With `-C` it ends each line with `\r\n`. Send the same line both ways, and look at the bytes with `od` from module 04. Each `nc -l` serves one sender and ends, so begin in window A both times. **First A.** It waits:
+
+```text
+A: $ nc -N -l 127.0.0.1 9000 | od -A x -t x1z
+```
+
+Then B:
 
 ```text
 B: $ echo 'led red on' | nc -N 127.0.0.1 9000
+```
+
+Now A shows the bytes, and ends:
+
+```text
+000000 6c 65 64 20 72 65 64 20 6f 6e 0a                 >led red on.<
+00000b
+```
+
+**Start the same command in A again**, and let it wait. Then B, this time with `-C`:
+
+```text
 B: $ echo 'led red on' | nc -C -N 127.0.0.1 9000
 ```
 
+And A:
+
 ```text
-pi@sentinel:~/course/code $ nc -N -l 9000 | od -A x -t x1z
-000000 6c 65 64 20 72 65 64 20 6f 6e 0a                 >led red on.<
-00000b
-pi@sentinel:~/course/code $ nc -N -l 9000 | od -A x -t x1z
 000000 6c 65 64 20 72 65 64 20 6f 6e 0d 0a              >led red on..<
 00000c
 ```
@@ -155,7 +171,7 @@ The second time there is one byte more, `0d`, in front of the `0a`.
 
 <details><summary>Answer</summary>After <code>ab</code> nothing, and after <code>c\r</code> nothing, because there is no <code>\n</code> yet. After <code>\nd</code> the line <code>abc</code>, and then nothing more: <code>d</code> is unfinished.</details>
 
-2. Your server prints `[red on] unknown command`, and the closing bracket stands at a strange place. What do you suspect, and how do you check it?
+2. Your server prints each line in brackets, with its verdict behind it. On the screen stands `] unknown command`, and nothing in front of it. What do you suspect, and how do you check it?
 
 <details><summary>Answer</summary>A <code>\r</code> at the end of the line. Print the line with <code>hexdump</code>, and look for <code>0d</code>.</details>
 
