@@ -134,15 +134,15 @@ The receiver keeps two values:
 - **expects**: the number that should come next. That is one more than the highest number so far, so it never goes down.
 - **missing**: the numbers below it that have not come. They may be lost, or only late.
 
-An example: 0 to 4 have arrived. The receiver expects 5, and nothing is missing. Then these arrive, one per line:
+An example: 0 to 4 have arrived. The receiver expects 5, and nothing is missing. Then these arrive. Each line shows both values afterwards:
 
-| Arrives | Conclusion | Then expects | Then missing |
-|---|---|---|---|
-| 5 | in order | 6 | - |
-| 8 | 6 and 7 were skipped: a gap | 9 | 6, 7 |
-| 6 | below 9, and missing: late. Cross it out | 9 | 7 |
-| 8 | below 9, and not missing: a repeat | 9 | 7 |
-| 10 | 9 was skipped | 11 | 7, 9 |
+| Arrives | Expects | Missing |
+|---|---|---|
+| **5**: in order | 6 | - |
+| **8**: skips 6 and 7, a gap | 9 | 6, 7 |
+| **6**: below 9 and missing, so late. Cross it out | 9 | 7 |
+| **8**: below 9 and not missing, so a repeat | 9 | 7 |
+| **10**: skips 9 | 11 | 7, 9 |
 
 The usual mistake is in the third line: to expect 7, because 6 has just come. But 8 was here before, so the receiver still expects 9. If it expected 7, it would take the second 8 for a new number.
 
@@ -318,16 +318,16 @@ text: Three columns: the sender with the numbers 0 to 6, the relay with what it 
 ```
 
 ```text
-step  relay                prints     expects  missing
-  1   0 passed on -------> 0             1       -
-  2   1 held back                        1       -
-  3   2 sent twice ------> 2             3       1
-  4                ------> 2 (again)     3       1
-  5   lets 1 go ---------> 1 (late)      3       -
-  6   3 passed on -------> 3             4       -
-  7   4 passed on -------> 4             5       -
-  8   5 dropped                          5       -
-  9   6 passed on -------> 6             7       5
+   relay        prints    expects missing
+1. 0 passed on  0         1       -
+2. 1 held back            1       -
+3. 2 sent twice 2         3       1
+4.              2 (again) 3       1
+5. lets 1 go    1 (late)  3       -
+6. 3 passed on  3         4       -
+7. 4 passed on  4         5       -
+8. 5 dropped              5       -
+9. 6 passed on  6         7       5
 ```
 
 ("Lets 1 go" has no line in the relay's window. It happens as soon as another datagram has overtaken, or when nothing at all has arrived for 300 ms.)
