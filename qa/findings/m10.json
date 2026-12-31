@@ -472,6 +472,17 @@
       "response": "Sentence deleted. Fed 0 1 2 3 4 5 8 6 8 10 2000 to the real numbered: 2000 is ignored, highest number 10, missing 7 and 9, as the paragraph says.",
       "closed_by": "course-checker",
       "closure_evidence": "Read 'One limit': the sentence about 12 is gone. Own build of numbered fed 0 1 2 3 4 5 8 6 8 10 2000: '2000 (ignored)', highest 10, missing 7 9, as the paragraph says. grep: 'If 12 comes next' is in no other place."
+    },
+    {
+      "id": "10-38",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 10 at d7c0741: blind, luna and haiku are stale, made from 3a76e89bd9; what students get has changed since.",
+      "suggestion": "box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
     }
   ]
 }
