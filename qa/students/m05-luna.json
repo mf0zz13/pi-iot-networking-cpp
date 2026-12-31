@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T18:34:05-05:00",
-  "session": "local-6c17985294b53e48563eb5ccec129da4a253330c42e0c8c91aba59df2299dfce",
-  "started": "2026-12-30T18:23:42-05:00",
+  "judged": "2026-12-30T21:29:29-05:00",
+  "session": "local-05163db5bd6f83b69181c3d756c5ef85f85bce5da4ef65147be6414cbfae1552",
+  "started": "2026-12-30T21:24:36-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,11 +13,11 @@
  },
  "quiz": {
   "module": "05",
-  "score": 10,
+  "score": 8,
   "of": 12,
   "kinds": {
    "concept": [
-    4,
+    2,
     4
    ],
    "applied": [
@@ -30,55 +30,62 @@
    ]
   },
   "wrong": [
+   3,
+   4,
    5,
    12
   ]
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "20/20",
-  "test_runs": 1,
+  "tests_passed": "22/22",
+  "test_runs": 2,
   "learned": [
-   "I2C works because each device can pull a shared line down or let go, and pull-ups make a released line read high. The address call includes an acknowledge bit so silence can be detected.",
-   "A register read has to name a slot and read it in one transaction; otherwise another program can change the chip's remembered slot in between. The two returned bytes need their own signed-width decoding before conversion to degrees.",
-   "A common Sensor interface lets real, simulated and CPU sensors fit the same program, while readings carry metric, value, unit and time. Finer resolution is not the same as accuracy, and averaging needs fresh samples and cannot fix a bad value."
+   "On shared I2C wires, devices pull low or let go; a pull-up makes a released wire read high, and the clock says when data bits count.",
+   "A register read must name the slot and fetch its bytes in one transaction, so another program cannot change the chip's remembered register in the middle.",
+   "Sensor bytes need careful sign and scale decoding, and a Reading should say the metric, unit and time; a number alone can look believable even when it is wrong."
   ],
   "explain_back": [
-   "On I2C, devices share two wires by either pulling low or releasing them; pull-ups make released wires read as 1. The Pi calls a chip by address and checks whether it acknowledges.",
-   "A chip usually has numbered registers, and you must select the register and read it in a single transaction so another program cannot change the selection. Then the bytes must be decoded using the sensor's actual bit layout and signed width.",
-   "A Sensor interface hides whether readings come from hardware, a simulation, or the processor, and a Reading keeps the number's meaning with it. Resolution, accuracy, and averaging are different: extra digits don't guarantee truth, and repeated samples only help when new measurements exist."
+   "A shared I2C line works because nobody pushes it high; instead a resistor lifts it when all devices let go. The clock tells everybody when to interpret the data line.",
+   "Chips have numbered registers, and the one you read depends on the last number you selected. Select and read in one transaction so another program cannot sneak in and change that selection.",
+   "A sensor's raw bytes are not yet a meaningful temperature, so you must unpack the bits, handle the sign and apply the scale. Even a sensible-looking number can be wrong, which is why errors and the metric/unit/time matter."
   ],
+  "task_notes": "Lesson 6's single-transaction pattern helped: I sent the probe selection and register read together in one exchange, then checked the disconnected bit and interpreted the signed upper 14 bits. I nearly treated slot 1 as a plain signed 16-bit number; I missed that bits 1 and 0 have special meanings, so I shifted away both before sign handling.",
   "confusing": [
    {
     "where": "read/06-nobody-in-between.md — How to say it to Linux",
-    "what": "I had to keep reminding myself that one ioctl containing both messages is what prevents an interruption; two calls leave a gap."
+    "what": "I had to keep track of the two i2c_msg buffers and why partial success must not be accepted."
    },
    {
     "where": "read/07-two-bytes-to-degrees.md — The cast that comes too late",
-    "what": "I initially found it hard to see why shifting four bits changes which bit is the sign; the value must be sign-extended at 12-bit width."
+    "what": "I needed to slow down and distinguish the 12-bit sign bit from the 16-bit sign bit."
    },
    {
     "where": "read/09-one-bench.md — What open_bench() decides",
-    "what": "I had to distinguish whether the whole bench is simulated from which sensor is in use; a real bench can fall back to the CPU sensor."
+    "what": "The fallback bus and sensor relationship was initially confusing, especially why bus is non-null when I2C is off."
    }
   ],
-  "undefined_terms": [],
-  "needed_but_not_taught": [
-   "I used std::copy_n and ByteWriter::take while implementing the lab; the course pointed to these patterns but did not fully teach their APIs."
+  "undefined_terms": [
+   "None noticed while reading"
   ],
-  "errors_found": [],
-  "hardest_step": "Keeping the Linux I2C message buffers alive for the whole ioctl while assembling a register write.",
-  "task_notes": "Lesson 5's numbered registers and lesson 6's one-transaction rule helped: I select probe slot 0 and read slot 1 in the same exchange. I missed the exact bit-field interpretation at first; bit 0 is presence, bit 1 is ignored, and the signed 14-bit quarter-mm field is bits 15..2, so sign extension must happen after shifting."
+  "needed_but_not_taught": [
+   "Used std::copy_n and std::min to pad fake register reads; I know basic C++ but the lessons only described a loop version.",
+   "The task uses std::span and initializer-list construction of vectors; the exact syntax was not a focus in this module."
+  ],
+  "errors_found": [
+   "First lab compile failed because I guessed ByteWriter had data(); the provided API calls the move-out operation take(). Fixed it and reran.",
+   "No other text or code mismatch found during my work."
+  ],
+  "hardest_step": "Getting LinuxI2cBus write payload byte storage and lifetime right until ioctl returns."
  },
  "evidence": {
-  "pack_id": "e473a15cdf7e4440b99c8cee97f1c63a",
-  "pack": "sha256:9c0cfebf4f61eea6699915e0fd39b395387ffa021d134514844fc820040274b7",
-  "source": "sha256:270efb8e445f5d10b5d6c86e680c025f8d84713519c82144b8eab37006a4fbcb",
-  "revision": "bd2081c2c84e2c1090346066aa4538a2d97aac6d",
-  "graded": "2026-12-30T18:36:42-05:00",
+  "pack_id": "76310ef224c24260a49a1d449e207b3c",
+  "pack": "sha256:7065f8c1bc5aba1c5b08c08ad4849cd25f14d7051cc0e59b06dc561ff512e34c",
+  "source": "sha256:0edaa40d938ce2718f9cb8180dddb017dca7ec32f4935ef554aea542e722d552",
+  "revision": "fb6ca8a4dca03acb3228b56fd26d3f9eed6a3f43",
+  "graded": "2026-12-30T21:30:36-05:00",
   "handed_in": [
    "quiz",
    "task",

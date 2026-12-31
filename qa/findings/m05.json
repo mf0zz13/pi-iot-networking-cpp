@@ -10,7 +10,8 @@
     "Ran decode with 4b 00 → 75, 50 00 → 80, 17 50 → 23.3125, e7 00 → −25, e7 f0 → −24.0625, 60 a0 → 96.625, ff ff → −0.0625; 0x17 0x50 rejected with usage, exit 2. Exhaustive scratch probe of decode_tmp102 for every normal 12-bit code against signed count / 16: '4096 codes, mismatches 0'.",
     "Inspected /usr/bin/raspi-config do_i2c (0 selects on, dtparam=i2c_arm, modprobe i2c-dev), Raspberry Pi Linux rpi-6.12.y i2c-dev.c and i2c-bcm2835.c (8192 bound, transfer return, timeout, EREMOTEIO and EIO paths). Built Debian i2c-tools 4.4 source with open_i2c_dev and ioctl wrapped for a test bus only. i2cdetect -y 1 reproduced lesson 4's 08–77 layout and 40: column 8 for a simulated 48. i2ctransfer -y 1 w1@0x48 0x00 r2 issued addr 48 flags 0 len 1, flags 1 len 2 and formatted injected bytes as 0x17 0x50. Not evidence of a real answer or of the installed bench version.",
     "python3 hermes/scripts/visuals.py check 05: six OK, nine-ticks 360-light Locator.tap timeout. Isolated _examine retry of that file: 16 shots, problems [], notes []. Opened light/dark 360 starts and step images, including retry; inspected scripts, both choices of all three four-step animations after settling, switch combinations, slider jumps and desktop layouts. Traced the SVG from 1/3/5/9 to V+/SDA/SCL/GND, 2/4 marked off limits, prior LED/button/ground connections retained. Checked the written equivalents and 1001 timing diagram. No reproducible covered control.",
-    "wired.py scan 05, list 05 and claim 05: 25 linked places and 31 waiting checks 05-W01 through 05-W31, stale ordinary bench run 8a24e3b30b, no checker verdict; 'NOT verified on hardware (3 open points)'. Left the register untouched. No powering, rewiring, pin changes, software installation on the Pi or load experiments. In particular W07 scan, W09 specifications, W10–12 readings, W21 defaults, W26–27 fit and supply, W28–30 fault/pointer checks remain pending; predictions are not passes."
+    "wired.py scan 05, list 05 and claim 05: 25 linked places and 31 waiting checks 05-W01 through 05-W31, stale ordinary bench run 8a24e3b30b, no checker verdict; 'NOT verified on hardware (3 open points)'. Left the register untouched. No powering, rewiring, pin changes, software installation on the Pi or load experiments. In particular W07 scan, W09 specifications, W10–12 readings, W21 defaults, W26–27 fit and supply, W28–30 fault/pointer checks remain pending; predictions are not passes.",
+    "Checker, second pass at fb6ca8a: box.py grade 05; answers of the three students against the key; the four lesson places behind Luna's misses; lab_thermo regs with NK_SIM=1; evidence.py 05; session logs of Luna and Haiku (tool calls only). The new task was also passed blind this round, so it says nothing about learning from the lessons. Haiku's first ./check.sh 05 returned exit 255 with no output and passed 22/22 on the second call; box.py's own clean run of the same files passed. The student shell goes over SSH, where 255 is the code of a failed connection: that is my inference, not a tested cause. Not checked: any real TMP102, pin or bus; the bench Pi."
   ],
   "findings": [
     {
@@ -189,8 +190,10 @@
       "claim": "The blind result exceeds the ready limit and several answers can be selected without the lesson's reasoning.",
       "evidence": "box.py grade 05: blind 7/12 (Q2,3,4,5,8,9,11); limit 6. Q4 effectively gives 'One measurement was 21.0' in 'All eight values are 21.0'. Q9's only set matching m03/02-strips-and-pins.md:213 is '1, 3, 5, 9'. The blind reasons mark Q9 and Q11 as guesses; Q11 gives credit for predicting a throw without knowing the empty FakeI2cBus selected by open_bench(). The other correct answers need not all be leaks.",
       "suggestion": "Test the conversion boundary, a module-specific decision and the source of the error, with similarly plausible alternatives. Regrade fresh blind and taught trials after changes.",
-      "status": "fixed",
-      "response": "Q4, Q9 and Q11 are new: an update between fast reads, simulated against metric on a bench without a sensor, and which error text a FakeI2cBus in place of a closed bus gives. Whether the blind score falls to 6 or less can only a fresh blind trial show. That trial is the checker's step."
+      "status": "closed",
+      "response": "Q4, Q9 and Q11 are new: an update between fast reads, simulated against metric on a bench without a sensor, and which error text a FakeI2cBus in place of a closed bus gives. Whether the blind score falls to 6 or less can only a fresh blind trial show. That trial is the checker's step.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py grade 05 on the new text (pack 76310ef224c2, revision fb6ca8a): blind 5/12, the ready gate allows 6 (before: 7/12). Of the three new questions blind answered Q4 rightly and Q9 and Q11 wrongly. One trial: it shows that this round is within the limit, not how often a blind reader would be."
     },
     {
       "id": "05-16",
@@ -343,6 +346,17 @@
       "where": "content/m05/, code/m05-i2c-sensor/lab/starter, content/m05/quiz.json",
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 05 at c52250a: blind, luna and haiku are all 'stale: made from bd2081c2c8; what students get has changed since'.",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Cards t_efe4ec96 (blind), t_23c51895 (Luna), t_ba70c1e9 (Haiku) on pack 76310ef224c2; box.py grade 05 (UBSan + Valgrind): all handed in, both reader trials count (everything read, lab handed in). evidence.py 05 at fb6ca8a: blind, luna and haiku current. Blind 5/12, new task passed; Luna 8/12, new task and lab passed; Haiku 12/12, new task and lab passed. This closes only the staleness; Luna's score is 05-29."
+    },
+    {
+      "id": "05-29",
+      "severity": "major",
+      "where": "qa/students/m05-luna.json; content/m05/quiz.json Q3, Q4, Q5, Q12; 06-nobody-in-between.md:61; 10-how-good-is-the-number.md:38,164; 07-two-bytes-to-degrees.md:49,197-199; lab.md:185-191",
+      "claim": "Luna's counted trial scores 8 of 12 and the ready gate needs 10 from each reader, so the module cannot be merged as it stands.",
+      "evidence": "box.py grade 05 at fb6ca8a, pack 76310ef224c2: Luna's trial counts, lab 22/22, new task passed, quiz 8/12. Haiku 12/12, blind 5/12. A counted trial is never repeated with the same pack. Her wrong choices: Q3 'The chip has nothing more to send' (key: the Pi wants no more bytes); Q4 'Always one' (key: one or two); Q5 '-25.9375 to -25' (key: -25 to -24.0625); Q12 '15 00' for register 1 (key: ff ff). I read the four places: each states the fact outright (lesson 6 'leaves the wire high after 50, that was enough'; lesson 10 'one measurement a hundred times, or two' and self-check 2; lesson 7 'The fraction only ever adds something' and self-check 3; lab 'On the bench' dump with ff ff in registers 1 to 3). The keys are right (Q12 run again: NK_SIM=1 lab_thermo regs). I found no wrong or contradicting sentence, so no cause in the text is shown. Blind, the same model without lessons, answered Q3 and Q4 rightly. She handed in no reasons for her choices.",
+      "suggestion": "Look for why the four points did not stick (each is said in passing, far from where the reader has to use it) and change only that. Don't make the questions easier to guess: blind must stay at 6 or less. A change to lessons or quiz needs all three trials again. If you find no cause, set 'disputed' with your evidence: the rules allow no second trial with this pack, so it then goes to Mike.",
       "status": "open"
     }
   ]

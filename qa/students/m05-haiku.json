@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T18:34:06-05:00",
-  "session": "local-f70830a954e5bd5420019abc99a98be5a464a988f64cbd5331c0a12eda09987e",
-  "started": "2026-12-30T18:27:44-05:00",
+  "judged": "2026-12-30T21:29:29-05:00",
+  "session": "local-d1c7dac187199e5f0007a375f4d5128f2bb816c4b385075cb66812866ad22a99",
+  "started": "2026-12-30T21:22:35-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -35,58 +35,60 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "20/20",
+  "tests_passed": "22/22",
   "test_runs": 2,
-  "test_run_notes": "Run 1: ./check.sh 05, 20/20, no build warnings. Run 2: SAN=1 ./check.sh 05 stopped at configure: ASan cannot start on this kernel and valgrind is not installed (command not found). I did not install it (apt needs network and sudo, which the student rules do not allow), so the memory-checker run was NOT done.",
+  "explain_back": [
+   "On a shared I2C wire every chip may only pull the line low or let go, and a pull-up lifts it when nobody pulls, so two chips can never short each other. A line that nobody pulls reads as 1, so the Pi needs the ninth-tick answer from the chip to know that a chip is really there.",
+   "Each chip answers to a 7-bit address, and the Pi calls it by sending the address with a direction bit; a missing chip just stays silent. A chip keeps a pointer on the register named last, so the Pi has to name the register and read it in one transaction, or another program can move the pointer in between.",
+   "The TMP102 puts a 12-bit count in the upper bits of two bytes, one count being a sixteenth of a degree, so you join the bytes, drop four bits, sign-extend the 12 bits and divide by 16. Each sensor sits behind one small interface that returns a value with a name, a unit and a time, and a failed read must throw instead of inventing a number."
+  ],
   "learned": [
-   "The I2C wire is shared safely because each chip may only pull it low or let go, and one pull-up holds it high, so two talkers never short 3.3 V to ground. An unpulled wire reads as 1, which is why a missing chip looks like ff.",
-   "Reading a register is a conversation: write the register number, then read, and both must be one transaction with a repeated start, because between two transactions another program can move the chip's pointer and I would get the wrong register with no error.",
-   "The TMP102's 12-bit value sits in the top of two bytes: join them, drop the 4 empty bits, sign-extend the 12-bit number (the sign is lost if you cast to 16 bits after the shift), and divide by 16. Silence on the bus must become an error, never a made-up number."
+   "Several chips share two wires because each may only pull low or let go, and a pull-up does the rest.",
+   "A register is read by writing its number first and then reading, and both must happen in one transaction with a repeated start so that nobody moves the pointer in between.",
+   "A 12-bit signed value has to be sign-extended at its own width, because a 16-bit cast after shifting finds the wrong sign."
   ],
   "confusing": [
    {
-    "where": "read/07-two-bytes-to-degrees.md, ## The cast that comes too late",
-    "what": "I had to read this twice to see why the 16-bit cast returns 3936. The phrase 'a width for which C++ has no type' did not explain itself; the bit-15 vs bit-11 point only clicked after I worked the example on paper."
+    "where": "task/task.md, heading 'The drain board', the sentence 'Write a ... one conversation'",
+    "what": "The rules say the board has a remembered slot but do not say whether the slot-0 write, the slot-1 select and the read must be one exchange. The header comment in answer.hpp says 'one conversation', and I read that as one exchange, but I had to guess."
    },
    {
-    "where": "code/m05-i2c-sensor/lab/starter/include/nk/i2c.hpp (TODO 6) and lab.md, ## Hints: 'TODO 6: how do I change the code of the error?'",
-    "what": "The hint says 'change errno before you call it'. In transfer() the ioctl fails first and only then can errno be changed, so 'before' is ambiguous. I took it to mean before throw_errno, which is what the code does."
+    "where": "lab.md, heading 'Test it'",
+    "what": "My first ./check.sh 05 printed nothing and exited 255. The text does not say what to do when the script prints nothing. The same command, run through bash with output to a file, printed 22/22 passed. I do not know the cause of the silent failure."
    },
    {
-    "where": "read/06-nobody-in-between.md, ## How to say it to Linux",
-    "what": "The table of i2c_msg fields explains flags and len, but not which struct holds the messages array and count (i2c_rdwr_ioctl_data), so I had to infer the field names from the one code example."
+    "where": "quiz_questions.json, question 10",
+    "what": "The question describes the finished thermometer as 'yellow from 0.5, red from 1.0'. Step 4 of tutorial.md, heading 'Step 4: Stop the flicker', replaces this with a memory rule, so 'the finished led_thermometer' could mean either. I answered with the memory rule, since that is what the tutorial builds."
    }
   ],
   "undefined_terms": [
-   "ssize_t (used in the CpuTempSensor starter code, not in any lesson)",
-   "EINTR retry loop around ::read (given code, not explained)",
-   "O_CLOEXEC (given code, not explained)",
-   "(void)name; idiom (lab text says it only silences a warning; I knew it but it was not taught)"
+   "Part and Link: defined only in the comments of task/answer.hpp, not in the lessons.",
+   "exchange: the method name appears in answer.hpp only; its meaning is inferred from the comment."
   ],
   "needed_but_not_taught": [
-   "O_CLOEXEC and why open() needs it, plus the EINTR retry pattern for read()",
-   "access() and getenv() for the NK_SIM / /dev/gpiochip0 check in bench.hpp (given code; no lesson covers access(2))",
-   "The task's 14-bit sign handling: lesson 7 taught sign_extend for 12 bits, and I had to adapt it to 14 bits by hand instead of seeing an example",
-   "Which headers the starter needs directly: sensor.hpp uses errno, ENXIO and std::logic_error without including <cerrno> or <stdexcept>; they compile only through transitive includes"
+   "Aggregate initialisation of a struct that holds an enum class and a std::vector, inside a braced list of std::vector elements.",
+   "How a read part is filled in by the Link: the task says 'give it the size you want, and it is filled', which I took to mean the vector must be pre-sized, but this is not spelled out with an example.",
+   "Why check.sh can exit 255 with no output on the Pi (see confusing, item 2)."
   ],
   "errors_found": [
-   "tutorial.md, Step 1: parse_seconds calls std::from_chars and compares result.ec with std::errc{}, but the include list has no <system_error>. By reading only (I did not compile the tutorial), this may fail to compile on some toolchains.",
-   "lab.md, Hints for TODO 6: 'change errno before you call it' contradicts the order in the code (errno is set by the failed ioctl). Wording problem, not a code error."
+   "./check.sh 05, first invocation: no output and exit status 255. Not reproduced in the second run, which passed 22/22. Cause unknown.",
+   "No hardware checks were done: I had no TMP102 on the bus, so the expected outputs of lab_thermo and raw_registers in lessons 6 and 9 could not be compared."
   ],
-  "hardest_step": "TODO 6 and TODO 7 together: getting the error mapping right (EREMOTEIO becomes ENXIO, everything else unchanged) and building the two-message read as one ioctl with the buffer sized before the call. Once I saw that transfer() is the single place for the ioctl, the rest was mechanical. The memory-checker run was blocked by the missing valgrind, not by the code.",
-  "explain_back": {
-   "1_shared_wire": "Two chips can share one I2C wire because each may only pull it low or let go, and a single pull-up resistor lifts it back to 3.3 V when nobody pulls. So nothing ever pushes the wire high, and two talkers can't short the supply to ground; an unpulled wire simply reads as 1.",
-   "2_calling_and_naming": "The Pi calls a chip by its 7-bit address in nine clock ticks, and the chip answers with an ACK bit only if it is there. Then it names a register, and the chip's pointer stays on that register until someone moves it, so the name and the read must happen together in one transaction, with a repeated start, or another program can change the answer silently.",
-   "3_bytes_to_trusted_numbers": "The TMP102 packs its 12-bit reading into the top of two bytes; to get degrees I join the bytes, drop four empty bits, sign-extend the 12-bit value, and divide by 16. A silent or missing chip has to turn into an error on the bus, because a number like 0 or ff ff can look like a real temperature."
-  },
-  "task_notes": "The lesson that helped most was lesson 6 (nobody in between / one transaction): the water-level read needs the probe write, the slot-1 pointer write and the two-byte read in ONE exchange, so nothing can move the board's pointer in between. Lesson 7 (two bytes to degrees, sign handling) was the basis for the 14-bit sign handling, and lesson 5 (the chip's finger/pointer) explained why writing slot 1 with no data bytes is only a pointer move. What I missed: I did not look at task/include for a sign_extend helper and wrote the 14-bit sign rule by hand, and I did not check whether the probe-number guard (probe above 3 must not touch the link) was in any lesson, so I worked it out from the spec. I checked my answer only against the two spec examples and my own edge cases in build-lab/task_selfcheck.cpp, not against the hidden test."
+  "hardest_step": "Lab TODO 6 to 8 in nk/i2c.hpp: working out which errno to set before throw_errno (EREMOTEIO to ENXIO, and EIO for a short transfer), and building the array of i2c_msg so that the register number and the data sit in buffers that stay alive for the ioctl. The hints helped with the array; the errno ordering took me the longest to see.",
+  "task_notes": {
+   "helped_by": "Lesson 6, 'Nobody in between: one transaction', for the idea of putting the slot selection and the read in one conversation. Lesson 5, 'Numbered drawers', for the pointer that stays on the last register named, and that a write also moves it.",
+   "missed": [
+    "Nothing essential that I am aware of. I did not test the task against the grader's test, only against my own scratch check (scratch_check.cpp) using a fake board I wrote.",
+    "The bit-1 rule is handled by the shift (word >> 2), which drops bits 0 and 1 together. I did not separately verify that bit 1 is ignored on a real board."
+   ]
+  }
  },
  "evidence": {
-  "pack_id": "e473a15cdf7e4440b99c8cee97f1c63a",
-  "pack": "sha256:9c0cfebf4f61eea6699915e0fd39b395387ffa021d134514844fc820040274b7",
-  "source": "sha256:270efb8e445f5d10b5d6c86e680c025f8d84713519c82144b8eab37006a4fbcb",
-  "revision": "bd2081c2c84e2c1090346066aa4538a2d97aac6d",
-  "graded": "2026-12-30T18:38:06-05:00",
+  "pack_id": "76310ef224c24260a49a1d449e207b3c",
+  "pack": "sha256:7065f8c1bc5aba1c5b08c08ad4849cd25f14d7051cc0e59b06dc561ff512e34c",
+  "source": "sha256:0edaa40d938ce2718f9cb8180dddb017dca7ec32f4935ef554aea542e722d552",
+  "revision": "fb6ca8a4dca03acb3228b56fd26d3f9eed6a3f43",
+  "graded": "2026-12-30T21:31:32-05:00",
   "handed_in": [
    "quiz",
    "task",
