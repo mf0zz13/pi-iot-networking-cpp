@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beside the header</title>
+<style>
+  html {
+    color-scheme: light dark;
+  }
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 2px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .app {
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .sim-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--soft);
+  }
+
+  .step-badge {
+    min-width: 74px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+
+  .choice-btn,
+  .ctrl-btn {
+    min-height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 4px;
+    font-size: 13px;
+    line-height: 15px;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+
+  .choice-text {
+    display: block;
+  }
+
+  .choice-btn .check {
+    display: inline-block;
+    width: 11px;
+    margin-right: 2px;
+    text-align: center;
+    visibility: hidden;
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-btn[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  .ctrl-btn {
+    padding: 6px 4px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .choice-btn:focus-visible,
+  .ctrl-btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .choice-btn:not([aria-pressed="true"]):hover,
+    .ctrl-btn:not(:disabled):hover {
+      background: var(--field);
+    }
+    .choice-btn[aria-pressed="true"]:hover {
+      opacity: 0.9;
+    }
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .zone {
+    border-radius: 6px;
+  }
+
+  .zone-real {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 5px 5px;
+  }
+
+  .zone-reader {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 5px 7px;
+  }
+
+  .zone-heading {
+    margin: 0 0 5px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+  }
+
+  .zone-reader .zone-heading {
+    margin-bottom: 4px;
+  }
+
+  .bytes-area {
+    display: grid;
+    grid-template-columns: 62px repeat(8, minmax(0, 1fr));
+    grid-template-rows: 26px 26px 3px 26px 26px 26px;
+    column-gap: 2px;
+    row-gap: 4px;
+    padding: 4px 4px 4px 0;
+    position: relative;
+  }
+
+  /* Pulls the 1.5px message frame outward so 2px of room stays around the cells. */
+  .msg-frame {
+    margin: -3.5px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .row-label {
+    display: flex;
+    align-items: center;
+    padding-right: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--soft);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  .cell {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    font-variant-ligatures: none;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  .cell.taken {
+    background: var(--field);
+    color: var(--soft);
+    border-color: var(--line);
+  }
+
+  .cell.skipped {
+    background: var(--field);
+    color: var(--soft);
+    border-color: var(--line);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+
+  /* Keep --ink text on the hatched wrong cell even after it is taken. */
+  .cell.wrong {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)),
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 4px,
+      var(--bg) 4px,
+      var(--bg) 8px
+    );
+    color: var(--ink);
+  }
+
+  .cell-end {
+    border: 1px dashed var(--soft);
+    background: transparent;
+    color: var(--soft);
+    font-family: system-ui, sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+
+  .finger {
+    position: absolute;
+    border: 2.5px solid var(--blue);
+    border-radius: 4px;
+    background: transparent;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .finger.is-hidden {
+    display: none;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .field-value {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .led-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .led-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--soft);
+    background: transparent;
+    flex: 0 0 auto;
+  }
+
+  .led-value.is-on {
+    color: var(--red);
+  }
+
+  .led-value.is-on .led-dot {
+    border-color: var(--red);
+    background: var(--red);
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    min-height: 68px;
+    padding: 6px 8px;
+    margin-bottom: 5px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .header {
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .sim-label,
+    .step-badge {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .step-badge {
+      min-width: 84px;
+    }
+
+    .choices {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .choice-btn {
+      padding: 6px 8px;
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0;
+    }
+
+    .choice-btn .check {
+      width: 14px;
+      margin-right: 3px;
+    }
+
+    .stage {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .zone-real {
+      padding: 10px 12px;
+    }
+
+    .zone-reader {
+      padding: 9px 10px;
+    }
+
+    .zone-heading,
+    .zone-reader .zone-heading {
+      font-size: 14px;
+      line-height: 20px;
+      margin-bottom: 8px;
+    }
+
+    .bytes-area {
+      grid-template-columns: 82px repeat(8, minmax(0, 1fr));
+      grid-template-rows: 34px 34px 4px 34px 34px 34px;
+      column-gap: 4px;
+      row-gap: 6px;
+      padding: 4px 4px 4px 0;
+    }
+
+    .row-label {
+      padding-right: 8px;
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .cell {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .cell-end {
+      letter-spacing: 0;
+    }
+
+    .fields {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+      gap: 6px 8px;
+    }
+
+    .field {
+      padding: 5px 7px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .status {
+      min-height: 60px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 600px) {
+    .fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .field {
+      padding: 5px 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1 class="title">Beside the header</h1>
+    <div class="header-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </div>
+  </div>
+
+  <div class="choices" role="group" aria-label="Length and error handling">
+    <button type="button" class="choice-btn" data-choice="right" aria-pressed="true"><span class="choice-text"><span class="check" aria-hidden="true">&#x2713;</span>length right</span></button>
+    <button type="button" class="choice-btn" data-choice="hangup" aria-pressed="false"><span class="choice-text"><span class="check" aria-hidden="true">&#x2713;</span>wrong, hang up</span></button>
+    <button type="button" class="choice-btn" data-choice="skip" aria-pressed="false"><span class="choice-text"><span class="check" aria-hidden="true">&#x2713;</span>wrong, skip ahead</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-real" aria-labelledby="real-heading">
+      <h2 class="zone-heading" id="real-heading">The bytes, as they were sent</h2>
+      <div class="bytes-area" id="bytes-area">
+        <div class="msg-frame" style="grid-column:2 / 10;grid-row:1 / 3" aria-hidden="true"></div>
+        <div class="msg-frame" style="grid-column:2 / 10;grid-row:4 / 7" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="zone zone-reader" aria-labelledby="reader-heading">
+      <h2 class="zone-heading" id="reader-heading">What the reader believes</h2>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">finger at byte</span>
+          <span class="field-value" id="val-at">0</span>
+        </div>
+        <div class="field">
+          <span class="field-label">it sees there</span>
+          <span class="field-value" id="val-sees">4e 4b, a header</span>
+        </div>
+        <div class="field">
+          <span class="field-label">it took</span>
+          <span class="field-value" id="val-took">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">red LED</span>
+          <span class="field-value led-value" id="val-led"><span class="led-dot" aria-hidden="true"></span><span id="val-led-text">off</span></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="finger" id="finger" aria-hidden="true"></div>
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="controls">
+    <button type="button" class="ctrl-btn" data-control="play">Play</button>
+    <button type="button" class="ctrl-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl-btn" data-control="step">Step</button>
+    <button type="button" class="ctrl-btn" data-control="reset">Reset</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROWS = [
+    { label: 'Hello', gridRow: 1, cells: ['4e', '4b', '01', '01', '00', '00', '00', '03'] },
+    { label: 'its name', gridRow: 2, cells: ['h', 'u', 'b'] },
+    { label: 'Ping', gridRow: 4, cells: ['4e', '4b', '01', '05', '00', '00', '00', '0e'] },
+    { label: 'its cargo', gridRow: 5, cells: ['4e', '4b', '01', '04', '00', '00', '00', '06'] },
+    { label: '', gridRow: 6, cells: ['r', 'e', 'd', '\u2423', 'o', 'n', 'end'] }
+  ];
+
+  const CASES = {
+    right: {
+      wrongByte: null,
+      steps: [
+        { from: 0, to: 11, duration: 1500, pause: 2500 },
+        { from: 11, to: 33, duration: 1600, pause: 3500 }
+      ],
+      states: [
+        {
+          finger: 0,
+          taken: [],
+          skipped: [],
+          at: '0',
+          sees: '4e 4b, a header',
+          took: '-',
+          ledOn: false,
+          status: 'A Hello and a Ping. The Ping carries 14 bytes that look like a frame of their own: the command red on.'
+        },
+        {
+          finger: 11,
+          taken: [[0, 10]],
+          skipped: [],
+          at: '11',
+          sees: '4e 4b, a header',
+          took: 'Hello, 3 bytes',
+          ledOn: false,
+          status: '8 bytes of header, 3 bytes of name. The finger stands exactly on the next header.'
+        },
+        {
+          finger: 33,
+          taken: [[0, 32]],
+          skipped: [],
+          at: '33',
+          sees: 'the end',
+          took: 'Ping, 14 bytes',
+          ledOn: false,
+          status: "The finger passes over the cargo and doesn't look into it. Cargo is cargo."
+        }
+      ]
+    },
+    hangup: {
+      wrongByte: 7,
+      steps: [
+        { from: 0, to: 12, duration: 1500, pause: 3500 },
+        { from: 12, to: 12, duration: 1100, pause: 3500, fade: true }
+      ],
+      states: [
+        {
+          finger: 0,
+          taken: [],
+          skipped: [],
+          at: '0',
+          sees: '4e 4b, a header',
+          took: '-',
+          ledOn: false,
+          status: 'The same bytes, but the Hello says 4 and has only 3. This reader hangs up when a header is wrong.'
+        },
+        {
+          finger: 12,
+          taken: [[0, 11]],
+          skipped: [],
+          at: '12',
+          sees: '4b 01, no header',
+          took: 'Hello, 4 bytes',
+          ledOn: false,
+          status: 'The reader takes one byte too many, the 4e of the Ping. Now it stands beside the header.'
+        },
+        {
+          finger: null,
+          taken: [[0, 11]],
+          skipped: [],
+          at: '-',
+          sees: 'nothing more',
+          took: 'Hello, 4 bytes',
+          ledOn: false,
+          status: 'A wrong header, so it hangs up. A new connection begins with a header at the front, and nobody has switched an LED.'
+        }
+      ]
+    },
+    skip: {
+      wrongByte: 7,
+      steps: [
+        { from: 0, to: 12, duration: 1500, pause: 3500 },
+        { from: 12, to: 19, duration: 1600, pause: 3500 },
+        { from: 19, to: 33, duration: 1600, pause: 3500 }
+      ],
+      states: [
+        {
+          finger: 0,
+          taken: [],
+          skipped: [],
+          at: '0',
+          sees: '4e 4b, a header',
+          took: '-',
+          ledOn: false,
+          status: 'The same wrong length. This reader looks for the next 4e 4b when a header is wrong.'
+        },
+        {
+          finger: 12,
+          taken: [[0, 11]],
+          skipped: [],
+          at: '12',
+          sees: '4b 01, no header',
+          took: 'Hello, 4 bytes',
+          ledOn: false,
+          status: 'The reader takes one byte too many, the 4e of the Ping. Now it stands beside the header.'
+        },
+        {
+          finger: 19,
+          taken: [[0, 11]],
+          skipped: [[12, 18]],
+          at: '19',
+          sees: '4e 4b, a header',
+          took: 'Hello, 4 bytes',
+          ledOn: false,
+          status: 'It skips 7 bytes and finds a 4e 4b. But look where it stands: inside the Ping, in the cargo.'
+        },
+        {
+          finger: 33,
+          taken: [[0, 11], [19, 32]],
+          skipped: [[12, 18]],
+          at: '33',
+          sees: 'the end',
+          took: 'Command red on',
+          ledOn: true,
+          status: 'It takes the cargo for a command, and the red LED goes on. Nobody has given that command.'
+        }
+      ]
+    }
+  };
+
+  const stageEl = document.getElementById('stage');
+  const bytesAreaEl = document.getElementById('bytes-area');
+  const fingerEl = document.getElementById('finger');
+  const flightLayerEl = document.getElementById('flight-layer');
+  const badgeEl = document.getElementById('step-badge');
+  const valAtEl = document.getElementById('val-at');
+  const valSeesEl = document.getElementById('val-sees');
+  const valTookEl = document.getElementById('val-took');
+  const valLedEl = document.getElementById('val-led');
+  const valLedTextEl = document.getElementById('val-led-text');
+  const statusEl = document.getElementById('status');
+  const choiceBtns = Array.from(document.querySelectorAll('[data-choice]'));
+  const btnPlay = document.querySelector('[data-control="play"]');
+  const btnPause = document.querySelector('[data-control="pause"]');
+  const btnStep = document.querySelector('[data-control="step"]');
+  const btnReset = document.querySelector('[data-control="reset"]');
+
+  const cellEls = [];
+  const byteRows = [];
+
+  for (let r = 0; r < ROWS.length; r++) {
+    const row = ROWS[r];
+    if (row.label) {
+      const labelEl = document.createElement('div');
+      labelEl.className = 'row-label';
+      labelEl.style.gridRow = String(row.gridRow);
+      labelEl.style.gridColumn = '1';
+      labelEl.textContent = row.label;
+      bytesAreaEl.appendChild(labelEl);
+    }
+    for (let c = 0; c < row.cells.length; c++) {
+      const byteIndex = cellEls.length;
+      const cellEl = document.createElement('div');
+      cellEl.className = byteIndex === 33 ? 'cell cell-end' : 'cell';
+      cellEl.style.gridRow = String(row.gridRow);
+      cellEl.style.gridColumn = String(c + 2);
+      cellEl.textContent = row.cells[c];
+      bytesAreaEl.appendChild(cellEl);
+      cellEls.push(cellEl);
+      byteRows.push(r);
+    }
+  }
+
+  let choice = 'right';
+  let step = 0;
+  let anim = null;
+  let animClone = null;
+  let animTargetStep = null;
+  let isPlaying = false;
+  let playTimer = null;
+  let lastWidth = window.innerWidth;
+
+  function getCase() {
+    return CASES[choice];
+  }
+
+  function getState() {
+    return getCase().states[step];
+  }
+
+  function getSteps() {
+    return getCase().steps;
+  }
+
+  function reducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function inRanges(ranges, index) {
+    for (let i = 0; i < ranges.length; i++) {
+      if (index >= ranges[i][0] && index <= ranges[i][1]) return true;
+    }
+    return false;
+  }
+
+  function cellBoxInStage(byteIndex) {
+    const stageRect = stageEl.getBoundingClientRect();
+    const cellRect = cellEls[byteIndex].getBoundingClientRect();
+    return {
+      left: cellRect.left - stageRect.left - 2,
+      top: cellRect.top - stageRect.top - 2,
+      width: cellRect.width + 4,
+      height: cellRect.height + 4
+    };
+  }
+
+  function placeFinger() {
+    const state = getState();
+    if (state.finger === null || anim !== null) {
+      fingerEl.classList.add('is-hidden');
+      return;
+    }
+    const box = cellBoxInStage(state.finger);
+    fingerEl.style.left = box.left + 'px';
+    fingerEl.style.top = box.top + 'px';
+    fingerEl.style.width = box.width + 'px';
+    fingerEl.style.height = box.height + 'px';
+    fingerEl.classList.remove('is-hidden');
+  }
+
+  function drawState() {
+    const data = getCase();
+    const state = getState();
+    const total = data.steps.length;
+
+    for (let i = 0; i < choiceBtns.length; i++) {
+      choiceBtns[i].setAttribute('aria-pressed', String(choiceBtns[i].dataset.choice === choice));
+    }
+
+    cellEls[7].textContent = data.wrongByte === 7 ? '04' : '03';
+
+    for (let i = 0; i < 33; i++) {
+      const cell = cellEls[i];
+      cell.classList.toggle('wrong', i === data.wrongByte);
+      cell.classList.toggle('taken', inRanges(state.taken, i));
+      cell.classList.toggle('skipped', inRanges(state.skipped, i));
+    }
+
+    badgeEl.textContent = step === 0 ? 'Ready' : 'Step ' + step + ' of ' + total;
+    valAtEl.textContent = state.at;
+    valSeesEl.textContent = state.sees;
+    valTookEl.textContent = state.took;
+    valLedEl.classList.toggle('is-on', state.ledOn);
+    valLedTextEl.textContent = state.ledOn ? 'ON' : 'off';
+    statusEl.textContent = state.status;
+
+    placeFinger();
+  }
+
+  function updateControls() {
+    const atEnd = step >= getSteps().length;
+    btnPlay.disabled = isPlaying || atEnd;
+    btnPause.disabled = !isPlaying;
+    btnStep.disabled = atEnd;
+    btnReset.disabled = false;
+  }
+
+  function clearPlayTimer() {
+    if (playTimer !== null) {
+      clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelCurrentMovement() {
+    if (anim !== null) {
+      const currentAnim = anim;
+      anim = null;
+      animTargetStep = null;
+      currentAnim.onfinish = null;
+      currentAnim.cancel();
+    }
+    if (animClone !== null) {
+      animClone.remove();
+      animClone = null;
+    }
+  }
+
+  function finishCurrentMovement() {
+    if (anim === null) return;
+    const targetStep = animTargetStep;
+    const currentAnim = anim;
+    anim = null;
+    animTargetStep = null;
+    currentAnim.onfinish = null;
+    currentAnim.cancel();
+    if (animClone !== null) {
+      animClone.remove();
+      animClone = null;
+    }
+    step = targetStep;
+    drawState();
+  }
+
+  function scheduleNext() {
+    clearPlayTimer();
+    if (step >= getSteps().length) {
+      isPlaying = false;
+      updateControls();
+      return;
+    }
+    const pauseMs = getSteps()[step - 1].pause;
+    playTimer = setTimeout(() => {
+      playTimer = null;
+      if (!isPlaying) return;
+      startStep(step + 1);
+    }, pauseMs);
+  }
+
+  function buildKeyframes(fromByte, toByte) {
+    const origin = cellBoxInStage(fromByte);
+    const total = toByte - fromByte;
+    const frames = [];
+    for (let byte = fromByte; byte <= toByte; byte++) {
+      const box = cellBoxInStage(byte);
+      const frame = {
+        offset: (byte - fromByte) / total,
+        transform: 'translate(' + (box.left - origin.left) + 'px, ' + (box.top - origin.top) + 'px)'
+      };
+      // Use step-end across a row break so the finger waits one slot and jumps to column 0 instead of cutting diagonally.
+      if (byte < toByte && byteRows[byte] !== byteRows[byte + 1]) {
+        frame.easing = 'step-end';
+      }
+      frames.push(frame);
+    }
+    return frames;
+  }
+
+  function startStep(targetStep) {
+    const move = getSteps()[targetStep - 1];
+    if (reducedMotion()) {
+      step = targetStep;
+      drawState();
+      updateControls();
+      if (isPlaying) scheduleNext();
+      return;
+    }
+
+    animTargetStep = targetStep;
+    fingerEl.classList.add('is-hidden');
+
+    const origin = cellBoxInStage(move.from);
+    const clone = document.createElement('div');
+    clone.className = 'finger';
+    clone.style.left = origin.left + 'px';
+    clone.style.top = origin.top + 'px';
+    clone.style.width = origin.width + 'px';
+    clone.style.height = origin.height + 'px';
+    flightLayerEl.appendChild(clone);
+    animClone = clone;
+
+    const frames = move.fade
+      ? [
+          { transform: 'translate(0px, 0px)', opacity: 1 },
+          { transform: 'translate(0px, 0px)', opacity: 0 }
+        ]
+      : buildKeyframes(move.from, move.to);
+
+    const currentAnim = clone.animate(frames, {
+      duration: move.duration,
+      easing: 'ease-in-out',
+      fill: 'forwards'
+    });
+    anim = currentAnim;
+
+    currentAnim.onfinish = () => {
+      if (anim !== currentAnim) return;
+      anim = null;
+      animTargetStep = null;
+      if (animClone !== null) {
+        animClone.remove();
+        animClone = null;
+      }
+      step = targetStep;
+      drawState();
+      updateControls();
+      if (isPlaying) scheduleNext();
+    };
+  }
+
+  function resetToFirst() {
+    isPlaying = false;
+    clearPlayTimer();
+    cancelCurrentMovement();
+    step = 0;
+    drawState();
+    updateControls();
+  }
+
+  for (let i = 0; i < choiceBtns.length; i++) {
+    choiceBtns[i].addEventListener('click', () => {
+      choice = choiceBtns[i].dataset.choice;
+      resetToFirst();
+    });
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (isPlaying || step >= getSteps().length) return;
+    isPlaying = true;
+    if (anim === null) {
+      startStep(step + 1);
+    }
+    updateControls();
+  });
+
+  btnPause.addEventListener('click', () => {
+    isPlaying = false;
+    clearPlayTimer();
+    finishCurrentMovement();
+    updateControls();
+  });
+
+  btnStep.addEventListener('click', () => {
+    isPlaying = false;
+    clearPlayTimer();
+    finishCurrentMovement();
+    if (step < getSteps().length) {
+      startStep(step + 1);
+    }
+    updateControls();
+  });
+
+  btnReset.addEventListener('click', resetToFirst);
+
+  window.addEventListener('resize', () => {
+    const newWidth = window.innerWidth;
+    if (newWidth === lastWidth) return;
+    lastWidth = newWidth;
+    if (anim !== null) {
+      finishCurrentMovement();
+      updateControls();
+      if (isPlaying) scheduleNext();
+    } else {
+      placeFinger();
+    }
+  });
+
+  drawState();
+  updateControls();
+  requestAnimationFrame(placeFinger);
+})();
+</script>
+</body>
+</html>

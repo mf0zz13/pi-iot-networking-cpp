@@ -1,0 +1,88 @@
+{
+ "student": "luna",
+ "module": "09",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T11:15:00-05:00",
+  "session": "local-e1dbb9d8ee29459d32124a1cd16f2ae9e8e4dfe2778e49464ded176a9fa2995d",
+  "started": "2026-12-31T11:08:21-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "09",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   7
+  ]
+ },
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "24/24, 6/6, 8/8",
+  "test_runs": 3,
+  "learned": [
+   "TCP hands over a reliable byte stream, but it doesn't preserve the sender's message boundaries. We need framing in the bytes and a decoder that waits for complete messages.",
+   "A decoder should reject a bad header as soon as the whole header is present, before trusting its length or waiting for payload. Limits are what keep input from consuming too much memory.",
+   "Even valid frames must match the conversation's current state, and the protocol needs precise rules both sides can follow. When a length-framed stream gets corrupted, searching for magic in payload can mistake ordinary data for commands."
+  ],
+  "explain_back": [
+   "TCP hands over a reliable byte stream, but it doesn't preserve the sender's message boundaries. We need framing in the bytes and a decoder that waits for complete messages.",
+   "A decoder should reject a bad header as soon as the whole header is present, before trusting its length or waiting for payload. Limits are what keep input from consuming too much memory.",
+   "Even valid frames must match the conversation's current state, and the protocol needs precise rules both sides can follow. When a length-framed stream gets corrupted, searching for magic in payload can mistake ordinary data for commands."
+  ],
+  "task_notes": "Lesson 2 helped me preserve partial labels, hand out completed ones, and clear consumed bytes on the next receive. The task's decimal length syntax and checking digit-by-digit against the maximum were not directly taught; I got stuck because an empty receive buffer is different from a malformed label, then fixed it by returning nullopt when nothing is waiting.",
+  "confusing": [
+   {
+    "where": "read/09-not-yet-or-never.md — Four questions, in this order",
+    "what": "The distinction between a partial header and a complete invalid header took me a while to keep straight."
+   },
+   {
+    "where": "read/11-clear-the-table-once.md — Moving up, again and again",
+    "what": "I had to trace when consumed_ advances and when feed erases and resets it."
+   },
+   {
+    "where": "read/13-the-page-that-settles-it.md — SNP, version 1 / Conversation",
+    "what": "The order of Telemetry and replies can vary, so I initially assumed the first frame after a command would always be its answer."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "In the new task I relied on checking a decimal number digit by digit against the maximum, because the lessons only showed binary length fields.",
+   "I used reinterpret_cast to append the received bytes as string data; I did not find this conversion explained in the lessons."
+  ],
+  "errors_found": [],
+  "hardest_step": "Separating complete-but-invalid frame headers from incomplete data while preserving the buffer for later feeds."
+ },
+ "evidence": {
+  "pack_id": "35cf426b4f0649bdb80e50b221a268ad",
+  "pack": "sha256:8601b54ac4801689d92b7a8f8705d79fc7e785293070128bf156fe350c710f1e",
+  "source": "sha256:ed558487d7a0f8cb26df1a1a7ae5de35a6dbf8e2664069caeb9c45ba3f57dd52",
+  "revision": "cd74c02bbc0bf5b635dad0c4ea99ebe52be32df9",
+  "graded": "2026-12-31T11:16:23-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

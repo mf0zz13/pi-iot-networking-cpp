@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The sorting table</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  :root{color-scheme:light dark;--mono:ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace}
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2px;
+  }
+
+  .mono {
+    font-family: var(--mono);
+    font-variant-ligatures: none;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 700;
+  }
+
+  .head-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .sim-tag {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .badge {
+    min-width: 78px;
+    text-align: right;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  button {
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 8px 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .choice-btn .check {
+    display: inline-block;
+    width: 1.15em;
+    text-align: center;
+    flex-shrink: 0;
+    visibility: hidden;
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-btn[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  @media (hover: hover) {
+    .ctrl-btn:not(:disabled):hover,
+    .choice-btn[aria-pressed="false"]:hover {
+      background: var(--field);
+    }
+    .choice-btn[aria-pressed="true"]:hover {
+      opacity: 0.92;
+    }
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .zone {
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .z1, .z3 {
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+
+  .z2 {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone h2 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .z1-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .z1-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .slot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+  }
+
+  .slot.is-empty::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .slot.is-empty .card {
+    visibility: hidden;
+  }
+
+  .card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  .card.piece {
+    border: 1.5px solid var(--ink);
+    padding: 0 6px;
+  }
+
+  .card.complete {
+    border: 1.5px solid var(--green);
+    padding: 0 5px;
+  }
+
+  .card.unfinished {
+    border: 1.5px dashed var(--yellow);
+    padding: 0 5px;
+  }
+
+  .card.handed {
+    width: 100%;
+    height: 100%;
+    border: 1.5px solid var(--green);
+    padding: 0 4px;
+  }
+
+  .card.handed-empty {
+    color: var(--soft);
+    font-family: system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .table-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    margin-bottom: 6px;
+  }
+
+  .table-empty {
+    width: 56px;
+    height: 30px;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+  }
+
+  .field-value {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .z3-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .z3-slot {
+    width: 100%;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .fly-card {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+    visibility: visible;
+    will-change: transform;
+  }
+
+  .status-box {
+    display: grid;
+    align-items: center;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+  }
+
+  .status-sizer {
+    grid-area: 1 / 1;
+    display: grid;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .status-sizer span,
+  .status-text {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 13px;
+    line-height: 17px;
+    color: var(--ink);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .wrap {
+      padding: 10px 14px;
+    }
+
+    .head {
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 17px;
+      line-height: 24px;
+    }
+
+    .sim-tag,
+    .badge {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .badge {
+      min-width: 90px;
+    }
+
+    .choices {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stage {
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .zone {
+      padding: 10px 12px;
+    }
+
+    .zone h2 {
+      font-size: 14px;
+      line-height: 20px;
+      margin-bottom: 8px;
+    }
+
+    .z1-grid {
+      flex-direction: row;
+      gap: 8px;
+    }
+
+    .z1-row {
+      gap: 8px;
+    }
+
+    .slot,
+    .card,
+    .table-row,
+    .table-empty {
+      height: 34px;
+    }
+
+    .card {
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .card.piece {
+      padding: 0 9px;
+    }
+
+    .card.complete,
+    .card.unfinished {
+      padding: 0 8px;
+    }
+
+    .card.handed {
+      padding: 0 5px;
+    }
+
+    .table-row {
+      margin-bottom: 8px;
+    }
+
+    .table-empty {
+      width: 68px;
+    }
+
+    .field {
+      padding: 6px 10px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .z3-grid {
+      grid-template-columns: 7fr 10fr 8fr 10fr 6fr;
+      gap: 6px;
+    }
+
+    .status-box {
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+
+    .status-sizer span,
+    .status-text {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .z1-grid,
+    .z1-row {
+      gap: 12px;
+    }
+
+    .card.piece {
+      padding: 0 12px;
+    }
+
+    .card.complete,
+    .card.unfinished {
+      padding: 0 10px;
+    }
+
+    .card.handed {
+      padding: 0 8px;
+    }
+
+    .z3-grid {
+      gap: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.001ms !important;
+      animation-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <h1>The sorting table</h1>
+    <div class="head-meta">
+      <span class="sim-tag">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Loop choice">
+    <button type="button" class="choice-btn" data-choice="while" aria-pressed="true"><span class="check" aria-hidden="true">✓</span><span class="mono">while (next)</span></button>
+    <button type="button" class="choice-btn" data-choice="if" aria-pressed="false"><span class="check" aria-hidden="true">✓</span><span class="mono">if (next)</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone z1" aria-labelledby="z1-title">
+      <h2 id="z1-title">What the network brings</h2>
+      <div class="z1-grid">
+        <div class="z1-row">
+          <div class="slot" data-piece="0"><span class="card piece mono">re</span></div>
+          <div class="slot" data-piece="1"><span class="card piece mono">d on;gree</span></div>
+        </div>
+        <div class="z1-row">
+          <div class="slot" data-piece="2"><span class="card piece mono">n off;;yellow on;bl</span></div>
+          <div class="slot" data-piece="3"><span class="card piece mono">ink;</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone z2" aria-labelledby="z2-title">
+      <h2 id="z2-title">The table, inside the decoder</h2>
+      <div class="table-row" id="tableRow"></div>
+      <div class="field">
+        <span class="field-label"><span class="mono">next()</span> says</span>
+        <span class="field-value" id="nextSays">-</span>
+      </div>
+    </section>
+
+    <section class="zone z3" aria-labelledby="z3-title">
+      <h2 id="z3-title">Handed out</h2>
+      <div class="z3-grid">
+        <div class="slot z3-slot is-empty" data-out="0" aria-hidden="true"><span class="card handed mono">red on</span></div>
+        <div class="slot z3-slot is-empty" data-out="1" aria-hidden="true"><span class="card handed mono">green off</span></div>
+        <div class="slot z3-slot is-empty" data-out="2" aria-hidden="true"><span class="card handed handed-empty">(empty)</span></div>
+        <div class="slot z3-slot is-empty" data-out="3" aria-hidden="true"><span class="card handed mono">yellow on</span></div>
+        <div class="slot z3-slot is-empty" data-out="4" aria-hidden="true"><span class="card handed mono">blink</span></div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flightLayer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <div class="status-sizer" id="statusSizer" aria-hidden="true"></div>
+    <p class="status-text" id="status" aria-live="polite"></p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Playback">
+    <button type="button" class="ctrl-btn" data-control="play">Play</button>
+    <button type="button" class="ctrl-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl-btn" data-control="step">Step</button>
+    <button type="button" class="ctrl-btn" data-control="reset">Reset</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var FEED_MS = 1300;
+  var NEXT_MS = 1200;
+
+  var MODES = {
+    while: {
+      initial: {
+        fed: 0,
+        table: [],
+        nextSays: "-",
+        out: 0,
+        status: "Four pieces are coming. After each one, the program asks next() until it says: I need more."
+      },
+      events: [
+        {
+          kind: "feed",
+          piece: 0,
+          pause: 2500,
+          fed: 1,
+          table: [{ text: "re", complete: false }],
+          nextSays: "I need more",
+          out: 0,
+          status: "There is no end mark in it, so next() takes nothing. The piece stays on the table."
+        },
+        {
+          kind: "feed",
+          piece: 1,
+          pause: 2500,
+          fed: 2,
+          table: [{ text: "red on;", complete: true }, { text: "gree", complete: false }],
+          nextSays: "-",
+          out: 0,
+          status: "The second piece joins the first, and now a record is complete."
+        },
+        {
+          kind: "next",
+          outIndex: 0,
+          pause: 3500,
+          fed: 2,
+          table: [{ text: "gree", complete: false }],
+          nextSays: "I need more",
+          out: 1,
+          status: "next() hands out red on. Then the program asks once more, and hears: I need more."
+        },
+        {
+          kind: "feed",
+          piece: 2,
+          pause: 3500,
+          fed: 3,
+          table: [
+            { text: "green off;", complete: true },
+            { text: ";", complete: true },
+            { text: "yellow on;", complete: true },
+            { text: "bl", complete: false }
+          ],
+          nextSays: "-",
+          out: 1,
+          status: "One piece, and three records are complete at once."
+        },
+        {
+          kind: "next",
+          outIndex: 1,
+          pause: 2500,
+          fed: 3,
+          table: [
+            { text: ";", complete: true },
+            { text: "yellow on;", complete: true },
+            { text: "bl", complete: false }
+          ],
+          nextSays: "a record",
+          out: 2,
+          status: "The first of the three. The loop asks again at once."
+        },
+        {
+          kind: "next",
+          outIndex: 2,
+          pause: 2500,
+          fed: 3,
+          table: [
+            { text: "yellow on;", complete: true },
+            { text: "bl", complete: false }
+          ],
+          nextSays: "a record",
+          out: 3,
+          status: "A record with nothing in it. That is a record, too, so the loop goes on."
+        },
+        {
+          kind: "next",
+          outIndex: 3,
+          pause: 2500,
+          fed: 3,
+          table: [{ text: "bl", complete: false }],
+          nextSays: "I need more",
+          out: 4,
+          status: "The third one. Only the beginning of the next record is left, and it stays."
+        },
+        {
+          kind: "feed",
+          piece: 3,
+          pause: 2500,
+          fed: 4,
+          table: [{ text: "blink;", complete: true }],
+          nextSays: "-",
+          out: 4,
+          status: "The rest has come."
+        },
+        {
+          kind: "next",
+          outIndex: 4,
+          pause: 3500,
+          fed: 4,
+          table: [],
+          nextSays: "I need more",
+          out: 5,
+          status: "Five records out of four pieces. Nothing was lost, and nothing is left lying."
+        }
+      ]
+    },
+    if: {
+      initial: {
+        fed: 0,
+        table: [],
+        nextSays: "-",
+        out: 0,
+        status: "The same four pieces. This program asks next() only once after each piece."
+      },
+      events: [
+        {
+          kind: "feed",
+          piece: 0,
+          pause: 2500,
+          fed: 1,
+          table: [{ text: "re", complete: false }],
+          nextSays: "I need more",
+          out: 0,
+          status: "There is no end mark in it, so next() takes nothing. The piece stays on the table."
+        },
+        {
+          kind: "feed",
+          piece: 1,
+          pause: 2500,
+          fed: 2,
+          table: [{ text: "red on;", complete: true }, { text: "gree", complete: false }],
+          nextSays: "-",
+          out: 0,
+          status: "The second piece joins the first, and now a record is complete."
+        },
+        {
+          kind: "next",
+          outIndex: 0,
+          pause: 2500,
+          fed: 2,
+          table: [{ text: "gree", complete: false }],
+          nextSays: "a record",
+          out: 1,
+          status: "One record, one question. So far the same record has come out."
+        },
+        {
+          kind: "feed",
+          piece: 2,
+          pause: 2500,
+          fed: 3,
+          table: [
+            { text: "green off;", complete: true },
+            { text: ";", complete: true },
+            { text: "yellow on;", complete: true },
+            { text: "bl", complete: false }
+          ],
+          nextSays: "-",
+          out: 1,
+          status: "One piece, and three records are complete at once."
+        },
+        {
+          kind: "next",
+          outIndex: 1,
+          pause: 3500,
+          fed: 3,
+          table: [
+            { text: ";", complete: true },
+            { text: "yellow on;", complete: true },
+            { text: "bl", complete: false }
+          ],
+          nextSays: "a record",
+          out: 2,
+          status: "One question, one record. Two more are complete, and the program waits for the network."
+        },
+        {
+          kind: "feed",
+          piece: 3,
+          pause: 2500,
+          fed: 4,
+          table: [
+            { text: ";", complete: true },
+            { text: "yellow on;", complete: true },
+            { text: "blink;", complete: true }
+          ],
+          nextSays: "-",
+          out: 2,
+          status: "The next piece may come minutes later. Now three records are waiting."
+        },
+        {
+          kind: "next",
+          outIndex: 2,
+          pause: 3500,
+          fed: 4,
+          table: [
+            { text: "yellow on;", complete: true },
+            { text: "blink;", complete: true }
+          ],
+          nextSays: "a record",
+          out: 3,
+          status: "One question again, and it brings the empty record. yellow on and blink are complete, and nobody takes them."
+        }
+      ]
+    }
+  };
+
+  var stage = document.getElementById("stage");
+  var tableRow = document.getElementById("tableRow");
+  var nextSaysEl = document.getElementById("nextSays");
+  var badgeEl = document.getElementById("badge");
+  var statusEl = document.getElementById("status");
+  var statusSizer = document.getElementById("statusSizer");
+  var flightLayer = document.getElementById("flightLayer");
+
+  var pieceSlots = Array.prototype.slice.call(document.querySelectorAll("[data-piece]"));
+  var outSlots = Array.prototype.slice.call(document.querySelectorAll("[data-out]"));
+  var choiceBtns = Array.prototype.slice.call(document.querySelectorAll("[data-choice]"));
+
+  var playBtn = document.querySelector('[data-control="play"]');
+  var pauseBtn = document.querySelector('[data-control="pause"]');
+  var stepBtn = document.querySelector('[data-control="step"]');
+  var resetBtn = document.querySelector('[data-control="reset"]');
+
+  var choice = "while";
+  var step = 0;
+  var playing = false;
+  var animating = false;
+  var targetStep = null;
+  var activeAnims = [];
+  var pauseTimer = null;
+  // Incremented on every cancel so late timer or animation callbacks cannot mutate state.
+  var runToken = 0;
+  var lastWindowWidth = window.innerWidth;
+
+  function buildStatusSizer() {
+    var seen = {};
+    ["while", "if"].forEach(function (modeKey) {
+      var mode = MODES[modeKey];
+      var texts = [mode.initial.status];
+      mode.events.forEach(function (ev) { texts.push(ev.status); });
+      texts.forEach(function (text) {
+        if (seen[text]) return;
+        seen[text] = true;
+        var span = document.createElement("span");
+        span.textContent = text;
+        statusSizer.appendChild(span);
+      });
+    });
+  }
+
+  function totalSteps() {
+    return MODES[choice].events.length;
+  }
+
+  function getState(modeKey, stepNumber) {
+    var mode = MODES[modeKey];
+    return stepNumber === 0 ? mode.initial : mode.events[stepNumber - 1];
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function renderTableCards(items) {
+    tableRow.replaceChildren();
+    if (items.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "table-empty";
+      empty.setAttribute("aria-hidden", "true");
+      tableRow.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) {
+      var card = document.createElement("span");
+      card.className = "card mono " + (item.complete ? "complete" : "unfinished");
+      card.textContent = item.text;
+      card.setAttribute("aria-label", item.text + (item.complete ? ", complete record" : ", unfinished"));
+      tableRow.appendChild(card);
+    });
+  }
+
+  function renderState(modeKey, stepNumber) {
+    var state = getState(modeKey, stepNumber);
+    var total = MODES[modeKey].events.length;
+
+    pieceSlots.forEach(function (slot, idx) {
+      var fed = idx < state.fed;
+      slot.classList.toggle("is-empty", fed);
+      slot.setAttribute("aria-hidden", fed ? "true" : "false");
+    });
+
+    renderTableCards(state.table);
+    nextSaysEl.textContent = state.nextSays;
+
+    outSlots.forEach(function (slot, idx) {
+      var filled = idx < state.out;
+      slot.classList.toggle("is-empty", !filled);
+      slot.setAttribute("aria-hidden", filled ? "false" : "true");
+    });
+
+    badgeEl.textContent = stepNumber === 0 ? "Ready" : "Step " + stepNumber + " of " + total;
+    statusEl.textContent = state.status;
+  }
+
+  function updateChoiceButtons() {
+    choiceBtns.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.choice === choice ? "true" : "false");
+    });
+  }
+
+  function updateControls() {
+    var atEnd = !animating && step >= totalSteps();
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function cancelTimersAndAnims() {
+    runToken += 1;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    activeAnims.forEach(function (anim) {
+      try { anim.cancel(); } catch (err) {}
+    });
+    activeAnims = [];
+    flightLayer.replaceChildren();
+    animating = false;
+    targetStep = null;
+  }
+
+  function scheduleNextAfterPause() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    if (step >= totalSteps()) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    var pauseMs = MODES[choice].events[step - 1].pause;
+    var token = runToken;
+    pauseTimer = setTimeout(function () {
+      if (token !== runToken) return;
+      pauseTimer = null;
+      if (!playing) return;
+      startStep(step + 1);
+    }, pauseMs);
+    updateControls();
+  }
+
+  function completeCurrentMovement(keepPlaying) {
+    if (!animating) return;
+    var doneStep = targetStep;
+    cancelTimersAndAnims();
+    step = doneStep;
+    renderState(choice, step);
+    if (keepPlaying && playing) {
+      scheduleNextAfterPause();
+    }
+    updateControls();
+  }
+
+  function makeFlightClone(el, rect, stageRect, zIndex) {
+    var clone = el.cloneNode(true);
+    clone.classList.add("fly-card");
+    clone.style.left = (rect.left - stageRect.left) + "px";
+    clone.style.top = (rect.top - stageRect.top) + "px";
+    clone.style.width = rect.width + "px";
+    clone.style.height = rect.height + "px";
+    clone.style.zIndex = String(zIndex);
+    flightLayer.appendChild(clone);
+    return clone;
+  }
+
+  function animateFeed(ev) {
+    var stageRect = stage.getBoundingClientRect();
+    var slot = pieceSlots[ev.piece];
+    var srcCard = slot.querySelector(".card");
+    var srcRect = srcCard.getBoundingClientRect();
+    var tableRect = tableRow.getBoundingClientRect();
+    var existing = Array.prototype.slice.call(tableRow.querySelectorAll(".card"));
+
+    var rawLeft;
+    var endTop;
+    if (existing.length === 0) {
+      rawLeft = tableRect.left;
+      endTop = tableRect.top;
+    } else {
+      var lastRect = existing[existing.length - 1].getBoundingClientRect();
+      rawLeft = lastRect.right + 4;
+      endTop = lastRect.top;
+    }
+    var endLeft = Math.max(tableRect.left, Math.min(rawLeft, tableRect.right - srcRect.width));
+
+    var clone = makeFlightClone(srcCard, srcRect, stageRect, 2);
+    slot.classList.add("is-empty");
+    slot.setAttribute("aria-hidden", "true");
+
+    var dx = endLeft - srcRect.left;
+    var dy = endTop - srcRect.top;
+    return [
+      clone.animate(
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + dx + "px, " + dy + "px)" }
+        ],
+        { duration: FEED_MS, easing: "ease-in-out", fill: "forwards" }
+      )
+    ];
+  }
+
+  function animateNext(ev) {
+    var stageRect = stage.getBoundingClientRect();
+    var tableRect = tableRow.getBoundingClientRect();
+    var cards = Array.prototype.slice.call(tableRow.querySelectorAll(".card"));
+    var takeIdx = cards.findIndex(function (card) { return card.classList.contains("complete"); });
+    var srcCard = cards[takeIdx];
+    var srcRect = srcCard.getBoundingClientRect();
+    var restCards = cards.slice(takeIdx + 1);
+    var restRects = restCards.map(function (card) { return card.getBoundingClientRect(); });
+
+    var destRect = outSlots[ev.outIndex].getBoundingClientRect();
+    var rawLeft = destRect.left + (destRect.width - srcRect.width) / 2;
+    var endLeft = Math.max(stageRect.left + 2, Math.min(rawLeft, stageRect.right - 2 - srcRect.width));
+    var endTop = destRect.top + (destRect.height - srcRect.height) / 2;
+
+    var anims = [];
+    // Shift remaining cards on clones in the flight layer so they slide left in lockstep.
+    var cursorX = tableRect.left;
+    restCards.forEach(function (card, idx) {
+      var oldRect = restRects[idx];
+      var restClone = makeFlightClone(card, oldRect, stageRect, 1);
+      var shiftX = cursorX - oldRect.left;
+      cursorX += oldRect.width + 4;
+      anims.push(
+        restClone.animate(
+          [
+            { transform: "translate(0px, 0px)" },
+            { transform: "translate(" + shiftX + "px, 0px)" }
+          ],
+          { duration: NEXT_MS, easing: "ease-in-out", fill: "forwards" }
+        )
+      );
+    });
+
+    var srcClone = makeFlightClone(srcCard, srcRect, stageRect, 2);
+    if (restCards.length === 0) {
+      renderTableCards([]);
+    } else {
+      cards.forEach(function (card) { card.style.visibility = "hidden"; });
+    }
+
+    var dx = endLeft - srcRect.left;
+    var dy = endTop - srcRect.top;
+    anims.push(
+      srcClone.animate(
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + dx + "px, " + dy + "px)" }
+        ],
+        { duration: NEXT_MS, easing: "ease-in-out", fill: "forwards" }
+      )
+    );
+
+    return anims;
+  }
+
+  function startStep(nextStep) {
+    if (nextStep > totalSteps()) {
+      playing = false;
+      updateControls();
+      return;
+    }
+
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+
+    var ev = MODES[choice].events[nextStep - 1];
+    if (prefersReducedMotion() || typeof stage.animate !== "function") {
+      cancelTimersAndAnims();
+      step = nextStep;
+      renderState(choice, step);
+      if (playing) {
+        scheduleNextAfterPause();
+      }
+      updateControls();
+      return;
+    }
+
+    var token = ++runToken;
+    animating = true;
+    targetStep = nextStep;
+    updateControls();
+
+    activeAnims = ev.kind === "feed" ? animateFeed(ev) : animateNext(ev);
+
+    Promise.all(activeAnims.map(function (anim) { return anim.finished; })).then(function () {
+      if (token !== runToken || !animating) return;
+      activeAnims = [];
+      flightLayer.replaceChildren();
+      animating = false;
+      targetStep = null;
+      step = nextStep;
+      renderState(choice, step);
+      if (playing) {
+        scheduleNextAfterPause();
+      }
+      updateControls();
+    }).catch(function () {});
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (animating) {
+      if (!playing) {
+        playing = true;
+        updateControls();
+      }
+      return;
+    }
+    if (step >= totalSteps()) return;
+    playing = true;
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing) return;
+    playing = false;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    if (animating) {
+      completeCurrentMovement(false);
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    playing = false;
+    if (animating) {
+      completeCurrentMovement(false);
+      if (step < totalSteps()) {
+        startStep(step + 1);
+      } else {
+        updateControls();
+      }
+      return;
+    }
+    if (step >= totalSteps()) return;
+    startStep(step + 1);
+  });
+
+  resetBtn.addEventListener("click", function () {
+    playing = false;
+    cancelTimersAndAnims();
+    step = 0;
+    renderState(choice, 0);
+    updateControls();
+  });
+
+  choiceBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      playing = false;
+      cancelTimersAndAnims();
+      choice = btn.dataset.choice;
+      step = 0;
+      updateChoiceButtons();
+      renderState(choice, 0);
+      updateControls();
+    });
+  });
+
+  // Ignore height-only resizes so mobile address-bar hiding never interrupts playback.
+  window.addEventListener("resize", function () {
+    var nextWidth = window.innerWidth;
+    if (nextWidth === lastWindowWidth) return;
+    lastWindowWidth = nextWidth;
+    if (animating) {
+      completeCurrentMovement(true);
+    }
+  });
+
+  buildStatusSizer();
+  updateChoiceButtons();
+  renderState(choice, 0);
+  updateControls();
+})();
+</script>
+</body>
+</html>

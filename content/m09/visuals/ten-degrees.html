@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ten degrees</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+html {
+  color-scheme: light dark;
+  background: var(--bg);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+.app {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.head-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.sim {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.badge {
+  min-width: 6.2em;
+  text-align: right;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  min-height: 44px;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}
+
+@media (hover: hover) {
+  button:not(:disabled):not([aria-pressed="true"]):hover {
+    background: var(--field);
+  }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.choices button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.choices button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.check {
+  display: inline-block;
+  width: 13px;
+  flex: 0 0 13px;
+  text-align: center;
+  visibility: hidden;
+}
+
+.choices button[aria-pressed="true"] .check {
+  visibility: visible;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.zone {
+  border-radius: 6px;
+}
+
+.zone-sent {
+  background: var(--field);
+  border: 1px solid var(--line);
+  padding: 7px 7px 6px;
+}
+
+.zone-read {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  padding: 7px;
+}
+
+.zone-title {
+  margin: 0 0 5px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.brackets,
+.tape,
+.finger-row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.brackets {
+  margin-bottom: 3px;
+}
+
+.bracket {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  padding: 0 2px;
+}
+
+.bracket-label {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bracket-line {
+  height: 4px;
+  border: 1.5px solid var(--soft);
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+}
+
+.tape {
+  gap: 0;
+}
+
+.cell {
+  position: relative;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.cell + .cell {
+  border-left: 0;
+}
+
+.cell:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.cell:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.cell.is-taken {
+  background: var(--bg);
+  color: var(--soft);
+}
+
+.cell.is-decided::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--blue);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cell:first-child.is-decided::after {
+  border-radius: 4px 0 0 4px;
+}
+
+.cell:last-child.is-decided::after {
+  border-radius: 0 4px 4px 0;
+}
+
+.finger-row {
+  margin-top: 3px;
+  height: 14px;
+}
+
+.finger-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 14px;
+}
+
+.finger {
+  display: block;
+  width: 14px;
+  height: 12px;
+  fill: var(--blue);
+}
+
+.finger.is-hidden {
+  visibility: hidden;
+}
+
+.finger-clone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.field-value {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.is-mono {
+  font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+}
+
+.msg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.msg-slot {
+  height: 28px;
+  border: 1px dashed var(--soft);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.msg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.msg-card.is-good,
+.fly-card.is-good {
+  border: 1.5px solid var(--green);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.msg-card.is-bad,
+.fly-card.is-bad {
+  border: 1.5px dashed var(--red);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--red) 15%, var(--bg)) 0 4px,
+    var(--bg) 4px 8px
+  );
+  color: var(--ink);
+}
+
+.msg-bytes {
+  text-align: left;
+}
+
+.msg-count {
+  text-align: center;
+}
+
+.msg-result {
+  text-align: right;
+}
+
+.fly-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.status {
+  min-height: 70px;
+  padding: 7px 9px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.controls button {
+  padding: 6px 4px;
+}
+
+@media (min-width: 520px) {
+  body {
+    padding: 10px 14px;
+  }
+
+  .app {
+    gap: 10px;
+  }
+
+  .head {
+    gap: 12px;
+  }
+
+  .title {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .sim,
+  .badge {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  button:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .choices {
+    gap: 10px;
+  }
+
+  .choices button {
+    font-size: 14px;
+    line-height: 18px;
+    letter-spacing: 0;
+    padding: 6px 12px;
+  }
+
+  .stage {
+    gap: 10px;
+  }
+
+  .zone-sent {
+    padding: 12px 14px 10px;
+  }
+
+  .zone-read {
+    padding: 12px 14px;
+  }
+
+  .zone-title {
+    font-size: 14px;
+    line-height: 18px;
+    margin-bottom: 8px;
+  }
+
+  .brackets {
+    margin-bottom: 4px;
+  }
+
+  .bracket {
+    padding: 0 3px;
+  }
+
+  .bracket-label {
+    font-size: 14px;
+    line-height: 18px;
+    margin-bottom: 3px;
+  }
+
+  .bracket-line {
+    height: 5px;
+  }
+
+  .cell {
+    height: 44px;
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .finger-row {
+    margin-top: 5px;
+    height: 16px;
+  }
+
+  .finger-slot {
+    height: 16px;
+  }
+
+  .finger {
+    width: 16px;
+    height: 14px;
+  }
+
+  .fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .field {
+    padding: 6px 10px;
+  }
+
+  .field-label,
+  .field-value {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .msg-list {
+    gap: 7px;
+  }
+
+  .msg-slot {
+    height: 34px;
+  }
+
+  .msg-card {
+    padding: 0 10px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .fly-card {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .status {
+    min-height: 60px;
+    padding: 9px 12px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .controls {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="head">
+    <h1 class="title">Ten degrees</h1>
+    <div class="head-meta">
+      <span class="sim">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </div>
+
+  <div class="choices" role="group" aria-label="How readings are separated">
+    <button type="button" data-choice="newline" aria-pressed="true"><span class="check" aria-hidden="true">&#x2713;</span><span>newline behind</span></button>
+    <button type="button" data-choice="length" aria-pressed="false"><span class="check" aria-hidden="true">&#x2713;</span><span>length in front</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-sent" aria-labelledby="h-sent">
+      <h2 class="zone-title" id="h-sent">What was sent</h2>
+      <div class="brackets">
+        <div class="bracket"><span class="bracket-label">9&nbsp;&deg;C</span><span class="bracket-line" aria-hidden="true"></span></div>
+        <div class="bracket"><span class="bracket-label">10&nbsp;&deg;C</span><span class="bracket-line" aria-hidden="true"></span></div>
+        <div class="bracket"><span class="bracket-label">11&nbsp;&deg;C</span><span class="bracket-line" aria-hidden="true"></span></div>
+      </div>
+      <div class="tape" id="tape" aria-label="Nine bytes on the tape">
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+      </div>
+      <div class="finger-row" id="finger-row" aria-hidden="true">
+        <div class="finger-slot"><svg class="finger" id="finger" viewBox="0 0 14 12" aria-hidden="true"><polygon points="7,1 13,11 1,11"/></svg></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+        <div class="finger-slot"></div>
+      </div>
+    </section>
+
+    <section class="zone zone-read" aria-labelledby="h-read">
+      <h2 class="zone-title" id="h-read">What the reader makes of it</h2>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">looks for</span>
+          <span class="field-value is-mono" id="looks-for">0a</span>
+        </div>
+        <div class="field">
+          <span class="field-label">messages</span>
+          <span class="field-value" id="msg-count">0</span>
+        </div>
+      </div>
+      <div class="msg-list" id="msg-list">
+        <div class="msg-slot"></div>
+        <div class="msg-slot"></div>
+        <div class="msg-slot"></div>
+        <div class="msg-slot"></div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="controls" role="group" aria-label="Playback">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  const DATA = {
+    newline: {
+      looksFor: "0a",
+      looksForMono: true,
+      tape: ["09", "00", "0a", "0a", "00", "0a", "0b", "00", "0a"],
+      initStatus: "Each reading has two bytes, and a newline, 0a, stands behind each one. The reader looks for the 0a.",
+      steps: [
+        {
+          startFinger: 0,
+          scanTo: 2,
+          decidedIndex: 2,
+          consumedUpTo: 2,
+          flyFrom: [0, 1],
+          nextFinger: 3,
+          message: { bytes: "09 00", isBytes: true, count: "2 bytes", result: "9\u00a0\u00b0C", ok: true },
+          status: "The reader has found an 0a and cuts. The two bytes in front of it are 9 degrees.",
+          pause: 2500
+        },
+        {
+          startFinger: 3,
+          scanTo: 3,
+          decidedIndex: 3,
+          consumedUpTo: 3,
+          flyFrom: [3, 3],
+          nextFinger: 4,
+          message: { bytes: "no bytes", isBytes: false, count: "0 bytes", result: "no reading", ok: false },
+          status: "This 0a is the 10 of ten degrees. The reader takes it for an end mark, and cuts inside the reading.",
+          pause: 3500
+        },
+        {
+          startFinger: 4,
+          scanTo: 5,
+          decidedIndex: 5,
+          consumedUpTo: 5,
+          flyFrom: [4, 4],
+          nextFinger: 6,
+          message: { bytes: "00", isBytes: true, count: "1 byte", result: "no reading", ok: false },
+          status: "The rest of the reading is one byte, and the true end mark comes behind it.",
+          pause: 2500
+        },
+        {
+          startFinger: 6,
+          scanTo: 8,
+          decidedIndex: 8,
+          consumedUpTo: 8,
+          flyFrom: [6, 7],
+          nextFinger: -1,
+          message: { bytes: "0b 00", isBytes: true, count: "2 bytes", result: "11\u00a0\u00b0C", ok: true },
+          status: "The 11 degrees are right again. Three readings were sent, and four messages came out, two of them rubbish.",
+          pause: 3500
+        }
+      ]
+    },
+    length: {
+      looksFor: "nothing",
+      looksForMono: false,
+      tape: ["02", "09", "00", "02", "0a", "00", "02", "0b", "00"],
+      initStatus: "The same three readings. In front of each one stands how many bytes follow. The reader looks for nothing.",
+      steps: [
+        {
+          startFinger: 0,
+          scanTo: 2,
+          decidedIndex: 0,
+          consumedUpTo: 2,
+          flyFrom: [1, 2],
+          nextFinger: 3,
+          message: { bytes: "09 00", isBytes: true, count: "2 bytes", result: "9\u00a0\u00b0C", ok: true },
+          status: "The first byte says 2. The reader takes two bytes, and stands in front of the next length.",
+          pause: 2500
+        },
+        {
+          startFinger: 3,
+          scanTo: 5,
+          decidedIndex: 3,
+          consumedUpTo: 5,
+          flyFrom: [4, 5],
+          nextFinger: 6,
+          message: { bytes: "0a 00", isBytes: true, count: "2 bytes", result: "10\u00a0\u00b0C", ok: true },
+          status: "2 again. One of the two bytes is an 0a, and that doesn't matter: nobody looks at them.",
+          pause: 3500
+        },
+        {
+          startFinger: 6,
+          scanTo: 8,
+          decidedIndex: 6,
+          consumedUpTo: 8,
+          flyFrom: [7, 8],
+          nextFinger: -1,
+          message: { bytes: "0b 00", isBytes: true, count: "2 bytes", result: "11\u00a0\u00b0C", ok: true },
+          status: "Three readings were sent, and three came out. The tape has nine bytes, as many as before.",
+          pause: 3500
+        }
+      ]
+    }
+  };
+
+  const badgeEl = document.getElementById("badge");
+  const stageEl = document.getElementById("stage");
+  const flightLayer = document.getElementById("flight-layer");
+  const looksForEl = document.getElementById("looks-for");
+  const msgCountEl = document.getElementById("msg-count");
+  const statusEl = document.getElementById("status");
+  const fingerSvg = document.getElementById("finger");
+  const cells = Array.prototype.slice.call(document.querySelectorAll("#tape .cell"));
+  const fingerSlots = Array.prototype.slice.call(document.querySelectorAll("#finger-row .finger-slot"));
+  const msgSlots = Array.prototype.slice.call(document.querySelectorAll("#msg-list .msg-slot"));
+  const choiceBtns = Array.prototype.slice.call(document.querySelectorAll("button[data-choice]"));
+  const playBtn = document.querySelector('button[data-control="play"]');
+  const pauseBtn = document.querySelector('button[data-control="pause"]');
+  const stepBtn = document.querySelector('button[data-control="step"]');
+  const resetBtn = document.querySelector('button[data-control="reset"]');
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let choice = "newline";
+  let step = 0;
+  let playing = false;
+  let animating = false;
+  let animTarget = 0;
+  let pauseTimer = 0;
+  let activeAnims = [];
+  let runId = 0;
+  let lastWidth = window.innerWidth;
+
+  function clearPauseTimer() {
+    if (pauseTimer !== 0) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = 0;
+    }
+  }
+
+  function clearFlight() {
+    runId += 1;
+    while (activeAnims.length > 0) {
+      const anim = activeAnims.pop();
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    flightLayer.textContent = "";
+  }
+
+  function updateControls() {
+    const atEnd = step >= DATA[choice].steps.length;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function render(choiceKey, stepIndex) {
+    const data = DATA[choiceKey];
+    const total = data.steps.length;
+    const prev = stepIndex > 0 ? data.steps[stepIndex - 1] : null;
+    const consumedUpTo = prev ? prev.consumedUpTo : -1;
+    const decidedIndex = prev ? prev.decidedIndex : -1;
+    const fingerIndex = prev ? prev.nextFinger : 0;
+
+    for (let i = 0; i < choiceBtns.length; i += 1) {
+      const isSelected = choiceBtns[i].getAttribute("data-choice") === choiceKey;
+      choiceBtns[i].setAttribute("aria-pressed", isSelected ? "true" : "false");
+    }
+
+    badgeEl.textContent = stepIndex === 0 ? "Ready" : "Step " + stepIndex + " of " + total;
+
+    for (let i = 0; i < cells.length; i += 1) {
+      cells[i].textContent = data.tape[i];
+      cells[i].classList.toggle("is-taken", i <= consumedUpTo);
+      cells[i].classList.toggle("is-decided", i === decidedIndex);
+    }
+
+    if (fingerIndex >= 0) {
+      if (fingerSvg.parentNode !== fingerSlots[fingerIndex]) {
+        fingerSlots[fingerIndex].appendChild(fingerSvg);
+      }
+      fingerSvg.classList.remove("is-hidden");
+    } else {
+      fingerSvg.classList.add("is-hidden");
+    }
+
+    looksForEl.textContent = data.looksFor;
+    looksForEl.classList.toggle("is-mono", data.looksForMono);
+    msgCountEl.textContent = String(stepIndex);
+
+    for (let i = 0; i < msgSlots.length; i += 1) {
+      const slot = msgSlots[i];
+      slot.textContent = "";
+      if (i < stepIndex) {
+        const msg = data.steps[i].message;
+        slot.className = "msg-slot msg-card " + (msg.ok ? "is-good" : "is-bad");
+        const bytesSpan = document.createElement("span");
+        bytesSpan.className = msg.isBytes ? "msg-bytes is-mono" : "msg-bytes";
+        bytesSpan.textContent = msg.bytes;
+        const countSpan = document.createElement("span");
+        countSpan.className = "msg-count";
+        countSpan.textContent = msg.count;
+        const resultSpan = document.createElement("span");
+        resultSpan.className = "msg-result";
+        resultSpan.textContent = msg.result;
+        slot.append(bytesSpan, countSpan, resultSpan);
+      } else {
+        slot.className = "msg-slot";
+      }
+    }
+
+    statusEl.textContent = prev ? prev.status : data.initStatus;
+    updateControls();
+  }
+
+  function slotPoint(index, stageRect, fw, fh) {
+    const r = fingerSlots[index].getBoundingClientRect();
+    return {
+      x: r.left - stageRect.left + (r.width - fw) / 2,
+      y: r.top - stageRect.top + (r.height - fh) / 2
+    };
+  }
+
+  function makeFingerClone() {
+    const clone = fingerSvg.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.classList.remove("is-hidden");
+    clone.classList.add("finger-clone");
+    return clone;
+  }
+
+  function makeFlyCard(msg) {
+    const el = document.createElement("div");
+    el.className = "fly-card " + (msg.ok ? "is-good" : "is-bad");
+    if (msg.isBytes) el.classList.add("is-mono");
+    el.textContent = msg.bytes;
+    return el;
+  }
+
+  function stopAll() {
+    playing = false;
+    animating = false;
+    clearPauseTimer();
+    clearFlight();
+  }
+
+  function completeCurrent() {
+    if (!animating) return;
+    clearFlight();
+    animating = false;
+    step = animTarget;
+    render(choice, step);
+  }
+
+  function scheduleNext(doneStep) {
+    clearPauseTimer();
+    if (doneStep >= DATA[choice].steps.length) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    const pauseMs = DATA[choice].steps[doneStep - 1].pause;
+    pauseTimer = window.setTimeout(function () {
+      pauseTimer = 0;
+      if (!playing) return;
+      startStep(doneStep + 1);
+    }, pauseMs);
+  }
+
+  function runPhase2(info, fingerClone, myRun) {
+    const stageRect = stageEl.getBoundingClientRect();
+
+    // Mark the decision cell and newly consumed cells as the card lifts off.
+    for (let i = 0; i < cells.length; i += 1) {
+      cells[i].classList.toggle("is-taken", i <= info.consumedUpTo);
+      cells[i].classList.toggle("is-decided", i === info.decidedIndex);
+    }
+
+    const fRect = fingerClone.getBoundingClientRect();
+    const fw = fRect.width || 14;
+    const fh = fRect.height || 12;
+    const fromPt = slotPoint(info.scanTo, stageRect, fw, fh);
+
+    let fingerAnim;
+    if (info.nextFinger >= 0) {
+      const toPt = slotPoint(info.nextFinger, stageRect, fw, fh);
+      fingerAnim = fingerClone.animate(
+        [
+          { transform: "translate(" + fromPt.x + "px, " + fromPt.y + "px)" },
+          { transform: "translate(" + toPt.x + "px, " + toPt.y + "px)" }
+        ],
+        { duration: 800, easing: "ease-in-out", fill: "forwards" }
+      );
+    } else {
+      fingerAnim = fingerClone.animate(
+        [
+          { transform: "translate(" + fromPt.x + "px, " + fromPt.y + "px)", opacity: 1 },
+          { transform: "translate(" + fromPt.x + "px, " + fromPt.y + "px)", opacity: 0 }
+        ],
+        { duration: 800, easing: "ease-in-out", fill: "forwards" }
+      );
+    }
+
+    const flyCard = makeFlyCard(info.message);
+    flightLayer.appendChild(flyCard);
+    const cardRect = flyCard.getBoundingClientRect();
+    const rFirst = cells[info.flyFrom[0]].getBoundingClientRect();
+    const rLast = cells[info.flyFrom[1]].getBoundingClientRect();
+    const srcCenterX = (rFirst.left + rLast.right) / 2 - stageRect.left;
+    const startX = Math.max(2, Math.min(srcCenterX - cardRect.width / 2, stageRect.width - cardRect.width - 2));
+    const startY = rFirst.top - stageRect.top + (rFirst.height - cardRect.height) / 2;
+
+    const destRect = msgSlots[animTarget - 1].getBoundingClientRect();
+    const destX = Math.max(2, Math.min(destRect.left - stageRect.left, stageRect.width - cardRect.width - 2));
+    const destY = destRect.top - stageRect.top + (destRect.height - cardRect.height) / 2;
+
+    const cardAnim = flyCard.animate(
+      [
+        { transform: "translate(" + startX + "px, " + startY + "px)" },
+        { transform: "translate(" + destX + "px, " + destY + "px)" }
+      ],
+      { duration: 800, easing: "ease-in-out", fill: "forwards" }
+    );
+
+    activeAnims = [fingerAnim, cardAnim];
+    cardAnim.onfinish = function () {
+      if (myRun !== runId) return;
+      clearFlight();
+      animating = false;
+      step = animTarget;
+      render(choice, step);
+      if (playing) scheduleNext(step);
+    };
+  }
+
+  function startStep(target) {
+    clearFlight();
+    const info = DATA[choice].steps[target - 1];
+    animTarget = target;
+
+    if (reducedMotion.matches) {
+      step = target;
+      animating = false;
+      render(choice, step);
+      if (playing) scheduleNext(step);
+      return;
+    }
+
+    animating = true;
+    render(choice, step);
+    // Clear the previous decision border before starting the next movement.
+    for (let i = 0; i < cells.length; i += 1) {
+      cells[i].classList.remove("is-decided");
+    }
+    updateControls();
+
+    const myRun = runId;
+    const stageRect = stageEl.getBoundingClientRect();
+    const fingerClone = makeFingerClone();
+    flightLayer.appendChild(fingerClone);
+    fingerSvg.classList.add("is-hidden");
+
+    const fRect = fingerClone.getBoundingClientRect();
+    const fw = fRect.width || 14;
+    const fh = fRect.height || 12;
+    const startPt = slotPoint(info.startFinger, stageRect, fw, fh);
+    const endPt = slotPoint(info.scanTo, stageRect, fw, fh);
+
+    let phase1Anim;
+    if (choice === "length") {
+      phase1Anim = fingerClone.animate(
+        [
+          { transform: "translate(" + startPt.x + "px, " + startPt.y + "px)", easing: "ease-in-out" },
+          { transform: "translate(" + startPt.x + "px, " + (startPt.y - 3) + "px)", offset: 0.16, easing: "ease-in-out" },
+          { transform: "translate(" + startPt.x + "px, " + startPt.y + "px)", offset: 0.32, easing: "ease-in-out" },
+          { transform: "translate(" + endPt.x + "px, " + endPt.y + "px)" }
+        ],
+        { duration: 800, fill: "forwards" }
+      );
+    } else if (info.startFinger === info.scanTo) {
+      phase1Anim = fingerClone.animate(
+        [
+          { transform: "translate(" + startPt.x + "px, " + startPt.y + "px)" },
+          { transform: "translate(" + startPt.x + "px, " + (startPt.y - 3) + "px)", offset: 0.45 },
+          { transform: "translate(" + startPt.x + "px, " + startPt.y + "px)" }
+        ],
+        { duration: 800, easing: "ease-in-out", fill: "forwards" }
+      );
+    } else {
+      phase1Anim = fingerClone.animate(
+        [
+          { transform: "translate(" + startPt.x + "px, " + startPt.y + "px)" },
+          { transform: "translate(" + endPt.x + "px, " + endPt.y + "px)" }
+        ],
+        { duration: 800, easing: "ease-in-out", fill: "forwards" }
+      );
+    }
+
+    activeAnims = [phase1Anim];
+    phase1Anim.onfinish = function () {
+      if (myRun !== runId) return;
+      activeAnims = [];
+      runPhase2(info, fingerClone, myRun);
+    };
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (playing || step >= DATA[choice].steps.length) return;
+    playing = true;
+    updateControls();
+    if (!animating) {
+      startStep(step + 1);
+    }
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (animating) {
+      completeCurrent();
+    } else {
+      updateControls();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    clearPauseTimer();
+    playing = false;
+    if (animating) {
+      completeCurrent();
+    }
+    if (step < DATA[choice].steps.length) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    stopAll();
+    step = 0;
+    render(choice, 0);
+  });
+
+  for (let i = 0; i < choiceBtns.length; i += 1) {
+    choiceBtns[i].addEventListener("click", function () {
+      const next = this.getAttribute("data-choice");
+      if (!DATA[next]) return;
+      stopAll();
+      choice = next;
+      step = 0;
+      render(choice, 0);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    const w = window.innerWidth;
+    if (w === lastWidth) return;
+    lastWidth = w;
+    if (animating) {
+      completeCurrent();
+      if (playing) {
+        scheduleNext(step);
+      }
+    }
+  });
+
+  render(choice, 0);
+})();
+</script>
+</body>
+</html>

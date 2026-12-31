@@ -1,0 +1,88 @@
+{
+ "student": "haiku",
+ "module": "09",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T11:15:01-05:00",
+  "session": "local-b46f6831c43f18b43fb5906512070d87f18c24e4406010699610c3cfd217e469",
+  "started": "2026-12-31T11:06:20-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "09",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "24/24, 6/6, 8/8",
+  "test_runs": 1,
+  "learned": [
+   "A TCP stream has no message edges, so the program has to mark them itself, either with an end byte or with a length in front. The receiver must work whatever the size of the pieces and whatever gluing happens.",
+   "A streaming decoder keeps the unfinished bytes on a table: feed adds to it, next hands out one complete message or says need more, and the caller must keep calling next until it says need more.",
+   "A receiver checks each field as soon as its bytes are there, before waiting for the payload. After a bad header it cannot find the next frame, so it closes the connection, and it caps every length so one peer cannot fill the memory."
+  ],
+  "confusing": [
+   {
+    "where": "read/08-an-order-from-a-stranger.md, heading 'The number of SNP'",
+    "what": "The block table (64 + 128 KiB, then 128 + 64 KiB, 192 KiB) is given as the result of a measurement, but the text never says how the blocks were counted. I could not reproduce the 192 KiB from the text, so I took the number on trust."
+   },
+   {
+    "where": "read/12-who-may-speak-now.md, heading 'The states of the node'",
+    "what": "The state diagram is hard to follow: the arrow labels (Hello / Hello, anything else or 5 seconds are over, Ping / Pong) sit on different lines from the states they belong to. I had to work out which arrow was which from the prose below it."
+   },
+   {
+    "where": "read/13-the-page-that-settles-it.md, heading 'SNP, version 1', paragraph Limits",
+    "what": "The sentence 'The node also hangs up if it wants to send, and for 5 seconds the connection takes not one byte' is unclear. I could not tell whether it means a send that moves no byte for 5 seconds, or a deadline of some other kind, so the send limit in my code is my own reading."
+   }
+  ],
+  "undefined_terms": [
+   "ByteView: used from lesson 2 on, and only named in the code, never explained in the lessons",
+   "string_view::ends_with: called in lesson 3 with one sentence of explanation, but its return value and its C++20 origin are not stated"
+  ],
+  "needed_but_not_taught": [
+   "reinterpret_cast<const char*>(...) to append a byte view to a std::string; needed for LineDecoder::feed (lab TODO 5) and for my Labels.receive, and not shown anywhere in the lessons",
+   "Aggregate initialisation of a struct with braces, as in Frame{type, payload} and returning {MsgType::Ack, {}} from a function; the lab hints use it, the lessons do not",
+   "How SAN=1 picks a memory checker when AddressSanitizer cannot start: the check script says to install valgrind and libc6-dbg, and the lessons never show that step (lesson 1 only names Valgrind)"
+  ],
+  "errors_found": [
+   "lab.md, 'On the bench', step 2 answer: 'the Ack begins at 33' for the cpu_temperature variant is hexadecimal 0x33 (51 in decimal), but the paragraph before it counts in decimal (47). The base is not marked, so a reader will take 33 for decimal.",
+   "SAN=1 ./check.sh 09 does not run on this Pi: cmake stops at configure with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed, and I was not allowed to fetch it, so the sanitizer run of the lab was not done. The normal build with check.sh passed 24/24, 6/6, 8/8."
+  ],
+  "hardest_step": "The task (Labels). Deciding where to put the check on the byte after the body: the header rules from lesson 9 are clear, but the ';' that must follow a counted body is not a header and the lessons do not say whether it should be refused at once or only when the whole label has come. I chose to refuse as soon as that byte arrives, because it is cheap and matches the 'as soon as the bytes can no longer turn into a valid label' rule of the task.",
+  "explain_back": "A TCP connection gives you bytes, not messages, so you must mark where each message ends yourself, with an end byte or with a length in front. A streaming decoder copes with any cut or gluing of those bytes: it keeps what has arrived and hands out only complete messages.\n\nYou keep the unfinished bytes on a table, feed adds to it, and next takes one complete message off at a time until it says need more. Nothing leaves the table until the whole message is there, so a half message is never lost.\n\nCheck each header field as soon as its bytes are there, before waiting for the payload, and cap the length so one sender cannot fill your memory. When a header is wrong you cannot know where the next message starts, so the only safe answer is to close that connection.",
+  "task_notes": "Lesson 9 (not yet or never) helped most: it gave me the order of checks and the rule that nothing is taken off the table while the answer is need more. Lesson 10 (never skip ahead) gave the rule that a decoder which has failed must keep failing, which I did with a failed flag. Lesson 11 (clear the table once) gave the consumed counter, with erase only in receive; that is what keeps the stress case with 250,000 labels fast. Lesson 2 gave the feed and next shape. What I missed: the lessons do not say how to check a single delimiting byte after a counted body, so I decided that myself, and I checked my own cases in a scratch file (examples, every cut into pieces of 1 to 4 bytes, leading zero, missing length, sign, too long, the stress case). I did not read the course test, and I did not compile it."
+ },
+ "evidence": {
+  "pack_id": "35cf426b4f0649bdb80e50b221a268ad",
+  "pack": "sha256:8601b54ac4801689d92b7a8f8705d79fc7e785293070128bf156fe350c710f1e",
+  "source": "sha256:ed558487d7a0f8cb26df1a1a7ae5de35a6dbf8e2664069caeb9c45ba3f57dd52",
+  "revision": "cd74c02bbc0bf5b635dad0c4ea99ebe52be32df9",
+  "graded": "2026-12-31T11:17:24-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

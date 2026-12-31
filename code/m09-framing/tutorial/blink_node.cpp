@@ -5,10 +5,11 @@
 //
 //   blink_node example          print one encoded frame
 //   blink_node play             decode that frame byte by byte and play it
-//   blink_node serve [address]  wait for frames on port 7010
+//   blink_node serve [ADDRESS]  wait for frames on port 7010
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
@@ -21,7 +22,7 @@
 #include "nk/tcp.hpp"
 #include "nk/tcp_server.hpp"
 
-// ---- step 1: the format ------------------------------------------------------------
+using namespace std::chrono_literals;
 
 constexpr std::size_t max_steps = 16;
 constexpr std::uint8_t max_ticks = 40;   // 40 * 50 ms = 2 seconds
@@ -35,10 +36,8 @@ using Pattern = std::vector<Step>;
 
 const Pattern chase{{0b001, 4}, {0b010, 4}, {0b100, 4}, {0b111, 10}, {0b000, 2}};
 
-// ---- step 2: encode ----------------------------------------------------------------
-
 nk::Bytes encode_pattern(const Pattern& pattern) {
-  // A wrong pattern here is our own bug, not bad input from outside.
+  // A wrong pattern here is a mistake in our own program, and not bad input from outside.
   if (pattern.empty() || pattern.size() > max_steps) throw std::length_error("1 to 16 steps");
   nk::ByteWriter writer;
   writer.u8(static_cast<std::uint8_t>(pattern.size()));
@@ -46,18 +45,16 @@ nk::Bytes encode_pattern(const Pattern& pattern) {
   return writer.take();
 }
 
-// ---- step 3 and 4: decode, with limits ---------------------------------------------
-
 class PatternDecoder {
  public:
-  void feed(nk::ByteView data) { buffer_.insert(buffer_.end(), data.begin(), data.end()); }
+  void feed(nk::ByteView data) { table_.insert(table_.end(), data.begin(), data.end()); }
 
   std::optional<Pattern> next() {
-    if (buffer_.empty()) return std::nullopt;   // not even the count is here
-    nk::ByteReader reader(buffer_);
+    if (table_.empty()) return std::nullopt;   // not even the count is here
+    nk::ByteReader reader(table_);
     const std::size_t count = reader.u8();
     if (count == 0 || count > max_steps) throw nk::ParseError("count must be 1 to 16");
-    if (reader.remaining() < count * 2) return std::nullopt;   // steps still on their way
+    if (reader.remaining() < count * 2) return std::nullopt;   // steps are still on their way
 
     Pattern pattern;
     for (std::size_t i = 0; i < count; ++i) {
@@ -67,39 +64,33 @@ class PatternDecoder {
       if (ticks == 0 || ticks > max_ticks) throw nk::ParseError("ticks must be 1 to 40");
       pattern.push_back({lights, ticks});
     }
-    buffer_.erase(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(reader.position()));
+    table_.erase(table_.begin(), table_.begin() + static_cast<std::ptrdiff_t>(reader.position()));
     return pattern;
   }
 
  private:
-  nk::Bytes buffer_;
+  nk::Bytes table_;
 };
-
-// ---- step 5: the breadboard --------------------------------------------------------
 
 void play(const Pattern& pattern, nk::Bench& bench) {
   for (const Step& step : pattern) {
     bench.red->set((step.lights & 0b001) != 0);
     bench.yellow->set((step.lights & 0b010) != 0);
     bench.green->set((step.lights & 0b100) != 0);
-    std::this_thread::sleep_for(step.ticks * std::chrono::milliseconds(50));
+    std::this_thread::sleep_for(step.ticks * 50ms);
   }
   bench.red->set(false);
   bench.yellow->set(false);
   bench.green->set(false);
 }
 
-// ---- step 6: the network -----------------------------------------------------------
-
 void serve_client(int client, nk::Bench& bench) {
-  nk::set_io_timeout(client, std::chrono::seconds(30));   // a silent client may not stay
+  nk::set_io_timeout(client, 30s);   // a silent client may not stay
   PatternDecoder decoder;
   std::array<std::uint8_t, 256> chunk{};
-  while (true) {
-    const std::size_t n = nk::recv_some(client, chunk);
-    if (n == 0) return;
-    std::cout << "  " << n << " bytes arrived" << std::endl;
-    decoder.feed(nk::ByteView(chunk).first(n));
+  while (const std::size_t count = nk::recv_some(client, chunk)) {
+    std::cout << "  " << count << " bytes arrived" << std::endl;
+    decoder.feed(nk::ByteView(chunk).first(count));
     while (const auto pattern = decoder.next()) {
       std::cout << "  playing " << pattern->size() << " steps" << std::endl;
       play(*pattern, bench);
@@ -122,28 +113,35 @@ void serve(const std::string& address, nk::Bench& bench) {
   }
 }
 
+void play_example(nk::Bench& bench) {
+  PatternDecoder decoder;
+  int fed = 0;
+  for (const std::uint8_t byte : encode_pattern(chase)) {
+    decoder.feed(nk::ByteView(&byte, 1));
+    ++fed;
+    while (const auto pattern = decoder.next()) {
+      std::cout << "complete after " << fed << " bytes" << std::endl;
+      play(*pattern, bench);
+    }
+  }
+}
+
 int main(int argc, char** argv) {
   const std::string mode = argc > 1 ? argv[1] : "example";
+  if (mode != "example" && mode != "play" && mode != "serve") {
+    std::cerr << "usage: blink_node example | play | serve [ADDRESS]\n";
+    return 2;
+  }
   if (mode == "example") {
     std::cout << nk::hexdump(encode_pattern(chase));
     return 0;
   }
-  nk::Bench bench = nk::open_bench();
-  if (mode == "play") {
-    PatternDecoder decoder;
-    int fed = 0;
-    for (const std::uint8_t byte : encode_pattern(chase)) {
-      decoder.feed(nk::ByteView(&byte, 1));
-      ++fed;
-      if (const auto pattern = decoder.next()) {
-        std::cout << "complete after " << fed << " bytes" << std::endl;
-        play(*pattern, bench);
-      }
-    }
-  } else if (mode == "serve") {
-    serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
-  } else {
-    std::cerr << "usage: blink_node example | play | serve [address]\n";
-    return 2;
+  try {
+    nk::Bench bench = nk::open_bench();
+    if (mode == "play") play_example(bench);
+    if (mode == "serve") serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
+  } catch (const std::exception& problem) {
+    std::cerr << "blink_node: " << problem.what() << "\n";
+    return 1;
   }
 }
