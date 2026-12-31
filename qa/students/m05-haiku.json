@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T21:29:29-05:00",
-  "session": "local-d1c7dac187199e5f0007a375f4d5128f2bb816c4b385075cb66812866ad22a99",
-  "started": "2026-12-30T21:22:35-05:00",
+  "judged": "2026-12-30T21:58:30-05:00",
+  "session": "local-f67587b341c74a0b888f36d12437433d2b0f8358b5961002c4e7daabc44a15b6",
+  "started": "2026-12-30T21:52:40-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -36,59 +36,48 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "22/22",
-  "test_runs": 2,
+  "test_runs": 1,
   "explain_back": [
-   "On a shared I2C wire every chip may only pull the line low or let go, and a pull-up lifts it when nobody pulls, so two chips can never short each other. A line that nobody pulls reads as 1, so the Pi needs the ninth-tick answer from the chip to know that a chip is really there.",
-   "Each chip answers to a 7-bit address, and the Pi calls it by sending the address with a direction bit; a missing chip just stays silent. A chip keeps a pointer on the register named last, so the Pi has to name the register and read it in one transaction, or another program can move the pointer in between.",
-   "The TMP102 puts a 12-bit count in the upper bits of two bytes, one count being a sixteenth of a degree, so you join the bytes, drop four bits, sign-extend the 12 bits and divide by 16. Each sensor sits behind one small interface that returns a value with a name, a unit and a time, and a failed read must throw instead of inventing a number."
+   "On the I2C wire a chip may only pull the line low or let go; a pull-up resistor lifts it, so a wire nobody pulls reads as 1 and two chips can share the wire without shorting each other. The line stays high unless somebody holds it down, and that is why a silent wire looks like a 1.",
+   "The Pi starts a call with a start condition, sends the 7-bit address plus a read/write bit, and the chip with that address pulls the ninth bit low as an acknowledge; to choose a register it writes the register number and then reads, and it uses a repeated start in the same transaction so no other program can move the chip's pointer in between.",
+   "The TMP102 sends 12 bits in the top of two bytes; you join the bytes, shift out the four empty bits, take the sign from bit 11, and divide by 16 to get degrees. Numbers that look plausible can still be wrong, so you check the bus errors first and the configuration register (60 a0) second, and hide the hardware behind Sensor and open_bench() so the rest of the program does not care which sensor it has."
   ],
+  "task_notes": "Lessons that helped: read/06 (the 'Keep the bus until you are done' section and the i2c_msg table) for the idea that a whole conversation must happen without a stop in between, and read/07 for the sign and divide-by-16 arithmetic that the sensor code also uses. What I missed: none of the lessons shows a conversation made of several parts (write, write, read) passed to a Link as one exchange, so I had to decide the order myself (slot 0 with probe, slot 1 named, then read 2 bytes) and assumed that a write part holding only the slot number is fine. I also had to decide how to reject a probe above 3 and a missing probe bit without using the link; the task text says so, but no lesson covers it. I tested with a scratch fake link in build-lab, not with the real board.",
   "learned": [
-   "Several chips share two wires because each may only pull low or let go, and a pull-up does the rest.",
-   "A register is read by writing its number first and then reading, and both must happen in one transaction with a repeated start so that nobody moves the pointer in between.",
-   "A 12-bit signed value has to be sign-extended at its own width, because a 16-bit cast after shifting finds the wrong sign."
+   "A shared wire can be held low by any chip but only lifted by the pull-up, so the bus is safe with several talkers and a silent wire reads as 1.",
+   "A read of a register is one transaction: name the register, repeat the start, then read, so the chip's pointer cannot be moved by another program in between.",
+   "A 12-bit signed sensor value sits in the top bits of two bytes; shift the four empty bits out first, then take the sign, then divide by 16."
   ],
   "confusing": [
    {
-    "where": "task/task.md, heading 'The drain board', the sentence 'Write a ... one conversation'",
-    "what": "The rules say the board has a remembered slot but do not say whether the slot-0 write, the slot-1 select and the read must be one exchange. The header comment in answer.hpp says 'one conversation', and I read that as one exchange, but I had to guess."
+    "where": "read/05-numbered-drawers.md, heading 'What `60 a0` tells you'",
+    "what": "The text says 'alarm: 1 = all is calm' and gives the bit layout 0 11 0 0 0 0 0 / 10 1 0 0 0 0 0, but in that layout the position where the alarm label points reads 0 in 60, not 1, and the labels do not line up with the bits. I could not tell which bit is the alarm bit or what 'all is calm' means for the byte 60 a0."
    },
    {
-    "where": "lab.md, heading 'Test it'",
-    "what": "My first ./check.sh 05 printed nothing and exited 255. The text does not say what to do when the script prints nothing. The same command, run through bash with output to a file, printed 22/22 passed. I do not know the cause of the silent failure."
+    "where": "read/10-how-good-is-the-number.md, heading 'Many samples, one answer'",
+    "what": "The timeline with the letters a to e, and the rule 'different measurements = updates between your first and last question, plus one', took me a long time to apply. I only got the example on paper right by working it out from the picture, not from the text."
    },
    {
-    "where": "quiz_questions.json, question 10",
-    "what": "The question describes the finished thermometer as 'yellow from 0.5, red from 1.0'. Step 4 of tutorial.md, heading 'Step 4: Stop the flicker', replaces this with a memory rule, so 'the finished led_thermometer' could mean either. I answered with the memory rule, since that is what the tutorial builds."
+    "where": "read/06-nobody-in-between.md, heading 'How to say it to Linux'",
+    "what": "The table of i2c_msg fields shows one transaction with two messages, but the lesson does not say what a single transaction with three parts (two writes and a read) would look like, which is what the task needed. I had to map the lesson's two-message example onto a list of parts myself."
    }
   ],
-  "undefined_terms": [
-   "Part and Link: defined only in the comments of task/answer.hpp, not in the lessons.",
-   "exchange: the method name appears in answer.hpp only; its meaning is inferred from the comment."
-  ],
+  "undefined_terms": [],
   "needed_but_not_taught": [
-   "Aggregate initialisation of a struct that holds an enum class and a std::vector, inside a braced list of std::vector elements.",
-   "How a read part is filled in by the Link: the task says 'give it the size you want, and it is filled', which I took to mean the vector must be pre-sized, but this is not spelled out with an example.",
-   "Why check.sh can exit 255 with no output on the Pi (see confusing, item 2)."
+   "How to pass a list of several write and read parts as one conversation to a function that takes a span of parts (a span built from a std::vector lvalue was not shown in the lessons).",
+   "How to decode a signed 14-bit value directly; the lessons show sign_extend for 12 bits and the module-04 sign rule, and I wrote the 14-bit case by hand from that rule."
   ],
   "errors_found": [
-   "./check.sh 05, first invocation: no output and exit status 255. Not reproduced in the second run, which passed 22/22. Cause unknown.",
-   "No hardware checks were done: I had no TMP102 on the bus, so the expected outputs of lab_thermo and raw_registers in lessons 6 and 9 could not be compared."
+   "read/05-numbered-drawers.md, 'What `60 a0` tells you': the 'alarm' field is labelled as 1 = calm, but the byte 60 has 0 at the position the label points to; the diagram and the text do not agree (I could not verify which is correct without the datasheet)."
   ],
-  "hardest_step": "Lab TODO 6 to 8 in nk/i2c.hpp: working out which errno to set before throw_errno (EREMOTEIO to ENXIO, and EIO for a short transfer), and building the array of i2c_msg so that the register number and the data sit in buffers that stay alive for the ioctl. The hints helped with the array; the errno ordering took me the longest to see.",
-  "task_notes": {
-   "helped_by": "Lesson 6, 'Nobody in between: one transaction', for the idea of putting the slot selection and the read in one conversation. Lesson 5, 'Numbered drawers', for the pointer that stays on the last register named, and that a write also moves it.",
-   "missed": [
-    "Nothing essential that I am aware of. I did not test the task against the grader's test, only against my own scratch check (scratch_check.cpp) using a fake board I wrote.",
-    "The bit-1 rule is handled by the shift (word >> 2), which drops bits 0 and 1 together. I did not separately verify that bit 1 is ignored on a real board."
-   ]
-  }
+  "hardest_step": "Deciding the order and content of the parts for water_level in task/answer.hpp: slot 0 must get the probe, slot 1 must be named, and the two bytes must come back from the same conversation, and the lessons did not show a multi-part conversation."
  },
  "evidence": {
-  "pack_id": "76310ef224c24260a49a1d449e207b3c",
-  "pack": "sha256:7065f8c1bc5aba1c5b08c08ad4849cd25f14d7051cc0e59b06dc561ff512e34c",
-  "source": "sha256:0edaa40d938ce2718f9cb8180dddb017dca7ec32f4935ef554aea542e722d552",
-  "revision": "fb6ca8a4dca03acb3228b56fd26d3f9eed6a3f43",
-  "graded": "2026-12-30T21:31:32-05:00",
+  "pack_id": "33ebb24c739448699fdd784c331a4d4f",
+  "pack": "sha256:f20afe202ac40dcc3bbf69f8b4a70a6ecd7616a930c8d542334da9f6fc8e44e1",
+  "source": "sha256:43d5236dba2631b8a65b380441fefbff4e01acfaa9530a90e0022789bca683b4",
+  "revision": "22c82740d2dbc5d03e4ad7258c7337772ac6922f",
+  "graded": "2026-12-30T21:59:33-05:00",
   "handed_in": [
    "quiz",
    "task",
