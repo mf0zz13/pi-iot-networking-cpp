@@ -352,12 +352,14 @@
     {
       "id": "01-29",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m01/tutorial.md step 5 (Pi 4B limit box); content/m01/quiz.json Q11",
       "claim": "'In a tmpfs the log never reaches the card' is stronger than this system guarantees: a tmpfs can be swapped, and the swap of Raspberry Pi OS writes idle pages to a file on the card.",
       "evidence": "Studio Pi, same image family as lesson 1: swapon shows /dev/zram0; /sys/block/zram0/backing_dev is /dev/loop0, which is /var/swap on the card; rpi-zram-writeback.timer is active; man swap.conf: 'auto' is 'zram+file'. Under memory pressure a tmpfs page can go that way. Not measured: I did not force it. For a small log on a Pi with free memory the statement and the quiz answer hold in practice.",
       "suggestion": "When the module is next touched: say that the log stays in memory as long as memory is not short, or drop the word 'never'. Do not change it during a student round.",
-      "response": "True, and reproduced: man 5 swap.conf says that 'auto' is zram+file, /sys/block/zram0/backing_dev on the studio Pi is /dev/loop0, and bd_stat counts pages written back. The box in tutorial step 5 now says that the log stays in memory, and that Linux can move parts of it to the card only when memory runs short. Question 11 adds 'and nothing else running', so that its answer holds, and the explanation names the exception. Options and answer are unchanged. No other place in content/m01 said 'never'."
+      "response": "True, and reproduced: man 5 swap.conf says that 'auto' is zram+file, /sys/block/zram0/backing_dev on the studio Pi is /dev/loop0, and bd_stat counts pages written back. The box in tutorial step 5 now says that the log stays in memory, and that Linux can move parts of it to the card only when memory runs short. Question 11 adds 'and nothing else running', so that its answer holds, and the explanation names the exception. Options and answer are unchanged. No other place in content/m01 said 'never'.",
+      "closed_by": "course-checker",
+      "closure_evidence": "On the studio Pi: man 5 swap.conf gives auto = zram+file, /sys/block/zram0/backing_dev is /dev/loop0, bd_stat shows pages on the backing device, and rpi-zram-writeback.service writes idle zram pages out once a day. A page is only in zram if memory was short, so the new sentence holds. 'never reaches' no longer stands anywhere in content/m01. Question 11 keeps its options and answer."
     },
     {
       "id": "01-30",
@@ -372,12 +374,14 @@
     {
       "id": "01-31",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m01/quiz.json Q10",
       "claim": "Q10 asks what the first run prints 'at the end of step 2'. The first run is in the middle of step 2; at its end, after the 9 is changed to 0, the program prints 'opened as descriptor 3', which is another option.",
       "evidence": "content/m01/tutorial.md lines 76-91: run, error output, then 'correct the 9 to a 0, compile again and run'. Pack f2c9dd2402f4: Haiku (had the lessons) and the blind student chose 'opened as descriptor 3'; Luna chose the right option.",
       "suggestion": "When the module is next touched: 'the first time, before you correct anything'. Do not change it now.",
-      "response": "True. Question 10 now says 'You follow step 2 of the tutorial and run your own cputemp for the very first time', without 'at the end'. The suggested 'before you correct anything' was not used: it would tell a reader who skipped the module that something is wrong with the first run. Options and answer are unchanged."
+      "response": "True. Question 10 now says 'You follow step 2 of the tutorial and run your own cputemp for the very first time', without 'at the end'. The suggested 'before you correct anything' was not used: it would tell a reader who skipped the module that something is wrong with the first run. Options and answer are unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Run from an empty HOME: the first run of the step 2 code prints the 'No such file or directory' message, option 0, the keyed answer. Question 10 no longer says 'at the end of step 2'; 'at the end of step' stands nowhere in content/m01."
     },
     {
       "id": "P1-01",
@@ -387,8 +391,10 @@
       "evidence": "content/m01/01-meet-the-pi.md:27 “There is one shopping list.” content/m01/01-meet-the-pi.md:35 “| Breadboard | 1 |” content/m01/01-meet-the-pi.md:37 “| Jumper wires, male-to-male | a few |” content/m01/01-meet-the-pi.md:40 “| Push button for breadboards | 1 |” But content/m03/03-wire-the-board.md:36 “legs in 24e, 24f, 26e, 26f” and content/m03/03-wire-the-board.md:86 “The four jumpers to the − rail (male-to-male): from 6a, 13a, 20a and 26j.” A short, rail-less mini breadboard cannot take this layout.",
       "suggestion": "Specify a board with a centre gap, a–e and f–j strips, a − rail beside a and numbered rows through 26 (through 30 for the alternative sensor layout in 05). Specify at least four male-to-male jumpers and a four-leg push button that straddles the gap as shown.",
       "repair_without_changing_assessment_basis": "yes",
-      "status": "fixed",
-      "response": "True. Checked against module 03, lesson 3: four male-to-male jumpers (6a, 13a, 20a, 26j), rows up to 26, all jumpers on the − rail beside column a, a four-legged button in 24e, 24f, 26e, 26f; and module 05, lesson 3: rows 28 to 30 for a breakout with two rows of pins. The list now asks for a board with a − rail and at least 30 rows, 4 or more male-to-male jumpers, and a four-legged 6 × 6 mm button. A short table says what the product page must show, also for the LEDs (module 03, lesson 1: about 2 V, 'pure green' stays dim). Not measured on real parts: the 6 × 6 mm button, the 400, 830 and 170 hole boards and the wire lengths come from general knowledge of these parts. README.md, SYLLABUS.md and site/template.html name the same parts without details and were not touched."
+      "status": "closed",
+      "response": "True. Checked against module 03, lesson 3: four male-to-male jumpers (6a, 13a, 20a, 26j), rows up to 26, all jumpers on the − rail beside column a, a four-legged button in 24e, 24f, 26e, 26f; and module 05, lesson 3: rows 28 to 30 for a breakout with two rows of pins. The list now asks for a board with a − rail and at least 30 rows, 4 or more male-to-male jumpers, and a four-legged 6 × 6 mm button. A short table says what the product page must show, also for the LEDs (module 03, lesson 1: about 2 V, 'pure green' stays dim). Not measured on real parts: the 6 × 6 mm button, the 400, 830 and 170 hole boards and the wire lengths come from general knowledge of these parts. README.md, SYLLABUS.md and site/template.html name the same parts without details and were not touched.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checked at c10e2fd as a buyer who has only lesson 1, then against what the later modules build. Module 03, lesson 3: four male-to-male jumpers (6a, 13a, 20a, 26j), five male-to-female wires (pins 11, 13, 14, 15, 16), rows up to 26, all jumpers on the - rail beside column a, a four-legged button in 24e, 24f, 26e, 26f. Module 05, lesson 3: four more male-to-female wires (9 in all, the list says 10 or more) and rows 28 to 30 for a breakout with two rows. The list now asks for all of this and the second table says what the product page must show. Not measured on any real part: the 6 x 6 mm button footprint, breadboard hole counts, wire lengths."
     },
     {
       "id": "P1-02",
@@ -398,8 +404,10 @@
       "evidence": "content/m01/01-meet-the-pi.md:41 “TMP102 temperature breakout board, header pins already soldered” versus content/m05/03-four-more-wires.md:52 “Set it to `0x48` as the maker describes, or use another breakout” and content/m05/03-four-more-wires.md:53 “| nothing | don't wire it. Ask the seller, or take a breakout that says it |”. The CPU fallback lets the course continue, but it cannot make that purchase usable for the real sensor exercise.",
       "suggestion": "At purchase time ask for a breadboard-compatible, 3.3 V TMP102 breakout with soldered pins and a maker's description confirming address 0x48 as supplied (ADD0 already tied to GND). Link to the label and footprint checks in 05; no wiring in 01.",
       "repair_without_changing_assessment_basis": "yes",
-      "status": "fixed",
-      "response": "True. The list and the table under it now ask before the purchase for a 3.3 V breakout with soldered pins whose description says 0x48 as delivered, or ADD0 joined to GND, and say to choose another board if it says something else or nothing. That is the same rule as the table in module 05, lesson 3, which the text points to. No wiring in module 01."
+      "status": "closed",
+      "response": "True. The list and the table under it now ask before the purchase for a 3.3 V breakout with soldered pins whose description says 0x48 as delivered, or ADD0 joined to GND, and say to choose another board if it says something else or nothing. That is the same rule as the table in module 05, lesson 3, which the text points to. No wiring in module 01.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the new list row and table row against the table in module 05, lesson 3: 0x48 as delivered or ADD0 joined to GND, otherwise (another address or none) don't take it. Lesson 1 now says the same before the purchase, adds 3.3 V and soldered pins, and asks for no wiring. No real product page was checked."
     },
     {
       "id": "P1-03",
@@ -409,8 +417,19 @@
       "evidence": "The earlier meaning in content/m01/02-tools-and-first-program.md:165 is “`uname(&info)` passes its address, and Linux fills it in.” Now content/m01/tutorial.md:116 “bool read_millidegrees(const std::string& path, long& millidegrees) {” and content/m01/tutorial.md:147 “if (!read_millidegrees(sensor, millidegrees)) return 1;” use no & at the call. Only content/m02/01-copies-and-names.md:26 explains “A **reference**, written `Settings& same = a;`, is another name for an object that exists already.” The same helper also uses content/m01/tutorial.md:111 “const auto result = std::from_chars(text.data(), end, number);” before content/m02/08-library-in-one-header.md:77 “`auto` takes the type from the right side”.",
       "suggestion": "Trace one reading through main → read_millidegrees → whole_number: long& names the caller's variable, const std::string& only reads it, and the bool reports success. Contrast & in a declaration with &info at a call. Give auto its one-line gloss here and leave the full treatment to 02.",
       "repair_without_changing_assessment_basis": "yes",
-      "status": "fixed",
-      "response": "True, and reproduced: with either & taken out, cputemp compiles without a warning and prints 0 C. Tutorial step 2 now says what const std::string& does. Step 3 follows one reading from main through read_millidegrees to whole_number, says what goes wrong without the &, sets it apart from uname(&info), and explains auto in two sentences, with the meaning that module 02 gives it in lessons 1 and 8. The code is unchanged."
+      "status": "closed",
+      "response": "True, and reproduced: with either & taken out, cputemp compiles without a warning and prints 0 C. Tutorial step 2 now says what const std::string& does. Step 3 follows one reading from main through read_millidegrees to whole_number, says what goes wrong without the &, sets it apart from uname(&info), and explains auto in two sentences, with the meaning that module 02 gives it in lessons 1 and 8. The code is unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Repeated from an empty HOME with a clean environment: typed-in step 2 code prints 'thermal_zone9/temp: No such file or directory' (exit 1), with zone0 'opened as descriptor 3', step 3 builds and prints a temperature. From the tutorial's own code blocks: without the & in whole_number, and separately in read_millidegrees, g++ -std=c++20 -Wall -Wextra -Wpedantic -g is silent and the program prints '0 C'; unchanged it prints '33.589 C' on a stand-in file. The new text in steps 2 and 3 says what the references do, sets them apart from uname(&info) and explains auto."
+    },
+    {
+      "id": "01-32",
+      "severity": "major",
+      "status": "open",
+      "where": "content/m01/meta.json, 'introduces' (the line added in 23c0313)",
+      "claim": "The new 'introduces' entry changes the student pack of every later module, so merging module 01 like this would make the student results of modules 02 to 22 stale and gate.py NN --ready would refuse them.",
+      "evidence": "qa/make_pack.py puts the 'introduces' of all earlier modules into already_know.md. python3 hermes/scripts/evidence.py 02 (also 05, 10): on main f840a83 blind, luna and haiku are 'current'; on c10e2fd all three are 'stale'. Compared evidence.lesson_pack(NN) for NN = 02..22: all 21 differ between main and c10e2fd; in a throwaway clone of c10e2fd without this one line, none differs from main. The source fingerprints of 02, 05 and 10 are the same on both.",
+      "suggestion": "Take that one line out of content/m01/meta.json. The text in the tutorial closes P1-03 without it, and module 02 is still where references and auto are introduced. Then evidence.py 02 on the branch must say 'current' again."
     }
   ]
 }
