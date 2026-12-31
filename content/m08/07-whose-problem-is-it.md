@@ -13,12 +13,15 @@ A server meets both kinds of trouble. For each error, ask: **whose problem is it
 | What happened | Whose problem | What to do |
 |---|---|---|
 | a conversation breaks, falls silent, or brings nonsense | the visitor's | end this visit, take the next |
-| `accept4`: `ECONNABORTED` | the visitor's: gave up on the bench | call `accept4` again |
+| `accept4`: `ECONNABORTED` | the visitor's: broken off on the bench | call `accept4` again |
 | `accept4`: `EINTR` | nobody's: a signal came in between | call `accept4` again |
 | `accept4`: `EMFILE` | yours: too many descriptors open | end, and say so |
-| `accept4`: anything else, `bind`, `listen` | yours | end, and say so |
+| `bind`, `listen` | yours | end, and say so |
+| `accept4`: anything else | we count it as yours | end, and say so |
 
-`EINTR` you know from module 07, lesson 9. `ECONNABORTED` is new: "Software caused connection abort". A visitor had taken a seat and left again before you called.
+`EINTR` you know from module 07, lesson 9. `ECONNABORTED` is new: "Software caused connection abort". A connection was broken off while it was waiting on the bench. (A visitor who sits there and hangs up politely is no error at all. You get the conversation as usual, and `recv` returns 0.)
+
+The last row is a simplification. Other errors of `accept4` don't always mean that your door is broken. The manual, `man 2 accept`, names some network errors such as `EPROTO` that belong to the new connection, and advises you to try again after them, too. We keep to the two that you have a name for. If another one ever comes, the server ends with a clear message, and you know what to add.
 
 ## Where does the try go?
 
@@ -69,7 +72,7 @@ nk::UniqueFd next_visitor(int door) {
   while (true) {
     nk::UniqueFd visitor(::accept4(door, nullptr, nullptr, SOCK_CLOEXEC));   // who it is, nobody asks
     if (visitor) return visitor;
-    // Neither of these two says anything about the door. Everything else does.
+    // Neither of these two says anything about the door. All others we treat as our own problem.
     if (errno != EINTR && errno != ECONNABORTED) nk::throw_errno("accept");
   }
 }
@@ -105,7 +108,7 @@ int main(int argc, char** argv) {
 ```
 
 - `echo` doesn't catch anything. It can't know what should happen after a failure, so it leaves that to its caller.
-- `next_visitor` sorts the errors of `accept4`. Two of them are repeated. All the others are thrown, and there is no inner `try` around the call.
+- `next_visitor` sorts the errors of `accept4`. After two of them it tries again. All the others are thrown, and there is no inner `try` around the call.
 - The loop in `next_visitor` calls `accept4` with two `nullptr`. That is allowed, if you don't want to know who is calling.
 - `continue` skips the line "has finished". The visitor is closed all the same, because the brace of the outer loop ends the life of `visitor` in any case.
 
@@ -156,7 +159,7 @@ A dropped visitor deserves one line, with the reason. If something goes wrong ev
 
 > **Pi 4B limit:** Strangers decide how many such lines there are. An SD card wears out from writing, so never let strangers write to your card. The servers of this course print to the terminal. In module 21 the system's log takes over, and it has an upper limit.
 
-> **On the bench:** Leave `whose_problem 5050 sturdy` running, connect with `nc 127.0.0.1 5050`, type a line, and end `nc` once with Ctrl-D (with `-N`) and once with `kill -9` from another window. Does the server call one of them "dropped", or both, or none? Predict it first, with the table from module 07, lesson 7.
+> **On the bench:** Leave `whose_problem 5050 sturdy` running in A. In B, connect with `nc -N 127.0.0.1 5050`, type a line, and end it with Ctrl-D. Then connect once more, type a line, and end this `nc` the hard way, as in module 07, lesson 7: press Ctrl-Z, run `jobs -l`, and look for the line with `nc -N 127.0.0.1 5050`. Then type `kill -9 %N`, with the number in brackets from that line in place of `N`. If there is no such line, kill nothing. Does the server call one of them "dropped", or both, or none? Predict it first, with the table from that lesson. At the end stop the server with Ctrl-C.
 
 ## Check yourself
 
@@ -166,7 +169,7 @@ A dropped visitor deserves one line, with the reason. If something goes wrong ev
 
 2. `accept4` fails with `EMFILE`. Why not wait a second and try again?
 
-<details><summary>Answer</summary>A server with one visitor at a time needs four or five descriptors. If a thousand are open, it has a leak, and that doesn't go away by waiting. It is better to end with a clear message. In module 21 something will be there that starts it again.</details>
+<details><summary>Answer</summary>A server with one visitor at a time needs four or five descriptors. If it has reached the limit, it has a leak, and that doesn't go away by waiting. It is better to end with a clear message. In module 21 something will be there that starts it again.</details>
 
 3. In the sturdy server, what closes the conversation with visitor 2?
 
@@ -176,6 +179,6 @@ A dropped visitor deserves one line, with the reason. If something goes wrong ev
 
 - Ask for each error whose problem it is. The place of the `try` is the answer in code.
 - One `try` for each visit, inside the loop. `accept` stays outside.
-- `EINTR` and `ECONNABORTED` are repeated. All other errors of `accept4` end the server.
+- After `EINTR` and `ECONNABORTED` the server calls `accept4` again. All its other errors end our servers, and that is a simplification.
 
 Your server survives its visitors now. Does it also survive its own restart? With `door.hpp` it does, and we still owe you the reason.

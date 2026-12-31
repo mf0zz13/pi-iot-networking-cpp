@@ -75,10 +75,16 @@ TEST_CASE("TODO 1-2: the default address is 127.0.0.1, and others are respected"
   CHECK_EQ(bound_to(nk::tcp_listen(0, "127.0.0.2")), "127.0.0.2");
 }
 
-TEST_CASE("TODO 1: the socket gets the family of its address, and its failure is reported") {
-  const Today today({.socket_errno = EAFNOSUPPORT});   // so it works on a Pi without IPv6, too
-  expect_error(EAFNOSUPPORT, "socket", [] { nk::tcp_listen(0, "::1"); });
-  expect(bad_day.family == AF_INET6, "for the address ::1, socket() must be called with AF_INET6, the family of that address");
+TEST_CASE("TODO 1: the socket gets the family of its address. If socket() or the option fails, it is reported") {
+  {
+    const Today today({.socket_errno = EAFNOSUPPORT});   // so it works on a Pi without IPv6, too
+    expect_error(EAFNOSUPPORT, "socket", [] { nk::tcp_listen(0, "::1"); });
+    expect(bad_day.family == AF_INET6, "for the address ::1, socket() must be called with AF_INET6, the family of that address");
+  }
+  const std::size_t before = open_descriptors();
+  const Today today({.reuse_errno = ENOBUFS});
+  expect_error(ENOBUFS, "SO_REUSEADDR", [] { nk::tcp_listen(0); });
+  expect(open_descriptors() == before, "setsockopt() failed, and the socket is still open");
 }
 
 TEST_CASE("TODO 2: listen() gets the backlog, and its failure is reported") {

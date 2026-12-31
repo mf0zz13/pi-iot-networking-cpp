@@ -52,6 +52,7 @@ On your Pi this version may work for years. Then one day a log tells you somethi
 | no `bind` | `bound_to(nk::tcp_listen(0)) was 0.0.0.0, expected 127.0.0.1` |
 | no `listen` | `the socket is not listening: who calls it gets "Connection refused"` |
 | `AF_INET` in place of `address.family()` | `for the address ::1, socket() must be called with AF_INET6` |
+| `setsockopt` called, and its result ignored | `expected a system_error "SO_REUSEADDR: No buffer space available", but got no exception` |
 | `SO_REUSEPORT`, because it sounds similar | `expected a system_error "bind 127.0.0.1:47673: Address already in use", but got no exception` |
 
 The first one is the most dangerous. Everything works, and your server is open to the whole network (lesson 2). `SO_REUSEPORT` is the option that lets two servers share a port. Then nobody notices a forgotten old copy.
@@ -81,6 +82,8 @@ while (true) {
 | every error thrown | `tcp_accept threw "accept: Software caused connection abort", but this was not the server's problem` |
 | every error repeated | `still not finished after 10 seconds. Does tcp_accept try again after every error?` |
 | `accept` in place of `accept4` | `the conversation does not inherit the flag. Use accept4() with SOCK_CLOEXEC` |
+
+The second row comes from a test that is stricter than Linux. When `accept4` fails, Linux leaves the length as it was (`man 2 accept`), so on your Pi this version would work. The `accept4` of the tests puts a 0 there, to make the habit visible. It costs one line, and lesson 4 describes a case in which you need it.
 
 The third and the fourth are the two opposite answers to "whose problem is it?". Both are wrong, because the answer depends on the error.
 
@@ -194,7 +197,7 @@ The `try` surrounds one visit. With one `try` around the whole loop, the first r
 
 ```text
   FAIL  the server survives bad clients
-        after a client that broke the connection, the next one got no answer: the server has ended.
+        after a client that broke the connection, the next one was refused or cut off: the server has ended.
         Does serve_forever catch the exceptions of each client?
 ```
 

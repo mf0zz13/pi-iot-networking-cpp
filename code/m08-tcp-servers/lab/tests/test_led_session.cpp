@@ -124,9 +124,11 @@ TEST_CASE("TODO 6: a silent client makes serve_client throw after the idle time"
   }
 }
 
-TEST_CASE("TODO 6: a line may have 128 bytes. For one more, the ParseError passes through") {
+TEST_CASE("TODO 6: 128 bytes may stand before the \\n. For one more, the ParseError passes through") {
   CHECK_EQ(conversation(std::string(128, 'a') + "\n"), "ERR unknown command\n");
   CHECK_THROWS(conversation(std::string(129, 'a') + "\n"), nk::ParseError);
+  CHECK_EQ(conversation(std::string(127, 'a') + "\r\n"), "ERR unknown command\n");   // the \r counts
+  CHECK_THROWS(conversation(std::string(128, 'a') + "\r\n"), nk::ParseError);
 }
 
 TEST_MAIN()

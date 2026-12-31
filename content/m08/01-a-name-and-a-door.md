@@ -1,6 +1,6 @@
 # A name and a door
 
-**Where we are.** In module 07 your program called others, and somebody had to be there to take the call. That was always `nc -l`. Now you change sides: your own program takes the calls. In this lesson it gets a port of its own and opens it. That takes two system calls, and between the two something is missing that surprises many people.
+**Where we are.** In module 07 your program called others, and somebody had to be there to take the call. On your own desk that was `nc -l`. Now you change sides: your own program takes the calls. In this lesson it gets a port of its own and opens it. That takes two system calls, and between the two something is missing that surprises many people.
 
 ## Before you start
 
@@ -13,7 +13,9 @@ pi@sentinel:~/course/code $ cmake -S m08-tcp-servers -B build/m08
 pi@sentinel:~/course/code $ cmake --build build/m08 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. You need a second SSH window again, and sometimes a third. We call them A, B and C. Your server runs in A, and visitors come from B and C. The breadboard stays as it is.
+All commands of the lessons run in `~/course/code`. You need a second SSH window again, and sometimes a third. We call them A, B and C. Your server runs in A, and visitors come from B and C. (Lesson 10 needs a fourth, D.) The breadboard stays as it is.
+
+A server keeps its port until it ends. So before you start the next one, stop the last one in window A, with Ctrl-C if the lesson says nothing else.
 
 ## The office with a number
 
@@ -23,7 +25,7 @@ A server does the same, and the caretaker is the kernel:
 
 | In the building | System call | Afterwards |
 |---|---|---|
-| get a room number | `bind()` | the port belongs to this socket, and to no other |
+| get a room number | `bind()` | this address with this port belongs to this socket, and to no other |
 | unlock the door | `listen()` | the kernel lets callers in |
 
 > **Key term — bind:** gives a socket an address and a port on *this* machine. `connect` asks "whom do I call?". `bind` says "here I can be reached".
@@ -139,18 +141,20 @@ claim_port: bind 127.0.0.1:5050: Address already in use
 
 Both answers are right, and together they look strange. The port is taken, and nobody is there. That is the state between `bind` and `listen`: a number, and a locked door.
 
-Now press Enter in window A. It says `the door is open`. Knock again, and look with `ss` from module 06:
+Now press Enter in window A. It says `the door is open`. Look with `ss` from module 06, and then knock again:
 
 ```text
-$ nc -v 127.0.0.1 5050
-Connection to 127.0.0.1 5050 port [tcp/*] succeeded!
-^C
 $ ss -tln 'sport = :5050'
 State  Recv-Q Send-Q Local Address:Port Peer Address:Port
 LISTEN 0      64         127.0.0.1:5050      0.0.0.0:*
+$ nc -v 127.0.0.1 5050
+Connection to 127.0.0.1 5050 port [tcp/*] succeeded!
+^C
 ```
 
 (`'sport = :5050'` shows only the lines with this port on our side. Before `listen`, the same command shows nothing but the titles.)
+
+If you ask `ss` again after the knock, the 0 has become a 1, although your visitor has gone. Lesson 3 tells you what is waiting there.
 
 Press Enter once more in window A. The program ends, and the next knock is refused again.
 
@@ -161,9 +165,16 @@ pi@sentinel:~/course/code $ ./build/m08/claim_port 80
 claim_port: bind 127.0.0.1:80: Permission denied
 ```
 
+In C++ you ask for these two errors by their names:
+
+| `errno` | Text | Reason |
+|---|---|---|
+| `EADDRINUSE` | Address already in use | another socket has this address and port |
+| `EACCES` | Permission denied | a port below 1024, and you are a normal user |
+
 > **Common mistake:** Putting `sudo` in front, because then it works. Then a program that talks to strangers may do everything on your Pi. Take a port above 1023.
 
-> **Pi 4B limit:** There is only one of each port, and your Pi has nobody who gives them out. If two of your programs both want 5050, the second one doesn't start, and on a device without a screen you read that in a log or not at all. So keep a list of your ports. In this course the LED server of the lab gets 5050 and the temperature desk of the tutorial 5080.
+> **Pi 4B limit:** All your programs draw from the same numbers, and your Pi has nobody who gives them out. If two of them want port 5050 at the same address, the second one doesn't start, and on a device without a screen you read that in a log or not at all. So keep a list of your ports. In this course the LED server of the lab gets 5050 and the temperature desk of the tutorial 5080.
 
 > **On the bench:** What is open on your Pi right now, without your doing? Run `ss -tln`, and find the line that you are logged in through.
 

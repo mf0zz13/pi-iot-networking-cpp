@@ -16,7 +16,7 @@ Write the server half of your TCP library, `nk/tcp_server.hpp`. Then use it for 
 | `led_session.hpp` | TODO 5 and 6 | `read_line`, `split_words`, `find_led`, `kGoodbye` |
 | `led_server.cpp` | TODO 7 | `main`, with its arguments and its warning |
 
-`read_line(fd)` returns the next line without its ending (`\n` or `\r\n`), or `nullopt` when the client has hung up. It throws a `ParseError` if a line has more than 128 bytes, and passes on the errors of `recv_some`. Module 09 builds something better.
+`read_line(fd)` returns the next line without its ending (`\n` or `\r\n`), or `nullopt` when the client has hung up. It throws a `ParseError` if more than 128 bytes stand before the `\n`, and passes on the errors of `recv_some`. A `\r` at the end is one of the 128, although you don't get to see it. Module 09 builds something better.
 
 All commands start in `~/course/code`. Please leave `netkit/include/nk/tcp_server.hpp` closed until you are finished. It is the solution.
 
@@ -26,12 +26,12 @@ All commands start in `~/course/code`. Please leave `netkit/include/nk/tcp_serve
 
 1. **`tcp_listen(port, bind_address, backlog)`** returns a listening TCP socket at this address. Without a second argument that is 127.0.0.1. Port 0 lets the kernel choose. `listen` gets the `backlog` that the caller has asked for.
    - The socket has the family of the address, and `SOCK_CLOEXEC`.
-   - `SO_REUSEADDR` is set, so that a server can restart at once. A port at which somebody is listening is still refused.
-   - Every failure throws a `std::system_error`, through `throw_errno`. The texts are `socket`, `SO_REUSEADDR`, `bind ADDRESS:PORT` and `listen`. `ADDRESS:PORT` is what `to_string()` returns.
+   - `SO_REUSEADDR` is set, so that a server can restart at once. An address and port at which somebody is listening are still refused.
+   - Each of the four calls can fail, and then you throw a `std::system_error`, through `throw_errno`. The texts are `socket`, `SO_REUSEADDR`, `bind ADDRESS:PORT` and `listen`. `ADDRESS:PORT` is what `to_string()` returns. (An address that `resolve` can't read has failed before that, in the given line. Its exceptions from module 07 pass through, and you have nothing to do.)
    - The error keeps the `errno` value of the call that has failed. In one test, `getnameinfo`, which `to_string()` uses, changes `errno` also when it succeeds. It is allowed to.
    - A failed call leaves no descriptor open.
 2. **`tcp_accept(listen_fd)`** waits for the next client. It returns a new descriptor with `SOCK_CLOEXEC`, together with the client's address.
-   - After `EINTR` and `ECONNABORTED` it tries again. The address has to be right then, too. After a failed attempt you can't rely on the length that is left.
+   - After `EINTR` and `ECONNABORTED` it tries again. The address has to be right then, too, so set the length before every attempt. The test is stricter here than Linux, which leaves the length alone when `accept4` fails: in the test there is a 0 in it afterwards.
    - Any other error is thrown at once, with `throw_errno("accept")`.
 3. **`local_port(fd)`** returns the port on our side of a socket, as an ordinary number. If `getsockname` fails, it throws with `throw_errno("getsockname")`.
 
@@ -150,7 +150,7 @@ Later it says what your code did:
         test_tcp_server.cpp:73: bound_to(nk::tcp_listen(0)) was 0.0.0.0, expected 127.0.0.1
 ```
 
-If one of your functions never returns, the test ends after ten seconds and says what to look at. If a test program ends without any message, it has crashed. Then `SAN=1` shows you the line.
+If one of your functions never returns, most tests of `tcp_accept` and `serve_client` give up after ten seconds and say what to look at. The others are stopped from outside after a minute, or three with `SAN=1`, and `check.sh` says `Timeout`. If a test program ends with neither a message nor a timeout, it has probably crashed. Then try `SAN=1`: if a memory error is behind it, the report names the line.
 
 The lab is finished when both commands end with `6/6 passed`, `9/9 passed` and `15/15 passed`.
 
@@ -181,13 +181,15 @@ quit
 OK bye
 ```
 
-**2. Directly.** Stop the server, and start it with `./build/m08/lab_led_server 5050 0.0.0.0`. Read the warning that it prints. On the laptop: `nc PI-ADDRESS 5050`.
+After `OK bye` the server has hung up. If your `nc` still sits there, press Ctrl-C.
 
-> **Safety:** Now everybody in your network can switch your LEDs, and everything you type can be read on the way. Do this at home only, never forward the port in your router, and stop the server afterwards.
+> **Safety:** In the next step everybody in your network can switch your LEDs, and everything you type can be read on the way. Do it at home only, never forward the port in your router, and stop the server afterwards.
+
+**2. Directly.** Stop the server, and start it with `./build/m08/lab_led_server 5050 0.0.0.0`. Read the warning that it prints. On the laptop: `nc PI-ADDRESS 5050`.
 
 **3. Feel the queue.** Stay connected from the laptop and type nothing. Connect from a window on the Pi, and enter `led green on`. Count until the LED comes on. The limit is 30 seconds, and you may give another one as the third argument.
 
-> **Pi 4B limit:** The pins keep their state when the server ends (module 03). So switch the LEDs off with commands before you press Ctrl-C. Otherwise a red LED shines for a program that is gone.
+> **Pi 4B limit:** The LEDs may stay on when the server ends. That depends on the version of the kernel (module 03). So switch them off with commands before you press Ctrl-C. Otherwise a red LED may shine for a program that is gone.
 
 ## Stretch goals
 

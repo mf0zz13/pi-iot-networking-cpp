@@ -18,11 +18,13 @@ TCP does the same. Remember the goodbye from module 06, lesson 11. Each side say
    forgets
 ```
 
-> **Key term — TIME_WAIT:** the state of a conversation that is over and not yet forgotten. It lies with the side that hung up first. On Linux it lasts 60 seconds.
+> **Key term — TIME_WAIT:** the state of a conversation that is over and not yet forgotten. Both sides have said goodbye, and the note lies with the one that hung up first. On Linux it lasts 60 seconds.
 
 The note has two uses. If the last "got it" was lost, somebody is there to repeat it. And if an old packet of this conversation is still wandering about in the network, it can't be mistaken for a part of a new one with the same four numbers. After a minute no such packet is left.
 
 The program has nothing to do with this. It may have ended long ago. The note belongs to the kernel.
+
+It takes a complete goodbye, though. As long as the other side hasn't hung up as well, the conversation isn't over, and the minute hasn't begun. And a line that was cut, as by the rude visitor in lesson 7, leaves no note at all.
 
 ## Why it hurts the server
 
@@ -179,7 +181,7 @@ text: At the top is the visitor's kernel, below it the server's kernel, and at t
   So the messages are the same, and only the side of the note is different. The picture is a simulation. It uses the ports of our second run for both cases.
 ```
 
-> **Common mistake:** Looking for the program that has the port, finding none, and rebooting the Pi. That helps, because a reboot takes longer than the note lasts. `ss -tan` shows such notes with the state `TIME-WAIT`. No program name stands beside them, because no program owns them.
+> **Common mistake:** Looking for the program that has the port, finding none, and rebooting the Pi. That helps, because the notes lie in the kernel's memory, and a new kernel begins with an empty one. But it stops everything else on the Pi as well, and a minute of waiting does the same. `ss -tan` shows such notes with the state `TIME-WAIT`. No program name stands beside them, because no program owns them.
 
 > **Pi 4B limit:** Your finished device restarts by itself after an update or a crash, and nobody stands beside it. If it can't have its port for a minute, it is dead for a minute, or gives up altogether. On your desk this is a nuisance. In a cupboard at the customer's it is a failure.
 
@@ -201,7 +203,7 @@ text: At the top is the visitor's kernel, below it the server's kernel, and at t
 
 ## Recap
 
-- Whoever hangs up first keeps a note in the kernel, for 60 seconds.
+- When both sides have hung up, the one that did it first keeps a note in its kernel, for 60 seconds.
 - The note stays when the program ends, and it makes `bind` refuse the port.
 - Servers often hang up first, and they are the ones who need the same number again.
 

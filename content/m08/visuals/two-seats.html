@@ -848,7 +848,8 @@
   function updateButtons() {
     playBtn.disabled = playing || currentStep >= TOTAL;
     pauseBtn.disabled = !playing;
-    stepBtn.disabled = currentStep >= TOTAL;
+    // Nothing follows the last movement, so Step is over as soon as that one begins.
+    stepBtn.disabled = currentStep >= TOTAL || (animating && targetStep >= TOTAL);
   }
 
   function clearTimers() {

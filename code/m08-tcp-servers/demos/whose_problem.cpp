@@ -24,7 +24,7 @@ nk::UniqueFd next_visitor(int door) {
   while (true) {
     nk::UniqueFd visitor(::accept4(door, nullptr, nullptr, SOCK_CLOEXEC));   // who it is, nobody asks
     if (visitor) return visitor;
-    // Neither of these two says anything about the door. Everything else does.
+    // Neither of these two says anything about the door. All others we treat as our own problem.
     if (errno != EINTR && errno != ECONNABORTED) nk::throw_errno("accept");
   }
 }

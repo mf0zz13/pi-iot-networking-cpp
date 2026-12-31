@@ -16,7 +16,7 @@
  "assumes": [
   "descriptors, errno, strace, std::from_chars, exit codes (module 01)",
   "UniqueFd, throw_errno, making a text before the call, std::optional, std::chrono, where a catch stands (module 02)",
-  "the circuit with three LEDs and a button, pins that keep their last state, Ctrl-Z and fg, NK_SIM (module 03)",
+  "the circuit with three LEDs and a button, pins that may keep their last state, Ctrl-Z and fg, NK_SIM (module 03)",
   "network byte order, ByteView, ParseError (module 04)",
   "open_bench() and Sensor (module 05)",
   "ports, 0.0.0.0 and 127.0.0.1, ss, nc, the three-way handshake, NAT, Ipv4Addr (module 06)",
@@ -41,7 +41,8 @@
   "SO_REUSEADDR",
   "iterative servers",
   "blocking calls, and why one slow client blocks everyone",
-  "idle limits and what they do not limit"
+  "idle limits and what they do not limit",
+  "a limit for a whole visit: the time that is left becomes the limit of the next recv"
  ],
  "builds": [
   "nk/tcp_server.hpp",
@@ -75,7 +76,7 @@
   {
    "file": "05-who-can-knock.md",
    "title": "Who can knock?",
-   "minutes": 14,
+   "minutes": 15,
    "demo": "code/m08-tcp-servers/demos/who_can_knock.cpp"
   },
   {
@@ -111,7 +112,7 @@
   {
    "file": "11-a-limit-is-no-cure.md",
    "title": "A limit is no cure",
-   "minutes": 11,
+   "minutes": 13,
    "demo": "code/m08-tcp-servers/demos/one_at_a_time.cpp"
   }
  ],

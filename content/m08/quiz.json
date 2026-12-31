@@ -15,12 +15,12 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "A server that never set `SO_REUSEADDR` has hung up on a client and stopped. Ten seconds later you start its new version. It sets the option before `bind`. What happens?",
+  "q": "A server that never set `SO_REUSEADDR` has closed the connection to its client. The client closed a moment later, and then the server stopped. Ten seconds later you start its new version. It sets the option before `bind`. What happens?",
   "options": [
    "`bind` works, because the new server asks for it",
    "`bind` works, but `listen` is refused for a while",
    "`bind` is refused until the old note has gone",
-   "`bind` is refused until the client has ended, too"
+   "`bind` is refused until the client program ends"
   ],
   "answer": 2,
   "explain": "Both servers need the option, the old one and the new one. The old version left the note without it. Wait for the rest of the minute, once. From then on it works (lesson 9)."
@@ -54,15 +54,15 @@
  {
   "id": 5,
   "kind": "applied",
-  "q": "You start `full_house 5050 0`, so with a backlog of 0. Three clients knock, one after the other. Which number does `ss -tln` show under `Recv-Q`?",
+  "q": "You start `full_house 5050 2`, so with a backlog of 2. Five clients knock, one after the other. Which number does `ss -tln` show under `Recv-Q`?",
   "options": [
    "0",
    "2",
-   "1",
-   "3"
+   "3",
+   "5"
   ],
   "answer": 2,
-  "explain": "Recv-Q is the number of finished connections that wait. Linux lets in one more than the backlog says, so one client gets a seat even with 0. The other two stay in SYN-SENT (lesson 3)."
+  "explain": "Recv-Q is the number of finished connections that wait. Linux leaves a client outside only when more are waiting than the backlog says, so a third one gets in. The other two stay in SYN-SENT. We measured it (lesson 3)."
  },
  {
   "id": 6,
@@ -75,7 +75,7 @@
    "The address with port 0"
   ],
   "answer": 0,
-  "explain": "After the first visitor the length is 16, and 16 is enough for the next IPv4 address. So the mistake can't be seen, until an IPv6 visitor comes or an attempt fails (lesson 4)."
+  "explain": "After the first visitor the length is 16, and at this IPv4 door every visitor needs exactly 16. So the mistake can't be seen here. It shows when the same variable serves an IPv6 door as well (lesson 4)."
  },
  {
   "id": 7,

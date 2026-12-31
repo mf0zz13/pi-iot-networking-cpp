@@ -1,6 +1,6 @@
 # Through the tunnel
 
-**Where we are.** Lesson 5 left you with two choices. With 127.0.0.1 your laptop can't get in, and with 0.0.0.0 the whole network can. But there is a door on your Pi that lets in only you, and you have been using it since the first day: SSH. This lesson sends your visitor through it.
+**Where we are.** Lesson 5 left you with two choices. With 127.0.0.1 your laptop can't get in, and with 0.0.0.0 the whole network can. But there is a door on your Pi that lets in only those who can log in, and you have been using it since the first day: SSH. This lesson sends your visitor through it.
 
 ## The porter with the key
 
@@ -36,14 +36,21 @@ It asks for your password or uses your key, as always, and then it seems to do n
 
 ## See it in C++
 
-There is no new program, and that is the point. `who_can_knock` doesn't have to know anything about SSH. What it needs is a careful habit in the way it starts. Here is that habit in two lines, as you will see it in the tutorial and in the lab:
+There is no new program, and that is the point. `who_can_knock` doesn't have to know anything about SSH. What it needs is a careful habit in the way it starts. Here is that habit in one line, from the server that you will build in the lab:
 
 ```cpp
-const std::string address = argc > 2 ? argv[2] : "127.0.0.1";   // open for all only on request
-const nk::UniqueFd door = open_door(address, port);
+const std::string bind_address = argc > 2 ? argv[2] : "127.0.0.1";   // open for all only on request
 ```
 
-Without an argument the door is open for the Pi only. Whoever wants more has to write it down, and can't do so by accident. With the tunnel you rarely need more.
+Without that argument the door is open for the Pi only. Whoever wants more has to write it down, and can't do so by accident. With the tunnel you rarely need more.
+
+The programs of this module take the address at different places, so look twice before you type:
+
+| Program | Without an address | Open for all |
+|---|---|---|
+| `who_can_knock ADDRESS PORT` | doesn't start | `who_can_knock 0.0.0.0 5050` |
+| `temp_desk [ADDRESS PORT]`, tutorial | 127.0.0.1, port 5080 | `temp_desk 0.0.0.0 5080` |
+| `lab_led_server [PORT [ADDRESS]]`, lab | 127.0.0.1, port 5050 | `lab_led_server 5050 0.0.0.0` |
 
 ## Run it
 
@@ -85,11 +92,11 @@ Look at that last line again. The visitor sat at the laptop, and your server has
 
 So the address of a visitor is weak evidence in both directions. In lesson 5 it didn't tell you *who* was calling. Here it doesn't even tell you *where from*.
 
-> **Common mistake:** A rule such as "calls from 127.0.0.1 are from me, so they may do everything". Everybody who has an account on the Pi can use a tunnel, and so can every program that runs on it. An address is no password.
+> **Common mistake:** A rule such as "calls from 127.0.0.1 are from me, so they may do everything". Everybody who has an account on the Pi can use a tunnel, and every program that runs on the Pi can call without one. The near end is open as well: while your tunnel stands, every program on the laptop can go through it. An address is no password.
 
 > **Pi 4B limit:** SSH encrypts every byte, and the Pi 4B's processor has no special instructions for AES, the most common cipher. For commands and readings you will never notice. If you push large files through a tunnel, watch `top`: one core does the work.
 
-> **On the bench:** Build the tunnel from your laptop, and run `ss -tln` on both machines. On which one do you find port 5050 at which address? Then take the tunnel down and call again.
+> **On the bench:** Build the tunnel from your laptop, and list the open ports on both machines: `ss -tln` on the Pi and on a Linux laptop, `netstat -an` on Windows or a Mac. On which one do you find port 5050 at which address? Then take the tunnel down with Ctrl-C and call again. At the end stop `who_can_knock` on the Pi, too.
 
 ## Check yourself
 
@@ -107,7 +114,7 @@ So the address of a visitor is weak evidence in both directions. In lesson 5 it 
 
 ## Recap
 
-- `ssh -N -L PORT:127.0.0.1:PORT pi@…` brings a port of the Pi to your laptop, encrypted, and only for you.
+- `ssh -N -L PORT:127.0.0.1:PORT pi@…` brings a port of the Pi to your laptop. The way between the two is encrypted, and only somebody who can log in to the Pi can build it.
 - The server stays bound to 127.0.0.1, and that is a good default for every server.
 - The visitor's address proves neither who they are nor where they sit.
 

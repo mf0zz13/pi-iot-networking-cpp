@@ -1,0 +1,98 @@
+{
+ "student": "luna",
+ "module": "08",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T05:34:14-05:00",
+  "session": "local-65dffc5e7817c92db2cf175b22eccb395cc7cca8055d06506f4adeb2b60b3eef",
+  "started": "2026-12-31T05:28:16-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "08",
+  "score": 0,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    0,
+    4
+   ],
+   "applied": [
+    0,
+    4
+   ],
+   "course": [
+    0,
+    4
+   ]
+  },
+  "wrong": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ]
+ },
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "6/6, 9/9, 15/15",
+  "test_runs": 2,
+  "learned": [
+   "The listening socket is just the entrance; accepted sockets are individual conversations. Keeping those separate makes it clear what to close and which descriptor to use.",
+   "The server should sort problems by where they happen: accept/listener faults stop the server, but errors while talking to one person should end that visit and let the next person in.",
+   "A timeout only limits how long one quiet pause lasts; someone trickling data can still occupy an iterative server for ages. The longer-term fix is not tying the whole service to one visitor."
+  ],
+  "explain_back": [
+   "The listening socket is the entrance, and each accepted socket is one private conversation. I should send and receive on the conversation, not the entrance.",
+   "Failures belong to different places: a broken entrance affects the whole server, while a broken visitor should only lose that visit. Put the catch around the visitor work, not around accepting everyone.",
+   "A quiet-time limit kicks out a visitor who stops sending, but not one who sends little bits regularly. So the server can still be held up, even when a timeout exists."
+  ],
+  "task_notes": "Lesson 7 (Whose problem is it?) helped most: continue after caller-specific failures but propagate faults that stop accepting. Lesson 11 explains per-turn idle timeouts, and lesson 4 helps with accept/socket roles. I got stuck on writing collect because I wasn't sure how to treat a partial line and the deadline across repeated recv calls; I used the provided timeout helper, but it resets per recv, so a drip-feed caller could exceed the intended whole-turn deadline. I also could not find a .cpp test source at task/testing/*.cpp, so that compile command failed before testing my header.",
+  "confusing": [
+   {
+    "where": "read/04-one-door-many-conversations.md — Who is calling?",
+    "what": "I had to slow down to follow the in/out length changing and why it must be reset on every accept."
+   },
+   {
+    "where": "read/07-whose-problem-is-it.md — Where does the try go?",
+    "what": "It took me a while to understand why accept belongs outside the catch for an individual visit."
+   },
+   {
+    "where": "read/11-a-limit-is-no-cure.md — What a limit can do, and what it can't",
+    "what": "I initially thought a timeout limited the total visit, but it only limits each pause."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "For the hidden task, a whole-turn deadline across multiple recv calls may need an absolute deadline and adjusted per-call timeout; I did not know how to implement that from the lesson examples."
+  ],
+  "errors_found": [],
+  "hardest_step": "The new task's collect function: deciding how to keep the caller-specific failures local while honoring the whole vote deadline."
+ },
+ "evidence": {
+  "pack_id": "378ab4caf6fd4d52b8cc57550aecd7e5",
+  "pack": "sha256:88158d4927d718b6935a047394db93fe7a71e09800bed3f27e6a9800bd21f84d",
+  "source": "sha256:777e6e97adf192dc3e9576300f71e1710f56b6bf953bd55a39b04219caf27b27",
+  "revision": "51e7a618e5d77647beb9e3ed1444496f3852f061",
+  "graded": "2026-12-31T05:37:48-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

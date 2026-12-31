@@ -34,6 +34,8 @@ After **every** change, save and compile with this command. It should print noth
 g++ -std=c++20 -Wall -Wextra -Wpedantic -g -I ~/course/code/netkit/include temp_desk.cpp -o temp_desk
 ```
 
+A desk that is running doesn't change when you compile. It stays the old one, and it keeps the port. So from step 3 on, every change goes like this: **Ctrl-C in window A, compile, start it again in A, and only then visit it from B.**
+
 The finished version is `~/course/code/m08-tcp-servers/tutorial/temp_desk.cpp`, in case you get lost.
 
 ## Step 1: Open the desk for one visitor
@@ -46,6 +48,7 @@ The finished version is `~/course/code/m08-tcp-servers/tutorial/temp_desk.cpp`, 
 #include <sys/socket.h>
 
 #include <array>
+#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cstdint>
@@ -172,7 +175,7 @@ Without arguments the desk is at 127.0.0.1, so only the Pi itself gets in. That 
     }
 ```
 
-**Run it.** Visit twice. Then press Ctrl-C in window A, and start it again at once:
+**Run it.** The desk of step 1 has ended by itself. Compile, start the new one in A, and visit it twice from B, as in step 1. Then press Ctrl-C in window A, and start it again at once:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./temp_desk
@@ -190,7 +193,7 @@ The desk hung up first both times, so two notes lie in the kernel (lesson 8). Th
 
 ## Step 3: Hand out readings
 
-**Goal.** Every Enter gives a fresh reading. Put two functions above `main`:
+**Goal.** Press Enter, and you get a fresh reading. (Wait for it before you press Enter again. The desk gives one reading for everything that arrives together.) Put two functions above `main`:
 
 ```cpp
 // For example: "temperature 21.0 C\n"
@@ -222,7 +225,7 @@ And replace the line that says `Hello` by these two:
       std::cout << peer.to_string() << " has left" << std::endl;
 ```
 
-**Run it.** Visit from window B, this time without `-d`, because now you have something to type. Press Enter twice, and between the two put a finger on the sensor. Ctrl-C ends the visit:
+**Run it.** The desk of step 2 is still running. Stop it with Ctrl-C, compile, and start the new one. Visit it from window B, this time without `-d`, because now you have something to type. Press Enter twice, and between the two put a finger on the sensor. Ctrl-C ends the visit:
 
 ```text
 pi@sentinel:~/bench $ nc 127.0.0.1 5080
@@ -246,6 +249,8 @@ the desk is open at 127.0.0.1:5080
 **Why.** `recv_some` returns 0 when the visitor has hung up, and that ends the `while`.
 
 We never look at *what* the visitor has typed. Whatever comes counts as "a reading, please". That is a shortcut, taken on purpose: TCP is a stream, so two quick presses of Enter may arrive together, and earn one reading (module 07, lesson 6). In the lab you will take whole lines.
+
+Leave this desk running. Step 4 begins with it.
 
 ## Step 4: Survive a rude visitor
 
@@ -281,7 +286,18 @@ And set a limit against the silent ones, as the first line in `serve`:
   nk::set_io_timeout(fd, 10s);
 ```
 
-**Run it.** Send the rude visitor again. Then connect with `nc 127.0.0.1 5080`, and keep your hands still for ten seconds:
+One more kind of rudeness is left. A connection can break off while it still waits on the bench. Then `accept4` reports `ECONNABORTED`, and that is no reason to close the desk, and neither is `EINTR` (lesson 7). These lines take the place of `if (!visitor) nk::throw_errno("accept");`:
+
+```cpp
+      if (!visitor) {
+        if (errno == EINTR || errno == ECONNABORTED) continue;   // lesson 7: not the door's fault
+        nk::throw_errno("accept");
+      }
+```
+
+`continue` goes back to the top of the loop, and there `peer` gets a fresh length.
+
+**Run it.** Compile, and start the desk in A. Send the rude visitor again. Then connect with `nc 127.0.0.1 5080`, and keep your hands still for ten seconds:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./temp_desk
@@ -292,7 +308,11 @@ the desk is open at 127.0.0.1:5080
 127.0.0.1:59658 dropped: recv: Resource temporarily unavailable
 ```
 
-**Why.** Whose problem was it? Both times the visitor's. So the error costs one visit, and not the desk. `accept4` is still outside the inner `try`: if the door is broken, the desk ends and says why.
+The desk has hung up, but `nc` in window B may still sit there and wait for your keyboard. Ctrl-C ends it.
+
+You won't see `ECONNABORTED` here, because it is rare. We made `accept4` fail with it once, with a feature of `strace`. The desk stayed open and served the next visitor.
+
+**Why.** Whose problem was it? Both times the visitor's. So the error costs one visit, and not the desk. `accept4` is still outside the inner `try`: with any other error of the door, the desk ends and says why.
 
 ## Step 5: Lights and a button
 
@@ -305,7 +325,7 @@ At the top of the loop, above `nk::SocketAddress peer;`:
       bench.green->set(true);
 ```
 
-Below the line `if (!visitor) …`:
+Below the closing brace of `if (!visitor) { … }`:
 
 ```cpp
       bench.green->set(false);
@@ -334,7 +354,7 @@ And the button, at the very top of `serve`:
   }
 ```
 
-**Run it.** Send the rude visitor, and then a polite one who takes one reading and leaves:
+**Run it.** Stop the old desk with Ctrl-C, compile, and start the new one. Send the rude visitor, and then a polite one who takes one reading and leaves:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./temp_desk
@@ -356,19 +376,19 @@ the desk is open at 127.0.0.1:5080
 [green] ON
 ```
 
-Now hold the button down and connect. Expected on the Pi: `nc` prints `The desk is closed.`, and the desk hangs up.
+Now the button. Nobody can press a simulated one, so this needs the real board. (Without one, go on with "Why".) Stop the desk with Ctrl-C, and start it **without** `NK_SIM=1`, as `./temp_desk`. Hold the button down, and connect from B with `nc -d 127.0.0.1 5080`. Expected on the Pi: `nc` prints `The desk is closed.`, and the desk hangs up.
 
 **Why.** Follow red in the output. It comes on when the rude visitor is dropped, and it is **still on** while the next one is being served. It goes off when that visit has *ended* well. So red means "the last visit that is over went wrong". Decide such things on purpose, and write them down, because somebody will ask.
 
 The desk asks the button once, when a visitor arrives. Whoever sits at the desk already is served to the end, whatever you do with the button. And no message from the network can talk the button out of it: whoever wants to press it must stand in the room. Many devices use that on purpose, for example for "reset to factory settings".
 
-> **Pi 4B limit:** Press Ctrl-C while the desk is free, and green stays on, because a pin keeps its last state when the program ends (module 03). The next start puts that right. A device that shows "free" and has no program any more is a fault that you take care of in module 14, with signals.
+> **Pi 4B limit:** Press Ctrl-C while the desk is free, and green may stay on. Nobody has switched it off, and what a pin does after its program has ended depends on the version of the kernel (module 03). The next start puts that right. A device that shows "free" and has no program any more is a fault that you take care of in module 14, with signals.
 
 ## Step 6: Let the laptop in
 
 **Goal.** Your laptop gets a reading. No new code: `main` takes the address and the port already.
 
-First the safe way, the tunnel from lesson 6. The desk stays at 127.0.0.1. On the laptop, in two windows:
+First the safe way, the tunnel from lesson 6. The desk stays at 127.0.0.1. If it isn't running, start it in A as in step 5. On the laptop, in two windows:
 
 ```text
 laptop $ ssh -N -L 5080:127.0.0.1:5080 pi@sentinel.local
@@ -378,11 +398,11 @@ laptop $ ssh -N -L 5080:127.0.0.1:5080 pi@sentinel.local
 laptop $ nc 127.0.0.1 5080
 ```
 
-Then the open way:
+When you have your reading, end both with Ctrl-C. Then the open way:
 
 > **Safety:** The next command lets everybody in your network read the temperature and occupy the desk. There is no password and no encryption. Do it at home only, never forward the port in your router, and stop the desk afterwards.
 
-Look up the Pi's address with `hostname -I`, and start the desk again:
+Stop the desk in window A with Ctrl-C, or the new one finds the port taken. Look up the Pi's address with `hostname -I`, and start the desk at all addresses:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./temp_desk 0.0.0.0 5080

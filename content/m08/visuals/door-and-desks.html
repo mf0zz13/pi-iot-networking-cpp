@@ -730,7 +730,8 @@
         const atEnd = step >= total;
         playBtn.disabled = atEnd || isPlaying;
         pauseBtn.disabled = atEnd || !isPlaying;
-        stepBtn.disabled = atEnd;
+        // Nothing follows the last movement, so Step is over as soon as that one begins.
+        stepBtn.disabled = atEnd || (isAnimating && pendingStep >= total);
         resetBtn.disabled = false;
       }
 

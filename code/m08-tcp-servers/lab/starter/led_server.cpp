@@ -49,7 +49,9 @@ int main(int argc, char** argv) {
       std::cerr << "WARNING: no password and no encryption. Anyone who can reach " << bind_address
                 << " can switch these LEDs.\n";
     }
-    std::cout << "Listening on " << bind_address << ":" << nk::local_port(listener.get()) << std::endl;
+    // The same lookup as in tcp_listen, but with the port that the socket really has.
+    const std::uint16_t real_port = nk::local_port(listener.get());
+    std::cout << "Listening on " << nk::resolve(bind_address, real_port, SOCK_STREAM).front().to_string() << std::endl;
     serve_forever(listener.get(), bench, idle);
   } catch (const std::exception& problem) {
     std::cerr << "led_server: " << problem.what() << "\n";

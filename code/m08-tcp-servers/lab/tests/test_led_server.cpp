@@ -141,10 +141,18 @@ TEST_CASE("the server survives bad clients") {
       reply = polite.ask("status");
     } catch (const std::system_error&) {   // nobody listens any more
     }
-    if (reply != "OK red=off yellow=off green=off") {
-      throw nktest::Failure{"after a client that " + after + ", the next one got no answer: the server has ended.\n"
+    const std::string wanted = "OK red=off yellow=off green=off";
+    if (reply == wanted) return;
+    const std::string start = "after a client that " + after + ", the next one ";
+    if (reply == "(closed)") {
+      throw nktest::Failure{start + "was refused or cut off: the server has ended.\n"
                             "        Does serve_forever catch the exceptions of each client?"};
     }
+    if (reply == "(no answer)") {
+      throw nktest::Failure{start + "waited 8 seconds for nothing.\n"
+                            "        The server is still there. Does it go back to tcp_accept?"};
+    }
+    throw nktest::Failure{start + "asked for the status.\n        The reply was \"" + reply + "\", expected \"" + wanted + "\""};
   };
   Client rude(server);
   CHECK_EQ(rude.ask("status"), "OK red=off yellow=off green=off");

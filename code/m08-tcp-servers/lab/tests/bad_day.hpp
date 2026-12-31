@@ -1,5 +1,5 @@
 // The kernel on a bad day. You do not need to read this.
-// A test program that includes this file has its own socket(), listen(), accept4() and
+// A test program that includes this file has its own socket(), setsockopt(), listen(), accept4() and
 // getnameinfo(), and your header ends up calling them. They pass the work on to the real ones, but
 // can first play tricks that real life plays rarely: a visitor who gives up in the queue, a signal,
 // no descriptor left, or an errno that changes although nothing went wrong.
@@ -15,6 +15,7 @@
 
 struct BadDay {
   int socket_errno = 0;               // not 0: socket() fails with this errno
+  int reuse_errno = 0;                // not 0: setsockopt(SO_REUSEADDR) fails with this errno
   int listen_errno = 0;               // not 0: listen() fails with this errno
   std::vector<int> accept_errnos{};   // the next accept4() calls fail with these, one after the other
   bool names_change_errno = false;    // allowed: errno means something only after a failure
@@ -43,6 +44,14 @@ extern "C" int socket(int family, int type, int protocol) noexcept {
   return static_cast<int>(::syscall(SYS_socket, family, type, protocol));
 }
 
+extern "C" int setsockopt(int fd, int level, int option, const void* value, socklen_t size) noexcept {
+  if (bad_day.reuse_errno != 0 && level == SOL_SOCKET && option == SO_REUSEADDR) {
+    errno = bad_day.reuse_errno;
+    return -1;
+  }
+  return static_cast<int>(::syscall(SYS_setsockopt, fd, level, option, value, size));
+}
+
 extern "C" int listen(int fd, int backlog) noexcept {
   bad_day.backlog = backlog;
   if (bad_day.listen_errno != 0) {
@@ -57,7 +66,9 @@ extern "C" int accept4(int fd, sockaddr* address, socklen_t* length, int flags) 
   if (!bad_day.accept_errnos.empty()) {
     errno = bad_day.accept_errnos.front();
     bad_day.accept_errnos.erase(bad_day.accept_errnos.begin());
-    if (length != nullptr) *length = 0;   // after a failure nobody promises what stands here
+    // Stricter than Linux, which leaves the length alone after a failure. With a 0 in it, a program
+    // that does not set the length before every attempt can be told from one that does.
+    if (length != nullptr) *length = 0;
     return -1;
   }
   return static_cast<int>(::syscall(SYS_accept4, fd, address, length, flags));

@@ -177,7 +177,7 @@ body{padding:10px 14px;font-size:14px;line-height:20px}
           <span class="field-val" id="v-clock">-</span>
         </div>
         <div class="field">
-          <span class="field-label">processor</span>
+          <span class="field-label">server CPU</span>
           <span class="field-val">0 %</span>
         </div>
       </div>
@@ -229,7 +229,7 @@ body{padding:10px 14px;font-size:14px;line-height:20px}
       bytes: '0', stands: 'recv, for A',
       green: false, yellow: true,
       clock: '0 ms', bar: 0,
-      status: 'B connects. The kernel does that by itself, so it takes 0 ms, although the server is busy.'
+      status: 'B connects. The kernel does that by itself, in less than a millisecond, although the server is busy.'
     },
     {
       badge: 'Step 3 of 6',
@@ -360,7 +360,8 @@ body{padding:10px 14px;font-size:14px;line-height:20px}
     const done = currentStep >= LAST_STEP && targetStep === null;
     btnPlay.disabled = done || playing;
     btnPause.disabled = !playing;
-    btnStep.disabled = done;
+    // Nothing follows the last movement, so Step is over as soon as that one begins.
+    btnStep.disabled = done || targetStep === LAST_STEP;
   }
 
   function clearPause() {

@@ -114,13 +114,13 @@ Your numbers will be different, and different again next time.
 
 - The two doors asked for the same thing and got two ports. So two tests can never fight over a number.
 - The caller has no name at first. At `connect` the kernel gave it both, a port and the address that fits the way to the door.
-- The last line is a trap. `listen` without `bind` is **no error**. The kernel chooses a port *and* the address `0.0.0.0`. You know that one from module 06: a door that everybody in your network can knock at. Nobody wanted that, and nobody was told.
+- The last line is a trap. `listen` without `bind` is **no error**. The kernel chooses a port *and* the address `0.0.0.0`. You know that one from module 06: a door that everybody in your network can knock at. Nobody wanted that, and nobody was told. (Our program ends at once, and the door with it.)
 
-> **Common mistake:** Using port 0 for a real server, because it always works. It does, and no client knows where to call. Port 0 is for tests, and for programs that tell their partner the number in some other way.
+> **Common mistake:** Using port 0 for a real server, because it works as long as any port of the range is free. That is nearly always, but no client knows where to call. Port 0 is for tests, and for programs that tell their partner the number in some other way.
 
-> **Pi 4B limit:** The range has 28,232 numbers, and it is shared by everything on the Pi. That sounds like a lot. But a program that makes a new call for each reading and forgets to close it runs out of descriptors long before, at about a thousand (module 02).
+> **Pi 4B limit:** The range has 28,232 numbers, and it is shared by everything on the Pi. That sounds like a lot. But a program that makes a new call for each reading and forgets to close it runs out of descriptors long before. The limit is often 1024, and `ulimit -Sn` shows yours (module 02).
 
-> **On the bench:** Look at the range of your Pi: `cat /proc/sys/net/ipv4/ip_local_port_range`. Then start `nc -l 9000` in one window and `nc 127.0.0.1 9000` in another. Find both ends with `ss -tn`. Which of the two ports did the kernel choose?
+> **On the bench:** Look at the range of your Pi: `cat /proc/sys/net/ipv4/ip_local_port_range`. Then start `nc -l 127.0.0.1 9000` in one window and `nc 127.0.0.1 9000` in another. Find both ends with `ss -tn`. Which of the two ports did the kernel choose?
 
 ## Check yourself
 

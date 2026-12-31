@@ -12,7 +12,7 @@ The post office puts up a sign: "Whoever says nothing for five seconds has to st
 nk::set_io_timeout(visitor.get(), idle);
 ```
 
-`recv_some` then waits for five seconds at most. After that it throws `EAGAIN`, the inner `catch` prints the reason, and the next visitor gets their turn.
+Each `recv` then waits for five seconds at most. If nothing comes, `recv_some` throws `EAGAIN`, the inner `catch` prints the reason, and the next visitor gets their turn. (If a signal interrupts the wait, `recv_some` begins again with the full five seconds. So take the limit for "about five seconds of silence", and not for an exact time.)
 
 > **Key term — idle limit:** the longest silence that a server accepts from a visitor. It measures the time **between** two signs of life. It doesn't measure the length of the visit.
 
@@ -36,7 +36,13 @@ try {
 
 ## Run it
 
-**First the silent visitor.** A is the server with five seconds of patience. Leave `nc` alone in C, and run `knock` in B right after it:
+**First the silent visitor.** If the server of lesson 10 is still running, stop it with Ctrl-C. It has no limit, and would never drop anybody. In A, start it with five seconds of patience:
+
+```text
+pi@sentinel:~/course/code $ NK_SIM=1 ./build/m08/one_at_a_time 5050 5
+```
+
+In C, connect with `nc 127.0.0.1 5050`, and leave it alone. In B, run `knock` right after it:
 
 ```text
 $ ./build/m08/knock 127.0.0.1 5050
@@ -63,9 +69,9 @@ serving 127.0.0.1:41398
   has finished
 ```
 
-"Resource temporarily unavailable" is `EAGAIN`, as you know. Nobody had to press Ctrl-C this time. The device has helped itself. B's 3 bytes, `hi` and the newline, had been lying in the kernel all the time, and now `recv` got them at once.
+"Resource temporarily unavailable" is `EAGAIN`, as you know. Nobody had to press Ctrl-C this time. The device has helped itself. (The `nc` in C may not have noticed that it was dropped. Ctrl-C gives you the window back.) B's 3 bytes, `hi` and the newline, had been lying in the kernel all the time, and now `recv` got them at once.
 
-**Now the one with the holiday.** In C, send a short line every three seconds:
+**Now the one with the holiday.** The server stays as it is. In C, send a short line every three seconds:
 
 ```text
 $ for i in 1 2 3 4 5; do echo $i; sleep 3; done | nc -N 127.0.0.1 5050
@@ -88,13 +94,46 @@ caption: Watch the bar of silence and the length of the visit. Which of the two 
 text: At the top is visitor A, who has the desk, with the length of the visit so far. In the middle is the server in recv: the line that arrived last, a bar that shows how long A has been silent, with its end at the limit of 5 seconds, the result of recv, and what the server says. At the bottom is visitor B, who has sent "hi" and waits for the answer. You choose what A does.
   A is silent, step 1: the bar fills up to 5 seconds. recv returns -1 with EAGAIN, and the server says "dropped".
   Step 2: the server serves B. recv returns the 3 bytes of "hi" and its newline, and B gets the answer after 4.9 seconds.
-  A line every 3 seconds, steps 1 to 4: the bar gets to 3 seconds, then the next line arrives, recv returns 2 bytes, and the silence begins again at 0. In the meantime the visit grows to 3, 6, 9 and 12 seconds.
+  A line every 3 seconds: at the start, at 0 seconds, the first line has arrived already, a 1. Steps 1 to 4 bring the lines 2 to 5: the bar gets to 3 seconds, then the next line arrives, recv returns 2 bytes, and the silence begins again at 0. In the meantime the visit grows to 3, 6, 9 and 12 seconds.
   Step 5: after 15 seconds A hangs up. recv returns 0, and the server says "has finished".
   Step 6: the server serves B, and B gets the answer after 14.7 seconds.
   The limit looks only at the bar. Nothing looks at the length of the visit. The picture is a simulation of the two runs above. B came a moment after A, so its times are a little shorter than 5 and 15 seconds.
 ```
 
+## A limit for the whole visit
+
+The option can't measure a visit, but your program can, with a clock. Say that a visit may last 8 seconds in all, and this visitor sends a line every three:
+
+| Second | Time left | Limit for the next `recv` | What happens |
+|---|---|---|---|
+| 0 | 8 s | 8 s | a line, after 3 s |
+| 3 | 5 s | 5 s | a line, after 3 s |
+| 6 | 2 s | 2 s | nothing: `EAGAIN` |
+| 8 | 0 | no more `recv` | the visit is over |
+
+The end is fixed once. The time that is left is worked out anew before *every* `recv`, and it becomes the limit of that `recv`:
+
+```cpp
+const auto end = std::chrono::steady_clock::now() + 8s;   // once for each visit
+while (true) {
+  const auto left = std::chrono::ceil<std::chrono::milliseconds>(end - std::chrono::steady_clock::now());
+  if (left <= 0ms) throw std::runtime_error("the visit is over");
+  nk::set_io_timeout(fd, left);
+  const std::size_t count = nk::recv_some(fd, buffer);
+  if (count == 0) return;
+  nk::send_all(fd, std::span(buffer).first(count));
+}
+```
+
+- The check stands before `set_io_timeout`, because a limit of 0 means "no limit" there. A visitor whose time is up would get all the time in the world.
+- `std::chrono::ceil` rounds up, as for the button in module 03, to whole milliseconds here. So half a millisecond that is left becomes 1, and not 0.
+- Working out the time isn't enough. If you leave out `set_io_timeout`, the last `recv` waits for as long as the visitor likes.
+
+We ran this loop against such a visitor. The limits were 8000, 5000 and 2000 ms, and it ended after 8019 ms with `EAGAIN`. The servers of this module keep to the simple idle limit.
+
 ## What a limit can do, and what it can't
+
+"Limit" means the idle limit again, the sign with the five seconds.
 
 | Visitor | With a limit of 5 seconds |
 |---|---|
@@ -116,7 +155,7 @@ There are two better plans, and you build both of them:
 | more clerks | each conversation gets a thread of its own, and waiting in one doesn't stop the others | 12 |
 | one clerk who never waits at the counter | ask the kernel *who* has something to say, and go only there | 13 |
 
-> **On the bench:** Start the server on your breadboard with a limit of 5 seconds, and let the chatty visitor come. Watch the yellow LED. It doesn't go out between the lines. If you only look at the LED, can you tell a chatty visitor from a busy server?
+> **On the bench:** Start the server on your breadboard with a limit of 5 seconds, and let the chatty visitor come. Watch the yellow LED. It doesn't go out between the lines. If you only look at the LED, can you tell a chatty visitor from a busy server? At the end stop the server with Ctrl-C. The tutorial needs the breadboard.
 
 ## Check yourself
 
@@ -126,7 +165,7 @@ There are two better plans, and you build both of them:
 
 2. You want to limit the *whole visit* to 30 seconds. Is `set_io_timeout(fd, 30s)` the way?
 
-<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit you need a clock: note the start with <code>steady_clock</code>, and before each <code>recv</code> work out how much time is left.</details>
+<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit, fix the end once with <code>steady_clock</code>. Before each <code>recv</code> work out how much time is left, stop if there is none, and otherwise set exactly that as the limit.</details>
 
 3. Why does the server set the limit for each visitor, and not once for the listening socket?
 
@@ -135,7 +174,7 @@ There are two better plans, and you build both of them:
 ## Recap
 
 - A limit drops the silent ones. Every server needs one.
-- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it.
+- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it. A whole visit needs a clock, and a new limit before each `recv`.
 - The real cure is not to wait for a single visitor at all: modules 12 and 13.
 
 You have all the parts of a good simple server. In the tutorial you put them on the breadboard, and your laptop comes to visit.

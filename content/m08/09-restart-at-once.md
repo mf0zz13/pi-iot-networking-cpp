@@ -8,12 +8,13 @@ You have locked up your office and gone to lunch. The caretaker keeps the room n
 
 You didn't say: "I may also go in if somebody else is sitting there."
 
-> **Key term — SO_REUSEADDR:** a socket option. With it, `bind` ignores the notes in TIME_WAIT. A port at which somebody is **listening** is still refused.
+> **Key term — SO_REUSEADDR:** a socket option. With it, `bind` ignores the notes in TIME_WAIT that a server with the same option has left. An address and port at which somebody is **listening** are still refused.
 
-| On port 5050 there is | `bind` without it | `bind` with it |
+| At this address and port there is | `bind` without it | `bind` with it |
 |---|---|---|
 | nothing | works | works |
-| only notes in TIME_WAIT | refused | **works** |
+| only notes of a server without it | refused | refused |
+| only notes of a server with it | refused | **works** |
 | a server that is listening | refused | refused |
 
 The last line is important. If an old copy of your program is still running in some forgotten window, you want to be told.
@@ -29,9 +30,9 @@ if (::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) != 0) {
 }
 ```
 
-It has to stand **before** `bind`, because `bind` is the call that looks at the notes. After it, the line does no harm and has no effect.
+It has to stand **before** `bind`, because `bind` is the call that looks at the notes. Behind it, the line comes too late: `bind` has given its answer already.
 
-And now the catch. The permission also depends on whom the old mail belongs to. The **old** server must have set the option as well. Let us not believe that but try it.
+And now the catch, in the two middle rows of the table. The permission also depends on whom the old mail belongs to. The **old** server must have set the option as well. Let us not believe that but try it.
 
 ## See it in C++
 
@@ -155,7 +156,7 @@ So the option belongs into a server **from its first version on**. In this cours
 
 ## Who is it this time?
 
-"Address already in use" now means nearly always that a program is running. `ss` with `-p` names it. We started `whose_problem` twice:
+"Address already in use" now means nearly always that a program is running. `ss` with `-p` names it. We started `whose_problem` in window A, and then once more in window B:
 
 ```text
 $ ./build/m08/whose_problem 5050 sturdy
@@ -165,32 +166,32 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 LISTEN 0      64         127.0.0.1:5050      0.0.0.0:*    users:(("whose_problem",pid=2550433,fd=3))
 ```
 
-The program, its process number, and its descriptor. `kill 2550433` ends it, if it is yours. (For programs of other users, `-p` needs `sudo`.)
+The program, its process number, and its descriptor. Here it is our own server from window A. So we go to that window and press Ctrl-C, and then the port is free. The process number is a different one each time, so never copy one from a lesson into a command that ends programs. (For programs of other users, `-p` needs `sudo`.)
 
 > **Coming from C#:** `TcpListener` sets this option for you on Linux. That is why you may never have met the problem there. In C++ your own library has to do it, and from the lab on it does.
 
 > **Pi 4B limit:** In module 21 your device starts by itself again after a crash, within a second or two. With the option it is back before anybody notices. Without it, each of these quick starts would fail for a minute, and the system would give up after a few of them.
 
-> **On the bench:** Take the option out of `door.hpp`, build again, start `visitor_book 5050`, and let three visitors come. Then start it once more at once. Put the line back, build, and start it again. Does it work? (Think of line 2 of the output.)
+> **On the bench:** Take the option out of `door.hpp`, build again, start `visitor_book 5050`, and let three visitors come. Then start it once more at once. Put the line back, build, and start it again. Does it work? (Think of line 2 of the output.) If it is running at the end, stop it with Ctrl-C.
 
 ## Check yourself
 
-1. The option is set, and `bind` still says "Address already in use". Name the two possible reasons.
+1. The option is set, and `bind` still says "Address already in use". Name the two usual reasons.
 
-<details><summary>Answer</summary>Somebody is listening at the port; <code>ss -tlnp</code> shows who. Or the note comes from a server without the option, for example from yesterday's version of yours; <code>ss -tan state time-wait</code> shows it, and it goes away by itself.</details>
+<details><summary>Answer</summary>Somebody is listening at the port; <code>ss -tlnp</code> shows who. Or the note comes from a server without the option, for example from the version that you ran a moment ago; <code>ss -tan state time-wait</code> shows it, and it goes away by itself. If both lists are empty, think of the locked door from lesson 1: a program that has called <code>bind</code> and not yet <code>listen</code> holds the port, and appears in neither.</details>
 
 2. `bind` has failed. You set the option now and call `listen`. What do you get?
 
-<details><summary>Answer</summary>A server at a wrong place. The option changes nothing without a new <code>bind</code>. And <code>listen</code> without a successful <code>bind</code> takes any free port at <code>0.0.0.0</code> (lesson 2).</details>
+<details><summary>Answer</summary>A server at a wrong place. The option can't change the answer that <code>bind</code> has given. It takes a new <code>bind</code>. And <code>listen</code> without a successful <code>bind</code> takes any free port at <code>0.0.0.0</code> (lesson 2).</details>
 
-3. Why doesn't Linux let two servers with the option share a port?
+3. Why doesn't Linux let two servers with the option listen at the same address and port?
 
 <details><summary>Answer</summary>Then a visitor would land with one of them by chance, and a forgotten old copy would never be noticed. (There is another option for programs that want exactly that. We don't need it.)</details>
 
 ## Recap
 
-- `SO_REUSEADDR`, set before `bind`, ignores the notes in TIME_WAIT.
-- It doesn't let two servers listen at one port.
+- With `SO_REUSEADDR`, set before `bind`, a server gets its port back in spite of its notes in TIME_WAIT.
+- It doesn't let two servers listen at the same address and port.
 - The old server must have had it, too. So set it from the first version on.
 
 Your server starts, survives and comes back. Everything that is left is one weakness, and no option helps against that one.

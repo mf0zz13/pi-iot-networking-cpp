@@ -8,7 +8,7 @@ In front of your office there is a bench. The caretaker sees a visitor, says "pl
 
 The caretaker is the kernel again. After `listen` it takes the calls **by itself**. It does the whole three-way handshake from module 06, and puts the finished connection into a queue. Your program is not asked and doesn't notice.
 
-> **Key term — backlog:** the second argument of `listen()`. It says how many finished connections may wait in the queue until your program takes them out.
+> **Key term — backlog:** the second argument of `listen()`. With it you ask for a length of the queue, in which finished connections wait until your program takes them out. It is a request, and no exact number of seats.
 
 ```text
  visitors            kernel            your program
@@ -119,7 +119,7 @@ the door is open, and nobody is at the desk  (press Enter)
 In window B we send four visitors into the background, with `&`. The new option `-d` tells `nc` not to read the keyboard. A visitor in the background has none:
 
 ```text
-$ for i in 1 2 3 4; do nc -d -v 127.0.0.1 5050 & done
+$ for i in 1 2 3 4; do nc -d -v 127.0.0.1 5050 & sleep 0.2; done
 Connection to 127.0.0.1 5050 port [tcp/*] succeeded!
 Connection to 127.0.0.1 5050 port [tcp/*] succeeded!
 ```
@@ -132,13 +132,20 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:Port
 LISTEN 2      1          127.0.0.1:5050      0.0.0.0:*
 $ ss -tn 'dport = :5050'
 State    Recv-Q Send-Q Local Address:Port  Peer Address:Port
-ESTAB    0      0          127.0.0.1:44984    127.0.0.1:5050
-ESTAB    0      0          127.0.0.1:44986    127.0.0.1:5050
-SYN-SENT 0      1          127.0.0.1:45000    127.0.0.1:5050
-SYN-SENT 0      1          127.0.0.1:45012    127.0.0.1:5050
+ESTAB    0      0          127.0.0.1:45968    127.0.0.1:5050
+ESTAB    0      0          127.0.0.1:45980    127.0.0.1:5050
+SYN-SENT 0      1          127.0.0.1:45988    127.0.0.1:5050
+SYN-SENT 0      1          127.0.0.1:46004    127.0.0.1:5050
 ```
 
-In a line with `LISTEN` the two numbers have a meaning of their own: `Recv-Q` is how many are waiting, and `Send-Q` is the backlog. Two are waiting, although we asked for one. Linux lets in one more than you say.
+In a line with `LISTEN` the two numbers have a meaning of their own: `Recv-Q` is how many are waiting, and `Send-Q` is the backlog that you asked for. Two are waiting, although we asked for one. We did the same with a backlog of 0:
+
+| You ask for (`Send-Q`) | Visitors | Waiting (`Recv-Q`) | Left outside |
+|---|---|---|---|
+| 0 | 4 | 1 | 3 |
+| 1 | 4 | 2 | 2 |
+
+Linux leaves a visitor outside only when *more* are waiting than you asked for. So one more than your number gets in, and even with 0 there is one seat. That is what our Pi does. It is no promise: in one of our runs two visitors came at the same instant, and both got the last seat. Other systems count in their own way. So choose the backlog as "about this many", and never build on the exact number.
 
 The other two are in the state `SYN-SENT`: "can we talk?" is sent, and no answer has come. The kernel at the door ignores them as long as the bench is full. Their own kernel asks again, every second at first, and then after longer and longer pauses.
 
@@ -153,7 +160,7 @@ The two on the bench had already reported success. Their `nc` ends as well, with
 
 ## They can even talk
 
-Do it once more, with a longer bench and a single visitor. A: `./build/m08/full_house 5050 64`. B: `nc 127.0.0.1 5050`, type `is anybody there?` and Enter. Then look, in window C, at the server's end of this conversation:
+Do it once more, with a longer bench and a single visitor. The first `full_house` has ended with your Enter, so the port is free. A: `./build/m08/full_house 5050 64`. B: `nc 127.0.0.1 5050`, type `is anybody there?` and Enter. Then look, in window C, at the server's end of this conversation:
 
 ```text
 $ ss -tn 'sport = :5050'
@@ -161,7 +168,7 @@ State Recv-Q Send-Q Local Address:Port  Peer Address:Port
 ESTAB 18     0          127.0.0.1:5050    127.0.0.1:42518
 ```
 
-18 bytes have arrived: the question, and the Enter key. They lie in the kernel, in the receive buffer of a connection that no program has seen yet. You know the sentence from module 07: accepted is not delivered. Here you see it from the other side.
+18 bytes have arrived: the question, and the Enter key. They lie in the kernel, in the receive buffer of a connection that no program has seen yet. You know the sentence from module 07: accepted is not delivered. Here you see it from the other side. End `full_house` with Enter.
 
 ```visual
 file: two-seats.html
@@ -204,7 +211,7 @@ A longer bench doesn't make you work faster, though. Lesson 10 comes back to tha
 ## Recap
 
 - After `listen` the kernel completes the calls by itself and lets them wait in a queue.
-- The backlog limits the queue, and not the number of conversations. Linux allows one more.
+- The backlog asks for a length of the queue. It doesn't limit the number of conversations, and Linux lets in one more than you say.
 - A successful `connect` proves that there is an open door. It doesn't prove that anybody is at the desk.
 
 The bench is full, and your visitors are patient. It is time to call somebody in.

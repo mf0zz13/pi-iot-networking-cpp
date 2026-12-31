@@ -1,30 +1,30 @@
 {
  "module": "08",
  "passed": true,
- "when": "2026-12-30T10:41:38-05:00",
+ "when": "2026-12-31T06:40:43-05:00",
  "checked": {
   "door-and-desks.html": {
-   "sha256": "643cbe74ab10c505c95478f71862639abcb1139a8e2cf4241b3fca102502713e",
+   "sha256": "ce95f48eb52010c192af8c47f7bfcba69c125046e8e63c49f949fab26a22d6c1",
    "problems": [],
    "notes": []
   },
   "five-seconds.html": {
-   "sha256": "d6f93f7f62cd7e117178125c8f4e469cc57ab53557a6a875e301bbeb2d7d6389",
+   "sha256": "837637d240945e25193cdbce8a7e5177acf6e79c1215f7aa22dc5ac935105654",
    "problems": [],
    "notes": []
   },
   "one-counter.html": {
-   "sha256": "70372fd4550bb25934ec552d8452243bc4d6c6848b170f8c7fb6fec38caf7518",
+   "sha256": "a35123f27675a2b7f4d4a33618c43cffeb33cb7289a69e4357dd4da146111a88",
    "problems": [],
    "notes": []
   },
   "two-seats.html": {
-   "sha256": "a3772d24e725d53a34e25c7bc141c4de3094dd2bf4e438543955e0809abd2dc7",
+   "sha256": "2cfc2266d7391edf3ae1d950223b8c28b39e5fcf55a2f2bb525cb41d0f971185",
    "problems": [],
    "notes": []
   },
   "who-keeps-the-note.html": {
-   "sha256": "8f0f459234245b35cccf0cc53de9c0d640e1febe0a9fc537d02b01e229ea371c",
+   "sha256": "2dfe99e6d3f81b47e0004225a7b6aaa224109471485da10d2ad9d2702c830c95",
    "problems": [],
    "notes": []
   }

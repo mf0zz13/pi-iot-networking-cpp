@@ -21,7 +21,7 @@ You open the office door and call "next, please". The first one on the bench get
 
 The listening socket stays as it is. For each visitor you get one more descriptor, and that one behaves exactly like the sockets from module 07: `send_all`, `recv_some`, the 0 at the end. Once the two are connected, nobody can tell any more who called whom.
 
-All these conversations have port 5050 on our side. How does the kernel keep them apart? By the four numbers from module 06. The visitor's port is a different one each time.
+All these conversations have port 5050 on our side. How does the kernel keep them apart? By the four numbers from module 06, two addresses and two ports. At least one of the four is different. In the run below it is the visitor's port. Two laptops may well call from the same port, and then their addresses differ.
 
 ## Who is calling?
 
@@ -33,7 +33,9 @@ All these conversations have port 5050 on our side. How does the kernel keep the
 | pointer to an address | empty room | the visitor's address and port |
 | pointer to a length | how much room there is | how much is used |
 
-So the length has to be set **before every call**. Set it once in front of the loop, and it works for a long time. After the first IPv4 visitor it says 16, and 16 is enough for the next one. Then an IPv6 visitor comes, needs 28 bytes, and gets the first 16.
+So the length has to be set **before every call**. The kernel wants to know how much room there is, and after a call the variable says how much was used.
+
+Set it once in front of the loop, and you won't notice anything here. At an IPv4 door every visitor needs 16 bytes, and 16 is what the last one has left in the variable. The mistake shows when the same variable serves a second door. We tried it, first with an IPv4 door and then with an IPv6 door, where an address needs 28 bytes. The kernel still believed in 16, wrote the first 16 bytes, and reported no error. The visitor `::1` looked like `::`.
 
 We use the Linux version of the call, `accept4`. It has one more argument, for flags, and we pass `SOCK_CLOEXEC`. The door has this flag already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
 
@@ -143,9 +145,9 @@ text: At the top is the kernel's queue with three visitors, known by their ports
 
 > **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network.
 
-> **Pi 4B limit:** Each open conversation costs a descriptor, and a normal program may have about a thousand (module 02). A server that never closes its desks runs into that limit after some days. From then on `accept4` fails with "Too many open files", and nobody gets in, although the bench is full. `UniqueFd` in the loop makes that hard to do by accident.
+> **Pi 4B limit:** Each open conversation costs a descriptor, and the number of them is limited, often to 1024 (`ulimit -Sn`, module 02). A server that never closes its desks runs into that limit after some days. From then on `accept4` fails with "Too many open files", and nobody gets in, although the bench is full. `UniqueFd` in the loop makes that hard to do by accident.
 
-> **On the bench:** Let two visitors come at the same moment, with `nc -d 127.0.0.1 5050 & nc -d 127.0.0.1 5050`. Both are served. Who waited where, and which descriptors did they get?
+> **On the bench:** The server under `strace` is still waiting for two more visitors. Let them come at the same moment, with `nc -d 127.0.0.1 5050 & nc -d 127.0.0.1 5050`. Both are served. Who waited where, and which descriptors did they get? After the third visitor the server ends by itself. If yours is still waiting, stop it with Ctrl-C.
 
 ## Check yourself
 
@@ -153,13 +155,13 @@ text: At the top is the kernel's queue with three visitors, known by their ports
 
 <details><summary>Answer</summary>Four: the door, and one for each conversation.</details>
 
-2. You move `visitor` out of the loop, into a `std::vector<nk::UniqueFd>`, and never take anything out. What do the visitors notice?
+2. Let the loop run for ever, and not only three times. Then move `visitor` out of it, into a `std::vector<nk::UniqueFd>`, and never take anything out. What do the visitors notice?
 
-<details><summary>Answer</summary>The server never hangs up. They get their greeting and then wait for an end that doesn't come. After about a thousand visitors nobody gets in any more.</details>
+<details><summary>Answer</summary>The server never hangs up. They get their greeting and then wait for an end that doesn't come. When the limit of open descriptors is reached, nobody gets in any more.</details>
 
 3. The visitor's address is `192.168.1.23:51514`. Can your server call back there tomorrow?
 
-<details><summary>Answer</summary>No. 51514 is an ephemeral port (lesson 2). It belonged to this one conversation, and nobody listens there.</details>
+<details><summary>Answer</summary>You can't count on it. The address names one end of a conversation that is over. A high number like this was probably picked by the visitor's kernel for this one call (lesson 2), and nothing says that anybody listens there. If your server is to call back, both sides must agree on a port at which the visitor listens.</details>
 
 ## Recap
 

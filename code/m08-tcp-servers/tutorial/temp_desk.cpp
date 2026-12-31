@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 
 #include <array>
+#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cstdint>
@@ -103,7 +104,10 @@ int main(int argc, char** argv) {
       peer.length = sizeof peer.storage;
       const nk::UniqueFd visitor(::accept4(door.get(), reinterpret_cast<sockaddr*>(&peer.storage),
                                            &peer.length, SOCK_CLOEXEC));
-      if (!visitor) nk::throw_errno("accept");
+      if (!visitor) {
+        if (errno == EINTR || errno == ECONNABORTED) continue;   // lesson 7: not the door's fault
+        nk::throw_errno("accept");
+      }
       bench.green->set(false);
       bench.yellow->set(true);
       std::cout << peer.to_string() << " is here" << std::endl;

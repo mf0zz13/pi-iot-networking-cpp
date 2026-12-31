@@ -828,7 +828,8 @@
     const done = currentStep >= lastStepIndex() && inFlightStep === null;
     playBtn.disabled = done || isPlaying;
     pauseBtn.disabled = !isPlaying;
-    stepBtn.disabled = done;
+    // Nothing follows the last movement, so Step is over as soon as that one begins.
+    stepBtn.disabled = done || inFlightStep === lastStepIndex();
     resetBtn.disabled = false;
   }
 
@@ -934,6 +935,8 @@
       activeAnimations.push(anim);
       if (!(await waitAnimation(anim, token))) return;
     } else if (move.kind === 'ask-answer') {
+      // The new server runs before it can ask. Only bind's answer comes at the end.
+      valRunning.textContent = SCENARIOS[currentChoice][stepToRun].running;
       const stageRect = stage.getBoundingClientRect();
       const slotRect = rectInStage(slotServerMsg);
       const bindRect = rectInStage(fieldBind);

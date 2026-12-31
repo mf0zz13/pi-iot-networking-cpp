@@ -1,0 +1,88 @@
+{
+ "student": "haiku",
+ "module": "08",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T05:34:15-05:00",
+  "session": "local-450683eac6fea1febd919a0c20a2fe2f82075e1de93fd1f0010bbdf8f206efbd",
+  "started": "2026-12-31T05:26:12-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "08",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "15/15 test_tcp_server, 9/9 test_led_session, 6/6 test_led_server",
+  "test_runs": 2,
+  "learned": [
+   "A listening socket never carries data: it only takes calls off the line and makes a separate connected socket for each visitor, so closing a visitor's socket never closes the door.",
+   "Where the try goes decides whose problem an error is: a broken visit should only end that visit, while a failing accept or bind is the server's problem and must reach the outer level.",
+   "The address in bind decides who can reach the server, and a port can stay blocked for about a minute after the server hung up first, which SO_REUSEADDR gets around only if the old server had it too."
+  ],
+  "confusing": [
+   {
+    "where": "read/03-the-queue-at-the-door.md, '## Run it'",
+    "what": "The text says Linux lets in one more than the backlog, and shows Recv-Q 2 for a backlog of 1, but gives no formula. For the ballot box task I had to decide between listen(waiting) and listen(waiting - 1) myself and chose waiting - 1. I did not check that on the Pi."
+   },
+   {
+    "where": "read/03-the-queue-at-the-door.md, '## See it in C++'",
+    "what": "SO_REUSEADDR is used in open_door before lesson 9 explains it, so I had to keep it as an unexplained line until then."
+   },
+   {
+    "where": "read/11-a-limit-is-no-cure.md, '## Run it'",
+    "what": "It took me a while to see that the limit resets on every recv, so a chatty visitor is never dropped. The picture helped after the text."
+   }
+  ],
+  "undefined_terms": [
+   "accept queue: used as the name for the queue of finished connections, but only described as 'the queue'; the word appears in no lesson.",
+   "poll() with a time limit in a loop: used in the lessons only for a descriptor that is ready, not for a deadline."
+  ],
+  "needed_but_not_taught": [
+   "The exact backlog rule for Linux: 'one more than you say' is given once, with one example (backlog 1 gives 2). Backlog 0 is not covered, and I needed it for listen(waiting - 1) with waiting = 1.",
+   "A deadline for one caller's whole first line: lesson 11 covers a limit per recv and a whole-visit clock with steady_clock, but not the pattern of poll with the time left until a deadline.",
+   "std::chrono::ceil<std::chrono::milliseconds> for rounding a remaining time up to the next millisecond (I used it to avoid poll(0) too early).",
+   "What to do with a carriage return at the end of a line in a vote: the lesson says nothing about it for the ballot box. I kept the bytes as sent."
+  ],
+  "errors_found": [
+   "My first check.sh run piped its output through tail and printed nothing with exit 255. Running it again without the pipe gave the full output (6/6, 9/9, 15/15). This looks like my shell pipeline, not the course, but I could not confirm that."
+  ],
+  "hardest_step": "The ballot box: choosing the backlog number so that exactly 'waiting' callers can queue, and making a per-caller deadline that does not let a silent caller stop the box. I got the first from the lesson's 'one more' sentence and the second from my own loop with poll.",
+  "explain_back": "A server has two kinds of socket: the listening door, which only takes calls off the line, and one connected socket per visitor that accept hands out. Closing a visitor's socket does not touch the door, so the server keeps serving the next visitor. Each error belongs either to the visitor or to the server: a visitor's broken connection should end only its own visit, while a failing bind or accept has to stop or retry at the outer level, and where the try blocks sit in the code says which is which. The address given to bind decides who can knock: 127.0.0.1 is only for programs on the Pi, 0.0.0.0 is for everyone who reaches it. A port whose conversation ended with the server hanging up first can stay blocked for about a minute, and SO_REUSEADDR lets a restart get around that, but only if the old server set it too.",
+  "task_notes": "Lesson 3 (the queue at the door) helped most for open_box: the note that Linux lets one more caller wait than the backlog says, and the Recv-Q numbers, made me pick listen(waiting - 1). Lesson 7 (whose problem is it) decided the try placement in collect: accept is outside the per-caller try, and EINTR and ECONNABORTED are retried. Lesson 9 gave me SO_REUSEADDR for the box, and lesson 11 gave me the idea of a silence limit for the turn. What I missed: I did not check the backlog rule on the Pi, so the waiting - 1 choice is my reasoning; the poll-with-deadline loop and the rounding with ceil were not taught; and the lessons do not say what a carriage return at the end of a vote should do, so I kept the bytes as sent."
+ },
+ "evidence": {
+  "pack_id": "378ab4caf6fd4d52b8cc57550aecd7e5",
+  "pack": "sha256:88158d4927d718b6935a047394db93fe7a71e09800bed3f27e6a9800bd21f84d",
+  "source": "sha256:777e6e97adf192dc3e9576300f71e1710f56b6bf953bd55a39b04219caf27b27",
+  "revision": "51e7a618e5d77647beb9e3ed1444496f3852f061",
+  "graded": "2026-12-31T05:40:29-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

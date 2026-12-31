@@ -18,6 +18,7 @@ inline constexpr std::size_t kMaxLine = 128;
 inline const std::string kGoodbye = "OK bye";
 
 // GIVEN. Reads up to the next '\n' and returns the text before it, without a final '\r'.
+// At most kMaxLine bytes may stand before the '\n'. A '\r' is one of them.
 // nullopt = the client hung up. A last line without '\n' is thrown away: it may be half a command.
 // One byte per system call is slow but simple. Module 09 replaces it with something better.
 inline std::optional<std::string> read_line(int fd) {
