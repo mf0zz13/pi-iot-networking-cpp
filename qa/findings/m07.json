@@ -441,14 +441,16 @@
     {
       "id": "07-36",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "from": "checker",
       "where": "qa/students/m07-luna.json; content/m07/quiz.json Q1, Q2, Q3, Q5, Q7; lessons 03, 07, 08, 09",
       "claim": "Luna's counted trial scores 7 of 12 and the ready gate needs 10 from each reader, so the module cannot be merged as it stands.",
       "evidence": "box.py grade 07 at 6ac7645, pack c90a2cec2136: Luna's trial counts, lab passed, new task passed, quiz 7/12, wrong 1, 2, 3, 5, 7. Haiku 12/12, blind 4/12. A counted trial is never repeated with the same pack. Before the fixes (61eedd6) Luna had 11/12; Q1, Q2, Q5 and Q7 are word for word unchanged since then, Q3 was reworded for 07-13. The keys are right: I repeated all five cases (module demos, loopback; Q7 against an unused LAN address): Q1 patience ends with EINTR after SIGSTOP/SIGCONT, chunks goes on; Q2 after kill -9 of an nc that had read everything, collect gets 0; Q3 the hints of the question give 6 entries; Q5 patience ends 5.57 s after the start; Q7 the result comes 0.001 s after SIGCONT. Her session log (read only): the fourteen lesson files opened about 2 s apart, no demo run, all 12 answers written 3 s after she opened the quiz; she handed in no reasons. So haste is a likely part of it. The lessons state each of the five facts, and I found no wrong or contradicting sentence. Weak spots that I see, without proof that they caused an answer: Q1: that only a socket with a time limit is interrupted stands once, in 09 line 26, and neither the recap nor 'Check yourself' repeats it. Q7: the recorded run with Ctrl-Z (09 lines 142-159) doesn't say how long the program was stopped, and no run shows a stop that outlasts the call. Q2: lesson 7 shows the 0 case with Ctrl-C only, and brings in kill -9 in the case that ends in ECONNRESET. Q3: the new wording leaves ai_socktype inside 'everything else is 0'. Q5: no weak spot found, lesson 8 states the rule and shows a run.",
       "suggestion": "As with 05-29: for each missed point, decide whether a reader needs it, and if so make it stand out where it is used, without giving the question's own case. Don't make the questions easier to guess: blind must stay at 6 or less. A change to a lesson or the quiz needs all three trials again, which the checker starts. If you find no cause worth changing, set 'disputed' with your evidence: no second trial is allowed with this pack, so it then goes to Mike.",
       "response": "Decided for each point. quiz.json, code, lab, tutorial and visuals are unchanged, so nothing makes the questions easier to guess without the lessons. That a weak spot caused an answer of Luna's is not shown, and only new trials can say whether this helps. Probes in $COURSE_TMP/fix07b. Q2, a real gap: lesson 7 showed 0 only with Ctrl-C and ECONNRESET only with kill -9, so the text allowed the wrong conclusion that the kind of kill decides. ends.py, 3 rounds, nc held with SIGSTOP and state T checked: SIGINT and SIGKILL both give 0 if all was read, and both give ECONNRESET if the question was unread. Lesson 7 now says that, with the one case that breaks the pattern (paused nc, signal of Ctrl-C: reset, also run in a real terminal with kill -INT and fg), and the recap has the rule. The question's own case (kill -9, all read) is not shown as a run. Q7, a real gap: the recorded run didn't say how long the program was stopped. New run in a real terminal: Ctrl-Z after 1 s, fg 1 s later, result 1.05 s after fg, 3048 ms in all. Lesson 9 now says so, and that the three seconds belong to the kernel's call and run on during a stop. stops.py: stopped for 1, 1, 2 and 5 s, result 1.03, 1.03, 0.53 and 0.001 s after SIGCONT. The last one is the question's case and is not in the lesson. Q1: the rule stood once, in half a sentence. It is now a full sentence in bold in the same place, and in the recap. limits.py: chunks goes on, patience ends with EINTR. Q3: the lesson warned of a 0 in ai_socktype, but the code walkthrough only said that hints{} sets unused fields to zero, as if 0 meant 'not used' everywhere. It now says that 0 in this field means every kind of socket and that forgetting the line causes no error; the recap has it, too. phone_book without that line prints each address three times. The question's wording stays: 'everything else is 0' is how this mistake looks in real code, and naming the field would point at the answer. Q5: nothing changed. Lesson 8 states the rule and shows a run with data between silences, and I found no gap either.",
-      "checker_note": "Review run 2, text only, before the new trials. Own runs, fresh build: phone_book without the ai_socktype line builds, exits 0 and prints each address three times. Real bash windows: paused nc with unread question gives ECONNRESET with kill -9 and with SIGINT + fg (3 of 3 each; kill -INT alone leaves collect waiting); nc that had read everything gives 0 with Ctrl-C and with kill -9 (3 of 3). chunks goes on after Ctrl-Z/fg, patience ends with EINTR. interrupted, stopped at 1 s for 1 s: result 1.06 s after fg, 3069 and 3064 ms; stopped for 5 s: 0.005 s. quiz.json unchanged, and none of the three questions concerned has its own case shown as a new run. Stays 'fixed' until the new trials give the score."
+      "checker_note": "Review run 2, text only, before the new trials. Own runs, fresh build: phone_book without the ai_socktype line builds, exits 0 and prints each address three times. Real bash windows: paused nc with unread question gives ECONNRESET with kill -9 and with SIGINT + fg (3 of 3 each; kill -INT alone leaves collect waiting); nc that had read everything gives 0 with Ctrl-C and with kill -9 (3 of 3). chunks goes on after Ctrl-Z/fg, patience ends with EINTR. interrupted, stopped at 1 s for 1 s: result 1.06 s after fg, 3069 and 3064 ms; stopped for 5 s: 0.005 s. quiz.json unchanged, and none of the three questions concerned has its own case shown as a new run. Stays 'fixed' until the new trials give the score.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py grade 07, pack 9d2d054ca49a, records made at 38462e8: both reader trials count. Luna 11/12 (before: 7/12), lab and new task passed; Haiku 11/12, lab and new task passed; blind 5/12 (limit 6), so the questions did not become easy without the lessons. Read the three session logs before grading: no student opened this card or the findings file (each saw only its id, as the child of the student's own card), and the memory folders of both student profiles are empty. Not shown: that the changed lessons caused the better score; a new trial is a new sample. Luna missed Q3 again, one of the five points; lesson 03 states it in the walkthrough and the recap, the key was tested earlier (6 entries), Haiku has it right."
     },
     {
       "id": "07-37",
@@ -473,12 +475,24 @@
     {
       "id": "07-39",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "from": "checker",
       "where": "qa/students/m07-*.json",
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 07 at bfc1643 says stale for blind, luna and haiku: the records were made from 6ac76458d1, and lessons 03, 07, 09 and 11 changed in ef7e3e2.",
-      "suggestion": "box.py pack 07, the three student cards again, then box.py grade 07."
+      "suggestion": "box.py pack 07, the three student cards again, then box.py grade 07.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Rooms filled again from pack 9d2d054ca49a; cards t_c2aae861, t_ff0d9298 and t_9e3bf936 finished; box.py grade 07 exit 0, both reader trials count. evidence.py 07 afterwards shows the three records as current."
+    },
+    {
+      "id": "07-40",
+      "severity": "minor",
+      "status": "open",
+      "from": "checker",
+      "where": "content/m07/10-accepted-is-not-delivered.md, the visual's text, 'Reads', step 4",
+      "claim": "Step 4 of the description leaves out what makes room for parcel 10: the other program takes 4 to 6, and 7 to 9 move on. The text says only '10 finds room'.",
+      "evidence": "content/m07/visuals/ten-parcels.html, SCENARIOS.reads step 4, moves 4-6 from the recv buffer to the other program, 7-9 from the send buffer to the recv buffer, and 10 into the send buffer. The text (line 156) names neither of the first two moves. Haiku's report, pack 9d2d054ca49a: steps 3 and 4 were hard to follow, understood only from the numbers.",
+      "suggestion": "Say it in step 4: the other program takes 4 to 6, 7 to 9 move on, and 10 finds room. Not worth a new round of trials on its own: take it along with 07-37 and 07-38."
     }
   ]
 }

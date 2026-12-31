@@ -3,9 +3,9 @@
  "module": "07",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T03:50:40-05:00",
-  "session": "local-12d5c14f500ba3606dc7eab89b41388fcb430722efd652017151df3a6b4cb31e",
-  "started": "2026-12-31T03:44:55-05:00",
+  "judged": "2026-12-31T04:33:13-05:00",
+  "session": "local-baa0fc75ae39e8eaae358ebbc4f56afa356b810b194866cd6ad35a257172d797",
+  "started": "2026-12-31T04:26:03-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,15 +13,15 @@
  },
  "quiz": {
   "module": "07",
-  "score": 7,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
-    1,
+    3,
     4
    ],
    "applied": [
-    2,
+    4,
     4
    ],
    "course": [
@@ -30,58 +30,53 @@
    ]
   },
   "wrong": [
-   1,
-   2,
-   3,
-   5,
-   7
+   3
   ]
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "36/36 (11/11 address, 25/25 tcp)",
+  "tests_passed": "11/11 and 25/25",
   "test_runs": 2,
   "learned": [
-   "A TCP socket gives me an ordered stream of bytes, not a queue of messages. I have to put boundaries such as newlines into the data and collect bytes until I find one.",
-   "A send result only says how many bytes my own kernel accepted. I must keep sending the remaining bytes, and a successful send still does not prove the other program read them.",
-   "A receive can bring some bytes, the end, or an error, and silence needs its own timeout decision. Signals can interrupt calls, while a peer disappearing can produce different errors depending on what happened."
+   "A TCP connection carries bytes in order, but it does not preserve the boundaries between separate sends. A receiver has to define its own way to recognize a whole message.",
+   "A send result only says how many bytes the local kernel accepted, so code must keep sending the remainder. If the connection has a problem, MSG_NOSIGNAL lets the program handle an error instead of being killed by SIGPIPE.",
+   "A receive can bring some bytes, the end of the stream, or an error, and a silent peer can wait forever unless there is a timeout. EINTR is just an interruption, while EAGAIN means the configured wait ended without data."
   ],
   "explain_back": [
-   "TCP gives you a stream of bytes in order, not one neat message for each send. So the programs need to agree on a marker, like a newline, and assemble each message themselves.",
-   "When send says it took some bytes, that means the local kernel accepted them, not that the other computer read them. If it took only part, send the rest, and use an answer from the other side when you need proof of delivery.",
-   "When recv returns 0, no more bytes are coming from that peer; it does not prove the message was complete. A timeout means only that the wait ran out, and EINTR means try the interrupted wait again."
+   "TCP is more like a stream of paper tape than a row of messages. If I need lines or commands, I need to find their boundaries in the bytes myself.",
+   "When I send, I only know the local kernel took some bytes; the other program may not have read them yet. I should continue from the first byte not accepted and avoid SIGPIPE so errors can be handled.",
+   "Receiving can wait, return data, say the other side is done, or fail. Timeouts and signal handling matter because waiting or being interrupted doesn't automatically mean the connection broke."
   ],
+  "task_notes": "Lessons 6, 7, 8, 9, 10, and 11 helped: I used newline framing, buffered partial input, distinguished timeout from EOF/error, retried EINTR, and looped over receipt sends with MSG_NOSIGNAL. What I missed was how much state to retain when a receipt write fails after a full order has already arrived; I chose to return that order and keep processing buffered complete orders. I did not have a provided task test, so I compiled the header and exercised basic split/combined lines, receipt output, timeout, and normal finish with my own socketpair probe.",
   "confusing": [
    {
-    "where": "read/09-interrupted.md — For connect: don't ask again",
-    "what": "I had to slow down to separate poll saying the connection attempt is over from SO_ERROR saying whether it worked."
-   },
-   {
-    "where": "read/10-accepted-is-not-delivered.md — Giving up in the middle",
-    "what": "It took a second read to see why retrying a whole message on the same stream after a partial send would duplicate bytes."
+    "where": "read/06-one-recv-is-not-one-message.md — What is going on",
+    "what": "I initially wanted to associate one recv with one command, but recv boundaries depend on timing and buffer space, not send calls."
    },
    {
     "where": "read/07-the-end-of-the-stream.md — Finished, or broken off?",
-    "what": "I had to keep apart a clean end (recv returns 0, even if a sender stopped early) and a reset (an error because unread bytes remained)."
+    "what": "A clean zero only says no more bytes will arrive; it cannot prove the sender completed the intended message."
+   },
+   {
+    "where": "read/09-interrupted.md — For connect: don't ask again",
+    "what": "I had to distinguish an interrupted connect, which keeps running in the kernel, from recv/send where trying the call again is the lesson's repair."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
-   "For the new task I used std::string::find, substr, erase, and append to buffer newline-delimited input; the lessons explained stream framing but did not teach these particular string operations.",
-   "I used MSG_NOSIGNAL and std::string_view to send each receipt without terminating on SIGPIPE; the module demonstrated MSG_NOSIGNAL and string_view earlier modules taught the view type, but not this exact combination in the new task."
+   "For the new task I used a byte buffer to retain incomplete line fragments and a bounded SO_SNDTIMEO for receipt writes; the lessons explain the respective pieces but do not give this combined Receiver design."
   ],
   "errors_found": [],
-  "hardest_step": "I initially ran the lab check command and got no output with exit code 255; retrying the same command printed both suites passing. The new task compiled, but I did not have its test, and I am not fully sure about the intended behavior if a receipt send fails after an order has been removed from the buffer. Lesson 10 helped with sending all receipt bytes, and lesson 6 helped with buffering until newline.",
-  "task_notes": "Lessons 6 and 10 helped: I buffered stream bytes until newline and looped over partial sends for the receipt. I did not fully solve how to preserve/retry a receipt after a send error, or how to ensure sends cannot wait indefinitely if the caller set only a receive timeout; I only compiled the header because the task tests were not available to me."
+  "hardest_step": "Keeping TCP stream framing, timeout handling, and whole receipt writes separate while still returning a completed order immediately."
  },
  "evidence": {
-  "pack_id": "c90a2cec21364ed796e460033a418a5c",
-  "pack": "sha256:6c8b47c71291385a82acc2e1fbc232de74a6d52f08edc3e8678ffd3d07ca6af0",
-  "source": "sha256:6f4e8932a17e5ff9016d57b8f5f99b012a2b76a212b2e64f6c38340e1e42a4dd",
-  "revision": "6ac76458d1e4387946d796f9cf762e5ba20b3d3e",
-  "graded": "2026-12-31T03:52:00-05:00",
+  "pack_id": "9d2d054ca49a4a2eb178c671300d99a7",
+  "pack": "sha256:b307442a81af96686f375bc3b87f4faf8806b3de4de9345dcb93e8c261eea1ec",
+  "source": "sha256:ea588daee89d73fb095a984373ef921052e0825b4c92234295dc2a69909027d5",
+  "revision": "38462e88b272eabc86bec7ab1e3ddcdebfaeac02",
+  "graded": "2026-12-31T04:34:03-05:00",
   "handed_in": [
    "quiz",
    "task",
