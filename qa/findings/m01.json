@@ -425,12 +425,14 @@
     {
       "id": "01-32",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "response": "True, and reproduced: with the line, evidence.py 02 says 'stale' for blind, luna and haiku. The line is out of content/m01/meta.json, which is now the same as on main. No lesson, tutorial or quiz text changed. evidence.py 02 says 'current' for all three again.",
       "where": "content/m01/meta.json, 'introduces' (the line added in 23c0313)",
       "claim": "The new 'introduces' entry changes the student pack of every later module, so merging module 01 like this would make the student results of modules 02 to 22 stale and gate.py NN --ready would refuse them.",
       "evidence": "qa/make_pack.py puts the 'introduces' of all earlier modules into already_know.md. python3 hermes/scripts/evidence.py 02 (also 05, 10): on main f840a83 blind, luna and haiku are 'current'; on c10e2fd all three are 'stale'. Compared evidence.lesson_pack(NN) for NN = 02..22: all 21 differ between main and c10e2fd; in a throwaway clone of c10e2fd without this one line, none differs from main. The source fingerprints of 02, 05 and 10 are the same on both.",
-      "suggestion": "Take that one line out of content/m01/meta.json. The text in the tutorial closes P1-03 without it, and module 02 is still where references and auto are introduced. Then evidence.py 02 on the branch must say 'current' again."
+      "suggestion": "Take that one line out of content/m01/meta.json. The text in the tutorial closes P1-03 without it, and module 02 is still where references and auto are introduced. Then evidence.py 02 on the branch must say 'current' again.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 5925f2c: git diff main -- content/m01/meta.json is empty. evidence.py 02 to 10 each say 'current' for blind, luna and haiku (on c10e2fd module 02 said 'stale'). The only content change since c10e2fd is that one line."
     }
   ]
 }
