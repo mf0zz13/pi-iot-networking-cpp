@@ -482,6 +482,15 @@
       "evidence": "08-W17 'the program is gone and the GREEN LED IS STILL ON', 08-W20 'After Ctrl-C the LEDs keep their state'; tutorial.md step 5 and lab.md now say 'may stay on, depends on the kernel version'. A dark LED on the bench would then look like a failure of a lesson that promised nothing of the kind.",
       "suggestion": "Word both entries as something to note: whether the LED stays on, and with which kernel.",
       "status": "open"
+    },
+    {
+      "id": "08-40",
+      "severity": "major",
+      "where": "qa/students/m08-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 08 at 65fd8a0: blind, luna and haiku are stale, made from 51e7a618e5. Rooms filled again, pack 0a7d3e776a85. Cards t_767bb0e4 (blind), t_0c19aa40 (Luna), t_8db84165 (Haiku). The hidden task is unchanged: lesson 11's new section shows a limit for a whole visit, which the task uses in one of its checks and which the private notes did not count on to tell the readers apart.",
+      "suggestion": "box.py grade 08 when all three are done.",
+      "status": "open"
     }
   ]
 }
