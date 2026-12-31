@@ -192,6 +192,84 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T07:32:48-05:00"
+  },
+  {
+   "id": "07-W20",
+   "what": "Lessons 1 and 6 to 11: the runs against 127.0.0.1, on the Pi in two SSH windows, show what the text shows: hello_tcp (descriptor 3, 'Connection refused'), the four chunks experiments, both endings of collect, patience, the partial send of big_send, gone (exit code 141, 'Broken pipe', 'Connection reset by peer'). Times and the sizes of big reads and writes vary. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:17-05:00"
+  },
+  {
+   "id": "07-W21",
+   "what": "Lessons 3 and 5: on the Pi 'localhost' has two addresses and IPv6 comes first: phone_book localhost prints ::1, then 127.0.0.1; with 'nc -4 -l 9000', try_each localhost 9000 says '::1: Connection refused' and '127.0.0.1: connected'. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:18-05:00"
+  },
+  {
+   "id": "07-W22",
+   "what": "Lesson 9: 'interrupted' against an unused address in the home network says 'No route to host' after about 3 seconds, with and without Ctrl-Z and fg; with them it also prints 'connect: Interrupted system call'. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:19-05:00"
+  },
+  {
+   "id": "07-W23",
+   "what": "Tutorial, step 2, the command g++ ... tempsend.cpp -o tempsend on the Pi prints nothing for the finished tempsend.cpp. Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:21-05:00"
+  },
+  {
+   "id": "07-W24",
+   "what": "Tutorial, step 2, table: with an unused address in the own network yellow stays about 3 seconds, then red and 'No route to host'; with a firewall that drops the call yellow stays more than 2 minutes, then 'Connection timed out'",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:22-05:00"
+  },
+  {
+   "id": "07-W25",
+   "what": "Tutorial, step 2: Ctrl-C on the Pi ends tempsend and nobody switches the LEDs off; the next start of tempsend puts them right",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:23-05:00"
+  },
+  {
+   "id": "07-W26",
+   "what": "Tutorial, step 5: nc on the laptop ended before it has read everything gives 'Connection reset by peer' and a red LED on the Pi",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:25-05:00"
+  },
+  {
+   "id": "07-W27",
+   "what": "Tutorial, step 6, experiment 3: the laptop's cable pulled or its Wi-Fi off while tempsend runs: green stays on for many minutes. Note how long, and whether red and a message follow",
+   "needs": [
+    "leds",
+    "sensor",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T04:42:26-05:00"
   }
  ]
 }
