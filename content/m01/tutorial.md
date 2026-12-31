@@ -90,7 +90,7 @@ pi@sentinel:~/bench $ echo $?
 
 **Why.** The path is wrong on purpose: it says `thermal_zone9`. Test the failure first, while it is easy to cause. Now correct the 9 to a 0, compile again and run. You should see `opened as descriptor 3`.
 
-The message has three parts: which program, which file, what reason. When several programs write to the same log, you will be glad of all three. `errno` is passed as an argument, which copies it before `complain` does anything else.
+The message has three parts: which program, which file, what reason. When several programs write to the same log, you will be glad of all three. `errno` is passed as an argument, which copies it before `complain` does anything else. The name is not copied: with `const std::string&`, the function reads the caller's own text, and `const` forbids it to change anything there.
 
 ## Step 3: Read the text and make it a number
 
@@ -138,7 +138,28 @@ bool read_millidegrees(const std::string& path, long& millidegrees) {
 }
 ```
 
-And replace `main`:
+**How does the number get out?** Both functions return only true or false: did it work? The number takes another way. In `long& number`, the `&` makes `number` a **reference**, another name for a variable that the caller already has. Follow one reading:
+
+```text
+main: long millidegrees = 0;
+ |
+ +-> read_millidegrees(sensor, millidegrees)
+      |   its "millidegrees" is main's variable
+      |
+      +-> whole_number(text, millidegrees)
+              its "number" is main's variable too
+              from_chars writes 33589 into it
+
+both return true, and main's variable holds 33589
+```
+
+Leave out one of the two `&`, and that function fills a copy of its own. The program still compiles without a warning, and prints `0 C`.
+
+Don't mix this up with `uname(&info)` from lesson 2. There the `&` stands in a call, in front of a variable, and makes its address. A reference has its `&` in the function's parameter list, and the call shows only the name. Module 02 says more about references.
+
+`auto` saves you from writing a type: the compiler takes it from the right side. Here that is a small struct with two members, `ec` and `ptr`.
+
+Now replace `main`:
 
 ```cpp
 int main() {
@@ -338,7 +359,7 @@ TARGET SOURCE FSTYPE OPTIONS
 
 `tmpfs` is Linux's name for a file system that is kept in memory, without a disk behind it. If nothing is printed, `/tmp` is an ordinary folder on the card.
 
-> **Pi 4B limit:** A microSD card wears out with every write. In a `tmpfs` the log never reaches the card, and the price is that a restart empties it. In `~/bench` it would be the other way round. Module 20 designs a log that survives a restart without wearing out the card.
+> **Pi 4B limit:** A microSD card wears out with every write. In a `tmpfs` the log stays in memory, and the price is that a restart empties it. (Only when memory runs short can Linux move parts of it to the card.) In `~/bench` it would be the other way round. Module 20 designs a log that survives a restart without wearing out the card.
 
 ## Step 6: A build file, and a last inspection
 
