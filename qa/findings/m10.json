@@ -11,7 +11,8 @@
     "python3 hermes/scripts/visuals.py check 10 passed all four; opened each 360 px light/dark start and all step screenshots, including both id choices, all address choices, the printer toggle and the paused replay. Read HTML/JS/SVG and compared to the text alternatives. Restored qa/visuals. seven-datagrams.html matches the actual seeded run and lesson 3:296-318 in all nine steps: 0, hold 1, 2, 2 again, 1 late crossing both copies, 3, 4, drop 5, 6. The gaps open on 2 and 6, not on hold/drop; expected ends at 7 with only 5 missing. This and the 221-slot queue are replays of measured examples, not invented output.",
     "to_everyone: both hosts received broadcast and multicast; without SO_BROADCAST 'Permission denied'. tcpdump showed ff:ff:ff:ff:ff:ff vs 01:00:5e:7f:2a:2a; ip maddr show eth0 gained and lost 239.255.42.42. Compiled and ran tutorial edits in scratch. Two listeners received rings 1–3. Link down gave 'Network is unreachable' on send and 'No such device' on join. Seed 5 gave rings 3,4,6,7 before repeats and 1,2,3,4,6,8 after.",
     "Ran lab_responder, lab_finder locally, across the veth and through the relay. Announcement, 'sentinel  192.168.1.50:7009', '1 found', then m09 lab_snp_node and lab_snp_hub returned 'Hello from sentinel', '[green] ON', 'Ack'. Ten-second strace -c of simulated responder: 194 ppoll, 297 total calls. Checked ND sizes, 1b 61 = 7009, ports 7011/7012, and bench.hpp GPIO 17/27/22/23 and sensor fallback. NK_SIM=1; no physical Pi bench, button, TMP102, cable, Wi-Fi range, macOS or Windows verification.",
-    "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final."
+    "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final.",
+    "course-checker, t_0a31e15e, at 3a76e89 (main b85c584 merged; no commit that exists only on course/m10-exception is in). Reviewed the writer's changes: the two sentences of lesson 4 and the lab paragraph hold (ask_again serve, ask and numbered receive stopped and continued six times each: all kept running, no EINTR; module 09's node on 0.0.0.0 warns; finder, node and hub of the lab run with module 09 as published). New 100-device test against wrong finders of my own: 2, 5 and 50 ms per answer and 5 ms per new device pass the old test and fail the new one; 600 ms per device takes 72 s with the old test and 8 s with the new; solution 3 of 3 under UBSan + Memcheck at load about 5. gate.py 10 PASSED. Old findings 10-01 to 10-26 repeated on this text and all still closed (private network namespace, NK_SIM=1; 10-19 and 10-20: the visuals are unchanged and passed the browser check; 10-11, 10-16, 10-17, 10-21, 10-23 read). 10-27 to 10-31 are records of earlier rounds. Nothing ran on the bench Pi in this check; button, LEDs, TMP102 and cable untested."
   ],
   "findings": [
     {
@@ -393,6 +394,39 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "New hidden task, box.py pack 10 (pack 6bebd2e2c30d, revision 2d65655), three new student cards t_befe4fc5, t_e81b832d, t_3f451848, box.py grade 10 once: blind quiz 2/12, new task passed; luna quiz 9/12 (wrong 3, 11, 12), new task passed, lab passed; haiku quiz 12/12, new task passed, lab passed. evidence.py 10: all three current. Closed means only that the results belong to this version. One required result is MISSED (Luna's quiz, 9, below 10), and no trial or grade was repeated. The blind student passed the new task too, so no transfer gain is shown. The first message of the blind session holds the whole body of the course-blind skill verbatim, and that file is the same in this branch and in the main checkout the students load from (sha256 256a7c9c264c). The blind student gave a reason for all 12 answers and marked 8 as guesses. Tool calls of the three sessions: none named another room or a path of the course; the blind student wrote a scratch program to /tmp, which the other students share, and neither reader's calls named it. Luna read all lessons untruncated. Neither reader is new to the module, and the 'Recent work' on the cards listed only 'Student files submitted'. Earlier rounds stay on record with their misses: 650d6fa (t_56a11c47: blind 7/12, Luna's lab) and 74b4281 (t_8a457ebe: Luna 9/12), findings 10-29 and 10-30. Notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
+    },
+    {
+      "id": "10-32",
+      "severity": "minor",
+      "where": "content/m10/02-how-big.md, 'Where we are'",
+      "claim": "The lesson says module 06 taught that a frame has a limited size. Module 06 does not say so.",
+      "evidence": "grep -rn -i -E 'MTU|maximum transmission|largest frame|1518|1514|1500' content/m06 (all .md and .json) finds nothing about a size limit of a frame; module 06's 'introduces' has none. The writer found the same.",
+      "suggestion": "'In module 06 you learned that everything travels in frames. A frame has a limited size.' Lesson 2 explains the MTU itself, so no reader is stuck. Not changed in this round: it is outside this card, and a change would cost a new round of students.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
+    },
+    {
+      "id": "10-33",
+      "severity": "minor",
+      "where": "qa/wired/m10.json, 10-W04",
+      "claim": "The register entry still says to hold the TMP102 between two fingers. Lesson 4 now gives module 05's safe way (breathe on it, or touch the top of the black chip; no pins or wires).",
+      "evidence": "Read the 'what' of 10-W04 against content/m10/04-ask-again.md, 'On the bench'. The place is unchanged, so wired.py scan --write does not renew the text, and wired.py has no command that does.",
+      "suggestion": "Whoever makes this check at the wired bench follows the lesson. Fixing the text needs a way in wired.py to renew an entry.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
+    },
+    {
+      "id": "10-34",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 10 at 3a76e89: blind, luna and haiku are stale, made from 2d65655fe5; what students get has changed since.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
     }
   ]
 }
