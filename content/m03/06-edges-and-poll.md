@@ -181,9 +181,10 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-Press the button twice, slowly. Expected on the Pi, with your own times:
+If you restarted the Pi at the end of lesson 5, you are in your home folder, so the first line takes you back. Press the button twice, slowly. Expected on the Pi, with your own times:
 
 ```text
+pi@sentinel:~ $ cd ~/course/code
 pi@sentinel:~/course/code $ ./build/m03/button_events
 press the button; 10 quiet seconds end the program
 pressed        0.000 ms later

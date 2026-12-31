@@ -464,6 +464,39 @@
    "status": "closed",
    "closed_by": "course-checker",
    "closure_evidence": "box.py pack 03 (pack af660ac0e099, new hidden task, at d58a2af), one round in the three rooms (cards t_0bb6c726, t_607ab7af, t_c3f4a509), box.py grade 03 run once with Valgrind (exit 0). The three records carry this pack id and were made at 9354000. Before grading, each session log was read: Luna's rerun (local-a6632bf1) and Haiku (local-9e848565) received all 11 files at 100 % of the long lines, handed in the lab and used no path outside their room; the blind session received no lesson line. Luna's first trial of this round (local-832f8e5c) is void: 2 of 11 files, nothing handed in."
+  },
+  {
+   "id": "P1-06",
+   "severity": "major",
+   "where": "Module 03 — content/m03/02-strips-and-pins.md:40, row versus strip",
+   "claim": "The highlighted warning equates a row with one connected strip, so a reader following it literally would reject the correct across-the-gap sensor placement or use the wrong half-row for a wire.",
+   "evidence": "content/m03/02-strips-and-pins.md:40 “Putting both legs of a part into the same row. The strip connects the legs to each other” versus content/m05/03-four-more-wires.md:79 “Here two pins share a row number, and stand on different strips, because the gap lies between them. Each wire goes into a free hole of its pin's strip, on the same side of the gap.” The table in 03 is correct; the warning drops the qualifier that matters in 05.",
+   "suggestion": "Say 'same strip (same numbered row on the same side of the gap)' in the warning. Keep the drawing and the pin assignments as they are.",
+   "repair_without_changing_assessment_basis": "yes",
+   "status": "fixed",
+   "response": "True. The table above the warning and the recap have the rule right, and the warning alone called a row a strip. It now says 'into the same strip: the same row, on the same side of the gap'. That agrees with module 05, lesson 3 ('two pins share a row number, and stand on different strips, because the gap lies between them') and with the button in lesson 3 of this module, whose legs 24e and 24f share a row. Drawings, pins and holes are unchanged."
+  },
+  {
+   "id": "P1-07",
+   "severity": "major",
+   "where": "Module 03 — content/m03/03-wire-the-board.md:115–256, first demo after wiring; also lessons 4–6",
+   "claim": "After the prescribed power cycle the first relative demo path fails if the reader types only what follows the prompt as taught in 01.",
+   "evidence": "content/m01/01-meet-the-pi.md:157 “you type what comes after the `$`” and content/m01/03-from-command-to-checked-program.md:61 “a new login starts in your home folder.” After content/m03/03-wire-the-board.md:115 “then log in with SSH as usual.” the session goes from content/m03/03-wire-the-board.md:160 “pi@sentinel:~ $ gpioget -c gpiochip0 -b pull-up -l -p 10ms 23” to content/m03/03-wire-the-board.md:256 “pi@sentinel:~/course/code $ ./build/m03/led_walk” without cd. In a scratch home with both targets built under course/code/build/m03, running from home gave `./build/m03/led_walk: No such file or directory` (127); both executables existed from course/code. The reboot in content/m03/05-a-pin-that-listens.md:180 “Then `sudo reboot`, log in, and run it again.” also precedes content/m03/06-edges-and-poll.md:187 “pi@sentinel:~/course/code $ ./build/m03/button_events”.",
+   "suggestion": "Show cd ~/course/code before led_walk and after the later reboot. Remind the reader to do it in the second SSH window for blink too. The changing prompt is a clue, not a command.",
+   "repair_without_changing_assessment_basis": "yes",
+   "status": "fixed",
+   "response": "Reproduced in a scratch home with NK_SIM=1: from ~, led_walk, blink, button_level and button_events each give 'No such file or directory' (127); from ~/course/code each one starts. A script then followed the shown commands of all lessons, the tutorial and the lab as one session, with a drop to ~ at the login in lesson 3 and at the reboot in lesson 5: 16 commands failed in the old text, 0 in the new one. Changes: lesson 1 gives the rule for every login; lesson 3 shows 'cd ~/course/code' before led_walk and says why; lesson 4 says it for the second window; lesson 5 for the login after a wire was moved; lesson 6 shows it before button_events, for a reader who restarted at the end of lesson 5. Found on the way: in lesson 5 'log in, and run it again' could mean button_level, which switches the pull-up on and spoils the expected 'pd'; it now names pinctrl get 23. The lab's first stretch goal compiles crossing.cpp, which is in ~/bench, and now says so."
+  },
+  {
+   "id": "P1-08",
+   "severity": "minor",
+   "where": "Module 03 — content/m03/04-asking-for-a-pin.md:105,140, opening gpiochip0",
+   "claim": "The GPIO examples introduce O_RDWR alongside a newly explained flag but leave the access mode itself unexplained until the sensor module.",
+   "evidence": "content/m01/04-files-and-system-calls.md:122 “`O_RDONLY` means \"open read-only\".” The first GPIO open in content/m03/04-asking-for-a-pin.md:105 uses “open(\"/dev/gpiochip0\", O_RDWR | O_CLOEXEC)”. The gloss in content/m03/04-asking-for-a-pin.md:140 explains “`O_CLOEXEC` means: if this program ever starts another one, don't pass this descriptor on.” Only content/m05/04-two-sides-of-the-bus.md:88 says “`O_RDWR` opens for reading and writing.”",
+   "suggestion": "Add that short definition next to the GPIO open, distinguishing the file access mode from choosing input or output for a GPIO line.",
+   "repair_without_changing_assessment_basis": "yes",
+   "status": "fixed",
+   "response": "True: grep finds no O_RDWR in modules 01 and 02, and the first explanation was in module 05. Lesson 4 now says, beside the first GPIO open: 'O_RDWR opens for reading and writing, where O_RDONLY in module 01 was for reading only', the same words as module 05, lesson 4. It adds that this is about the file, and that the form says whether a pin is an input or an output."
   }
  ]
 }

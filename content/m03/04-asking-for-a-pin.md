@@ -137,7 +137,7 @@ int main() {
 ```
 
 - `simulated()` is the check from lesson 3.
-- `O_RDWR | O_CLOEXEC`: the `|` joins two flags into one number. Each flag is one switch in the row, and the result has both switched on. `O_CLOEXEC` means: if this program ever starts another one, don't pass this descriptor on.
+- `O_RDWR | O_CLOEXEC`: the `|` joins two flags into one number. Each flag is one switch in the row, and the result has both switched on. `O_RDWR` opens for reading and writing, where `O_RDONLY` in module 01 was for reading only. It is about the file, and not about the pin: whether a pin is an input or an output, you say in the form. `O_CLOEXEC` means: if this program ever starts another one, don't pass this descriptor on.
 - `consumer` is a plain array of 32 `char`, not a `std::string`. `name.copy(target, count)` copies at most `count` characters into it. We allow one less than the array's size, so a zero remains at the end. C code recognises the end of a text by that zero.
 - `&request` is the address of the struct, so the kernel can write its answer into it.
 - `const nk::UniqueFd red(request.fd);` The answer is a plain number in a struct, and at this moment nobody owns it. We give it an owner in the very next line.
@@ -155,7 +155,7 @@ chip is descriptor 3, GPIO17 is descriptor 4
 ten changes, and the last one was off
 ```
 
-Now make it fail on purpose. Keep the pin busy with `gpioset -c gpiochip0 17=1` in one terminal, and start `blink` in a second one. Expected on the Pi:
+Now make it fail on purpose. Keep the pin busy with `gpioset -c gpiochip0 17=1` in one terminal, and start `blink` in a second one. Log in there too, and type `cd ~/course/code` first. Expected on the Pi:
 
 ```text
 blink: request GPIO17: Device or resource busy

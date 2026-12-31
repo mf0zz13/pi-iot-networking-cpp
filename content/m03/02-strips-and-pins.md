@@ -37,7 +37,7 @@ So a part does its work only if its two legs stand in **two different** strips:
  the LED is bypassed         through the LED
 ```
 
-> **Common mistake:** Putting both legs of a part into the same row. The strip connects the legs to each other, and the LED is no longer a step on the way. It stays dark, and the way to GND in the next row is never reached.
+> **Common mistake:** Putting both legs of a part into the same strip: the same row, on the same side of the gap. The strip connects the legs to each other, and the LED is no longer a step on the way. It stays dark, and the way to GND in the next row is never reached.
 
 Try it before you hold real parts. The current comes from the pin into row 1, goes through the resistor, and arrives at row 5, where the LED's long leg stands in 5e. A jumper joins row 6 to the − rail, and the rail leads to GND. Where may the short leg go?
 

@@ -13,7 +13,7 @@ pi@sentinel:~/course/code $ cmake -S m03-gpio -B build/m03
 pi@sentinel:~/course/code $ cmake --build build/m03 -j2
 ```
 
-The build has worked if it ends with a line that starts with `[100%]`. All commands of the lessons run in `~/course/code`.
+The build has worked if it ends with a line that starts with `[100%]`. All commands of the lessons run in `~/course/code`. A new login starts in your home folder, so after each one, type `cd ~/course/code` first.
 
 ## Water in a hose
 
