@@ -15,54 +15,54 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "The Pi writes `03 1e 00` to the TMP102. A moment later it reads two bytes, without writing anything first. What does it get?",
+  "q": "In the lab, you read a register with two calls of `transfer()`: the first names the register, the second reads two bytes. You are alone on the bus, and `lab_thermo regs` shows the right bytes. What does `./check.sh 05` say?",
   "options": [
-   "`1e 00`, from register 3",
-   "The temperature, from register 0",
-   "`ff ff`, because no register was named",
-   "An error in the ninth tick"
+   "It passes, because the chip's finger stays on the register that you named",
+   "It fails, because a second program in the tests moves the finger in between",
+   "It fails, because after the first call the finger goes back to register 0",
+   "It fails, because the tests count two transactions and expect a single one"
   ],
-  "answer": 0,
-  "explain": "The first byte of the message moved the chip's finger to register 3, and the other two were stored there. The finger stays until it is moved, so the read returns what was just written (lesson 5)."
+  "answer": 3,
+  "explain": "The finger stays where the first call has put it, so on your desk the bytes are right. They go wrong only when another program moves the finger in between, and then no call reports an error. The tests can't wait for that day. Their own `ioctl` writes down what you ask for: `number_of_transactions was 2, expected 1` (lesson 6; lab, \"Test it\")."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "A transaction reads two bytes from the TMP102. After the second one, SDA is high in the ninth tick. What does that mean?",
+  "q": "`raw_registers` asks for the temperature: `48`+write, `00`, `48`+read, and then the chip sends two bytes. In the ninth tick after the last byte, SDA is high. What does the program do?",
   "options": [
-   "The chip has nothing more to send",
-   "The second byte arrived damaged",
-   "The chip has left the bus",
-   "The Pi wants no more bytes"
+   "It shows both bytes",
+   "It reports that no chip answered",
+   "It reports that the transaction broke off",
+   "It shows the first byte only"
   ],
-  "answer": 3,
-  "explain": "The listener answers in the ninth tick, and here the Pi listens. It acknowledges the first byte, \"go on\", and leaves the wire high after the last one, \"that was enough\" (lesson 6)."
+  "answer": 0,
+  "explain": "The ninth tick belongs to the side that has received the byte, and here that is the Pi. It leaves the wire high to say \"that was enough\". So the last tick is high in every read that went well, and no error follows. Only a high tick that belongs to the chip means that nobody took the byte (lesson 6, the table of the five ticks)."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "A TMP102 runs with its settings from power-up. You read it ten times in a row, and all ten reads together take 5 ms. How many different measurements can be among the ten values?",
+  "q": "You change the last line of `sample`: it now asks `bench.temperature` eight times without a pause. With the TMP102, low and high are then nearly always the same. How is it with `NK_SIM=1`?",
   "options": [
-   "Always one",
-   "One or two",
-   "One to ten",
-   "Always ten"
+   "The same, because the pretend chip always says 21 °C",
+   "Different, because each question moves the wave on",
+   "The same, because the wave moves on every 250 ms",
+   "Different, because the pretend sensor adds some noise"
   ],
   "answer": 1,
-  "explain": "The chip makes a new measurement every 250 ms by itself, and register 0 keeps the latest. Usually all ten reads fall between two updates and return the same one. But an update can come in the middle of these 5 ms, and then the reads before and after it differ (lesson 10)."
+  "explain": "The TMP102 measures by its own clock, four times a second, however often you ask. So eight quick questions nearly always get one measurement. `SimulatedSensor` has no clock: every `read()` is the next step of its wave. The pretend bench can't show you that quick questions to the real chip bring nothing new (lesson 10, \"Many samples, one answer\" and \"Run it\"; the wave is in lesson 8)."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "The TMP102 sends two bytes. The first is `e7`, and the second got lost. Between which values lies the temperature?",
+  "q": "You change `raw_registers`: it now prints only the first byte of the temperature, as a signed number of 8 bits. The chip has measured -3.25 °C. What does the program print?",
   "options": [
-   "-25.9375 °C and -25 °C",
-   "-24.9375 °C and -24 °C",
-   "-25 °C and -24.0625 °C",
-   "231 °C and 231.9375 °C"
+   "-1",
+   "-3",
+   "-4",
+   "-52"
   ],
   "answer": 2,
-  "explain": "e7 is 231, and with the sign of 8 bits 231 - 256 = -25. The four bits in the second byte only ever add to that, at most 15/16: e7 f0 is -24.0625 (lesson 7)."
+  "explain": "The first byte alone is the temperature in whole degrees, rounded down, and below zero that means towards the cold. The second byte only adds to it: -4 + 0.75 = -3.25. The bytes are `fc c0` (lesson 7, \"Why the first byte alone is nearly enough\")."
  },
  {
   "id": 6,
@@ -93,15 +93,15 @@
  {
   "id": 8,
   "kind": "applied",
-  "q": "What does this print?\n\nconst int joined = 0xF600;\nstd::cout << static_cast<std::int16_t>(joined >> 4) / 16.0;",
+  "q": "The demo `decode` prints `steps / 16.0` under \"degrees C\", and `count / 16.0` under \"sign ignored\". Somebody changes how it gets `steps`:\n\nconst int joined = first << 8 | second;\nconst int count = joined >> 4;\nconst int steps = static_cast<std::int16_t>(count);\n\nWhat stands in these two columns for the bytes `f6 00`?",
   "options": [
-   "-10",
-   "246",
-   "-160",
-   "3936"
+   "-10 and 246",
+   "246 and 246",
+   "-10 and -10",
+   "246 and -10"
   ],
   "answer": 1,
-  "explain": "The shift comes first and gives 0x0f60. Its bit 15 is 0, so the cast finds a positive number, 3936, and 3936 / 16.0 is 246. The sign bit of the 12-bit number now sits in bit 11, and that needs sign_extend(…, 12) (lesson 7)."
+  "explain": "The cast comes too late. It looks for the sign in bit 15, and the shift has moved the sign to bit 11. So it changes nothing, and `steps` is 3936, the same as `count`. Above zero both columns are right, so you would not notice it on your desk (lesson 7, \"The cast that comes too late\")."
  },
  {
   "id": 9,
