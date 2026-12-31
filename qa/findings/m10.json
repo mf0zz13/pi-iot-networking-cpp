@@ -455,8 +455,8 @@
       "evidence": "Fed the built doorbell (NK_SIM=1, private network) Q12's scenario A1, B1, A2: 2, 2 and 3 lines, 7 in all, which is the key. The table rows S1, T1, S3 print 2, 2 and 3 lines: the third one is 'a bell has started', 'missed 2', 'ring 3' against 'a bell has started', 'missed 1', 'ring 2'. A reader can count the answer off the table without applying the three rules.",
       "suggestion": "No row in which an earlier bell comes back and prints 'missed'. For example let line 6 be the copy 'S, 1' (it still shows the surprise: ring 1 is reported a second time; it prints two lines, so copying the table gives a wrong count), or drop line 6 and say in one sentence that a copy from before a restart can be reported again. Take 'as in line 6' out of the sentence about two bells. Keep the quiz as it is. Do not add words.",
       "from": "checker",
-      "status": "open",
-      "response": ""
+      "status": "fixed",
+      "response": "Reproduced: the real doorbell prints 2, 2 and 3 lines for S1, T1, S3, as for quiz 12's A1, B1, A2. Line 6 of the table is now the copy 'S, 1': 'a bell has started', 'ring 1', remembers S, 1. Its bullet says S, 1 too, and 'as in line 6' is gone from the sentence about two bells. Fed all six rows to the doorbell again: every row agrees. No row has an earlier bell come back with 'missed'. Quiz unchanged."
     },
     {
       "id": "10-37",
@@ -466,8 +466,8 @@
       "evidence": "Read the paragraph; ran the real numbered with 0 1 2 3 4 5 8 6 8 10 2000 12: the receiver then expects 13 and misses 7, 9, 11. The paragraph gives neither value after the 12.",
       "suggestion": "Delete the sentence (shorter, and it leads towards question 6), or give both values.",
       "from": "checker",
-      "status": "open",
-      "response": ""
+      "status": "fixed",
+      "response": "Sentence deleted. Fed 0 1 2 3 4 5 8 6 8 10 2000 to the real numbered: 2000 is ignored, highest number 10, missing 7 and 9, as the paragraph says."
     }
   ]
 }

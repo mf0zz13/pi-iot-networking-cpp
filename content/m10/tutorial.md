@@ -362,11 +362,11 @@ An example with two sessions, S and T, one datagram per line:
 | S, 3 | `missed 1`, `ring 3` | S, 3 |
 | S, 2 | nothing: older than 3 | S, 3 |
 | T, 1 | `a bell has started`, `ring 1` | T, 1 |
-| S, 3 | `a bell has started`, `missed 2`, `ring 3` | S, 3 |
+| S, 1 | `a bell has started`, `ring 1` | S, 1 |
 
 - **Line 4:** ring 2 was only late, but stays reported as missed. Unlike the `Counter` of lesson 3, this class keeps no list of missing numbers.
 - **Line 5:** the bell was started again. Without the session, its ring 1 would look like an old one, and the listener would stay silent.
-- **Line 6:** a copy from before the restart. You may expect silence, because S, 3 was reported before. But the listener now remembers only T, so rule 1 applies, and S starts again from 0.
+- **Line 6:** a copy from before the restart. You may expect silence, because S, 1 was reported before. But the listener now remembers only T, so rule 1 applies, and S starts again from 0.
 
 Put this class above `listen`:
 
@@ -425,7 +425,7 @@ ring 8
 - The copies are 60 ms apart, because real losses are not like dice. They often come in bursts: a full queue, or a disturbance on the Wi-Fi.
 - `missed` tells the truth about what is left. A bell that hides its losses is worse than one that has some.
 - The session is a random number and not the time, since the Pi has no battery for its clock and can start twice with the same time.
-- `RingLog` is small because it trusts two things: there is one bell, and its numbers rise. If two bells ring in turn, every change of the session looks like a new start, as in line 6. At home the copies arrive within milliseconds and in order, so this is enough for a doorbell.
+- `RingLog` is small because it trusts two things: there is one bell, and its numbers rise. If two bells ring in turn, every change of the session looks like a new start. At home the copies arrive within milliseconds and in order, so this is enough for a doorbell.
 
 Stop all three, go back to the breadboard, and run `./doorbell listen` and `./doorbell ring` once more without the relay. One press, one ring. Then stop both: the lab needs the breadboard.
 

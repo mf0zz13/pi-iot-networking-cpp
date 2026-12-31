@@ -146,7 +146,7 @@ An example: 0 to 4 have arrived. The receiver expects 5, and nothing is missing.
 
 The usual mistake is in the third line: to expect 7, because 6 has just come. But 8 was here before, so the receiver still expects 9. If it expected 7, it would take the second 8 for a new number.
 
-**One limit.** Strangers can send to this port too. A single datagram with the number 4,000,000,000 would make us store four billion missing numbers. So a number more than 1000 beyond the expected one is ignored, and neither value changes. Say 2000 comes after the 10: the receiver still expects 11, and 7 and 9 are still missing. If 12 comes next, it skips only the 11. A limit belongs to every number that comes from outside, as in module 09.
+**One limit.** Strangers can send to this port too. A single datagram with the number 4,000,000,000 would make us store four billion missing numbers. So a number more than 1000 beyond the expected one is ignored, and neither value changes. Say 2000 comes after the 10: the receiver still expects 11, and 7 and 9 are still missing. A limit belongs to every number that comes from outside, as in module 09.
 
 ## See it in C++
 
