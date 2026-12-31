@@ -13,7 +13,8 @@
     "wired.py scan 05, list 05 and claim 05: 25 linked places and 31 waiting checks 05-W01 through 05-W31, stale ordinary bench run 8a24e3b30b, no checker verdict; 'NOT verified on hardware (3 open points)'. Left the register untouched. No powering, rewiring, pin changes, software installation on the Pi or load experiments. In particular W07 scan, W09 specifications, W10–12 readings, W21 defaults, W26–27 fit and supply, W28–30 fault/pointer checks remain pending; predictions are not passes.",
     "Checker, second pass at fb6ca8a: box.py grade 05; answers of the three students against the key; the four lesson places behind Luna's misses; lab_thermo regs with NK_SIM=1; evidence.py 05; session logs of Luna and Haiku (tool calls only). The new task was also passed blind this round, so it says nothing about learning from the lessons. Haiku's first ./check.sh 05 returned exit 255 with no output and passed 22/22 on the second call; box.py's own clean run of the same files passed. The student shell goes over SSH, where 255 is the code of a failed connection: that is my inference, not a tested cause. Not checked: any real TMP102, pin or bus; the bench Pi.",
     "Checker third pass, e860068 (diff a89b623..HEAD, five lessons): solution 22/22; NK_SIM=1 lab_thermo regs, which_bench, sample (3 runs), decode; lesson 7 values and Q5 bounds recomputed; lesson 6 ninth-tick table against its transaction; lesson 10 rule run against a 250 ms clock. NOT checked: any real TMP102, pin or bus; no run on the bench Pi; how the Pi's driver reports a high ninth tick after a written data byte (lesson 6 pencil answer; the TMP102 on the board gives no way to provoke it).",
-    "Checker fourth pass, 6249cf3 (diff 1f88b1a..HEAD, lessons 2 and 10): 05-30 and 05-31 repeated and closed; build gate passed, memory checkers included. NOT checked: any real TMP102, pin or bus; no run on the bench Pi."
+    "Checker fourth pass, 6249cf3 (diff 1f88b1a..HEAD, lessons 2 and 10): 05-30 and 05-31 repeated and closed; build gate passed, memory checkers included. NOT checked: any real TMP102, pin or bus; no run on the bench Pi.",
+    "Checker t_ce8c2b0d at a27bdb5 (quiz questions 2, 3, 4, 5, 8 replaced): own run of Q2 (finished lab with two transfer() calls: check.sh 05 fails with 'number_of_transactions was 2, expected 1', 21/22), Q4, Q5 (fc c0 is -3.25, first byte -4), Q6 (16) and Q8 in $COURSE_TMP/verify05q/probe.sh. Q3's ninth tick was read in lesson 6, not measured. Build gate passed, memory checkers included. Q2 and Q5 accepted: Q2 needs the module's tests, Q5 needs the TMP102's byte layout, which the stem does not show. No real TMP102, pin or bus; no run on the bench Pi."
   ],
   "findings": [
     {
@@ -394,6 +395,33 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "box.py pack 05 (pack 33ebb24c7394, revision 22c8274), then t_e0fb26e0, t_64535994, t_0cb5eacb and box.py grade 05: blind, luna and haiku have records on the current text, both reader trials count. This closes only the age of the results; the two scores that fail are 05-29 and 05-15."
+    },
+    {
+      "id": "05-33",
+      "severity": "major",
+      "where": "content/m05/quiz.json Q4 (and Q6)",
+      "claim": "Q4 no longer tests its own main idea, that a new value comes by the chip's clock and not because you ask: the stem states the outcome for the TMP102 itself.",
+      "evidence": "Read at a27bdb5. Stem: 'With the TMP102, low and high are then nearly always the same.' All four options are only about the pretend bench. A learner who believes that each question makes the chip measure is corrected by the stem and can't be caught. What is left to know is that SimulatedSensor moves on with every read() (lesson 8), and Q6 (46 reads in a loop, counted as steps) rests on that same fact, which Q4's right option spells out. The key itself is right: sample with 8 reads without a pause, NK_SIM=1, gave low 21.209, high 22.486 in 3 of 3 runs ($COURSE_TMP/verify05q/probe.sh).",
+      "suggestion": "Ask what the real chip hands out to repeated questions, or what follows from that, without saying the outcome in the stem.",
+      "status": "open"
+    },
+    {
+      "id": "05-34",
+      "severity": "major",
+      "where": "content/m05/quiz.json Q3",
+      "claim": "Q3 is answered by general I2C knowledge, without the module. The card asks for questions that rest on what this module teaches.",
+      "evidence": "Read at a27bdb5: the stem shows an ordinary read with its two address bytes and two data bytes. That the controller leaves the last byte of a read unacknowledged, and that this is no error, is in any introduction to I2C, so 'It shows both bytes' follows without a lesson. The writer replaced the old Q3 as general I2C knowledge; the new one rests on the same fact, and the writer's handoff says that somebody who knows I2C can still work it out.",
+      "suggestion": "Keep the idea, but make the reader need something that this module settles (its outputs, its tests, its reasons). If this idea can't be anchored there, set 'disputed' and say why; then it is the writer's call.",
+      "status": "open"
+    },
+    {
+      "id": "05-35",
+      "severity": "major",
+      "where": "content/m05/quiz.json Q8",
+      "claim": "Q8 is answered from its stem by C++ alone, without the module. The card asks for questions that rest on what this module teaches.",
+      "evidence": "Read at a27bdb5: the stem shows count = joined >> 4 and steps = static_cast<std::int16_t>(count). count is 0 to 4095, so the cast changes nothing and both columns must be equal; f60 = 3936, 3936 / 16 = 246. Run with that line in demos/decode.cpp: 'f6 00 ... 246 246', the key is right. It is the same expression and idea as the old Q8, which the writer replaced as plain C++ tracing.",
+      "suggestion": "Keep the idea, but make the reader need something that this module settles (its outputs, its tests, its reasons). If this idea can't be anchored there, set 'disputed' and say why; then it is the writer's call.",
+      "status": "open"
     }
   ]
 }
