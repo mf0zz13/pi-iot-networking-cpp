@@ -1,7 +1,11 @@
 // Tests for lab/…/include/nk/address.hpp (TODO 1 to 4). No network needed.
 #include "nk/address.hpp"
 
+#include "bad_day.hpp"
 #include "peer.hpp"
+
+using testpeer::expect;
+using testpeer::expect_error;
 
 static nk::SocketAddress ipv4(const char* text, std::uint16_t port) {
   sockaddr_in in{};
@@ -25,18 +29,21 @@ static nk::SocketAddress ipv6(const char* text, std::uint16_t port) {
   return address;
 }
 
-TEST_CASE("TODO 1: port() of an IPv4 address (34835 instead of 5000 means: byte order)") {
-  CHECK_EQ(ipv4("192.168.1.20", 5000).port(), 5000);
-  CHECK_EQ(ipv4("192.168.1.20", 80).port(), 80);
+TEST_CASE("TODO 1: port() of an IPv4 address (10275 instead of 9000 means: byte order)") {
+  CHECK_EQ(ipv4("192.168.1.23", 9000).port(), 9000);
+  CHECK_EQ(ipv4("192.168.1.23", 80).port(), 80);
 }
 
-TEST_CASE("TODO 1: port() of an IPv6 address, and 0 for an empty one") {
-  CHECK_EQ(ipv6("::1", 5000).port(), 5000);
+TEST_CASE("TODO 1: port() of an IPv6 address, and 0 for every other family") {
+  CHECK_EQ(ipv6("::1", 9000).port(), 9000);
   CHECK_EQ(nk::SocketAddress{}.port(), 0);
+  nk::SocketAddress other = ipv4("192.168.1.23", 9000);
+  other.storage.ss_family = AF_UNIX;   // a kind of address that has no port
+  CHECK_EQ(other.port(), 0);
 }
 
 TEST_CASE("TODO 2: to_string() of an IPv4 address is IP:PORT") {
-  CHECK_EQ(ipv4("192.168.1.20", 5000).to_string(), "192.168.1.20:5000");
+  CHECK_EQ(ipv4("192.168.1.23", 9000).to_string(), "192.168.1.23:9000");
 }
 
 TEST_CASE("TODO 2: to_string() of an IPv6 address has brackets: [IP]:PORT") {
@@ -48,11 +55,11 @@ TEST_CASE("TODO 2: to_string() of an empty address is (unknown address)") {
 }
 
 TEST_CASE("TODO 3+4: resolve() of a numeric IPv4 address gives exactly that address") {
-  const auto found = nk::resolve("127.0.0.1", 5000, SOCK_STREAM);
+  const auto found = nk::resolve("127.0.0.1", 9000, SOCK_STREAM);
   CHECK_EQ(found.size(), 1u);
   CHECK_EQ(found[0].family(), AF_INET);
   CHECK_EQ(found[0].length, static_cast<socklen_t>(sizeof(sockaddr_in)));
-  CHECK_EQ(found[0].to_string(), "127.0.0.1:5000");
+  CHECK_EQ(found[0].to_string(), "127.0.0.1:9000");
 }
 
 TEST_CASE("TODO 3+4: resolve() of a numeric IPv6 address (is ai_family AF_UNSPEC?)") {
@@ -63,31 +70,25 @@ TEST_CASE("TODO 3+4: resolve() of a numeric IPv6 address (is ai_family AF_UNSPEC
   CHECK_EQ(found[0].to_string(), "[2001:db8::7]:443");
 }
 
-TEST_CASE("TODO 3: resolve() passes socktype on: each address once, not once per protocol") {
-  CHECK_EQ(nk::resolve("127.0.0.1", 53, SOCK_DGRAM).size(), 1u);
+TEST_CASE("TODO 3: what resolve() asks for: both families, your socktype, a port as a number") {
+  const std::size_t count = nk::resolve("127.0.0.1", 53, SOCK_DGRAM).size();
+  expect(bad_day.hints.ai_family == AF_UNSPEC, "hints.ai_family must be AF_UNSPEC, so that IPv4 and IPv6 are both welcome");
+  expect(bad_day.hints.ai_socktype == SOCK_DGRAM, "hints.ai_socktype must be the socktype that the caller gave");
+  expect((bad_day.hints.ai_flags & AI_NUMERICSERV) != 0, "hints.ai_flags must contain AI_NUMERICSERV");
+  CHECK_EQ(count, 1u);
 }
 
-TEST_CASE("TODO 3+4: resolve() of a name keeps every address, in the order of getaddrinfo") {
-  addrinfo hints{};
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
-  addrinfo* list = nullptr;
-  CHECK_EQ(::getaddrinfo("localhost", "5000", &hints, &list), 0);
-  std::vector<std::string> expected;
-  for (const addrinfo* e = list; e != nullptr; e = e->ai_next) {
-    expected.emplace_back(reinterpret_cast<const char*>(e->ai_addr), e->ai_addrlen);
+TEST_CASE("TODO 4: a name with three addresses gives all three, in the same order") {
+  std::string found;
+  for (const nk::SocketAddress& address : nk::resolve("three-doors", 9000, SOCK_STREAM)) {
+    found += address.to_string() + " ";
   }
-  ::freeaddrinfo(list);
+  CHECK_EQ(found, "127.0.0.2:9000 [2001:db8::7]:9000 127.0.0.1:9000 ");
+}
 
-  const auto found = nk::resolve("localhost", 5000, SOCK_STREAM);
-  CHECK_EQ(found.size(), expected.size());
-  for (std::size_t i = 0; i < found.size(); ++i) {
-    const std::string bytes(reinterpret_cast<const char*>(found[i].data()), found[i].length);
-    if (bytes != expected[i]) {
-      throw nktest::Failure{"address " + std::to_string(i + 1) + " of localhost is " +
-                            found[i].to_string() + ", which is not what getaddrinfo said"};
-    }
-  }
+TEST_CASE("TODO 3: EAI_SYSTEM means: a system call failed, and errno says why") {
+  const Today today({.lookup_errno = EMFILE});
+  expect_error(EMFILE, "resolve sentinel", [] { nk::resolve("sentinel", 9000, SOCK_STREAM); });
 }
 
 TEST_CASE("TODO 3: a name that cannot exist: \"resolve NAME: REASON\", REASON from gai_strerror") {

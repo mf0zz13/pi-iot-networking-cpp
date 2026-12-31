@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who has this address?</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: light dark;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 4px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .widget {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .title-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    min-width: 0;
+  }
+
+  .title-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .sim-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .step-badge {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    min-width: 5.8em;
+    text-align: right;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .choice-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-check,
+  .choice-spacer {
+    display: inline-block;
+    width: 1em;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .choice-check {
+    visibility: hidden;
+  }
+
+  .choice-btn[aria-pressed="true"] .choice-check {
+    visibility: visible;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .pi-zone {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .pi-top {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .zone-heading {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .pi-wait-group {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .waits-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .waits-label.is-hidden {
+    visibility: hidden;
+  }
+
+  .slot {
+    height: 28px;
+    border-radius: 4px;
+    border: 1px dashed var(--soft);
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .pi-slot {
+    width: 84px;
+    flex-shrink: 0;
+  }
+
+  .slot.is-filled {
+    border: 1.5px solid var(--ink);
+  }
+
+  .table-heading {
+    margin: 5px 0 3px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--soft);
+  }
+
+  .table-row {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    height: 30px;
+    border-radius: 4px;
+    border: 1px dashed var(--soft);
+    background: var(--bg);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .table-cell {
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    white-space: nowrap;
+    min-width: 0;
+    color: var(--soft);
+    font-weight: 400;
+  }
+
+  .table-cell-ip {
+    justify-content: flex-start;
+  }
+
+  .table-cell-mac {
+    justify-content: flex-end;
+    border-left: 1px dashed var(--soft);
+  }
+
+  .table-row.is-good .table-cell,
+  .table-row.is-wrong .table-cell {
+    font-weight: 700;
+  }
+
+  .table-row.is-good .table-cell {
+    color: var(--green);
+  }
+
+  .table-row.is-good .table-cell-mac {
+    border-left: 1px solid var(--green);
+  }
+
+  .table-row.is-wrong .table-cell {
+    color: var(--ink);
+  }
+
+  .table-row.is-wrong .table-cell-mac {
+    border-left: 1px dashed var(--red);
+  }
+
+  .switch-lane {
+    height: 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wire-top {
+    height: 6px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .wire-top::before {
+    content: "";
+    width: 1.5px;
+    height: 100%;
+    background: var(--soft);
+  }
+
+  .switch-box {
+    height: 22px;
+    margin: 0 6px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .wire-bottom {
+    height: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+  }
+
+  .wire-branch {
+    display: flex;
+    justify-content: center;
+  }
+
+  .wire-branch::before {
+    content: "";
+    width: 1.5px;
+    height: 100%;
+    background: var(--soft);
+  }
+
+  .devices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+  }
+
+  .device-zone {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 1px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .device-sub {
+    margin: 1px 0 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .device-slot {
+    width: 100%;
+    margin: 5px auto 0;
+  }
+
+  .device-note {
+    margin: 4px 0 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.25;
+    min-height: 1.25em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .field-box {
+    display: grid;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .field-inner {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: flex-start;
+    column-gap: 6px;
+    row-gap: 2px;
+  }
+
+  .field-sizer {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .field-value.is-empty {
+    color: var(--soft);
+  }
+
+  .status-box {
+    display: grid;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+
+  .status-text,
+  .status-sizer {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .status-sizer {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .flight-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    padding: 0 2px;
+    white-space: nowrap;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .is-good {
+    border: 1.5px solid var(--green);
+    background: var(--bg);
+    color: var(--green);
+  }
+
+  .is-wrong {
+    border: 1.5px dashed var(--red);
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 5px,
+      transparent 5px 10px
+    );
+    color: var(--ink);
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 8px;
+    }
+
+    .widget {
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+    }
+
+    .title-meta {
+      gap: 10px;
+    }
+
+    .sim-label,
+    .step-badge {
+      font-size: 14px;
+    }
+
+    .step-badge {
+      min-width: 6em;
+    }
+
+    .choices {
+      gap: 10px;
+    }
+
+    .pi-zone {
+      padding: 12px 16px;
+    }
+
+    .pi-top {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .zone-heading,
+    .waits-label,
+    .table-heading {
+      font-size: 14px;
+    }
+
+    .pi-wait-group {
+      gap: 10px;
+    }
+
+    .slot {
+      height: 34px;
+      font-size: 14px;
+      padding: 0 8px;
+      letter-spacing: 0;
+    }
+
+    .pi-slot {
+      width: 108px;
+    }
+
+    .table-heading {
+      margin: 10px 0 4px;
+    }
+
+    .table-row {
+      height: 36px;
+      font-size: 14px;
+    }
+
+    .table-cell {
+      padding: 0 12px;
+    }
+
+    .switch-lane {
+      height: 48px;
+    }
+
+    .wire-top,
+    .wire-bottom {
+      height: 11px;
+    }
+
+    .switch-box {
+      height: 26px;
+      margin: 0 12px;
+      font-size: 14px;
+    }
+
+    .wire-bottom,
+    .devices {
+      gap: 12px;
+    }
+
+    .device-zone {
+      padding: 12px 14px;
+    }
+
+    .device-sub {
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .device-slot {
+      max-width: 132px;
+      margin-top: 10px;
+    }
+
+    .device-note {
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .field-box {
+      padding: 8px 14px;
+    }
+
+    .field-label,
+    .field-value {
+      font-size: 14px;
+    }
+
+    .status-box {
+      padding: 10px 14px;
+    }
+
+    .status-text,
+    .status-sizer {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .controls {
+      gap: 10px;
+    }
+
+    .flight-card {
+      font-size: 14px;
+      padding: 0 8px;
+      letter-spacing: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="title-bar">
+    <h1 class="title">Who has this address?</h1>
+    <div class="title-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Address to ping">
+    <button type="button" class="choice-btn" data-choice="23" aria-pressed="true"><span class="choice-check" aria-hidden="true">&#10003;</span><span>ping .23</span><span class="choice-spacer" aria-hidden="true"></span></button>
+    <button type="button" class="choice-btn" data-choice="99" aria-pressed="false"><span class="choice-check" aria-hidden="true">&#10003;</span><span>ping .99</span><span class="choice-spacer" aria-hidden="true"></span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="pi-zone" id="pi-zone">
+      <div class="pi-top">
+        <h2 class="zone-heading">The Pi, 192.168.1.50</h2>
+        <div class="pi-wait-group">
+          <span class="waits-label" id="waits-label">waits here</span>
+          <div class="slot pi-slot is-filled" id="pi-slot">ping</div>
+        </div>
+      </div>
+      <div class="table-heading">neighbour table</div>
+      <div class="table-row" id="table-row">
+        <div class="table-cell table-cell-ip" id="table-ip">-</div>
+        <div class="table-cell table-cell-mac" id="table-mac">-</div>
+      </div>
+    </section>
+
+    <div class="switch-lane">
+      <div class="wire-top" aria-hidden="true"></div>
+      <div class="switch-box" id="switch-box">switch</div>
+      <div class="wire-bottom" aria-hidden="true">
+        <div class="wire-branch"></div>
+        <div class="wire-branch"></div>
+        <div class="wire-branch"></div>
+      </div>
+    </div>
+
+    <div class="devices">
+      <section class="device-zone">
+        <h2 class="zone-heading">laptop</h2>
+        <p class="device-sub">192.168.1.23</p>
+        <div class="slot device-slot" id="slot-laptop"></div>
+        <p class="device-note" id="note-laptop"></p>
+      </section>
+      <section class="device-zone">
+        <h2 class="zone-heading">phone</h2>
+        <p class="device-sub">other address</p>
+        <div class="slot device-slot" id="slot-phone"></div>
+        <p class="device-note" id="note-phone"></p>
+      </section>
+      <section class="device-zone">
+        <h2 class="zone-heading">router</h2>
+        <p class="device-sub">192.168.1.1</p>
+        <div class="slot device-slot" id="slot-router"></div>
+        <p class="device-note" id="note-router"></p>
+      </section>
+    </div>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="field-box">
+    <div class="field-inner field-sizer" aria-hidden="true">
+      <span class="field-label">the frame is for</span>
+      <span class="field-value">a4:c3:f0:5d:88:21, the laptop</span>
+    </div>
+    <div class="field-inner field-sizer" aria-hidden="true">
+      <span class="field-label">the frame is for</span>
+      <span class="field-value">ff:ff:ff:ff:ff:ff, everybody</span>
+    </div>
+    <div class="field-inner">
+      <span class="field-label">the frame is for</span>
+      <span class="field-value is-empty" id="frame-for">-</span>
+    </div>
+  </div>
+
+  <div class="status-box" id="status-box">
+    <p class="status-sizer" aria-hidden="true">Nobody answers. The Pi reports "Destination Host Unreachable" itself, and the ping has never left it.</p>
+    <p class="status-sizer" aria-hidden="true">The Pi wants to ping 192.168.1.23. A frame needs a MAC address, and the neighbour table is empty.</p>
+    <p class="status-text" id="status-text" aria-live="polite" aria-atomic="true">The Pi wants to ping 192.168.1.23. A frame needs a MAC address, and the neighbour table is empty.</p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const SCENARIOS = {
+    '23': [
+      {
+        piCard: { text: 'ping', kind: '' },
+        waitsVisible: true,
+        table: { ip: '-', mac: '-', kind: '' },
+        devices: {
+          laptop: { card: null, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: '-',
+        status: 'The Pi wants to ping 192.168.1.23. A frame needs a MAC address, and the neighbour table is empty.',
+        pauseAfter: 0
+      },
+      {
+        piCard: { text: 'ping', kind: '' },
+        waitsVisible: true,
+        table: { ip: '-', mac: '-', kind: '' },
+        devices: {
+          laptop: { card: { text: 'Who has .23?', kind: '' }, note: "that's me" },
+          phone: { card: { text: 'Who has .23?', kind: '' }, note: 'not me' },
+          router: { card: { text: 'Who has .23?', kind: '' }, note: 'not me' }
+        },
+        frameFor: 'ff:ff:ff:ff:ff:ff, everybody',
+        status: 'The Pi asks aloud. The switch gives everybody a copy, but only the laptop has this address.',
+        pauseAfter: 3500
+      },
+      {
+        piCard: { text: 'ping', kind: '' },
+        waitsVisible: true,
+        table: { ip: '192.168.1.23', mac: 'a4:c3:f0:5d:88:21', kind: 'good' },
+        devices: {
+          laptop: { card: null, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: 'dc:a6:32:4b:07:1e, the Pi',
+        status: 'The laptop answers to the Pi alone, and the Pi writes the MAC address down.',
+        pauseAfter: 3500
+      },
+      {
+        piCard: null,
+        waitsVisible: false,
+        table: { ip: '192.168.1.23', mac: 'a4:c3:f0:5d:88:21', kind: 'good' },
+        devices: {
+          laptop: { card: { text: 'ping', kind: '' }, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: 'a4:c3:f0:5d:88:21, the laptop',
+        status: 'Now the ping can travel. The switch sends it out to the laptop only.',
+        pauseAfter: 2500
+      },
+      {
+        piCard: { text: 'echo', kind: 'good' },
+        waitsVisible: false,
+        table: { ip: '192.168.1.23', mac: 'a4:c3:f0:5d:88:21', kind: 'good' },
+        devices: {
+          laptop: { card: null, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: 'dc:a6:32:4b:07:1e, the Pi',
+        status: 'The echo comes back. Four frames in all, and only the first one went to everybody.',
+        pauseAfter: 2500
+      }
+    ],
+    '99': [
+      {
+        piCard: { text: 'ping', kind: '' },
+        waitsVisible: true,
+        table: { ip: '-', mac: '-', kind: '' },
+        devices: {
+          laptop: { card: null, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: '-',
+        status: 'The Pi wants to ping 192.168.1.99. A frame needs a MAC address, and the neighbour table is empty.',
+        pauseAfter: 0
+      },
+      {
+        piCard: { text: 'ping', kind: '' },
+        waitsVisible: true,
+        table: { ip: '-', mac: '-', kind: '' },
+        devices: {
+          laptop: { card: { text: 'Who has .99?', kind: '' }, note: 'not me' },
+          phone: { card: { text: 'Who has .99?', kind: '' }, note: 'not me' },
+          router: { card: { text: 'Who has .99?', kind: '' }, note: 'not me' }
+        },
+        frameFor: 'ff:ff:ff:ff:ff:ff, everybody',
+        status: 'The Pi asks aloud. Everybody gets a copy, and nobody has this address.',
+        pauseAfter: 3500
+      },
+      {
+        piCard: { text: 'ping', kind: 'wrong' },
+        waitsVisible: true,
+        table: { ip: '192.168.1.99', mac: 'nobody answered', kind: 'wrong' },
+        devices: {
+          laptop: { card: null, note: '' },
+          phone: { card: null, note: '' },
+          router: { card: null, note: '' }
+        },
+        frameFor: '-',
+        status: 'Nobody answers. The Pi reports "Destination Host Unreachable" itself, and the ping has never left it.',
+        pauseAfter: 3500
+      }
+    ]
+  };
+
+  const DEVICE_NAMES = ['laptop', 'phone', 'router'];
+
+  const badgeEl = document.getElementById('step-badge');
+  const stageEl = document.getElementById('stage');
+  const flightLayer = document.getElementById('flight-layer');
+  const waitsLabel = document.getElementById('waits-label');
+  const piSlot = document.getElementById('pi-slot');
+  const tableRow = document.getElementById('table-row');
+  const tableIp = document.getElementById('table-ip');
+  const tableMac = document.getElementById('table-mac');
+  const switchBox = document.getElementById('switch-box');
+  const frameForEl = document.getElementById('frame-for');
+  const statusBox = document.getElementById('status-box');
+  const statusText = document.getElementById('status-text');
+
+  const deviceSlots = {
+    laptop: document.getElementById('slot-laptop'),
+    phone: document.getElementById('slot-phone'),
+    router: document.getElementById('slot-router')
+  };
+  const deviceNotes = {
+    laptop: document.getElementById('note-laptop'),
+    phone: document.getElementById('note-phone'),
+    router: document.getElementById('note-router')
+  };
+
+  const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  // Reserve room for every status line across fonts and widths.
+  const seenStatuses = new Set(Array.from(statusBox.querySelectorAll('.status-sizer'), el => el.textContent));
+  for (const key of Object.keys(SCENARIOS)) {
+    for (const s of SCENARIOS[key]) {
+      if (seenStatuses.has(s.status)) continue;
+      seenStatuses.add(s.status);
+      const sizer = document.createElement('p');
+      sizer.className = 'status-sizer';
+      sizer.setAttribute('aria-hidden', 'true');
+      sizer.textContent = s.status;
+      statusBox.insertBefore(sizer, statusText);
+    }
+  }
+
+  let choice = '23';
+  let step = 0;
+  let isPlaying = false;
+  let pauseTimer = null;
+  let inFlight = null;
+  let runId = 0;
+  let lastStageWidth = 0;
+  let lastStageHeight = 0;
+
+  function totalSteps() {
+    return SCENARIOS[choice].length - 1;
+  }
+
+  function prefersReduced() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function setSlotCard(el, card) {
+    el.classList.remove('is-filled', 'is-good', 'is-wrong');
+    if (!card) {
+      el.textContent = '';
+      return;
+    }
+    el.textContent = card.text;
+    el.classList.add('is-filled');
+    if (card.kind === 'good') el.classList.add('is-good');
+    if (card.kind === 'wrong') el.classList.add('is-wrong');
+  }
+
+  function render(selectedChoice, stepNumber) {
+    const state = SCENARIOS[selectedChoice][stepNumber];
+    const total = SCENARIOS[selectedChoice].length - 1;
+
+    for (const btn of choiceButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === selectedChoice ? 'true' : 'false');
+    }
+
+    badgeEl.textContent = stepNumber === 0 ? 'Ready' : `Step ${stepNumber} of ${total}`;
+
+    setSlotCard(piSlot, state.piCard);
+    waitsLabel.classList.toggle('is-hidden', !state.waitsVisible);
+
+    tableRow.classList.remove('is-good', 'is-wrong');
+    if (state.table.kind === 'good') tableRow.classList.add('is-good');
+    if (state.table.kind === 'wrong') tableRow.classList.add('is-wrong');
+    tableIp.textContent = state.table.ip;
+    tableMac.textContent = state.table.mac;
+
+    for (const name of DEVICE_NAMES) {
+      setSlotCard(deviceSlots[name], state.devices[name].card);
+      deviceNotes[name].textContent = state.devices[name].note;
+    }
+
+    frameForEl.textContent = state.frameFor;
+    frameForEl.classList.toggle('is-empty', state.frameFor === '-');
+
+    if (statusText.textContent !== state.status) {
+      statusText.textContent = state.status;
+    }
+  }
+
+  function updateControls() {
+    const atEnd = step >= totalSteps();
+    playBtn.disabled = atEnd || isPlaying;
+    pauseBtn.disabled = !isPlaying;
+    stepBtn.disabled = atEnd;
+  }
+
+  function cancelActive() {
+    runId += 1;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    if (inFlight) {
+      for (const anim of inFlight.animations) {
+        anim.cancel();
+      }
+      inFlight = null;
+    }
+    flightLayer.replaceChildren();
+  }
+
+  function completeMovementNow() {
+    if (!inFlight) return;
+    const target = inFlight.targetStep;
+    cancelActive();
+    step = target;
+    render(choice, step);
+    updateControls();
+  }
+
+  function stagePoint(el, stageRect) {
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left - stageRect.left + r.width / 2,
+      y: r.top - stageRect.top + r.height / 2,
+      w: r.width,
+      h: r.height
+    };
+  }
+
+  function posTransform(pt, w, h) {
+    return `translate(${pt.x - w / 2}px, ${pt.y - h / 2}px)`;
+  }
+
+  function createClone(text, kind, w, h) {
+    const el = document.createElement('div');
+    el.className = 'flight-card';
+    if (kind === 'good') el.classList.add('is-good');
+    if (kind === 'wrong') el.classList.add('is-wrong');
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    el.textContent = text;
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  function legSplit(from, mid, to) {
+    const d1 = Math.hypot(mid.x - from.x, mid.y - from.y);
+    const d2 = Math.hypot(to.x - mid.x, to.y - mid.y);
+    const ratio = d1 + d2 > 0 ? d1 / (d1 + d2) : 0.5;
+    return Math.min(0.7, Math.max(0.3, ratio));
+  }
+
+  function buildAnimations(targetStep) {
+    const stageRect = stageEl.getBoundingClientRect();
+    const sw = stagePoint(switchBox, stageRect);
+    const tablePt = stagePoint(tableRow, stageRect);
+    const piPt = stagePoint(piSlot, stageRect);
+    const devPts = {
+      laptop: stagePoint(deviceSlots.laptop, stageRect),
+      phone: stagePoint(deviceSlots.phone, stageRect),
+      router: stagePoint(deviceSlots.router, stageRect)
+    };
+    const cardW = devPts.laptop.w;
+    const cardH = devPts.laptop.h;
+    const timing = (duration) => ({ duration, easing: 'ease-in-out', fill: 'forwards' });
+    const anims = [];
+
+    if (targetStep === 1) {
+      const label = choice === '23' ? 'Who has .23?' : 'Who has .99?';
+      const startPt = { x: sw.x, y: tablePt.y };
+      const split = legSplit(startPt, sw, devPts.laptop);
+
+      // Shared effect easing and exact split offset keep the card moving through the switch without stopping.
+      const lead = createClone(label, '', cardW, cardH);
+      anims.push(lead.animate([
+        { transform: posTransform(startPt, cardW, cardH), opacity: 1, offset: 0 },
+        { transform: posTransform(sw, cardW, cardH), opacity: 1, offset: split },
+        { transform: posTransform(sw, cardW, cardH), opacity: 0, offset: split },
+        { transform: posTransform(sw, cardW, cardH), opacity: 0, offset: 1 }
+      ], timing(1600)));
+
+      for (const name of DEVICE_NAMES) {
+        const copy = createClone(label, '', cardW, cardH);
+        anims.push(copy.animate([
+          { transform: posTransform(sw, cardW, cardH), opacity: 0, offset: 0 },
+          { transform: posTransform(sw, cardW, cardH), opacity: 0, offset: split },
+          { transform: posTransform(sw, cardW, cardH), opacity: 1, offset: split },
+          { transform: posTransform(devPts[name], cardW, cardH), opacity: 1, offset: 1 }
+        ], timing(1600)));
+      }
+      return anims;
+    }
+
+    if (choice === '23' && targetStep === 2) {
+      for (const name of DEVICE_NAMES) {
+        setSlotCard(deviceSlots[name], null);
+      }
+      const card = createClone('I have .23', 'good', cardW, cardH);
+      const split = legSplit(devPts.laptop, sw, tablePt);
+      anims.push(card.animate([
+        { transform: posTransform(devPts.laptop, cardW, cardH), offset: 0 },
+        { transform: posTransform(sw, cardW, cardH), offset: split },
+        { transform: posTransform(tablePt, cardW, cardH), offset: 1 }
+      ], timing(1400)));
+      return anims;
+    }
+
+    if (choice === '23' && targetStep === 3) {
+      setSlotCard(piSlot, null);
+      waitsLabel.classList.add('is-hidden');
+      const card = createClone('ping', '', piPt.w, piPt.h);
+      const split = legSplit(piPt, sw, devPts.laptop);
+      anims.push(card.animate([
+        { transform: posTransform(piPt, piPt.w, piPt.h), offset: 0 },
+        { transform: posTransform(sw, piPt.w, piPt.h), offset: split },
+        { transform: posTransform(devPts.laptop, piPt.w, piPt.h), offset: 1 }
+      ], timing(1400)));
+      return anims;
+    }
+
+    if (choice === '23' && targetStep === 4) {
+      setSlotCard(deviceSlots.laptop, null);
+      const card = createClone('echo', 'good', piPt.w, piPt.h);
+      const split = legSplit(devPts.laptop, sw, piPt);
+      anims.push(card.animate([
+        { transform: posTransform(devPts.laptop, piPt.w, piPt.h), offset: 0 },
+        { transform: posTransform(sw, piPt.w, piPt.h), offset: split },
+        { transform: posTransform(piPt, piPt.w, piPt.h), offset: 1 }
+      ], timing(1400)));
+      return anims;
+    }
+
+    if (choice === '99' && targetStep === 2) {
+      for (const name of DEVICE_NAMES) {
+        const pt = devPts[name];
+        setSlotCard(deviceSlots[name], null);
+        const clone = createClone('Who has .99?', '', pt.w, pt.h);
+        const stay = posTransform(pt, pt.w, pt.h);
+        anims.push(clone.animate([
+          { transform: stay, opacity: 1 },
+          { transform: stay, opacity: 0 }
+        ], timing(1400)));
+      }
+      const wrongPing = createClone('ping', 'wrong', piPt.w, piPt.h);
+      const piStay = posTransform(piPt, piPt.w, piPt.h);
+      anims.push(wrongPing.animate([
+        { transform: piStay, opacity: 0 },
+        { transform: piStay, opacity: 1 }
+      ], timing(1400)));
+      return anims;
+    }
+
+    return anims;
+  }
+
+  function scheduleNext() {
+    if (pauseTimer !== null) clearTimeout(pauseTimer);
+    const myRunId = runId;
+    const waitMs = SCENARIOS[choice][step].pauseAfter || 2500;
+    pauseTimer = setTimeout(() => {
+      if (myRunId !== runId) return;
+      pauseTimer = null;
+      if (!isPlaying || step >= totalSteps()) {
+        isPlaying = false;
+        updateControls();
+        return;
+      }
+      startStep(step + 1);
+    }, waitMs);
+  }
+
+  function startStep(targetStep) {
+    if (prefersReduced()) {
+      step = targetStep;
+      render(choice, step);
+      if (step >= totalSteps()) {
+        isPlaying = false;
+        updateControls();
+        return;
+      }
+      updateControls();
+      if (isPlaying) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    const myRunId = runId;
+    const anims = buildAnimations(targetStep);
+    inFlight = { targetStep, animations: anims };
+    updateControls();
+
+    Promise.all(anims.map((anim) => anim.finished)).then(
+      () => {
+        if (myRunId !== runId) return;
+        inFlight = null;
+        flightLayer.replaceChildren();
+        step = targetStep;
+        render(choice, step);
+        if (step >= totalSteps()) {
+          isPlaying = false;
+          updateControls();
+          return;
+        }
+        updateControls();
+        if (isPlaying) {
+          scheduleNext();
+        }
+      },
+      () => {}
+    );
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (step >= totalSteps()) return;
+    isPlaying = true;
+    if (inFlight) {
+      updateControls();
+      return;
+    }
+    if (pauseTimer !== null) {
+      updateControls();
+      return;
+    }
+    updateControls();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    isPlaying = false;
+    if (inFlight) {
+      completeMovementNow();
+      return;
+    }
+    cancelActive();
+    updateControls();
+  });
+
+  stepBtn.addEventListener('click', () => {
+    isPlaying = false;
+    if (inFlight) {
+      completeMovementNow();
+    } else {
+      cancelActive();
+    }
+    if (step < totalSteps()) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    isPlaying = false;
+    cancelActive();
+    step = 0;
+    render(choice, step);
+    updateControls();
+  });
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener('click', () => {
+      isPlaying = false;
+      cancelActive();
+      choice = btn.dataset.choice;
+      step = 0;
+      render(choice, step);
+      updateControls();
+    });
+  }
+
+  function onResize() {
+    const rect = stageEl.getBoundingClientRect();
+    const changed =
+      Math.abs(rect.width - lastStageWidth) > 0.5 ||
+      Math.abs(rect.height - lastStageHeight) > 0.5;
+    if (lastStageWidth === 0 && lastStageHeight === 0) {
+      lastStageWidth = rect.width;
+      lastStageHeight = rect.height;
+      return;
+    }
+    if (!changed) return;
+    lastStageWidth = rect.width;
+    lastStageHeight = rect.height;
+    if (!inFlight) return;
+    const resumingPlay = isPlaying;
+    completeMovementNow();
+    if (resumingPlay && step < totalSteps()) {
+      scheduleNext();
+    } else if (step >= totalSteps()) {
+      isPlaying = false;
+      updateControls();
+    }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(onResize).observe(stageEl);
+  }
+  window.addEventListener('resize', onResize);
+
+  render(choice, step);
+  updateControls();
+})();
+</script>
+</body>
+</html>

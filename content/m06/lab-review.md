@@ -1,10 +1,10 @@
-# Lab walkthrough: ipv4.hpp
+# Lab walkthrough: `nk/ipv4.hpp`
 
-Finished, or stuck for more than twenty minutes? Then this page is for you. Compare it with your own version. Yours may look different and still be right; the tests decide. The full solution is in `~/course/code/m06-how-networks-work/lab/solution/include/nk/ipv4.hpp`, and `./check.sh 06 solution` runs the tests against it.
+Keep your own version open beside this text. If your tests pass and your code looks different, compare the reasons and not the letters. Passing tests are strong evidence and no proof, so check your version against the eight requirements too. The complete solution is in `m06-how-networks-work/lab/solution/include/nk/ipv4.hpp`. The failure messages below are real: each wrong version was built and tested on a Pi 4B.
 
-## The design in one sentence
+## The idea behind it
 
-Text is checked once, at the border, and after that the program handles only numbers. An `Ipv4Addr` cannot hold "192.168.1.300", because `parse` would never have made one.
+Text is judged **once**, at the door. After that the program has only numbers. An `Ipv4Addr` that came out of `parse` can't be wrong, so no function behind it has to ask again.
 
 ## TODO 1: take_number
 
@@ -23,28 +23,23 @@ inline std::optional<std::uint32_t> take_number(std::string_view& text, std::uin
 }
 ```
 
-`text` is a reference to a view. The function changes the caller's view and so tells the caller how far it got. The next step continues where this one stopped. The characters themselves are never copied or changed.
+`text` is a reference to the caller's view. `remove_prefix` moves that view along, and so the caller learns how far we got. The characters themselves are neither copied nor changed.
 
-The order in the `while` condition is important. `digits < text.size()` comes first, and `&&` does not look at the right side if the left side is false. The other way round, the loop would read past the end of the text.
+The order in the `while` matters. `digits < text.size()` comes first. If it is false, `&&` doesn't look at the rest, and nobody reads behind the end.
 
-**A wrong version people write:** checking the limit after the loop.
+Before each multiplication, `value` is at most `max`. With a `max` of 255 it never gets near the limit of 32 bits. (With a `max` of some hundred millions it could. The comment in the code is true for the numbers in addresses, and we need no others.)
 
-```cpp
-    ++digits;
-  }
-  if (value > max) return std::nullopt;     // too late
-```
+| Wrong version | What the test says |
+|---|---|
+| limit checked behind the loop | `take_number("4294967297", max 255) must be nullopt` |
+| `value >= max` | `take_number("32", max 32) returned nullopt, but there is a good number at the front` |
+| `digits == 0` forgotten | `take_number("", max 255) must be nullopt` |
+| every number with a zero in front refused | `take_number("0/8", max 255) returned nullopt, …` |
+| no look at `text.size()` | `the text was "192", cut out of "1925": compare with text.size() before you read a character` |
 
-This passes for `256` and for `999`. But a 32-bit number that grows past its limit starts again from 0, so `4294967297` turns into 1 and is accepted. The test finds it:
+The last one is nasty. Most of your texts come from the command line, and there a zero byte stands behind the text. It stops the loop, and all looks well. If the view is a piece out of a longer text, the loop runs on into characters that belong to somebody else.
 
-```text
-  FAIL  TODO 1: take_number refuses what is not a clean number
-        take_number("4294967297", max 255) must be nullopt
-```
-
-If the check runs in every round, `value` is at most `max` before the multiplication. With `max` 255 it can never get near the limit of 32 bits.
-
-**Why not `std::stoul`?** It skips spaces at the front, accepts `+` and `-`, stops silently at the first strange character, and throws when it finds no number. Each of those breaks a requirement. `std::from_chars` from module 01 would be a good choice. It is strict and reports overflow. You would still have to add the leading-zero rule.
+**Why not `std::from_chars`?** It would be a good choice. It is strict, reports an overflow, and says where it stopped. You would only have to add the leading zero and `max`. We wrote the loop once, because in later modules you read formats for which there is no ready-made function.
 
 ## TODO 2: Ipv4Addr::parse
 
@@ -65,25 +60,27 @@ static std::optional<Ipv4Addr> parse(std::string_view text) {
 }
 ```
 
-Follow `192.168.1.10` through the loop:
+Here is `192.168.1.10` on its way through the loop:
 
-| Part | Number | `value` afterwards |
+| Round | Number | `value` afterwards |
 |---|---|---|
-| 0 | 192 | `0x000000C0` |
-| 1 | 168 | `0x0000C0A8` |
-| 2 | 1 | `0x00C0A801` |
-| 3 | 10 | `0xC0A8010A` |
+| 0 | 192 | `0x000000c0` |
+| 1 | 168 | `0x0000c0a8` |
+| 2 | 1 | `0x00c0a801` |
+| 3 | 10 | `0xc0a8010a` |
 
-It is the same movement as in `ByteReader` in module 04: shift up by 8, add the next byte at the bottom.
+It is the same movement as in your `ByteReader`: up by 8, and the next byte in at the bottom.
 
-**A wrong version people write:** leaving out the last check. Every normal address still works, so it is easy to miss:
+**A wrong version people write:** leaving out the last check. Every good address still works, so it is easy to miss:
 
 ```text
   FAIL  TODO 2: parse refuses bad addresses
         Ipv4Addr::parse("1.2.3.4.5") must be nullopt: there is a fifth part
 ```
 
-A parser has two duties: to accept what is right and to refuse the rest. The second one needs its own tests, and there are always more of them.
+This is the inspector from lesson 5 who only lets people pass.
+
+**Another one:** `value |= *number << (8 * part)`. That puts the first number at the bottom. The test compares in hex, and there you can see it: `was 0x0a01a8c0, expected 0xc0a8010a`.
 
 ## TODO 3: Ipv4Addr::to_string
 
@@ -94,9 +91,11 @@ std::string to_string() const {
 }
 ```
 
-Shift the wanted byte to the bottom, then cut off everything above it. The first part needs no mask, because nothing is above it. Shifts bind tighter than `&`, so `value >> 16 & 0xFF` needs no brackets. If you like brackets, write them.
+Move the byte you want to the bottom, and cut off what stands above it. The first part needs no mask, because nothing is above it.
 
-If your output is `10.1.168.192`, you started at the wrong end. That order was right for `/proc/net/route` in lesson 4, where the number was backwards. It is wrong here.
+Without the three masks the test says `was 192.49320.12625921.3232235786, expected 192.168.1.10`. 49320 is `0xc0a8`: the first two bytes together. The last number is the whole address.
+
+If you get `10.1.168.192`, you began at the wrong end. That order was right in lesson 8, where the kernel had printed the number backwards. Here it is wrong.
 
 ## TODO 4: Cidr::mask
 
@@ -107,18 +106,16 @@ std::uint32_t mask() const {
 }
 ```
 
-`~std::uint32_t{0}` is 32 ones. Shifting left by the number of host bits pushes zeros in from the right. For /24 that is a shift by 8.
-
-**A wrong version people write:** the same line without the special case. The result on our machine:
+**A wrong version people write:** the same line without the special case.
 
 ```text
   FAIL  TODO 4: mask, from /0 to /32
-        test_ipv4.cpp:89: (Cidr{Ipv4Addr{0}, zero}.mask()) was 4294967295, expected 0
+        test_ipv4.cpp:119: hex(Cidr{Ipv4Addr{0}, zero}.mask()) was 0xffffffff, expected 0x00000000
 ```
 
-The mask for "everything" became the mask for "exactly one address". Do not count on that result either. In lesson 3 the same shift gave all zeros when the compiler knew the 0 in advance. That is why the test hides its 0 in a `volatile` variable: the compiler must then read it at run time and cannot work out the shift early. Three more tests fail with it, because `parse`, `contains` and `broadcast` use the mask. When several tests go red together, repair the one with the lowest number first.
+`zero` is a variable in the test, marked `volatile`. That tells the compiler to read it at run time, and not to work out the shift in advance. In lesson 7 you saw that the early result may look right.
 
-With `SAN=1` the checker names the line and the reason:
+Three more tests go red with it, because `parse`, `contains` and `broadcast` use the mask. If several tests fail at once, repair the one with the lowest number first. With `SAN=1` the checker says it directly:
 
 ```text
 runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'
@@ -141,16 +138,11 @@ static std::optional<Cidr> parse(std::string_view text) {
 }
 ```
 
-All the strictness comes from functions you had already written. `10.0.0.0/33` is refused by the limit 32, `/08` by the leading-zero rule, and `10.0.0.0/8/8` by the check for leftovers.
+All strictness comes from functions that you had already. `/33` fails at the limit, `/08` at the leading zero, and `/8/8` at the check for leftovers.
 
-**A wrong version people write:** forgetting the line with `&=`.
+**A wrong version people write:** forgetting the line with `&=`. The test says `was 192.168.1.77/24, expected 192.168.1.0/24`. Without it, the same network could be written in 256 ways, and comparing two of them would go wrong.
 
-```text
-  FAIL  TODO 5: Cidr::parse switches the host bits off
-        test_ipv4.cpp:93: subnet("192.168.1.77/24").to_string() was 192.168.1.77/24, expected 192.168.1.0/24
-```
-
-Without it, one network could be written in 256 ways, and comparing two subnets would go wrong.
+**One that isn't wrong:** leave out the check for `npos`, and all twelve tests still pass. `npos` is the largest number there is, and `npos + 1` is 0. So `rest` becomes the whole text, and no text is a clean address and a clean prefix at once. It works by luck. Whoever reads it later has to work out why. Keep the line.
 
 ## TODO 6 and 7: contains and broadcast
 
@@ -158,15 +150,22 @@ Without it, one network could be written in 256 ways, and comparing two subnets 
 bool contains(Ipv4Addr address) const {
   return (address.value & mask()) == (network.value & mask());
 }
+```
 
+```cpp
 Ipv4Addr broadcast() const { return Ipv4Addr{network.value | ~mask()}; }
 ```
 
-`contains` is the decision from lesson 3. After `parse` the network has no host bits, so masking it again looks unnecessary. But `Cidr` is a plain struct, and a program can build `Cidr{address, 24}` itself. Such a `Cidr` keeps its host bits, and `to_string` prints them. One more AND makes that safe, and it costs nothing you could measure.
+After `parse`, the network has no host bits, and the second mask in `contains` looks superfluous. But `Cidr` is a plain struct, and anybody may write `Cidr{address, 24}`. The mask costs one instruction, and makes the answer right in every case.
 
-The brackets around each `&` are required. Without them, C++ would do the `==` first. The compiler warns about it with `-Wall`.
+| Wrong version | What the test says |
+|---|---|
+| `== network.value` without a mask | `expected (Cidr{address("192.168.1.77"), 24}.contains(address("192.168.1.3")))` |
+| `address.value >= network.value` | `expected !home.contains(address("192.168.2.0"))` |
+| `network.value + ~mask()` | `was 192.168.2.76, expected 192.168.1.255` |
+| `network.value \| 255` | `was 10.20.16.255, expected 10.20.31.255` |
 
-`broadcast` turns the mask round with `~`, so the ones are on the host bits, and switches them on with `|`.
+The third one works for every network from `parse`, and adds wrongly if host bits are left. `|` can switch a bit on only once.
 
 ## TODO 8: Cidr::usable_hosts
 
@@ -177,20 +176,20 @@ std::uint64_t usable_hosts() const {
 }
 ```
 
-**A wrong version people write:** `1u << (32 - prefix)`. The variable has 64 bits, but the shift is calculated in 32 bits, before the result is stored. For /0 it is the forbidden shift again:
+**A wrong version people write:** `1u << (32 - prefix)`. The variable has 64 bits, and the shift is calculated in 32, before anything is stored:
 
 ```text
   FAIL  TODO 8: usable_hosts
-        test_ipv4.cpp:134: subnet("0.0.0.0/0").usable_hosts() was 18446744073709551615, expected 4294967294
+        test_ipv4.cpp:168: subnet("0.0.0.0/0").usable_hosts() was 18446744073709551615, expected 4294967294
 ```
 
-The type of a calculation comes from its operands, not from the variable that receives it.
+That is 1 − 2, in unsigned arithmetic. The type of a calculation comes from what goes into it.
 
-The other classic is subtracting 2 always. Then a /31 has 0 hosts, and a /32 has 1 − 2, which in unsigned arithmetic is a number with 20 digits.
+The other classic is "always minus 2". Then a /31 has no hosts: `was 0, expected 2`.
 
 ## How the two programs use it
 
-`lanmap.cpp` contains a small example of why the header is worth having:
+`lanmap.cpp` has a small example of what the header is good for:
 
 ```cpp
 for (const char* text : {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}) {
@@ -199,22 +198,33 @@ for (const char* text : {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}) {
 }
 ```
 
-A subnet is private if its first **and** its last address are inside a private range. Take `10.0.0.0/7`. It starts inside `10.0.0.0/8` but ends at 11.255.255.255, which is somebody else's public address. A check of the first address alone would let it through.
+A subnet is private if its first **and** its last address are in one of the ranges from lesson 12. Take `10.0.0.0/7`. It begins inside `10.0.0.0/8`, but it ends at 11.255.255.255, and that belongs to somebody else. A look at the first address alone would let it through.
 
-`--hosts` counts from `network + 1` to one below the broadcast address, with an ordinary `for` loop. Addresses are numbers now.
+`--hosts` counts from `network + 1` to just below the broadcast address, with an ordinary `for`. Addresses are numbers now. That is right up to /30. In a /31 and a /32 the ends are hosts themselves (lesson 7), and the loop would print none. There is no shared network to map there anyway, so the program refuses both.
 
 ## Where this header goes next
 
-- **Module 18** reads packets and prints their source and destination as `Ipv4Addr`.
-- **Module 19** builds a router. Its table is a list of `Cidr`, and `contains` finds the matching ones. The NAT table maps one `Ipv4Addr` and port to another.
+| Module | Uses it for |
+|---|---|
+| 07 | an address from the command line, for your first connection |
+| 10 | the broadcast address, to call everybody |
+| 11 | the addresses in the answers of a name server |
+| 18 | sender and destination in recorded packets |
+| 19 | your own router: its table is a list of `Cidr`, and `contains` finds the lines that fit |
 
-In module 07 the operating system does the address parsing for connections, because it must also handle names and IPv6. You will recognise every step it takes.
+It never changes again. That is why the edges had to be right today.
 
 ## Before you go on
 
-You should be able to answer these without looking:
+Your reading doesn't arrive. In which order do you look, and with which command? Say it aloud before you read on.
 
-1. What does your Pi check before it sends a packet, and with which operator?
-2. Your reading does not arrive. In which order do you check, and with which commands?
+| Question | Command | Lesson |
+|---|---|---|
+| Is there a link? | `./build/m06/link_info`, or the red LED | 2 |
+| Do I have an address? | `ip -br addr` | 6, 9 |
+| Do I know a router? | `ip route`, or the yellow LED | 8 |
+| Does the router answer? | `ping` its address | 3, 8 |
+| Does the far machine answer? | `ping` its address | 8 |
+| Does a program listen there? | `nc -v ADDRESS PORT` from here, `ss -tln` over there | 10 |
 
-For the second one: link (`link_info` or the red LED), address (`ip -br addr`), router (`ip route`, then `ping` it), far host (`ping`), program (`ss -tln` on the other side). If all of these are fine, record with `tcpdump` and look at what really travels.
+If all six are fine, record with `tcpdump`, and look at what really travels. From module 07 on, the program at the other end of `nc` is your own.

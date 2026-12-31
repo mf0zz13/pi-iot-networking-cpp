@@ -39,11 +39,12 @@ struct Sensor {
 
 // The TMP102 sends 12 bits, most significant first, at the top of two bytes:
 //   TTTTTTTT TTTT0000     one step is 1/16 degree Celsius; negative values: two's complement
+// This only calculates. It does not check that the lowest four bits are 0.
 inline double decode_tmp102(ByteView two_bytes) {
-  // TODO 5: refuse anything but exactly 2 bytes with a ParseError. Then join the bytes, keep the
+  // TODO 1: refuse anything but exactly 2 bytes with a ParseError. Then join the bytes, keep the
   // upper 12 bits, read them as a signed 12-bit number and convert the steps to degrees.
-  (void)two_bytes;
-  throw std::logic_error("TODO 5: decode_tmp102");
+  (void)two_bytes;   // only silences "unused parameter"; delete it
+  throw std::logic_error("TODO 1: decode_tmp102");
 }
 
 class Tmp102 : public Sensor {
@@ -52,9 +53,9 @@ class Tmp102 : public Sensor {
   explicit Tmp102(I2cBus& bus, std::uint8_t addr = 0x48) : bus_(bus), addr_(addr) {}
 
   Reading read() override {
-    // TODO 6: read 2 bytes from the temperature register (0x00) of the chip at addr_, decode them,
+    // TODO 3: read 2 bytes from the temperature register (0x00) of the chip at addr_, decode them,
     // and return a Reading with the metric "temperature" and the unit "C".
-    throw std::logic_error("TODO 6: Tmp102::read");
+    throw std::logic_error("TODO 3: Tmp102::read");
   }
 
  private:
@@ -72,17 +73,17 @@ class CpuTempSensor : public Sensor {
 
   Reading read() override {
     // Open it again for each reading: the kernel produces the text when the file is read.
+    const std::string what = "CPU temperature in " + path_;   // before the calls: it may change errno
     const UniqueFd fd(::open(path_.c_str(), O_RDONLY | O_CLOEXEC));
-    if (!fd) throw_errno("open " + path_);
+    if (!fd) throw_errno(what);
     char text[32];
-    ssize_t size = 0;
-    while ((size = ::read(fd.get(), text, sizeof text)) < 0) {
-      if (errno != EINTR) throw_errno("read " + path_);   // EINTR = interrupted: try again
-    }
-    // TODO 7: `text` now holds `size` characters, and no '\0' after them. Turn them into a whole
+    ssize_t size = ::read(fd.get(), text, sizeof text);
+    while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
+    if (size < 0) throw_errno(what);
+    // TODO 4: `text` now holds `size` characters, and no '\0' after them. Turn them into a whole
     // number. If there is none, throw a ParseError. Return a Reading with the metric
     // "cpu_temperature", the unit "C", and the value in degrees, not thousandths.
-    throw std::logic_error("TODO 7: CpuTempSensor::read");
+    throw std::logic_error("TODO 4: CpuTempSensor::read");
   }
 
  private:
@@ -96,10 +97,10 @@ class SimulatedSensor : public Sensor {
   explicit SimulatedSensor(double base = 21.0, double swing = 2.0) : base_(base), swing_(swing) {}
 
   Reading read() override {
-    // TODO 8: return the next point of the wave, metric "temperature", unit "C".
+    // TODO 5: return the next point of the wave, metric "temperature", unit "C".
     // One round is 2 * pi, divided into 60 readings. step_ says which reading this is; the
     // first is number 0. After number 59 comes number 0 again.
-    throw std::logic_error("TODO 8: SimulatedSensor::read");
+    throw std::logic_error("TODO 5: SimulatedSensor::read");
   }
 
  private:

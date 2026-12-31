@@ -7,6 +7,7 @@ BOX = pathlib.Path(os.environ.get("COURSE_BOX", "/srv/coursebox"))       # the o
 EXAM = WORK / "exam"                                                     # hidden tasks; students and writers never see it
 BENCH = os.environ.get("COURSE_BENCH", "bench")                          # ssh name of the Pi with the breadboard
 STUDENTS = ("luna", "haiku")
+PROFILES = pathlib.Path(os.environ.get("COURSE_PROFILES", pathlib.Path.home() / ".hermes/profiles"))   # their session logs: course-<who>/state.db
 TMP = pathlib.Path(os.path.abspath(TMP))
 if any((p / ".git").exists() for p in (TMP.resolve(), *TMP.resolve().parents)):   # builds in a checkout end up in commits and on the bench Pi
     sys.exit(f"COURSE_TMP ({TMP}) is inside a git checkout. Builds belong outside: set it as in hermes/settings.sh")

@@ -1,4 +1,4 @@
-// Lesson 2 — is the Pi's side of the bus ready? Checks the software before you blame a wire.
+// Is the Pi's side of the bus ready? Ask this before you blame a wire. Calls no chip.
 //   bus_check [DEVICE]
 #include <fcntl.h>
 #include <linux/i2c-dev.h>
@@ -19,17 +19,18 @@ int main(int argc, char** argv) {
   if (!bus) {
     const int error = errno;   // keep it: printing may change errno
     std::cout << path << ": " << std::strerror(error) << "\n";
-    if (error == ENOENT) std::cout << "  -> I2C is switched off. See lesson 2, step 4.\n";
-    if (error == EACCES) std::cout << "  -> your user is not in the group i2c. Type: groups\n";
+    if (error == ENOENT) std::cout << "  -> no such bus. Is I2C switched on?\n";
+    if (error == EACCES) std::cout << "  -> your user may not open it. Is it in the group i2c?\n";
     return 1;
   }
 
-  unsigned long abilities = 0;   // one bit for each thing the bus hardware can do
+  unsigned long abilities = 0;   // one bit for each thing that this bus can do
   if (::ioctl(bus.get(), I2C_FUNCS, &abilities) < 0) {
-    std::cout << path << " is not an I2C bus: " << std::strerror(errno) << "\n";
+    const int error = errno;
+    std::cout << path << ": opened, but it is no I2C bus: " << std::strerror(error) << "\n";
     return 1;
   }
-  const bool transactions = (abilities & I2C_FUNC_I2C) != 0;
-  std::cout << path << " is open. Transactions: " << (transactions ? "yes" : "NO") << "\n";
-  return transactions ? 0 : 1;
+  const bool ready = (abilities & I2C_FUNC_I2C) != 0;
+  std::cout << path << ": the Pi's side is " << (ready ? "ready" : "NOT able to do what we need") << "\n";
+  return ready ? 0 : 1;
 }

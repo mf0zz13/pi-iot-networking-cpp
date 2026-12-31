@@ -36,11 +36,12 @@ class ByteWriter {
   ByteWriter& u64(std::uint64_t v) {
     return u32(static_cast<std::uint32_t>(v >> 32)).u32(static_cast<std::uint32_t>(v));
   }
+  // v must not look at this writer's own bytes: they may move while the vector grows. Copy them first.
   ByteWriter& bytes(ByteView v) {
     data_.insert(data_.end(), v.begin(), v.end());
     return *this;
   }
-  ByteWriter& text(std::string_view v) {
+  ByteWriter& text(std::string_view v) {   // the same rule as for bytes()
     data_.insert(data_.end(), v.begin(), v.end());
     return *this;
   }

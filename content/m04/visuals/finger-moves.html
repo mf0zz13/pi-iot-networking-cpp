@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check, take, move</title>
+<style>
+  html {
+    color-scheme: light dark;
+  }
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .badge {
+    flex: 0 0 auto;
+    min-width: 82px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .choice-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      background: var(--field);
+    }
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .choice-btn[aria-pressed="true"] {
+    background: var(--field);
+  }
+  .choice-check {
+    display: inline-block;
+    width: 1.1em;
+    text-align: center;
+    visibility: hidden;
+  }
+  .choice-btn[aria-pressed="true"] .choice-check {
+    visibility: visible;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 20;
+  }
+  .zone {
+    border-radius: 6px;
+  }
+  .zone-memory {
+    --zone-pad-x: 5px;
+    --bracket-bar-h: 9px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 6px var(--zone-pad-x) 6px;
+  }
+  .zone-state {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 6px 5px;
+  }
+  .zone-heading {
+    margin: 0 0 5px 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .mem-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .pos-row {
+    margin-bottom: 3px;
+  }
+  .pos-cell {
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .cards-row {
+    align-items: stretch;
+  }
+  .byte-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-height: 46px;
+    padding: 4px 1px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .byte-hex {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .byte-char {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+  }
+  .not-ours {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 3px 1px;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 4px,
+      color-mix(in srgb, var(--soft) 18%, transparent) 4px 8px
+    );
+    color: var(--soft);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .fly-clone {
+    position: absolute;
+    margin: 0;
+    pointer-events: none;
+    transform-origin: center center;
+  }
+  .bracket-lane {
+    position: relative;
+    height: 36px;
+    margin: 4px calc(-1 * var(--zone-pad-x)) 2px;
+  }
+  .bracket-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+  .bracket-bar-clip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(var(--bracket-bar-h) + 2px);
+    overflow: hidden;
+  }
+  .bracket-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--bracket-bar-h);
+    z-index: 1;
+  }
+  .bracket-curtain {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(var(--bracket-bar-h) + 2px);
+    background: var(--field);
+    transform-origin: right;
+    z-index: 2;
+  }
+  .bracket-tick-left,
+  .bracket-tick-right {
+    position: absolute;
+    top: 0;
+    width: 2.5px;
+    height: var(--bracket-bar-h);
+    z-index: 3;
+  }
+  .bracket-tick-left {
+    left: 0;
+    z-index: 4;
+  }
+  .bracket-tick-right {
+    right: 0;
+  }
+  .bracket-arrow {
+    position: absolute;
+    right: 0;
+    top: calc(var(--bracket-bar-h) - 7.25px);
+    width: 12px;
+    height: 12px;
+    display: block;
+    z-index: 3;
+  }
+  .bracket-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--bracket-bar-h) + 5px);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .bracket-track.is-good .bracket-bar {
+    border-bottom: 2.5px solid var(--green);
+  }
+  .bracket-track.is-good .bracket-tick-left,
+  .bracket-track.is-good .bracket-tick-right {
+    background: var(--green);
+  }
+  .bracket-track.is-good .bracket-label {
+    color: var(--green);
+  }
+  .bracket-track.is-bad .bracket-bar {
+    right: 4px;
+    border-bottom: 2.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 4px,
+      color-mix(in srgb, var(--red) 15%, transparent) 4px 8px
+    );
+  }
+  .bracket-track.is-bad .bracket-tick-left {
+    background: var(--red);
+  }
+  .bracket-track.is-bad .bracket-arrow,
+  .bracket-track.is-bad .bracket-label {
+    color: var(--red);
+  }
+  .finger-lane {
+    position: relative;
+    height: 30px;
+  }
+  .finger-icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 10px;
+    display: block;
+    color: var(--blue);
+  }
+  .finger-label {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--blue);
+    white-space: nowrap;
+  }
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "position remaining"
+      "length   name"
+      "check    check";
+    gap: 5px;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+  }
+  .field-position { grid-area: position; }
+  .field-remaining { grid-area: remaining; }
+  .field-length { grid-area: length; }
+  .field-check { grid-area: check; }
+  .field-name { grid-area: name; }
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .check-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .check-icon {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    display: block;
+  }
+  .field-check.is-good {
+    border: 1.5px solid var(--green);
+  }
+  .field-check.is-good .check-value {
+    color: var(--green);
+  }
+  .field-check.is-bad {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--bg),
+      var(--bg) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 5px,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 10px
+    );
+  }
+  .field-check.is-bad .check-value {
+    color: var(--red);
+  }
+  .status-box {
+    display: grid;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.32;
+  }
+  .status-sizer {
+    grid-area: 1 / 1;
+    display: grid;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .status-sizer > span {
+    grid-area: 1 / 1;
+  }
+  .status-text {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (min-width: 520px) {
+    .app {
+      padding: 12px 14px;
+      gap: 10px;
+    }
+    .title {
+      font-size: 17px;
+    }
+    .badge {
+      font-size: 14px;
+      min-width: 96px;
+    }
+    .choice-row,
+    .controls {
+      gap: 8px;
+    }
+    .stage {
+      gap: 10px;
+    }
+    .zone-memory {
+      --zone-pad-x: 12px;
+      --bracket-bar-h: 11px;
+      padding: 12px var(--zone-pad-x) 10px;
+    }
+    .zone-state {
+      padding: 12px;
+    }
+    .zone-heading {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .mem-grid {
+      gap: 6px;
+    }
+    .pos-row {
+      margin-bottom: 5px;
+    }
+    .pos-cell {
+      font-size: 14px;
+    }
+    .byte-card,
+    .not-ours {
+      min-height: 62px;
+      padding: 8px 4px;
+    }
+    .byte-card {
+      gap: 3px;
+    }
+    .byte-hex {
+      font-size: 16px;
+    }
+    .byte-char,
+    .not-ours {
+      font-size: 14px;
+    }
+    .bracket-lane {
+      height: 42px;
+      margin: 6px calc(-1 * var(--zone-pad-x)) 4px;
+    }
+    .bracket-label {
+      font-size: 14px;
+    }
+    .finger-lane {
+      height: 34px;
+    }
+    .finger-icon {
+      width: 16px;
+      height: 11px;
+    }
+    .finger-label {
+      top: 14px;
+      font-size: 14px;
+    }
+    .fields-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas:
+        "position position remaining remaining length length"
+        "check    check    check     check     name   name";
+      gap: 8px;
+    }
+    .field {
+      min-height: 38px;
+      padding: 6px 10px;
+      gap: 8px;
+    }
+    .field-label,
+    .field-value {
+      font-size: 14px;
+    }
+    .check-icon {
+      width: 15px;
+      height: 15px;
+    }
+    .status-box {
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+  }
+  @media (min-width: 680px) {
+    .app {
+      padding: 16px;
+      gap: 12px;
+    }
+    .stage {
+      gap: 12px;
+    }
+    .zone-memory {
+      --zone-pad-x: 16px;
+      padding: 14px var(--zone-pad-x) 12px;
+    }
+    .zone-state {
+      padding: 14px 16px;
+    }
+    .mem-grid {
+      gap: 8px;
+    }
+    .byte-card,
+    .not-ours {
+      min-height: 66px;
+    }
+    .byte-hex {
+      font-size: 17px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topbar">
+    <h1 class="title">Check, take, move</h1>
+    <span class="badge" id="badge">Ready</span>
+  </div>
+
+  <div class="choice-row">
+    <button type="button" class="btn choice-btn" data-choice="ok" aria-pressed="true"><span class="choice-check" aria-hidden="true">✓</span><span>05 porch</span></button>
+    <button type="button" class="btn choice-btn" data-choice="bad" aria-pressed="false"><span class="choice-check" aria-hidden="true">✓</span><span>ff porch</span></button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone zone-memory">
+      <h2 class="zone-heading">The message, 6 bytes</h2>
+      <div class="mem-grid pos-row" aria-hidden="true">
+        <span class="pos-cell">0</span>
+        <span class="pos-cell">1</span>
+        <span class="pos-cell">2</span>
+        <span class="pos-cell">3</span>
+        <span class="pos-cell">4</span>
+        <span class="pos-cell">5</span>
+        <span class="pos-cell">6</span>
+      </div>
+      <div class="mem-grid cards-row">
+        <div class="byte-card" data-col="0"><span class="byte-hex" id="len-hex">05</span><span class="byte-char" aria-hidden="true">&nbsp;</span></div>
+        <div class="byte-card" data-col="1"><span class="byte-hex">70</span><span class="byte-char">p</span></div>
+        <div class="byte-card" data-col="2"><span class="byte-hex">6f</span><span class="byte-char">o</span></div>
+        <div class="byte-card" data-col="3"><span class="byte-hex">72</span><span class="byte-char">r</span></div>
+        <div class="byte-card" data-col="4"><span class="byte-hex">63</span><span class="byte-char">c</span></div>
+        <div class="byte-card" data-col="5"><span class="byte-hex">68</span><span class="byte-char">h</span></div>
+        <div class="not-ours" data-col="6"><span>not</span><span>ours</span></div>
+      </div>
+      <div class="bracket-lane" id="bracket-lane" aria-hidden="true">
+        <div class="bracket-track" id="bracket-track" hidden>
+          <div class="bracket-bar-clip">
+            <div class="bracket-bar"></div>
+            <div class="bracket-curtain" id="bracket-curtain" hidden></div>
+          </div>
+          <div class="bracket-tick-left"></div>
+          <div class="bracket-tick-right" id="bracket-tick-right"></div>
+          <svg class="bracket-arrow" id="bracket-arrow" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <polyline points="2,1.5 10,6 2,10.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="bracket-label" id="bracket-label"></span>
+        </div>
+      </div>
+      <div class="finger-lane" id="finger-lane" aria-hidden="true">
+        <svg class="finger-icon" id="finger-icon" viewBox="0 0 14 10" aria-hidden="true" focusable="false">
+          <polygon points="7,1 13,9 1,9" fill="currentColor"/>
+        </svg>
+        <span class="finger-label" id="finger-label">finger</span>
+      </div>
+    </section>
+
+    <section class="zone zone-state">
+      <h2 class="zone-heading">What the program knows</h2>
+      <div class="fields-grid">
+        <div class="field field-position" id="field-position">
+          <span class="field-label">position</span>
+          <span class="field-value" id="val-position">0</span>
+        </div>
+        <div class="field field-remaining" id="field-remaining">
+          <span class="field-label">remaining</span>
+          <span class="field-value" id="val-remaining">6</span>
+        </div>
+        <div class="field field-length" id="field-length">
+          <span class="field-label" id="label-length">length</span>
+          <span class="field-value" id="val-length">-</span>
+        </div>
+        <div class="field field-check" id="field-check">
+          <span class="field-label">check</span>
+          <span class="field-value check-value">
+            <svg class="check-icon" id="check-icon-ok" viewBox="0 0 16 16" aria-hidden="true" focusable="false" hidden>
+              <polyline points="2.5,8.5 6.2,12.2 13.5,4.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="check-icon" id="check-icon-bad" viewBox="0 0 16 16" aria-hidden="true" focusable="false" hidden>
+              <path d="M3.5,3.5 L12.5,12.5 M12.5,3.5 L3.5,12.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+            </svg>
+            <span id="val-check">-</span>
+          </span>
+        </div>
+        <div class="field field-name" id="field-name">
+          <span class="field-label" id="label-name">name</span>
+          <span class="field-value" id="val-name">-</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status-box">
+    <div class="status-sizer" aria-hidden="true">
+      <span>The finger stands on the length byte. All 6 bytes are left.</span>
+      <span>The length byte says 5. One byte is read, so the finger moves to position 1 and 5 bytes remain.</span>
+      <span>Check: is 5 more than the 5 that remain? No. The name ends exactly where the message ends, and that is fine.</span>
+      <span>Take: five bytes, and as text they are porch.</span>
+      <span>Move: the finger goes on by 5. It stands behind the last byte, and nothing remains.</span>
+      <span>The length byte says ff, that is 255. The finger moves to position 1, and 5 bytes remain.</span>
+      <span>Check: is 255 more than the 5 that remain? Yes. Refuse with a ParseError: nothing is taken, and the finger does not move.</span>
+    </div>
+    <p class="status-text" id="status-text" aria-live="polite">The finger stands on the length byte. All 6 bytes are left.</p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  const DATA = {
+    ok: {
+      lengthHex: "05",
+      states: [
+        {
+          position: 0,
+          remaining: "6",
+          length: "-",
+          check: "-",
+          checkKind: "",
+          name: "-",
+          bracket: null,
+          status: "The finger stands on the length byte. All 6 bytes are left."
+        },
+        {
+          position: 1,
+          remaining: "5",
+          length: "5",
+          check: "-",
+          checkKind: "",
+          name: "-",
+          bracket: null,
+          status: "The length byte says 5. One byte is read, so the finger moves to position 1 and 5 bytes remain."
+        },
+        {
+          position: 1,
+          remaining: "5",
+          length: "5",
+          check: "5 > 5? no: accept",
+          checkKind: "ok",
+          name: "-",
+          bracket: { kind: "ok", label: "5 promised" },
+          status: "Check: is 5 more than the 5 that remain? No. The name ends exactly where the message ends, and that is fine."
+        },
+        {
+          position: 1,
+          remaining: "5",
+          length: "5",
+          check: "5 > 5? no: accept",
+          checkKind: "ok",
+          name: "porch",
+          bracket: { kind: "ok", label: "5 promised" },
+          status: "Take: five bytes, and as text they are porch."
+        },
+        {
+          position: 6,
+          remaining: "0",
+          length: "5",
+          check: "5 > 5? no: accept",
+          checkKind: "ok",
+          name: "porch",
+          bracket: null,
+          status: "Move: the finger goes on by 5. It stands behind the last byte, and nothing remains."
+        }
+      ]
+    },
+    bad: {
+      lengthHex: "ff",
+      states: [
+        {
+          position: 0,
+          remaining: "6",
+          length: "-",
+          check: "-",
+          checkKind: "",
+          name: "-",
+          bracket: null,
+          status: "The finger stands on the length byte. All 6 bytes are left."
+        },
+        {
+          position: 1,
+          remaining: "5",
+          length: "255",
+          check: "-",
+          checkKind: "",
+          name: "-",
+          bracket: null,
+          status: "The length byte says ff, that is 255. The finger moves to position 1, and 5 bytes remain."
+        },
+        {
+          position: 1,
+          remaining: "5",
+          length: "255",
+          check: "255 > 5? yes: refuse",
+          checkKind: "bad",
+          name: "-",
+          bracket: { kind: "bad", label: "255 promised" },
+          status: "Check: is 255 more than the 5 that remain? Yes. Refuse with a ParseError: nothing is taken, and the finger does not move."
+        }
+      ]
+    }
+  };
+
+  const badgeEl = document.getElementById("badge");
+  const stageEl = document.getElementById("stage");
+  const flightLayerEl = document.getElementById("flight-layer");
+  const lenHexEl = document.getElementById("len-hex");
+  const colEls = Array.from(document.querySelectorAll("[data-col]"));
+  const bracketLaneEl = document.getElementById("bracket-lane");
+  const bracketTrackEl = document.getElementById("bracket-track");
+  const bracketCurtainEl = document.getElementById("bracket-curtain");
+  const bracketTickRightEl = document.getElementById("bracket-tick-right");
+  const bracketArrowEl = document.getElementById("bracket-arrow");
+  const bracketLabelEl = document.getElementById("bracket-label");
+  const fingerLaneEl = document.getElementById("finger-lane");
+  const fingerIconEl = document.getElementById("finger-icon");
+  const fingerLabelEl = document.getElementById("finger-label");
+  const fieldLengthEl = document.getElementById("field-length");
+  const fieldCheckEl = document.getElementById("field-check");
+  const fieldNameEl = document.getElementById("field-name");
+  const labelNameEl = document.getElementById("label-name");
+  const valPositionEl = document.getElementById("val-position");
+  const valRemainingEl = document.getElementById("val-remaining");
+  const valLengthEl = document.getElementById("val-length");
+  const valCheckEl = document.getElementById("val-check");
+  const valNameEl = document.getElementById("val-name");
+  const checkIconOkEl = document.getElementById("check-icon-ok");
+  const checkIconBadEl = document.getElementById("check-icon-bad");
+  const statusTextEl = document.getElementById("status-text");
+  const choiceBtns = Array.from(document.querySelectorAll("[data-choice]"));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let choice = "ok";
+  let step = 0;
+  let playing = false;
+  let moving = false;
+  let pendingStep = null;
+  let pauseTimer = null;
+  let activeAnimations = [];
+  // Incremented whenever a run is cancelled or snapped so old callbacks exit.
+  let runToken = 0;
+  let lastStageWidth = 0;
+
+  function maxStep() {
+    return DATA[choice].states.length - 1;
+  }
+
+  function currentState() {
+    return DATA[choice].states[step];
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearAnimations() {
+    for (let i = 0; i < activeAnimations.length; i++) {
+      activeAnimations[i].cancel();
+    }
+    activeAnimations = [];
+    flightLayerEl.textContent = "";
+    bracketCurtainEl.hidden = true;
+    bracketCurtainEl.style.transform = "";
+    bracketTickRightEl.style.transform = "";
+    bracketArrowEl.style.transform = "";
+    bracketLabelEl.style.opacity = "";
+    bracketTrackEl.style.opacity = "";
+  }
+
+  function updateButtons() {
+    const atEnd = step >= maxStep() && !moving;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd || pendingStep === maxStep();   // nothing comes after the last movement
+    resetBtn.disabled = false;
+  }
+
+  function measureFingerCoords(colIndex) {
+    const laneRect = fingerLaneEl.getBoundingClientRect();
+    const colRect = colEls[colIndex].getBoundingClientRect();
+    const iconW = fingerIconEl.getBoundingClientRect().width || 14;
+    const labelW = fingerLabelEl.getBoundingClientRect().width || 38;
+    const center = colRect.left + colRect.width / 2 - laneRect.left;
+    const iconX = center - iconW / 2;
+    // Clamp the label inside the lane so it stays unclipped at columns 0 and 6.
+    const labelX = Math.max(0, Math.min(laneRect.width - labelW, center - labelW / 2));
+    return { iconX: iconX, labelX: labelX };
+  }
+
+  function positionFinger(colIndex) {
+    const coords = measureFingerCoords(colIndex);
+    fingerIconEl.style.transform = "translateX(" + coords.iconX + "px)";
+    fingerLabelEl.style.transform = "translateX(" + coords.labelX + "px)";
+  }
+
+  function positionBracket(bracket) {
+    if (!bracket) {
+      bracketTrackEl.hidden = true;
+      bracketCurtainEl.hidden = true;
+      return null;
+    }
+    const laneRect = bracketLaneEl.getBoundingClientRect();
+    const col1Rect = colEls[1].getBoundingClientRect();
+    const col5Rect = colEls[5].getBoundingClientRect();
+    const startX = col1Rect.left - laneRect.left;
+    const endX = bracket.kind === "bad"
+      ? laneRect.width - 1
+      : col5Rect.right - laneRect.left;
+    const span = Math.max(0, endX - startX);
+
+    bracketTrackEl.className = "bracket-track " + (bracket.kind === "bad" ? "is-bad" : "is-good");
+    bracketTrackEl.style.left = startX + "px";
+    bracketTrackEl.style.width = span + "px";
+    bracketTrackEl.style.opacity = "";
+    bracketLabelEl.textContent = bracket.label;
+    bracketLabelEl.style.opacity = "";
+    bracketTickRightEl.hidden = bracket.kind === "bad";
+    bracketTickRightEl.style.transform = "";
+    bracketArrowEl.toggleAttribute("hidden", bracket.kind !== "bad");   // an SVG has no property "hidden"
+    bracketArrowEl.style.transform = "";
+    bracketCurtainEl.hidden = true;
+    bracketCurtainEl.style.transform = "";
+    bracketTrackEl.hidden = false;
+    return span;
+  }
+
+  function positionFingerAndBracket() {
+    const state = currentState();
+    positionFinger(state.position);
+    positionBracket(state.bracket);
+  }
+
+  function renderState() {
+    const config = DATA[choice];
+    const state = config.states[step];
+    const total = config.states.length - 1;
+
+    for (let i = 0; i < choiceBtns.length; i++) {
+      const btn = choiceBtns[i];
+      btn.setAttribute("aria-pressed", btn.dataset.choice === choice ? "true" : "false");
+    }
+
+    lenHexEl.textContent = config.lengthHex;
+    badgeEl.textContent = step === 0 ? "Ready" : "Step " + step + " of " + total;
+
+    valPositionEl.textContent = String(state.position);
+    valRemainingEl.textContent = state.remaining;
+    valLengthEl.textContent = state.length;
+    valCheckEl.textContent = state.check;
+    valNameEl.textContent = state.name;
+
+    fieldCheckEl.classList.toggle("is-good", state.checkKind === "ok");
+    fieldCheckEl.classList.toggle("is-bad", state.checkKind === "bad");
+    checkIconOkEl.toggleAttribute("hidden", state.checkKind !== "ok");
+    checkIconBadEl.toggleAttribute("hidden", state.checkKind !== "bad");
+
+    statusTextEl.textContent = state.status;
+    positionFinger(state.position);
+    positionBracket(state.bracket);
+    updateButtons();
+  }
+
+  function makeClone(colIndex, zIndex) {
+    const srcEl = colEls[colIndex];
+    const stageRect = stageEl.getBoundingClientRect();
+    const srcRect = srcEl.getBoundingClientRect();
+    const clone = srcEl.cloneNode(true);
+    clone.removeAttribute("data-col");
+    const clonedHex = clone.querySelector("[id]");
+    if (clonedHex) clonedHex.removeAttribute("id");
+    clone.classList.add("fly-clone");
+    clone.style.left = (srcRect.left - stageRect.left) + "px";
+    clone.style.top = (srcRect.top - stageRect.top) + "px";
+    clone.style.width = srcRect.width + "px";
+    clone.style.height = srcRect.height + "px";
+    clone.style.zIndex = String(zIndex);
+    flightLayerEl.appendChild(clone);
+    return { clone: clone, srcRect: srcRect };
+  }
+
+  function queueFingerMove(fromCol, toCol, delay, duration) {
+    const from = measureFingerCoords(fromCol);
+    const to = measureFingerCoords(toCol);
+    const timing = { delay: delay, duration: duration, easing: "ease-in-out", fill: "both" };
+    activeAnimations.push(
+      fingerIconEl.animate(
+        [
+          { transform: "translateX(" + from.iconX + "px)" },
+          { transform: "translateX(" + to.iconX + "px)" }
+        ],
+        timing
+      ),
+      fingerLabelEl.animate(
+        [
+          { transform: "translateX(" + from.labelX + "px)" },
+          { transform: "translateX(" + to.labelX + "px)" }
+        ],
+        timing
+      )
+    );
+  }
+
+  function queueLengthFlight(duration) {
+    const piece = makeClone(0, 10);
+    const dstRect = fieldLengthEl.getBoundingClientRect();
+    const scale = Math.min(0.66, (dstRect.height - 4) / piece.srcRect.height);
+    const dstCenterX = dstRect.right - 8 - (piece.srcRect.width * scale) / 2;
+    const dstCenterY = dstRect.top + dstRect.height / 2;
+    const dx = dstCenterX - (piece.srcRect.left + piece.srcRect.width / 2);
+    const dy = dstCenterY - (piece.srcRect.top + piece.srcRect.height / 2);
+    activeAnimations.push(
+      piece.clone.animate(
+        [
+          { transform: "translate(0px, 0px) scale(1)" },
+          { transform: "translate(" + dx + "px, " + dy + "px) scale(" + scale + ")" }
+        ],
+        { duration: duration, easing: "ease-in-out", fill: "forwards" }
+      )
+    );
+  }
+
+  function queueBracketGrow(bracket, duration) {
+    const span = positionBracket(bracket);
+    const isBad = bracket.kind === "bad";
+    const leadEl = isBad ? bracketArrowEl : bracketTickRightEl;
+    const leadWidth = isBad ? 12 : 2.5;
+    const leadOffset = Math.max(0, span - leadWidth);
+
+    // Shrink an opaque curtain to the right, off the static bracket, so dashes never stretch.
+    bracketCurtainEl.hidden = false;
+    activeAnimations.push(
+      bracketCurtainEl.animate(
+        [
+          { transform: "scaleX(1)" },
+          { transform: "scaleX(0)" }
+        ],
+        { duration: duration, easing: "ease-in-out", fill: "forwards" }
+      ),
+      leadEl.animate(
+        [
+          { transform: "translateX(" + (-leadOffset) + "px)" },
+          { transform: "translateX(0px)" }
+        ],
+        { duration: duration, easing: "ease-in-out", fill: "forwards" }
+      ),
+      bracketLabelEl.animate(
+        [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.25 },
+          { opacity: 1 }
+        ],
+        { duration: duration, easing: "ease-in-out", fill: "forwards" }
+      )
+    );
+  }
+
+  function queueNameFlights(stagger, duration) {
+    const fieldRect = fieldNameEl.getBoundingClientRect();
+    const labelRect = labelNameEl.getBoundingClientRect();
+    const sampleRect = colEls[1].getBoundingClientRect();
+    const scale = Math.min(0.62, (fieldRect.height - 6) / sampleRect.height);
+    const scaledW = sampleRect.width * scale;
+    const availLeft = labelRect.right + 10;
+    const availRight = fieldRect.right - 8;
+    const maxSpan = Math.max(0, availRight - availLeft - scaledW);
+    const stepX = Math.min(scaledW, maxSpan / 4);
+    const firstCenterX = availRight - scaledW / 2 - stepX * 4;
+    const dstCenterY = fieldRect.top + fieldRect.height / 2;
+
+    for (let i = 0; i < 5; i++) {
+      const piece = makeClone(i + 1, 10 + i);
+      const dstCenterX = firstCenterX + i * stepX;
+      const dx = dstCenterX - (piece.srcRect.left + piece.srcRect.width / 2);
+      const dy = dstCenterY - (piece.srcRect.top + piece.srcRect.height / 2);
+      activeAnimations.push(
+        piece.clone.animate(
+          [
+            { transform: "translate(0px, 0px) scale(1)" },
+            { transform: "translate(" + dx + "px, " + dy + "px) scale(" + scale + ")" }
+          ],
+          {
+            delay: i * stagger,
+            duration: duration,
+            easing: "ease-in-out",
+            fill: "forwards"
+          }
+        )
+      );
+    }
+  }
+
+  function schedulePause() {
+    clearPauseTimer();
+    const myToken = runToken;
+    const waitMs = step === 2 ? 3500 : 2500;
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (myToken !== runToken || !playing || step >= maxStep()) return;
+      startStep(step + 1);
+    }, waitMs);
+  }
+
+  function completeCurrentMovement() {
+    if (!moving) return;
+    const target = pendingStep;
+    runToken += 1;
+    clearAnimations();
+    moving = false;
+    pendingStep = null;
+    step = target;
+    if (step >= maxStep()) {
+      playing = false;
+    }
+    renderState();
+  }
+
+  function startStep(nextStep) {
+    clearPauseTimer();
+    clearAnimations();
+    runToken += 1;
+    const myToken = runToken;
+
+    if (reduceMotion.matches || typeof stageEl.animate !== "function") {
+      moving = false;
+      pendingStep = null;
+      step = nextStep;
+      if (step >= maxStep()) {
+        playing = false;
+      }
+      renderState();
+      if (playing && step < maxStep()) {
+        schedulePause();
+      }
+      return;
+    }
+
+    moving = true;
+    pendingStep = nextStep;
+    updateButtons();
+
+    const targetState = DATA[choice].states[nextStep];
+    if (nextStep === 1) {
+      queueLengthFlight(850);
+      queueFingerMove(0, 1, 850, 650);
+    } else if (nextStep === 2) {
+      queueBracketGrow(targetState.bracket, choice === "bad" ? 1350 : 1200);
+    } else if (nextStep === 3) {
+      queueNameFlights(80, 1100);
+    } else if (nextStep === 4) {
+      queueFingerMove(1, 6, 0, 1300);
+      activeAnimations.push(
+        bracketTrackEl.animate(
+          [
+            { opacity: 1 },
+            { opacity: 0 }
+          ],
+          { duration: 350, easing: "ease-in-out", fill: "forwards" }
+        )
+      );
+    }
+
+    Promise.all(activeAnimations.map(function (anim) { return anim.finished; }))
+      .then(function () {
+        if (myToken !== runToken) return;
+        completeCurrentMovement();
+        if (playing && step < maxStep()) {
+          schedulePause();
+        }
+      })
+      .catch(function () {});
+  }
+
+  function resetToStart(nextChoice) {
+    runToken += 1;
+    clearPauseTimer();
+    clearAnimations();
+    playing = false;
+    moving = false;
+    pendingStep = null;
+    if (nextChoice) {
+      choice = nextChoice;
+    }
+    step = 0;
+    renderState();
+  }
+
+  function handleResize() {
+    const w = Math.round(stageEl.getBoundingClientRect().width);
+    if (w === lastStageWidth) return;
+    const hadWidth = lastStageWidth > 0;
+    lastStageWidth = w;
+    if (!hadWidth) return;
+    if (moving) {
+      completeCurrentMovement();
+      if (playing && step < maxStep()) {
+        schedulePause();
+      }
+      return;
+    }
+    positionFingerAndBracket();
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (playing) return;
+    if (moving) {
+      playing = true;
+      updateButtons();
+      return;
+    }
+    if (step >= maxStep()) return;
+    playing = true;
+    updateButtons();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (moving) {
+      completeCurrentMovement();
+    } else {
+      updateButtons();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    clearPauseTimer();
+    playing = false;
+    if (moving) {
+      completeCurrentMovement();
+    }
+    if (step < maxStep()) {
+      startStep(step + 1);
+    } else {
+      updateButtons();
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    resetToStart(null);
+  });
+
+  for (let i = 0; i < choiceBtns.length; i++) {
+    choiceBtns[i].addEventListener("click", function () {
+      resetToStart(this.dataset.choice);
+    });
+  }
+
+  window.addEventListener("resize", handleResize);
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(stageEl);
+  }
+
+  renderState();
+  lastStageWidth = Math.round(stageEl.getBoundingClientRect().width);
+})();
+</script>
+</body>
+</html>

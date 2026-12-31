@@ -3,37 +3,128 @@
  "slug": "tcp-clients",
  "title": "Your first conversation: TCP clients",
  "part": "Part 2 — Talking: sockets and protocols",
- "hours": 3.5,
- "summary": "Your C++ program connects to another machine, sends, receives and copes when the other side goes quiet or leaves. Along the way you prove by experiment that TCP is a stream of bytes without message boundaries.",
+ "hours": 4.5,
+ "summary": "Your own C++ program calls another machine, by number or by name, sends, listens, and copes when the other side is slow, silent or gone. In four experiments you see for yourself that TCP is a stream of bytes without boundaries.",
  "outcomes": [
-  "you can connect to a machine by name or number, over IPv4 or IPv6",
-  "you can explain and demonstrate why one recv is not one message",
-  "you can send any amount of data completely, also when send accepts only a part of it",
-  "you can put a limit on waiting and tell silence, end of stream and a broken connection apart",
-  "you can keep a program alive when its peer disappears, and show the state on the LEDs"
+  "you can call a program by address or by name, over IPv4 or IPv6",
+  "you can read a socket address byte by byte, and spot a port that was not turned round",
+  "you can show why one recv is not one message, and collect everything until the end all the same",
+  "you can tell data, the end, silence, an interruption and a broken connection apart",
+  "you can send any amount of data completely, and say what a successful send does not promise",
+  "you can keep a program alive when its peer hangs up, and show the state on three LEDs"
  ],
  "assumes": [
-  "file descriptors, read/write, errno, strace (module 01)",
-  "UniqueFd, throw_errno, move semantics, std::span, std::optional, unique_ptr, std::chrono (module 02)",
-  "the LEDs and the button (module 03)",
-  "network byte order, ByteView, hexdump (module 04)",
-  "open_bench and Sensor (module 05)",
-  "IP addresses, ports, Ipv4Addr, nc (module 06)"
+  "file descriptors, short counts, errno, strace, std::from_chars, EINTR, exit codes (module 01)",
+  "UniqueFd, throw_errno, making a text before the call, std::span, std::optional, unique_ptr, std::chrono (module 02)",
+  "the circuit with three LEDs and a button, poll() on one descriptor, EAGAIN on a full pipe, Ctrl-Z and fg, NK_SIM (module 03)",
+  "network byte order, ByteView, hexdump, std::memcpy, subspan (module 04)",
+  "open_bench() and Sensor (module 05)",
+  "IPv4 addresses, ports, TCP as a phone call, Ipv4Addr, nc, ss, what a closed door tells you (module 06)"
  ],
  "introduces": [
-  "socket()", "the sockaddr family of structs", "htons/htonl/ntohs/ntohl", "connect()", "getaddrinfo, getnameinfo and gai_strerror",
-  "TCP as a byte stream", "send() and recv()", "end of stream (EOF) on a socket", "SO_RCVTIMEO and SO_SNDTIMEO", "EAGAIN after a timeout", "EINTR", "finishing an interrupted connect: POLLOUT and SO_ERROR",
-  "partial sends", "SIGPIPE, EPIPE and MSG_NOSIGNAL"
+  "socket(), connect(), send(), recv()",
+  "client and server",
+  "the sockaddr family of structs, address family",
+  "htons, htonl, ntohs, ntohl",
+  "getaddrinfo, addrinfo, gai_strerror, freeaddrinfo",
+  "linked lists",
+  "getnameinfo and NI_NUMERICHOST",
+  "sockaddr_storage",
+  "calling several addresses in turn",
+  "errno and destructors",
+  "TCP as a byte stream",
+  "end of stream (EOF) on a socket",
+  "ECONNREFUSED, EHOSTUNREACH, ETIMEDOUT",
+  "ECONNRESET",
+  "setsockopt, SO_RCVTIMEO and SO_SNDTIMEO",
+  "EAGAIN after a timeout",
+  "signals (first contact)",
+  "EINTR on recv and send",
+  "finishing an interrupted connect: POLLOUT and SO_ERROR",
+  "partial sends",
+  "SIGPIPE, EPIPE and MSG_NOSIGNAL"
  ],
- "builds": ["nk/address.hpp", "nk/tcp.hpp"],
+ "builds": [
+  "nk/address.hpp",
+  "nk/tcp.hpp"
+ ],
  "lessons": [
-  {"file": "01-first-connection.md", "title": "Your first connection: socket, address, connect", "minutes": 20, "demo": "code/m07-tcp-clients/demos/hello_tcp.cpp"},
-  {"file": "02-names-to-addresses.md", "title": "From names to addresses: getaddrinfo", "minutes": 20, "demo": "code/m07-tcp-clients/demos/lookup.cpp"},
-  {"file": "03-tcp-is-a-byte-stream.md", "title": "TCP is a byte stream: four experiments", "minutes": 25, "demo": "code/m07-tcp-clients/demos/chunks.cpp"},
-  {"file": "04-timeouts.md", "title": "When nobody answers: timeouts", "minutes": 15, "demo": "code/m07-tcp-clients/demos/patience.cpp"},
-  {"file": "05-sending-everything.md", "title": "Sending everything, and surviving a peer that left", "minutes": 20, "demo": "code/m07-tcp-clients/demos/big_send.cpp"}
+  {
+   "file": "01-your-first-call.md",
+   "title": "Your first call",
+   "minutes": 15,
+   "demo": "code/m07-tcp-clients/demos/hello_tcp.cpp"
+  },
+  {
+   "file": "02-an-address-in-bytes.md",
+   "title": "An address in bytes",
+   "minutes": 13,
+   "demo": "code/m07-tcp-clients/demos/address_bytes.cpp"
+  },
+  {
+   "file": "03-one-name-several-addresses.md",
+   "title": "One name, several addresses",
+   "minutes": 13,
+   "demo": "code/m07-tcp-clients/demos/phone_book.cpp"
+  },
+  {
+   "file": "04-an-address-to-keep.md",
+   "title": "An address to keep",
+   "minutes": 12,
+   "demo": "code/m07-tcp-clients/demos/keep_address.cpp"
+  },
+  {
+   "file": "05-try-the-next-one.md",
+   "title": "Try the next one",
+   "minutes": 12,
+   "demo": "code/m07-tcp-clients/demos/try_each.cpp"
+  },
+  {
+   "file": "06-one-recv-is-not-one-message.md",
+   "title": "One recv is not one message",
+   "minutes": 17,
+   "demo": "code/m07-tcp-clients/demos/chunks.cpp"
+  },
+  {
+   "file": "07-the-end-of-the-stream.md",
+   "title": "The end of the stream",
+   "minutes": 14,
+   "demo": "code/m07-tcp-clients/demos/collect.cpp"
+  },
+  {
+   "file": "08-silence.md",
+   "title": "Silence",
+   "minutes": 14,
+   "demo": "code/m07-tcp-clients/demos/patience.cpp"
+  },
+  {
+   "file": "09-interrupted.md",
+   "title": "Interrupted",
+   "minutes": 12,
+   "demo": "code/m07-tcp-clients/demos/interrupted.cpp"
+  },
+  {
+   "file": "10-accepted-is-not-delivered.md",
+   "title": "Accepted is not delivered",
+   "minutes": 14,
+   "demo": "code/m07-tcp-clients/demos/big_send.cpp"
+  },
+  {
+   "file": "11-the-peer-that-left.md",
+   "title": "The peer that left",
+   "minutes": 15,
+   "demo": "code/m07-tcp-clients/demos/gone.cpp"
+  }
  ],
- "tutorial": {"title": "The Pi reports its temperature to your laptop", "minutes": 35},
- "lab": {"title": "nk/address.hpp and nk/tcp.hpp", "minutes": 60},
- "review": {"minutes": 20}
+ "tutorial": {
+  "title": "The Pi reports its temperature to your laptop",
+  "minutes": 40
+ },
+ "lab": {
+  "title": "nk/address.hpp and nk/tcp.hpp",
+  "minutes": 65
+ },
+ "review": {
+  "minutes": 15
+ }
 }

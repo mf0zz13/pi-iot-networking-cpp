@@ -1,0 +1,39 @@
+{
+ "module": "07",
+ "passed": true,
+ "when": "2026-12-31T03:14:24-05:00",
+ "checked": {
+  "four-endings.html": {
+   "sha256": "ee71a2a0792bbd9ed33c167fa78df90ffb04506a9cfdfd754e67b24f27d1c1d9",
+   "problems": [],
+   "notes": []
+  },
+  "nobody-here.html": {
+   "sha256": "f86aaa9addc301e81f3666e88da63ff93dabb5882f0d74a20a294195209e060f",
+   "problems": [],
+   "notes": []
+  },
+  "paper-tape.html": {
+   "sha256": "36b067d7f7b17e8b888b88415dfb2ecf0bc5080c2904473c35d113d937311972",
+   "problems": [],
+   "notes": []
+  },
+  "ten-parcels.html": {
+   "sha256": "5bd3f288eac271b7b7e4b1489b0054fe3741627a63f6958475fc42f8988c9d4e",
+   "problems": [],
+   "notes": []
+  },
+  "two-silences.html": {
+   "sha256": "b256114c17e1da1bb9558a34296e1fcc371909de3d28b4f3865ed9f7455d6b61",
+   "problems": [],
+   "notes": []
+  }
+ },
+ "made": {
+  "paper-tape.html": "gemini-helium-xhigh drafted, claude-opus-5-6 reworded one sentence, tested all 58 states against a second model, and fixed the room at the moment of the call (07-05)",
+  "four-endings.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause, the margins and the words on the cut card (07-09)",
+  "two-silences.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected the speed of hello, the words at the laptop, the title and the resize",
+  "ten-parcels.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected the flight of the receipt, the resize and the speed of step 2 (07-27)",
+  "nobody-here.html": "gemini-helium-xhigh drafted, claude-opus-5-6 corrected Pause, the resize, the speed of steps 3 and 4 (07-27) and the words about green (07-04)"
+ }
+}
