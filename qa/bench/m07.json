@@ -1,0 +1,52 @@
+{
+ "facts": [
+  "bench.py facts, 2026-12-31: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 24.8 C, throttled=0x0",
+  "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
+ ],
+ "confirmed": [
+  "bench.py test 07 at 06515dc on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (50 s), memory checkers passed (70 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, the tutorial program and the lab programs compiled and linked there; ctest ran the lab tests only",
+  "Not shown by the bench run: which memory checker SAN=1 selected, the case counts (the lab text names 11/11 and 25/25) and compiler warnings (bench.py keeps the output of failed runs only)",
+  "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ss, strace or g++ command of the lessons; no cable was pulled, no pin or sensor touched. Every output the module says to expect on the bench is still unconfirmed there",
+  "07-W01 to 07-W11 and 07-W19 to 07-W23 need no breadboard part (most need a laptop or two SSH windows). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
+ ],
+ "changed": [
+  "No lesson, program or picture was changed. Register only: 07-W20 to 07-W27 added for statements about the real Pi that had no entry (loopback runs, localhost with IPv6 first, the unused address in lesson 9, the tutorial's compile command, its table of long yellow, Ctrl-C on the Pi, an unread hang-up, the pulled cable with green on)"
+ ],
+ "module": "07",
+ "by": "course-checker",
+ "when": "2026-12-31T04:42:37-05:00",
+ "source": "sha256:ea588daee89d73fb095a984373ef921052e0825b4c92234295dc2a69909027d5",
+ "revision": "06515dce99c4fd78c4222a6579805b8b89748408",
+ "verdict": "wired checks deferred",
+ "not_checked": [
+  "07-W01: Lesson 1: './build/m07/hello_tcp LAPTOP 9000' on the Pi: the sentence appears in nc on a laptop. With the laptop's firewall in the way: 'Connection timed out' after more than 2 minutes",
+  "07-W02: Lesson 2: address_bytes with the laptop's address and port 5000 shows 13 88 in bytes 3 and 4, and the address in the next four",
+  "07-W03: Lesson 3: phone_book sentinel.local on the Pi itself gives its address in the home network (seen so for studio.local on the studio Pi, IPv4 only). Note whether an IPv6 line appears",
+  "07-W04: Lesson 4: keep_address example.com 443 prints family 10 with 28 bytes and family 2 with 16 bytes, port 443",
+  "07-W05: Lesson 5: try_each sentinel.local 22 says connected; with port 9000 and no listener it says Connection refused and names the last reason",
+  "07-W06: Lesson 6: a thought experiment about the green LED. Check experiment 3 once with nc on a laptop in place of nc on the Pi: 5, 2, 5 and 3 bytes",
+  "07-W07: Lesson 7: the laptop sends 'red on', then a whole text file, with nc (-N on Linux); collect on the Pi reports as many bytes as ls -l. On macOS and Windows note whether Ctrl-C is needed",
+  "07-W08: Lesson 8: patience with 5000 ms on the Pi, nc on the laptop, then the laptop's Wi-Fi off or its cable out: three times 'nothing', then it gives up. chunks waits for ever",
+  "07-W09: Lesson 9: patience against nc on a laptop, Ctrl-Z and a quick fg: 'recv: Interrupted system call', however short the pause",
+  "07-W10: Lesson 10: big_send to a laptop whose nc is paused: send #1 takes a part and needs 2 seconds. Note the number. After fg all 8388608 bytes arrive",
+  "07-W11: Lesson 11: gone ... error against a laptop: Ctrl-C there gives 'send: Broken pipe'; with the laptop's Wi-Fi off all 30 lines are 'sent' (seen so in the software network)",
+  "07-W12: Lab: lab_ask with a question to nc on a laptop. Yellow while waiting, green when the answer has come; without an answer red after 10 seconds. lab_ask example.com 80 prints a web page and 'the other side has finished'",
+  "07-W13: Tutorial, step 3: after Ctrl-C in nc on the laptop the program is gone (exit code 141), and red has not come on. Note whether the green LED is still on: the text says that it may be. PREDICTION: it is, from persist_gpio_outputs=Y on the studio Pi",
+  "07-W14: Tutorial, step 2: tempsend to a laptop that listens: yellow only flashes, then green for 3 seconds, then dark. Without nc on the laptop: red for 3 seconds, then dark",
+  "07-W15: Tutorial, step 3: the real TMP102 value climbs when somebody breathes on the sensor, and a line says button=down while the button is held",
+  "07-W16: Tutorial, step 4: Ctrl-C in nc on the laptop: at most 4 seconds later green goes off and red comes on for 3 seconds. Exit code 1",
+  "07-W17: Tutorial, step 5: typing hello on the laptop brings a hexdump and a new reading at once; Ctrl-C there switches green off at once, and red stays dark",
+  "07-W18: Tutorial, step 6: nc on the laptop paused with Ctrl-Z for five lines, then fg: green stays on, and all five lines arrive in one go",
+  "07-W19: Tutorial and lessons with a Windows laptop (ncat -l 9000 from Nmap) and with macOS (nc -l 9000): the Pi gets through, and Ctrl-C there ends the conversation. Note differences, also for -N and Ctrl-D",
+  "07-W20: Lessons 1 and 6 to 11: the runs against 127.0.0.1, on the Pi in two SSH windows, show what the text shows: hello_tcp (descriptor 3, 'Connection refused'), the four chunks experiments, both endings of collect, patience, the partial send of big_send, gone (exit code 141, 'Broken pipe', 'Connection reset by peer'). Times and the sizes of big reads and writes vary. Needs no wired part",
+  "07-W21: Lessons 3 and 5: on the Pi 'localhost' has two addresses and IPv6 comes first: phone_book localhost prints ::1, then 127.0.0.1; with 'nc -4 -l 9000', try_each localhost 9000 says '::1: Connection refused' and '127.0.0.1: connected'. Needs no wired part",
+  "07-W22: Lesson 9: 'interrupted' against an unused address in the home network says 'No route to host' after about 3 seconds, with and without Ctrl-Z and fg; with them it also prints 'connect: Interrupted system call'. Needs no wired part",
+  "07-W23: Tutorial, step 2, the command g++ ... tempsend.cpp -o tempsend on the Pi prints nothing for the finished tempsend.cpp. Needs no wired part",
+  "07-W24: Tutorial, step 2, table: with an unused address in the own network yellow stays about 3 seconds, then red and 'No route to host'; with a firewall that drops the call yellow stays more than 2 minutes, then 'Connection timed out'",
+  "07-W25: Tutorial, step 2: Ctrl-C on the Pi ends tempsend and nobody switches the LEDs off; the next start of tempsend puts them right",
+  "07-W26: Tutorial, step 5: nc on the laptop ended before it has read everything gives 'Connection reset by peer' and a red LED on the Pi",
+  "07-W27: Tutorial, step 6, experiment 3: the laptop's cable pulled or its Wi-Fi off while tempsend runs: green stays on for many minutes. Note how long, and whether red and a message follow"
+ ]
+}

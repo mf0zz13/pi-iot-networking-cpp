@@ -1,4 +1,4 @@
-// One real frame, captured from the node you will finish in the lab, read field by field.
+// One frame, read field by field. It comes from the node of the lab, with the simulated sensor.
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -21,6 +21,7 @@ int main() {
     const int type = reader.u8();
     const std::uint32_t length = reader.u32();
     std::cout << "type " << type << ", payload of " << length << " bytes\n";
+    if (type != 3) throw nk::ParseError("not Telemetry, and we can read nothing else");
 
     // From here on we read only inside the payload, whatever comes after it.
     nk::ByteReader payload(reader.bytes(length));

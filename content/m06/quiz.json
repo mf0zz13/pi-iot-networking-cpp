@@ -2,59 +2,59 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "You switch the Pi's Wi-Fi interface wlan0 off, not only disconnect it. A program then opens /sys/class/net/wlan0/carrier and reads it. What happens?",
+  "q": "The interface `eth0` is switched off, not only without a cable. A program opens `/sys/class/net/eth0/carrier` and reads it. What happens?",
   "options": [
    "It opens, and the value read is 0",
-   "It does not open: the file is gone",
-   "It opens, but the read gives an error",
-   "It opens, and the line read is empty"
+   "It doesn't open: the file is gone",
+   "It opens, but the read fails",
+   "It opens, and the line is empty"
   ],
   "answer": 2,
-  "explain": "The file exists for every interface, so opening works. Reading it fails while the interface is switched off. That is why link_info checks the read and prints ? for it."
+  "explain": "Every interface has the file, so opening works. While the interface is switched off nobody looks for a signal, and the read gives an error. That is why link_info checks the read and prints a question mark (lesson 2)."
  },
  {
   "id": 2,
   "kind": "concept",
-  "q": "Your Pi is 192.168.1.50/24. nc to 192.168.1.99 ends with No route to host. What is the most likely reason?",
+  "q": "The Pi hasn't spoken to the laptop yet. The laptop is on, but its firewall ignores pings. You ping it from the Pi, get no answer, and run `ip neigh` at once. What do you see for the laptop?",
   "options": [
-   "The Pi has no default gateway at the moment",
-   "Nobody answered the ARP question for .99",
-   "The router has no table entry for .99",
-   "The machine .99 has no program on that port"
+   "`FAILED`, because it gave no answer",
+   "Its MAC address",
+   "No line, because nothing came back",
+   "The MAC address of the router"
   ],
   "answer": 1,
-  "explain": "192.168.1.99 is in the Pi's own network, so no router takes part. The Pi asked the room for a MAC address and got no answer. A missing program would give Connection refused."
+  "explain": "Before the ping could travel, the Pi asked for the MAC address with ARP, and the laptop has to answer that. So its note is there, and fresh: `REACHABLE`. An old note would prove less, because a MAC address stays in the table for a while after its machine is gone (lesson 3)."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "A reading goes from your Pi through your home router and one more router to a server. Whose MAC address is in the \"from\" field of the frame that reaches the server?",
+  "q": "A Pi has two default routes, by cable (metric 100) and by Wi-Fi (metric 600). The cable has just lost its signal, and both routes are still in the table. Linux has its normal settings. Which way does it choose for a packet to a server on the internet?",
   "options": [
-   "That of the Pi",
-   "That of the home router",
-   "That of the server",
-   "That of the second router"
+   "The cable: its metric is lower",
+   "Wi-Fi: only this way has a signal",
+   "Both in turn, until one of them answers",
+   "Neither: \"Network is unreachable\""
   ],
-  "answer": 3,
-  "explain": "Each router puts the packet into a new frame, sent from its own interface. A frame lives for one hop, and the last hop starts at the second router."
+  "answer": 0,
+  "explain": "The kernel notes linkdown, but the note doesn't count when it chooses: between two default routes the lower metric wins. Wi-Fi's turn comes when the first route is gone, and by default NetworkManager waits six seconds before it removes that. Whether the data arrives in the end is another question (lessons 9 and 11)."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "The server is switched on, but no program uses UDP port 9000. You run: echo temp=21.50 | nc -u -q0 SERVER 9000. What do you see on the Pi?",
+  "q": "The Pi has just started and has spoken to nobody. You ping a server in another country, and it answers. Which entry is in the Pi's neighbour table because of that?",
   "options": [
-   "Nothing at all, and the prompt comes back",
-   "Connection refused, and the prompt comes back",
-   "No route to host, and the prompt comes back",
-   "Nothing, until nc gives up after a timeout"
+   "The server's IP address with the server's MAC address",
+   "The server's IP address with the router's MAC address",
+   "None, because the server isn't in the local network",
+   "The router's IP address with the router's MAC address"
   ],
-  "answer": 0,
-  "explain": "UDP sends one datagram and forgets it. With -q0, nc ends as soon as its input ends. It reports nothing, although nobody got the reading."
+  "answer": 3,
+  "explain": "Far packets go into a frame for the router, so the Pi asked for the router's MAC address. The server's IP address stands only in the packet inside, and nobody asks for its MAC address with ARP (lesson 8)."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "On the Pi, a line of /proc/net/tcp has the local address 0100007F:401F and the state 0A. What is listening?",
+  "q": "On the Pi, a line of `/proc/net/tcp` has the local address `0100007F:401F` and the state `0A`. What is listening?",
   "options": [
    "Port 8000 on 127.0.0.1",
    "Port 8000 on 1.0.0.127",
@@ -62,12 +62,12 @@
    "Port 16415 on 1.0.0.127"
   ],
   "answer": 2,
-  "explain": "The address is printed backwards, so 0100007F is 127.0.0.1. The kernel converts the port before printing, so 0x401F is read as it stands: 16415. Turning it round as well would give 8000."
+  "explain": "The address is printed backwards, so 0100007F is 127.0.0.1. The port is not: 0x401F is 16415 as it stands. Whoever turns it round as well gets 8000 (lesson 10)."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "nc -u -l 9000 runs in one window and stays open. In another window you run echo A | nc -u -q0 192.168.1.50 9000, and then the same with B. What does the listener print?",
+  "q": "`nc -u -l 9000` runs on the Pi in one window and stays open. In another window you run `echo A | nc -u -q0 192.168.1.50 9000`, and then the same with B. What does the listener print?",
   "options": [
    "A and B, in the order sent",
    "A and B, in any order",
@@ -75,23 +75,10 @@
    "Only A"
   ],
   "answer": 3,
-  "explain": "The listener ties itself to the address and port of the first sender. The second nc sends from a new port, so B is not delivered. Restart the listener before each test."
+  "explain": "The listening nc ties itself to the address and the port of its first sender. The second nc sends from a new port, so B travels, and isn't delivered. Start the listener again before each test (lesson 11)."
  },
  {
   "id": 7,
-  "kind": "applied",
-  "q": "NK_SIM=1 ./link_lights eth0 3 runs for three seconds. The link and the router are there all the time. How many lines that start with eth0: does it print?",
-  "options": [
-   "One",
-   "Two",
-   "Three",
-   "Four"
-  ],
-  "answer": 0,
-  "explain": "The program looks once a second, but it reports only changes. shown starts empty, so the first state counts as a change. After that nothing changes."
- },
- {
-  "id": 8,
   "kind": "applied",
   "q": "What does this print?\n\nconst auto pi = nk::Ipv4Addr::parse(\"192.168.1.77\");\nconst nk::Cidr a{*pi, 24};\nconst auto b = nk::Cidr::parse(\"192.168.1.77/24\");\nstd::cout << a.to_string() << \" and \" << b->to_string();",
   "options": [
@@ -101,12 +88,25 @@
    "192.168.1.77/24 and 192.168.1.77/24"
   ],
   "answer": 1,
-  "explain": "Only Cidr::parse switches the host bits off. A Cidr built by hand keeps what you gave it, and to_string prints network as it is. That is why contains masks both sides."
+  "explain": "Only Cidr::parse switches the host bits off. A Cidr built by hand keeps what you gave it, and to_string prints the network as it is. That is why contains and broadcast must not rely on it (lab, requirements 5 to 7)."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "The function in `careless.cpp` reads digits into a `std::uint32_t`, and checks behind the loop whether the value is above 255. What does it say to the text \"4294967551\"? (2 to the power of 32 is 4294967296.)",
+  "options": [
+   "255",
+   "refused",
+   "4294967551",
+   "0"
+  ],
+  "answer": 0,
+  "explain": "The value wraps round at 4294967296, and 4294967551 - 4294967296 = 255. That isn't above 255, so the check behind the loop lets it through. A check after every digit would have stopped it at the fourth (lesson 5)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "The peel_frame demo opens one recorded TCP frame with an 11-byte reading inside. How many bytes of headers did that frame carry?",
+  "q": "The demo `peel_frame` opens one recorded frame with a reading of 11 bytes inside. How many bytes of headers did that frame carry?",
   "options": [
    "42",
    "54",
@@ -114,25 +114,25 @@
    "74"
   ],
   "answer": 2,
-  "explain": "14 for the link, 20 for the internet layer and 32 for the transport layer. A TCP header has 20 bytes or more, and this one stated its own length as 8 units of 4 bytes."
+  "explain": "14 for the link, 20 for the internet layer and 32 for the transport layer. A TCP header has 20 bytes or more. This one gave its own length as 8 units of 4 bytes (lesson 1)."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "In lesson 5 you sent one reading with nc over TCP and recorded it on lo. How many frames did the whole conversation take?",
+  "q": "The finished `link_lights eth0` shows green. NetworkManager looks after `eth0`, with its default settings. Then the signal on the cable is gone for three seconds, and comes back. Which LEDs do you expect after the green one?",
   "options": [
-   "Seven",
-   "Eight",
-   "Nine",
-   "Ten"
+   "Red, then yellow, then green",
+   "Red, then green",
+   "Yellow, then green",
+   "Green all the time"
   ],
   "answer": 1,
-  "explain": "Three to agree, one with the reading, one to confirm it, and three to say goodbye. The same reading took a single frame with UDP."
+  "explain": "The carrier changes at once, and the program asks for it first: red. The route stays, because NetworkManager waits six seconds by default before it takes a missing signal seriously. So as soon as the signal is back, link and router are both there (lesson 9; tutorial, step 6)."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "In the NAT recording, the Pi and then the laptop sent to the same server, both from port 40000. What did the recorder outside the router show?",
+  "q": "In the recording of lesson 12, first the Pi and then the laptop sent to the same server, both from port 40000. What did the recording outside the router show?",
   "options": [
    "Both ports replaced by new ones",
    "The Pi's port replaced, the laptop's kept",
@@ -140,12 +140,12 @@
    "The Pi's port kept, the laptop's replaced"
   ],
   "answer": 3,
-  "explain": "The Pi came first and kept 40000. That port was then taken, so the router gave the laptop's packet another one, 32149. Both left from the single public address 198.51.100.7."
+  "explain": "The Pi came first and kept 40000. Then that port was taken, so the router gave the laptop's packet another one, 23181. Both left with the one public address 198.51.100.7."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "lab_lanmap refuses networks above a fixed size. Which of these is the largest that it still accepts?",
+  "q": "`lab_lanmap` refuses networks above a certain size. Which of these is the largest that it still accepts?",
   "options": [
    "192.168.0.0/22",
    "192.168.0.0/24",
@@ -153,6 +153,6 @@
    "192.168.0.0/16"
   ],
   "answer": 0,
-  "explain": "The limit is 1022 hosts. A /22 has 10 host bits: 1024 addresses, minus 2. The limit keeps a mistyped prefix from sending pings to thousands of machines."
+  "explain": "The limit is 1022 hosts. A /22 has 10 host bits: 1024 addresses, minus 2. The limit keeps a mistyped prefix from sending pings to thousands of machines (lab, \"On the bench\")."
  }
 ]

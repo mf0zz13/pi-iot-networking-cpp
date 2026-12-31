@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three knocks, three endings</title>
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0);--room-pad-b:4px;--far-gap:10px;--far-pad-t:4px}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  body {
+    padding: 2px 3px;
+  }
+
+  .widget {
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .title-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--soft);
+  }
+
+  .sim-word {
+    font-weight: 400;
+  }
+
+  .badge {
+    display: inline-block;
+    min-width: 76px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 2px;
+    margin: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  [data-choice] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  [data-choice][aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-check {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    visibility: hidden;
+  }
+
+  [data-choice][aria-pressed="true"] .choice-check {
+    visibility: visible;
+  }
+
+  .stage {
+    position: relative;
+    margin-bottom: 6px;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .zone {
+    border-radius: 6px;
+  }
+
+  .zone-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .zone-pi {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 5px 7px;
+    margin-bottom: 6px;
+  }
+
+  .zone-pi .zone-title {
+    margin-bottom: 4px;
+  }
+
+  .pi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .pi-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .node-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  .node-addr {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 2px 6px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .field-value {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .zone-room {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 4px 3px var(--room-pad-b);
+    margin-bottom: var(--far-gap);
+  }
+
+  .zone-room .zone-title {
+    padding-left: 3px;
+    margin-bottom: 3px;
+  }
+
+  .room-grid,
+  .far-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .node {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .node-nobody {
+    background: var(--field);
+    border: 1px dashed var(--soft);
+  }
+
+  .node-room .node-addr {
+    margin-bottom: 3px;
+  }
+
+  .node-note {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.15;
+    color: var(--soft);
+    min-height: 2.35em;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .zone-far {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: var(--far-pad-t) 3px 4px;
+  }
+
+  .far-title {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    padding-left: 3px;
+  }
+
+  /* Anchors the vertical connector to column 3 regardless of server box width. */
+  .wire-anchor {
+    grid-column: 3;
+    grid-row: 1;
+    position: relative;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .wire-anchor::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(-1 * (var(--room-pad-b) + 1px + var(--far-gap) + 1px + var(--far-pad-t)));
+    bottom: 100%;
+    width: 2px;
+    transform: translateX(-50%);
+    background: var(--soft);
+  }
+
+  .node-server {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    justify-self: end;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 6px;
+    padding: 4px 5px;
+    z-index: 1;
+  }
+
+  .server-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .slot {
+    position: relative;
+    width: 100%;
+    max-width: 98px;
+    height: 28px;
+    flex-shrink: 0;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    margin: 0 auto;
+  }
+
+  .slot-pi,
+  .slot-server {
+    width: 98px;
+    margin: 0;
+  }
+
+  .slot.occupied {
+    border-color: transparent;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    padding: 0 1px;
+    white-space: nowrap;
+  }
+
+  .flight-layer .card {
+    position: absolute;
+    margin: 0;
+  }
+
+  .card-good {
+    border: 1.5px solid var(--green);
+    color: var(--green);
+  }
+
+  .card-wrong {
+    border: 1.5px dashed var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 4px,
+      var(--bg) 4px 8px
+    );
+  }
+
+  .mark-x {
+    width: 10px;
+    height: 10px;
+    color: var(--red);
+    flex-shrink: 0;
+  }
+
+  .status {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 7px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ink);
+    min-height: calc(3 * 1.3em + 10px + 2px);
+    display: flex;
+    align-items: center;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (min-width: 520px) {
+    :root {
+      --room-pad-b: 8px;
+      --far-gap: 16px;
+      --far-pad-t: 8px;
+    }
+
+    body {
+      padding: 10px 8px;
+    }
+
+    .title-bar {
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+    }
+
+    .meta {
+      font-size: 14px;
+      gap: 10px;
+    }
+
+    .badge {
+      min-width: 82px;
+    }
+
+    .choices {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stage {
+      margin-bottom: 10px;
+    }
+
+    .zone-title {
+      font-size: 14px;
+    }
+
+    .zone-pi {
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .zone-pi .zone-title {
+      margin-bottom: 8px;
+    }
+
+    .pi-row {
+      margin-bottom: 8px;
+    }
+
+    .node-name,
+    .node-addr,
+    .node-note,
+    .field-label,
+    .field-value,
+    .card {
+      font-size: 14px;
+    }
+
+    .fields {
+      grid-template-columns: 1.12fr 1.08fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 5px 8px;
+    }
+
+    .field-value {
+      text-align: left;
+    }
+
+    .zone-room {
+      padding: 8px 8px var(--room-pad-b);
+    }
+
+    .zone-room .zone-title {
+      padding-left: 2px;
+      margin-bottom: 6px;
+    }
+
+    .room-grid,
+    .far-grid {
+      gap: 8px;
+    }
+
+    .node {
+      padding: 8px 6px;
+    }
+
+    .node-room .node-addr {
+      margin-bottom: 6px;
+    }
+
+    .node-note {
+      margin-top: 5px;
+      line-height: 1.25;
+      min-height: 2.5em;
+    }
+
+    .zone-far {
+      padding: var(--far-pad-t) 8px 8px;
+    }
+
+    .far-title {
+      padding-left: 2px;
+    }
+
+    .node-server {
+      gap: 10px;
+      padding: 6px 8px;
+    }
+
+    .slot,
+    .slot-pi,
+    .slot-server {
+      width: 112px;
+      max-width: 112px;
+      height: 32px;
+    }
+
+    .card {
+      letter-spacing: normal;
+      padding: 0 3px;
+    }
+
+    .status {
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.35;
+      min-height: calc(2 * 1.35em + 16px + 2px);
+    }
+
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .node-note {
+      min-height: 1.25em;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .field {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 9px;
+    }
+
+    .field-value {
+      text-align: right;
+    }
+  }
+
+  @media (min-width: 750px) {
+    .node-server {
+      grid-column: 3;
+      justify-self: stretch;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 6px;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="widget">
+  <div class="title-bar">
+    <h1 class="title">Three knocks, three endings</h1>
+    <div class="meta">
+      <span class="sim-word">Simulation</span>
+      <span class="badge" data-badge>Ready</span>
+    </div>
+  </div>
+
+  <div class="choices" role="group" aria-label="Choose a case">
+    <button type="button" data-choice="refused" aria-pressed="true"><svg class="choice-check" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L4.8 9.2L10 3"/></svg><span>refused</span></button>
+    <button type="button" data-choice="no-route" aria-pressed="false"><svg class="choice-check" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L4.8 9.2L10 3"/></svg><span>no route</span></button>
+    <button type="button" data-choice="silence" aria-pressed="false"><svg class="choice-check" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5L4.8 9.2L10 3"/></svg><span>silence</span></button>
+  </div>
+
+  <div class="stage" data-stage>
+    <section class="zone zone-pi" aria-labelledby="heading-pi">
+      <h2 class="zone-title" id="heading-pi">What the Pi learns</h2>
+      <div class="pi-row">
+        <div class="pi-info">
+          <span class="node-name">the Pi</span>
+          <span class="node-addr">192.168.1.50</span>
+        </div>
+        <div class="slot slot-pi" data-slot="pi"></div>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <span class="field-label">nc says</span>
+          <span class="field-value" data-field="nc">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">after</span>
+          <span class="field-value" data-field="after">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">who answered</span>
+          <span class="field-value" data-field="who">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-room" aria-labelledby="heading-room">
+      <h2 class="zone-title" id="heading-room">The room</h2>
+      <div class="room-grid">
+        <div class="node node-room">
+          <span class="node-name">laptop</span>
+          <span class="node-addr">192.168.1.23</span>
+          <div class="slot" data-slot="laptop"></div>
+          <div class="node-note"><span class="nowrap">port 9000:</span> nobody</div>
+        </div>
+        <div class="node node-room node-nobody">
+          <span class="node-name">nobody</span>
+          <span class="node-addr">192.168.1.99</span>
+          <div class="slot" data-slot="nobody"></div>
+          <div class="node-note" aria-hidden="true"></div>
+        </div>
+        <div class="node node-room">
+          <span class="node-name">router</span>
+          <span class="node-addr">192.168.1.1</span>
+          <div class="slot" data-slot="router"></div>
+          <div class="node-note" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-far" aria-labelledby="heading-far">
+      <div class="far-grid">
+        <h2 class="zone-title far-title" id="heading-far">Far away</h2>
+        <div class="wire-anchor" aria-hidden="true"></div>
+        <div class="node node-server">
+          <div class="server-info">
+            <span class="node-name">server</span>
+            <span class="node-addr">203.0.113.10</span>
+          </div>
+          <div class="slot slot-server" data-slot="server"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" data-flight aria-hidden="true"></div>
+  </div>
+
+  <div class="status" aria-live="polite" aria-atomic="true">
+    <span data-status></span>
+  </div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const TOTAL_STEPS = 2;
+  const MOVE_MS = 1400;
+  const PAUSE_MS = 2500;
+
+  const STATES = {
+    refused: [
+      {
+        status: 'The Pi knocks at 192.168.1.23, port 9000. Nobody listens there.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: { pi: { text: 'knock' } }
+      },
+      {
+        status: 'The knock reaches the laptop. The machine is there, but no program waits behind this port.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: { laptop: { text: 'knock' } }
+      },
+      {
+        status: 'The laptop itself answers, at once. So the way there and back works. What is missing is a program behind this port.',
+        nc: 'Connection refused',
+        after: 'at once',
+        who: 'the laptop',
+        slots: { pi: { text: 'nobody here', kind: 'good' } }
+      }
+    ],
+    'no-route': [
+      {
+        status: 'The Pi knocks at 192.168.1.99. No machine has this address.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: { pi: { text: 'knock' } }
+      },
+      {
+        status: 'First the Pi needs a MAC address, so it asks everybody in the room. The place of .99 stays empty, and the knock has to wait.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: {
+          pi: { text: 'knock' },
+          laptop: { text: 'Who has .99?' },
+          router: { text: 'Who has .99?' }
+        }
+      },
+      {
+        status: 'Nobody answers the question. After 3 seconds the Pi gives up, and the knock has never left it.',
+        nc: 'No route to host',
+        after: '3 seconds',
+        who: 'nobody',
+        slots: { pi: { text: 'knock', kind: 'wrong' } }
+      }
+    ],
+    silence: [
+      {
+        status: 'The Pi knocks at 203.0.113.10. The router has an order to throw such packets away.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: { pi: { text: 'knock' } }
+      },
+      {
+        status: 'The router is there and takes the packet.',
+        nc: '-',
+        after: '-',
+        who: '-',
+        slots: { router: { text: 'knock' } }
+      },
+      {
+        status: 'The router throws the packet away and tells nobody. The Pi waits until its own limit is over.',
+        nc: 'timed out',
+        after: '5 seconds, our limit',
+        who: 'nobody',
+        slots: {}
+      }
+    ]
+  };
+
+  const TRANSITIONS = {
+    refused: {
+      1: {
+        keep: {},
+        moves: [{ from: 'pi', to: 'laptop', card: { text: 'knock' } }],
+        fades: []
+      },
+      2: {
+        keep: {},
+        moves: [{ from: 'laptop', to: 'pi', card: { text: 'nobody here', kind: 'good' } }],
+        fades: []
+      }
+    },
+    'no-route': {
+      1: {
+        keep: { pi: { text: 'knock' } },
+        moves: [
+          { from: 'pi', to: 'laptop', card: { text: 'Who has .99?' } },
+          { from: 'pi', to: 'router', card: { text: 'Who has .99?' } }
+        ],
+        fades: []
+      },
+      2: {
+        keep: { pi: { text: 'knock' } },
+        moves: [],
+        fades: [
+          { at: 'laptop', card: { text: 'Who has .99?' } },
+          { at: 'router', card: { text: 'Who has .99?' } }
+        ]
+      }
+    },
+    silence: {
+      1: {
+        keep: {},
+        moves: [{ from: 'pi', to: 'router', card: { text: 'knock' } }],
+        fades: []
+      },
+      2: {
+        keep: {},
+        moves: [],
+        fades: [{ at: 'router', card: { text: 'knock', kind: 'wrong' } }]
+      }
+    }
+  };
+
+  const stage = document.querySelector('[data-stage]');
+  const flightLayer = document.querySelector('[data-flight]');
+  const badge = document.querySelector('[data-badge]');
+  const statusText = document.querySelector('[data-status]');
+  const choiceButtons = Array.from(document.querySelectorAll('[data-choice]'));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const fields = {
+    nc: document.querySelector('[data-field="nc"]'),
+    after: document.querySelector('[data-field="after"]'),
+    who: document.querySelector('[data-field="who"]')
+  };
+
+  const slots = {};
+  for (const el of document.querySelectorAll('[data-slot]')) {
+    slots[el.dataset.slot] = el;
+  }
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let choice = 'refused';
+  let step = 0;
+  let moving = false;
+  let movingTo = null;
+  let playing = false;
+  let pauseTimer = null;
+  let activeAnims = [];
+  let runId = 0;
+
+  function makeCard(spec) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (spec.kind === 'good') card.classList.add('card-good');
+    if (spec.kind === 'wrong') {
+      card.classList.add('card-wrong');
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('class', 'mark-x');
+      svg.setAttribute('viewBox', '0 0 10 10');
+      svg.setAttribute('width', '10');
+      svg.setAttribute('height', '10');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M2 2L8 8M8 2L2 8');
+      svg.appendChild(path);
+      card.appendChild(svg);
+    }
+
+    const label = document.createElement('span');
+    label.textContent = spec.text;
+    card.appendChild(label);
+
+    if (spec.kind === 'wrong') {
+      const note = document.createElement('span');
+      note.className = 'sr-only';
+      note.textContent = ' (failed)';
+      card.appendChild(note);
+    }
+    return card;
+  }
+
+  function fillSlots(slotMap) {
+    for (const [name, el] of Object.entries(slots)) {
+      const spec = slotMap[name];
+      el.replaceChildren();
+      if (spec) {
+        el.classList.add('occupied');
+        el.appendChild(makeCard(spec));
+      } else {
+        el.classList.remove('occupied');
+      }
+    }
+  }
+
+  function renderState(currentChoice, currentStep) {
+    const state = STATES[currentChoice][currentStep];
+    for (const btn of choiceButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.choice === currentChoice ? 'true' : 'false');
+    }
+    badge.textContent = currentStep === 0 ? 'Ready' : `Step ${currentStep} of ${TOTAL_STEPS}`;
+    fields.nc.textContent = state.nc;
+    fields.after.textContent = state.after;
+    fields.who.textContent = state.who;
+    if (statusText.textContent !== state.status) {
+      statusText.textContent = state.status;
+    }
+    fillSlots(state.slots);
+  }
+
+  function updateControls() {
+    const atEnd = !moving && step >= TOTAL_STEPS;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function stopAnimations() {
+    for (const anim of activeAnims) {
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.replaceChildren();
+  }
+
+  // Cancels any active flight or pause timer and invalidates pending promises.
+  function cancelAll() {
+    runId += 1;
+    clearPauseTimer();
+    stopAnimations();
+    moving = false;
+    movingTo = null;
+    playing = false;
+  }
+
+  function finishMovementNow() {
+    if (!moving) return;
+    runId += 1;
+    clearPauseTimer();
+    stopAnimations();
+    step = movingTo;
+    moving = false;
+    movingTo = null;
+    renderState(choice, step);
+    updateControls();
+  }
+
+  function afterStepArrived() {
+    if (step >= TOTAL_STEPS) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    updateControls();
+    if (playing) {
+      const myRun = runId;
+      pauseTimer = window.setTimeout(() => {
+        if (myRun !== runId || !playing) return;
+        pauseTimer = null;
+        startStep(step + 1);
+      }, PAUSE_MS);
+    }
+  }
+
+  function placeClone(rect, stageRect, spec) {
+    const clone = makeCard(spec);
+    clone.style.left = `${rect.left - stageRect.left}px`;
+    clone.style.top = `${rect.top - stageRect.top}px`;
+    clone.style.width = `${rect.width}px`;
+    clone.style.height = `${rect.height}px`;
+    flightLayer.appendChild(clone);
+    return clone;
+  }
+
+  function startStep(nextStep) {
+    if (nextStep > TOTAL_STEPS || nextStep <= step) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    clearPauseTimer();
+    const myRun = ++runId;
+
+    if (reducedMotionQuery.matches) {
+      step = nextStep;
+      moving = false;
+      movingTo = null;
+      renderState(choice, step);
+      afterStepArrived();
+      return;
+    }
+
+    const plan = TRANSITIONS[choice][nextStep];
+    const stageRect = stage.getBoundingClientRect();
+    const rects = {};
+    for (const [name, el] of Object.entries(slots)) {
+      rects[name] = el.getBoundingClientRect();
+    }
+
+    stopAnimations();
+    moving = true;
+    movingTo = nextStep;
+    fillSlots(plan.keep);
+    updateControls();
+
+    const anims = [];
+    for (const move of plan.moves) {
+      const fromRect = rects[move.from];
+      const toRect = rects[move.to];
+      const dx = toRect.left - fromRect.left;
+      const dy = toRect.top - fromRect.top;
+      const clone = placeClone(fromRect, stageRect, move.card);
+      anims.push(
+        clone.animate(
+          [
+            { transform: 'translate(0px, 0px)' },
+            { transform: `translate(${dx}px, ${dy}px)` }
+          ],
+          { duration: MOVE_MS, easing: 'ease-in-out', fill: 'forwards' }
+        )
+      );
+    }
+
+    for (const fade of plan.fades) {
+      const clone = placeClone(rects[fade.at], stageRect, fade.card);
+      anims.push(
+        clone.animate(
+          [
+            { opacity: 1, transform: 'translate(0px, 0px)' },
+            { opacity: 0, transform: 'translate(0px, 0px)' }
+          ],
+          { duration: MOVE_MS, easing: 'ease-in-out', fill: 'forwards' }
+        )
+      );
+    }
+
+    activeAnims = anims;
+    Promise.all(anims.map((anim) => anim.finished)).then(
+      () => {
+        if (myRun !== runId) return;
+        activeAnims = [];
+        flightLayer.replaceChildren();
+        step = nextStep;
+        moving = false;
+        movingTo = null;
+        renderState(choice, step);
+        afterStepArrived();
+      },
+      () => {}
+    );
+  }
+
+  for (const btn of choiceButtons) {
+    btn.addEventListener('click', () => {
+      cancelAll();
+      choice = btn.dataset.choice;
+      step = 0;
+      renderState(choice, step);
+      updateControls();
+    });
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (playing || (!moving && step >= TOTAL_STEPS)) return;
+    playing = true;
+    if (moving) {
+      updateControls();
+      return;
+    }
+    updateControls();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (!playing && !moving) return;
+    playing = false;
+    clearPauseTimer();
+    if (moving) {
+      finishMovementNow();
+      return;
+    }
+    updateControls();
+  });
+
+  stepBtn.addEventListener('click', () => {
+    playing = false;
+    clearPauseTimer();
+    if (moving) {
+      finishMovementNow();
+      if (step < TOTAL_STEPS) {
+        startStep(step + 1);
+      }
+      return;
+    }
+    if (step < TOTAL_STEPS) {
+      startStep(step + 1);
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    cancelAll();
+    step = 0;
+    renderState(choice, step);
+    updateControls();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!moving) return;
+    finishMovementNow();
+    afterStepArrived();
+  });
+
+  renderState(choice, step);
+  updateControls();
+})();
+</script>
+</body>
+</html>

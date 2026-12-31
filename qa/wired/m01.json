@@ -1,0 +1,157 @@
+{
+ "module": "01",
+ "checks": [
+  {
+   "id": "01-W01",
+   "place": "01-meet-the-pi.md › Log in with SSH › 1",
+   "what": "After a few lines of welcome text you should see this. Expected on the Pi:",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W02",
+   "place": "01-meet-the-pi.md › Leave, and switch off › 1",
+   "what": "> **On the bench:** Today that is only the Pi, its power supply and perhaps a network cable. The breadboard stays in its bag.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W03",
+   "place": "02-tools-and-first-program.md › Change it › 1",
+   "what": "> **On the bench:** Still only the Pi. If `hello_pi` runs, your compiler, the course files and your connection all work.",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W04",
+   "place": "03-from-command-to-checked-program.md › check.sh: is my lab finished? › 1",
+   "what": "> **On the bench:** Run `./check.sh 01` on the Pi now. A failing test run proves that the compiler, CMake and the course files all work. The breadboard stays in its bag.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W05",
+   "place": "04-files-and-system-calls.md › Run it › 1",
+   "what": "> **On the bench:** Run the command every few seconds and watch the value move a little by itself. No part of this needs the breadboard: the sensor is inside the processor.",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W06",
+   "place": "05-errors-and-short-counts.md › Run it › 1",
+   "what": "> **On the bench:** Run `count_reads` on `/sys/class/thermal/thermal_zone0/temp`. The sensor file gives its few bytes in one read, then 0. Even a sensor has an end.",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W07",
+   "place": "06-bugs-that-hide.md › Look around with gdb › 1",
+   "what": "> **On the bench:** Still only the Pi. Run all of this over SSH, so that you know the tools work here before the first wire goes in.",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W08",
+   "place": "lab.md › On the bench › 1",
+   "what": "## On the bench",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:16:42-05:00"
+  },
+  {
+   "id": "01-W09",
+   "what": "Lesson 1, a newly written card: the Imager 2.0 pages and names, the Lite 64-bit image, the first start within five minutes, red and green lights",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:17-05:00"
+  },
+  {
+   "id": "01-W10",
+   "what": "Lesson 1, first login and first commands on a new card: fingerprint question, hidden password, hostname says sentinel, uname -m aarch64, dpkg --print-architecture arm64, uptime -p; after sudo poweroff the green light stops and the red one stays",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:17-05:00"
+  },
+  {
+   "id": "01-W11",
+   "what": "Lesson 2 on a new card: apt update, full-upgrade, reboot, the one-line install, then g++, cmake and valgrind --version answer as printed (valgrind brings libc6-dbg with it)",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:18-05:00"
+  },
+  {
+   "id": "01-W12",
+   "what": "Lesson 2: git clone on the Pi from GitHub after module 01 is published, ls of code/, compile and run of hello_pi and of the changed copy",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:18-05:00"
+  },
+  {
+   "id": "01-W13",
+   "what": "Lessons 3 and 6: SAN=1 ./check.sh 01 on the untouched starter prints the line 'Memory checkers: UBSan + Valgrind Memcheck (ASan cannot start on this kernel)' and 0/14; a program built with -fsanitize=address dies with the quoted message; valgrind and gdb sessions as printed",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:19-05:00"
+  },
+  {
+   "id": "01-W14",
+   "what": "Tutorial step 4, load test: with four 'yes' running the temperature climbs and then sinks again",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:19-05:00"
+  },
+  {
+   "id": "01-W15",
+   "what": "Tutorial: cputemp reads the processor's real sensor and prints one sample per second",
+   "needs": [
+    "leds"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:19-05:00"
+  },
+  {
+   "id": "01-W16",
+   "what": "Lessons 2 and tutorial step 5: /tmp is tmpfs on the fresh system (findmnt /tmp) and is empty after a restart",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-29T14:17:20-05:00"
+  }
+ ]
+}

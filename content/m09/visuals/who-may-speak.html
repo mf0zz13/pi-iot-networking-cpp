@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who may speak?</title>
+<style>
+  :root {
+    --bg: light-dark(#fff, #0f1420);
+    --ink: light-dark(#11161f, #e8ecf4);
+    --soft: light-dark(#55606f, #a3aec0);
+    --line: light-dark(#d7dce4, #2b3447);
+    --field: light-dark(#f1f3f6, #182032);
+    --blue: light-dark(#1d44c8, #8fabff);
+    --red: light-dark(#cf2318, #ff8478);
+    --yellow: light-dark(#8a5a00, #ffd166);
+    --green: light-dark(#0b6b57, #7fdcc0);
+    color-scheme: light dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+    padding: 2px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 6px;
+    margin-bottom: 6px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: -0.025em;
+  }
+
+  .header-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sim-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--soft);
+    letter-spacing: -0.015em;
+  }
+
+  .step-badge {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    min-width: 76px;
+    letter-spacing: -0.015em;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .choice-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 15px;
+    letter-spacing: -0.015em;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .choice-btn .check {
+    flex: 0 0 12px;
+    width: 12px;
+    text-align: center;
+    visibility: hidden;
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-btn[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  .nw {
+    white-space: nowrap;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .zone-device {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .zone-heading {
+    margin: 0 0 4px 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .field-value {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .field.is-hung-up {
+    border-style: dashed;
+    border-color: var(--red);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 5px,
+      var(--bg) 5px 10px
+    );
+  }
+
+  .field.is-hung-up .field-label,
+  .field.is-hung-up .field-value {
+    color: var(--ink);
+  }
+
+  .led-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .led-dot {
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex: 0 0 11px;
+  }
+
+  .led-dot circle {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 1.5;
+  }
+
+  .led-value.is-on {
+    color: var(--red);
+  }
+
+  .led-value.is-on .led-dot circle {
+    fill: var(--red);
+    stroke: var(--red);
+  }
+
+  .zone-conn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    height: 108px;
+    padding: 2px 6px;
+  }
+
+  .conn-top,
+  .conn-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 18px;
+    flex: 0 0 18px;
+  }
+
+  .conn-top .zone-heading {
+    margin: 0;
+  }
+
+  .lane-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .conn-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .hung-up {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+  }
+
+  .zone-conn.is-hung-up .hung-up {
+    visibility: visible;
+  }
+
+  .hung-up-line {
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    top: 50%;
+    height: 0;
+    border-top: 2px dashed var(--red);
+    transform: translateY(-50%);
+  }
+
+  .hung-up-text {
+    position: relative;
+    z-index: 1;
+    padding: 0 8px;
+    background: var(--field);
+    color: var(--red);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .msg-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 3px 5px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 15px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    will-change: transform, opacity;
+  }
+
+  .hung-up-flight {
+    position: absolute;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .hung-up-flight-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 3px;
+    height: 0;
+    border-top: 2px dashed var(--red);
+  }
+
+  .hung-up-cover {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(50% + 1px);
+    background: var(--field);
+    will-change: transform;
+  }
+
+  .hung-up-cover.left {
+    left: 0;
+    transform-origin: left center;
+  }
+
+  .hung-up-cover.right {
+    right: 0;
+    transform-origin: right center;
+  }
+
+  .hung-up-flight-text {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    will-change: opacity;
+  }
+
+  .status {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 13px;
+    line-height: 17px;
+    min-height: 68px;
+    margin-bottom: 6px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .btn {
+    appearance: none;
+    min-height: 44px;
+    padding: 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .choice-btn:focus-visible,
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .choice-btn[aria-pressed="false"]:hover,
+    .btn:not(:disabled):hover {
+      background: var(--field);
+    }
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .header {
+      gap: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .title {
+      font-size: 17px;
+      line-height: 22px;
+      letter-spacing: 0;
+    }
+
+    .header-meta {
+      gap: 10px;
+    }
+
+    .sim-label,
+    .step-badge {
+      letter-spacing: 0;
+    }
+
+    .step-badge {
+      min-width: 78px;
+    }
+
+    .choices {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .choice-btn {
+      font-size: 14px;
+      line-height: 18px;
+      padding: 6px 8px;
+      gap: 4px;
+      letter-spacing: 0;
+    }
+
+    .choice-btn .check {
+      flex: 0 0 14px;
+      width: 14px;
+    }
+
+    .stage {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .zone-device {
+      padding: 10px 12px;
+    }
+
+    .zone-heading {
+      font-size: 14px;
+      line-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .fields-hub {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .fields-node {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.12fr) minmax(0, 0.76fr);
+      gap: 8px;
+    }
+
+    .field {
+      font-size: 14px;
+      line-height: 18px;
+      min-height: 32px;
+      padding: 6px 8px;
+    }
+
+    .fields-node .field {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      min-height: 52px;
+    }
+
+    .zone-conn {
+      height: 128px;
+      padding: 4px 12px;
+    }
+
+    .conn-top,
+    .conn-bottom {
+      height: 20px;
+      flex-basis: 20px;
+    }
+
+    .hung-up-line {
+      left: -12px;
+      right: -12px;
+    }
+
+    .hung-up-text {
+      font-size: 14px;
+      line-height: 18px;
+      padding: 0 10px;
+    }
+
+    .msg-card {
+      padding: 4px 10px;
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0;
+    }
+
+    .status {
+      padding: 8px 12px;
+      font-size: 14px;
+      line-height: 19px;
+      min-height: 56px;
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .fields-node {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.18fr) minmax(0, 0.72fr);
+    }
+
+    .fields-node .field {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 32px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <h1 class="title">Who may speak?</h1>
+    <div class="header-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Conversation choice">
+    <button type="button" class="choice-btn" data-choice="hello-red" aria-pressed="true">
+      <span class="check" aria-hidden="true">&#x2713;</span>
+      <span>Hello, then <span class="nw">red on</span></span>
+    </button>
+    <button type="button" class="choice-btn" data-choice="red-first" aria-pressed="false">
+      <span class="check" aria-hidden="true">&#x2713;</span>
+      <span>red on <span class="nw">at once</span></span>
+    </button>
+    <button type="button" class="choice-btn" data-choice="hello-twice" aria-pressed="false">
+      <span class="check" aria-hidden="true">&#x2713;</span>
+      <span>Hello twice</span>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <section class="zone-device" aria-label="The hub">
+      <h2 class="zone-heading">The hub</h2>
+      <div class="fields fields-hub">
+        <div class="field">
+          <span class="field-label">state</span>
+          <span class="field-value" id="hub-state">WaitingForHello</span>
+        </div>
+        <div class="field">
+          <span class="field-label">received last</span>
+          <span class="field-value" id="hub-last">-</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone-conn" id="connection" aria-label="The connection">
+      <div class="conn-top">
+        <h2 class="zone-heading">The connection</h2>
+        <span class="lane-label">to the hub</span>
+      </div>
+      <div class="conn-track" id="conn-track">
+        <div class="hung-up" aria-hidden="true">
+          <span class="hung-up-line" id="hung-up-line"></span>
+          <span class="hung-up-text" id="hung-up-text">hung up</span>
+        </div>
+      </div>
+      <div class="conn-bottom">
+        <span class="lane-label">to the node</span>
+      </div>
+    </section>
+
+    <section class="zone-device" aria-label="The node, your Pi">
+      <h2 class="zone-heading">The node, your Pi</h2>
+      <div class="fields fields-node">
+        <div class="field" id="node-state-field">
+          <span class="field-label">state</span>
+          <span class="field-value" id="node-state">waiting for Hello</span>
+        </div>
+        <div class="field">
+          <span class="field-label">received last</span>
+          <span class="field-value" id="node-last">-</span>
+        </div>
+        <div class="field">
+          <span class="field-label">red LED</span>
+          <span class="field-value led-value" id="node-led">
+            <svg class="led-dot" viewBox="0 0 12 12" aria-hidden="true">
+              <circle cx="6" cy="6" r="4.5"></circle>
+            </svg>
+            <span id="node-led-text">off</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="controls" role="group" aria-label="Playback controls">
+    <button type="button" class="btn" data-control="play">Play</button>
+    <button type="button" class="btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="btn" data-control="step">Step</button>
+    <button type="button" class="btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const SCENARIOS = {
+    "hello-red": {
+      initial: {
+        hubState: "WaitingForHello",
+        hubLast: "-",
+        nodeState: "waiting for Hello",
+        nodeLast: "-",
+        ledOn: false,
+        hungUp: false,
+        status: "The hub has connected. The node waits for a Hello, and sends nothing before it."
+      },
+      steps: [
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 2500,
+          moves: [{ label: "Hello", dir: "down" }],
+          state: {
+            hubState: "WaitingForHello",
+            hubLast: "-",
+            nodeState: "ready",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: false,
+            status: "In this state a Hello is exactly what the node waits for. Now it is ready."
+          }
+        },
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 2500,
+          moves: [{ label: "Hello", dir: "up" }],
+          state: {
+            hubState: "Idle",
+            hubLast: "Hello",
+            nodeState: "ready",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: false,
+            status: "The node answers with its own Hello. Both know now who is on the line."
+          }
+        },
+        {
+          kind: "cards",
+          duration: 1600,
+          pause: 3500,
+          moves: [
+            { label: "Command red on", dir: "down" },
+            { label: "Telemetry 21.0 \u00b0C", dir: "up" }
+          ],
+          state: {
+            hubState: "WaitingForReply",
+            hubLast: "Telemetry",
+            nodeState: "ready",
+            nodeLast: "Command",
+            ledOn: true,
+            hungUp: false,
+            status: "The command and a temperature cross on the way. Telemetry is no answer, so the hub goes on waiting."
+          }
+        },
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 2500,
+          moves: [{ label: "Ack", dir: "up" }],
+          state: {
+            hubState: "Idle",
+            hubLast: "Ack",
+            nodeState: "ready",
+            nodeLast: "Command",
+            ledOn: true,
+            hungUp: false,
+            status: "This is the answer: done. The hub may send its next command."
+          }
+        }
+      ]
+    },
+    "red-first": {
+      initial: {
+        hubState: "WaitingForHello",
+        hubLast: "-",
+        nodeState: "waiting for Hello",
+        nodeLast: "-",
+        ledOn: false,
+        hungUp: false,
+        status: "The hub has connected. This one sends its command at once, without a Hello."
+      },
+      steps: [
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 3500,
+          moves: [{ label: "Command red on", dir: "down" }],
+          state: {
+            hubState: "WaitingForHello",
+            hubLast: "-",
+            nodeState: "waiting for Hello",
+            nodeLast: "Command",
+            ledOn: false,
+            hungUp: false,
+            status: "The same command, byte for byte. But the node is still waiting for a Hello."
+          }
+        },
+        {
+          kind: "hung-up",
+          duration: 1100,
+          pause: 3500,
+          state: {
+            hubState: "WaitingForHello",
+            hubLast: "-",
+            nodeState: "hung up",
+            nodeLast: "Command",
+            ledOn: false,
+            hungUp: true,
+            status: "The frame is perfect, and it breaks the rules. The node hangs up without a word, and the LED stays off."
+          }
+        }
+      ]
+    },
+    "hello-twice": {
+      initial: {
+        hubState: "WaitingForHello",
+        hubLast: "-",
+        nodeState: "waiting for Hello",
+        nodeLast: "-",
+        ledOn: false,
+        hungUp: false,
+        status: "The hub has connected. This one is going to say Hello twice."
+      },
+      steps: [
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 2500,
+          moves: [{ label: "Hello", dir: "down" }],
+          state: {
+            hubState: "WaitingForHello",
+            hubLast: "-",
+            nodeState: "ready",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: false,
+            status: "In this state a Hello is exactly what the node waits for. Now it is ready."
+          }
+        },
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 2500,
+          moves: [{ label: "Hello", dir: "up" }],
+          state: {
+            hubState: "Idle",
+            hubLast: "Hello",
+            nodeState: "ready",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: false,
+            status: "The node answers with its own Hello. Both know now who is on the line."
+          }
+        },
+        {
+          kind: "cards",
+          duration: 1300,
+          pause: 3500,
+          moves: [{ label: "Hello", dir: "down" }],
+          state: {
+            hubState: "Idle",
+            hubLast: "Hello",
+            nodeState: "ready",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: false,
+            status: "The same Hello as before. But now the node is ready, and a second Hello has no place here."
+          }
+        },
+        {
+          kind: "hung-up",
+          duration: 1100,
+          pause: 3500,
+          state: {
+            hubState: "Idle",
+            hubLast: "Hello",
+            nodeState: "hung up",
+            nodeLast: "Hello",
+            ledOn: false,
+            hungUp: true,
+            status: "The first Hello was right, and the second one ends the call. Only the state was different."
+          }
+        }
+      ]
+    }
+  };
+
+  const stepBadge = document.getElementById("step-badge");
+  const stage = document.getElementById("stage");
+  const hubStateEl = document.getElementById("hub-state");
+  const hubLastEl = document.getElementById("hub-last");
+  const connectionEl = document.getElementById("connection");
+  const connTrack = document.getElementById("conn-track");
+  const hungUpLine = document.getElementById("hung-up-line");
+  const hungUpText = document.getElementById("hung-up-text");
+  const nodeStateField = document.getElementById("node-state-field");
+  const nodeStateEl = document.getElementById("node-state");
+  const nodeLastEl = document.getElementById("node-last");
+  const nodeLedEl = document.getElementById("node-led");
+  const nodeLedTextEl = document.getElementById("node-led-text");
+  const flightLayer = document.getElementById("flight-layer");
+  const statusEl = document.getElementById("status");
+
+  const choiceBtns = Array.prototype.slice.call(document.querySelectorAll("[data-choice]"));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let choice = "hello-red";
+  let step = 0;
+  let playing = false;
+  let animating = false;
+  let pendingStep = null;
+  let pauseTimer = null;
+  let activeAnims = [];
+  let runId = 0;
+  let lastWidth = window.innerWidth;
+
+  function stateFor(choiceKey, stepNumber) {
+    const scenario = SCENARIOS[choiceKey];
+    if (stepNumber <= 0) return scenario.initial;
+    return scenario.steps[Math.min(stepNumber, scenario.steps.length) - 1].state;
+  }
+
+  function renderState(choiceKey, stepNumber) {
+    const scenario = SCENARIOS[choiceKey];
+    const total = scenario.steps.length;
+    const view = stateFor(choiceKey, stepNumber);
+
+    stepBadge.textContent = stepNumber === 0 ? "Ready" : "Step " + stepNumber + " of " + total;
+    hubStateEl.textContent = view.hubState;
+    hubLastEl.textContent = view.hubLast;
+    nodeStateEl.textContent = view.nodeState;
+    nodeLastEl.textContent = view.nodeLast;
+    nodeLedTextEl.textContent = view.ledOn ? "ON" : "off";
+
+    nodeLedEl.classList.toggle("is-on", view.ledOn);
+    nodeStateField.classList.toggle("is-hung-up", view.hungUp);
+    connectionEl.classList.toggle("is-hung-up", view.hungUp);
+    statusEl.textContent = view.status;
+  }
+
+  function updateChoiceButtons() {
+    choiceBtns.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-choice") === choice ? "true" : "false");
+    });
+  }
+
+  function updateControls() {
+    const total = SCENARIOS[choice].steps.length;
+    const atEnd = !animating && step >= total;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearPauseTimer() {
+    if (pauseTimer !== null) {
+      window.clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function clearMotion() {
+    runId += 1;
+    activeAnims.forEach(function (anim) {
+      anim.cancel();
+    });
+    activeAnims = [];
+    flightLayer.innerHTML = "";
+  }
+
+  function completeCurrentMovement() {
+    if (!animating || pendingStep === null) return;
+    const target = pendingStep;
+    clearMotion();
+    step = target;
+    animating = false;
+    pendingStep = null;
+    renderState(choice, step);
+  }
+
+  function animateCards(moves, duration, onDone, myRun) {
+    const stageRect = stage.getBoundingClientRect();
+    const connRect = connectionEl.getBoundingClientRect();
+    const trackRect = connTrack.getBoundingClientRect();
+    const minX = connRect.left + 2 - stageRect.left;
+    const maxX = connRect.right - 2 - stageRect.left;
+    const midX = connRect.left + connRect.width * 0.5 - stageRect.left;
+    const topY = trackRect.top - stageRect.top;
+    const bottomY = trackRect.bottom - stageRect.top;
+
+    const anims = [];
+    const finishPromises = [];
+
+    moves.forEach(function (move) {
+      const card = document.createElement("div");
+      card.className = "msg-card";
+      card.textContent = move.label;
+      card.style.visibility = "hidden";
+      flightLayer.appendChild(card);
+
+      const cardRect = card.getBoundingClientRect();
+      const cw = cardRect.width;
+      const ch = cardRect.height;
+
+      let x;
+      if (move.dir === "down") {
+        const laneCenter = connRect.left + connRect.width * 0.25 - stageRect.left;
+        x = Math.max(minX, Math.min(midX - 2 - cw, laneCenter - cw / 2));
+      } else {
+        const laneCenter = connRect.left + connRect.width * 0.75 - stageRect.left;
+        x = Math.max(midX + 2, Math.min(maxX - cw, laneCenter - cw / 2));
+      }
+
+      const yStart = move.dir === "down" ? topY : bottomY - ch;
+      const yEnd = move.dir === "down" ? bottomY - ch : topY;
+
+      card.style.transform = "translate3d(" + x + "px, " + yStart + "px, 0)";
+      card.style.visibility = "visible";
+
+      const moveAnim = card.animate(
+        [
+          { transform: "translate3d(" + x + "px, " + yStart + "px, 0)" },
+          { transform: "translate3d(" + x + "px, " + yEnd + "px, 0)" }
+        ],
+        { duration: duration, easing: "ease-in-out", fill: "forwards" }
+      );
+      // ease-in-out reaches roughly 90% of the distance at ~78% of the duration.
+      const fadeAnim = card.animate(
+        [
+          { opacity: 1, offset: 0 },
+          { opacity: 1, offset: 0.78 },
+          { opacity: 0, offset: 1 }
+        ],
+        { duration: duration, easing: "linear", fill: "forwards" }
+      );
+
+      anims.push(moveAnim, fadeAnim);
+      finishPromises.push(moveAnim.finished);
+    });
+
+    activeAnims = anims;
+    Promise.all(finishPromises).then(function () {
+      if (myRun !== runId) return;
+      onDone();
+    }, function () {});
+  }
+
+  function animateHungUp(duration, onDone, myRun) {
+    const stageRect = stage.getBoundingClientRect();
+    const lineRect = hungUpLine.getBoundingClientRect();
+    const textRect = hungUpText.getBoundingClientRect();
+
+    // Two retreating covers reveal crisp, unstretched dashes from the center outward.
+    const holder = document.createElement("div");
+    holder.className = "hung-up-flight";
+    holder.style.left = (lineRect.left - stageRect.left) + "px";
+    holder.style.top = (lineRect.top + lineRect.height / 2 - stageRect.top - 4) + "px";
+    holder.style.width = lineRect.width + "px";
+
+    const line = document.createElement("div");
+    line.className = "hung-up-flight-line";
+    const leftCover = document.createElement("div");
+    leftCover.className = "hung-up-cover left";
+    const rightCover = document.createElement("div");
+    rightCover.className = "hung-up-cover right";
+    holder.appendChild(line);
+    holder.appendChild(leftCover);
+    holder.appendChild(rightCover);
+
+    const label = document.createElement("div");
+    label.className = "hung-up-text hung-up-flight-text";
+    label.textContent = "hung up";
+    label.style.left = (textRect.left - stageRect.left) + "px";
+    label.style.top = (textRect.top - stageRect.top) + "px";
+    label.style.width = textRect.width + "px";
+    label.style.height = textRect.height + "px";
+
+    flightLayer.appendChild(holder);
+    flightLayer.appendChild(label);
+
+    const leftAnim = leftCover.animate(
+      [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+    const rightAnim = rightCover.animate(
+      [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+      { duration: duration, easing: "ease-in-out", fill: "forwards" }
+    );
+    const textAnim = label.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: Math.round(duration * 0.28), easing: "ease-out", fill: "forwards" }
+    );
+
+    activeAnims = [leftAnim, rightAnim, textAnim];
+    Promise.all([leftAnim.finished, rightAnim.finished]).then(function () {
+      if (myRun !== runId) return;
+      onDone();
+    }, function () {});
+  }
+
+  function afterArrival() {
+    const steps = SCENARIOS[choice].steps;
+    if (step >= steps.length) {
+      playing = false;
+      updateControls();
+      return;
+    }
+    if (playing) {
+      const myRun = runId;
+      const pauseMs = steps[step - 1].pause;
+      pauseTimer = window.setTimeout(function () {
+        pauseTimer = null;
+        if (myRun !== runId || !playing) return;
+        startStep(step + 1);
+      }, pauseMs);
+    }
+    updateControls();
+  }
+
+  function finishStepArrival() {
+    if (!animating || pendingStep === null) return;
+    completeCurrentMovement();
+    afterArrival();
+  }
+
+  function startStep(targetStep) {
+    const steps = SCENARIOS[choice].steps;
+    if (targetStep < 1 || targetStep > steps.length) return;
+    clearPauseTimer();
+    clearMotion();
+    const stepData = steps[targetStep - 1];
+    if (reducedMotion.matches) {
+      step = targetStep;
+      animating = false;
+      pendingStep = null;
+      renderState(choice, step);
+      afterArrival();
+      return;
+    }
+    animating = true;
+    pendingStep = targetStep;
+    updateControls();
+    const myRun = runId;
+    if (stepData.kind === "hung-up") {
+      animateHungUp(stepData.duration, finishStepArrival, myRun);
+    } else {
+      animateCards(stepData.moves, stepData.duration, finishStepArrival, myRun);
+    }
+  }
+
+  function resetView() {
+    clearPauseTimer();
+    clearMotion();
+    playing = false;
+    animating = false;
+    pendingStep = null;
+    step = 0;
+    renderState(choice, 0);
+    updateControls();
+  }
+
+  choiceBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      choice = btn.getAttribute("data-choice");
+      updateChoiceButtons();
+      resetView();
+    });
+  });
+
+  playBtn.addEventListener("click", function () {
+    if (playing) return;
+    if (animating) {
+      playing = true;
+      updateControls();
+      return;
+    }
+    if (step >= SCENARIOS[choice].steps.length) return;
+    playing = true;
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing) return;
+    playing = false;
+    clearPauseTimer();
+    if (animating) {
+      completeCurrentMovement();
+    }
+    updateControls();
+  });
+
+  stepBtn.addEventListener("click", function () {
+    clearPauseTimer();
+    playing = false;
+    if (animating) {
+      completeCurrentMovement();
+    }
+    if (step < SCENARIOS[choice].steps.length) {
+      startStep(step + 1);
+    } else {
+      updateControls();
+    }
+  });
+
+  resetBtn.addEventListener("click", resetView);
+
+  window.addEventListener("resize", function () {
+    const w = window.innerWidth;
+    if (w === lastWidth) return;
+    lastWidth = w;
+    if (animating) {
+      completeCurrentMovement();
+      afterArrival();
+    }
+  });
+
+  updateChoiceButtons();
+  renderState(choice, 0);
+  updateControls();
+})();
+</script>
+</body>
+</html>

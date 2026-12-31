@@ -4,16 +4,17 @@
 #include <unistd.h>
 #include <array>
 #include <cerrno>
-#include <charconv>
 #include <chrono>
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
 
+#include "numbers.hpp"
 #include "repeat.hpp"
 
 // ---- step 1: a file that closes itself ----------------------------------------
@@ -21,13 +22,24 @@
 class OpenFile {
  public:
   OpenFile(const std::string& path, int flags) : fd_(open(path.c_str(), flags, 0644)) {
-    if (fd_ < 0) throw std::system_error(errno, std::generic_category(), "open " + path);
+    if (fd_ < 0) {
+      const int error = errno;  // save it before the text is built
+      throw std::system_error(error, std::generic_category(), "open " + path);
+    }
   }
-  ~OpenFile() { close(fd_); }
+  ~OpenFile() {
+    if (fd_ >= 0) close(fd_);
+  }
   OpenFile(const OpenFile&) = delete;
   OpenFile& operator=(const OpenFile&) = delete;
 
   int fd() const { return fd_; }
+
+  // ---- step 5: closes now and reports a failure, which the destructor cannot do
+  void finish() {
+    const int old = std::exchange(fd_, -1);  // whatever close() says, the number is gone
+    if (close(old) < 0) throw std::system_error(errno, std::generic_category(), "close log");
+  }
 
  private:
   int fd_;
@@ -37,19 +49,10 @@ std::string read_text(const std::string& path) {
   const OpenFile file(path, O_RDONLY);
   std::array<char, 64> buffer{};
   const ssize_t got = read(file.fd(), buffer.data(), buffer.size());
-  if (got < 0) throw std::system_error(errno, std::generic_category(), "read " + path);
-  return std::string(buffer.data(), static_cast<std::size_t>(got));
-}
-
-// ---- step 2: text that may not be a number ------------------------------------
-
-std::optional<int> parse_int(std::string_view text) {
-  if (!text.empty() && text.back() == '\n') text.remove_suffix(1);
-  int value = 0;
-  const char* end = text.data() + text.size();
-  const auto result = std::from_chars(text.data(), end, value);
-  if (result.ec != std::errc{} || result.ptr != end) return std::nullopt;
-  return value;
+  if (got < 0) throw std::system_error(errno, std::generic_category(), "read sensor");
+  const std::size_t size = static_cast<std::size_t>(got);
+  if (size == buffer.size()) throw std::runtime_error(path + ": too long for a sensor");
+  return std::string(buffer.data(), size);
 }
 
 // ---- step 4: a recorder that owns its log -------------------------------------
@@ -57,7 +60,7 @@ std::optional<int> parse_int(std::string_view text) {
 void write_all(int fd, std::string_view text) {
   while (!text.empty()) {
     const ssize_t put = write(fd, text.data(), text.size());
-    if (put < 0) throw std::system_error(errno, std::generic_category(), "write");
+    if (put < 0) throw std::system_error(errno, std::generic_category(), "write log");
     text.remove_prefix(static_cast<std::size_t>(put));
   }
 }
@@ -65,21 +68,28 @@ void write_all(int fd, std::string_view text) {
 class Recorder {
  public:
   // An empty `log` means: only show the readings on the screen.
-  Recorder(std::string sensor_path, std::unique_ptr<OpenFile> log)
-      : sensor_path_(std::move(sensor_path)), log_(std::move(log)) {}
+  Recorder(const std::string& sensor_path, std::unique_ptr<OpenFile> log)
+      : sensor_path_(sensor_path), log_(std::move(log)) {}
 
   void sample() {
-    const std::optional<int> millidegrees = parse_int(read_text(sensor_path_));
-    if (!millidegrees) {
-      std::cout << "unreadable value, skipped" << std::endl;
-      return;
-    }
+    const std::string text = read_text(sensor_path_);
     const auto since_start = std::chrono::steady_clock::now() - start_;
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(since_start).count();
-    std::cout << ms << " ms: " << *millidegrees / 1000.0 << " C" << std::endl;
-    if (log_) {
+    const auto millidegrees = numbers::parse(numbers::trim(text));
+    if (millidegrees) {
+      std::cout << ms << " ms: " << *millidegrees / 1000.0 << " C" << std::endl;
+    } else {
+      std::cout << ms << " ms: unreadable value, skipped" << std::endl;
+    }
+    if (!std::cout) throw std::runtime_error("cannot write to standard output");
+    if (log_ && millidegrees) {
       write_all(log_->fd(), std::to_string(ms) + "," + std::to_string(*millidegrees) + "\n");
     }
+  }
+
+  // Step 5. Closes the log. Call it after the last sample, to hear of a late failure.
+  void finish() {
+    if (log_) log_->finish();
   }
 
  private:
@@ -88,11 +98,11 @@ class Recorder {
   std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
 };
 
-// ---- steps 3 and 5: run it on a schedule, and report failure in one place ------
+// ---- steps 3 to 5: run it on a schedule, and report failure in one place ------
 
 int main(int argc, char** argv) {
   using namespace std::chrono_literals;
-  const std::optional<int> samples = argc > 1 ? parse_int(argv[1]) : 5;
+  const std::optional<std::int32_t> samples = argc > 1 ? numbers::parse(argv[1]) : 5;
   if (argc > 4 || !samples || *samples < 1) {
     std::cerr << "usage: templog [SAMPLES [LOGFILE [SENSOR]]]\n";
     return 2;
@@ -110,7 +120,8 @@ int main(int argc, char** argv) {
       recorder.sample();
       return true;
     });
-  } catch (const std::system_error& e) {
+    recorder.finish();
+  } catch (const std::exception& e) {
     std::cerr << "templog: " << e.what() << "\n";
     return 1;
   }

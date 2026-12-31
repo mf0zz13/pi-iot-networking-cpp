@@ -12,7 +12,7 @@
 #include "nk/gpio.hpp"
 #include "nk/sensor.hpp"
 
-// ---- given: what the payloads look like (see the SNP specification in lesson 5) --------------
+// ---- given: what the payloads look like (see the SNP specification in lesson 13) -------------
 
 inline nk::Bytes text_payload(std::string_view text) {
   return nk::ByteWriter().text(text).take();
@@ -51,7 +51,7 @@ class NodeSession {
   // Takes one frame from the hub and returns the node's answer. Throws ParseError if the hub
   // broke the rules; the caller then closes the connection.
   nk::Frame handle(const nk::Frame& frame) {
-    // TODO 7: follow the conversation rules in the SNP specification (lesson 5).
+    // TODO 7: follow the conversation rules in the SNP specification (lesson 13).
     //   - Before the first Hello: only Hello is allowed. Answer it with a Hello whose payload is
     //     the text "sentinel", and remember that the session is now ready.
     //   - Ready: Ping -> Pong with the same payload. Command -> apply_command(), then Ack with an

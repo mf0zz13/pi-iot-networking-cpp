@@ -23,6 +23,7 @@ class HubSession {
  public:
   HubState state() const { return state_; }
 
+  // Our own choice: SNP would also allow several commands before the first answer.
   void command_sent() {
     if (state_ != HubState::Idle) throw std::logic_error("one command at a time");
     state_ = HubState::WaitingForReply;

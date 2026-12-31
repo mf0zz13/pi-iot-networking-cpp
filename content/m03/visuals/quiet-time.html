@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wait until it is quiet</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+html {
+  color-scheme: light dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+
+.app {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 6px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-block {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sim-tag {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.step-badge {
+  flex: 0 0 auto;
+  min-width: 82px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.choice-title {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.choice-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.choice-btn {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.choice-btn .check {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  visibility: hidden;
+}
+
+.choice-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.choice-btn[aria-pressed="true"] .check {
+  visibility: visible;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: 128px 8px minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+}
+
+.zone {
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.zone-wire {
+  background: var(--field);
+  border: 1px solid var(--line);
+  padding: 7px 4px;
+}
+
+.zone-reported {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  padding: 6px 4px;
+}
+
+.divider {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.divider-line {
+  width: 0;
+  border-left: 2px dashed var(--soft);
+}
+
+.zone-title {
+  margin: 0 0 5px 0;
+  font-size: 13px;
+  line-height: 18px;
+  min-height: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.row-wire {
+  border-radius: 4px;
+  padding: 0 4px;
+  gap: 6px;
+}
+
+.row-wire.empty {
+  border: 1px dashed var(--soft);
+  background: transparent;
+}
+
+.row-wire.filled {
+  border: 1.5px solid var(--ink);
+  background: var(--bg);
+}
+
+.row-time {
+  flex: 0 0 31px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.row-metal {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.row-reported {
+  gap: 5px;
+}
+
+.bar-track {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 12px;
+  border: 1px solid var(--soft);
+  border-radius: 2px;
+  background: var(--bg);
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.row-reported.active .bar-track {
+  visibility: visible;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+}
+
+.bar-fill.filling {
+  background: var(--soft);
+}
+
+.bar-fill.again {
+  min-width: 2px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--yellow),
+    var(--yellow) 2px,
+    color-mix(in srgb, var(--yellow) 25%, var(--bg)) 2px,
+    color-mix(in srgb, var(--yellow) 25%, var(--bg)) 4px
+  );
+}
+
+.bar-fill.full {
+  min-width: 2px;
+  background: var(--green);
+}
+
+.row-word {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.row-word.again {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.row-word.event {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-word.none {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.field {
+  margin-top: 6px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.field-value {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.status-box {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: grid;
+}
+
+.status-text,
+.status-sizer {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.status-sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.ctrl-btn {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .ctrl-btn:not(:disabled):hover,
+  .choice-btn:not([aria-pressed="true"]):hover {
+    background: var(--field);
+  }
+}
+
+@media (min-width: 520px) {
+  .app {
+    padding: 12px 10px;
+    gap: 10px;
+  }
+
+  .title {
+    font-size: 17px;
+  }
+
+  .sim-tag {
+    font-size: 14px;
+  }
+
+  .step-badge {
+    font-size: 14px;
+    min-width: 92px;
+  }
+
+  .choice-group {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .choice-title {
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .choice-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    width: 104px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+
+  .stage {
+    grid-template-columns: minmax(165px, 1fr) 20px minmax(290px, 1.35fr);
+  }
+
+  .zone-wire {
+    padding: 11px 12px;
+  }
+
+  .zone-reported {
+    padding: 10px 12px;
+  }
+
+  .zone-title {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    min-height: 20px;
+  }
+
+  .rows {
+    gap: 4px;
+  }
+
+  .row {
+    height: 30px;
+  }
+
+  .row-wire {
+    padding: 0 10px;
+    gap: 10px;
+  }
+
+  .row-time {
+    flex: 0 0 40px;
+    font-size: 14px;
+  }
+
+  .row-metal {
+    font-size: 14px;
+  }
+
+  .row-reported {
+    gap: 10px;
+  }
+
+  .bar-track {
+    flex: 0 0 130px;
+    width: 130px;
+  }
+
+  .row-word {
+    font-size: 14px;
+  }
+
+  .field {
+    margin-top: 8px;
+    height: 30px;
+    padding: 0 8px;
+    gap: 8px;
+  }
+
+  .field-label,
+  .field-value {
+    font-size: 14px;
+  }
+
+  .status-box {
+    padding: 8px 12px;
+  }
+
+  .status-text,
+  .status-sizer {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .controls {
+    gap: 8px;
+  }
+
+  button:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <div class="title-block">
+      <h1 class="title">Wait until it is quiet</h1>
+      <span class="sim-tag">Simulation, all times in ms</span>
+    </div>
+    <div class="step-badge" id="step-badge">Ready</div>
+  </header>
+
+  <div class="choice-group" role="group" aria-labelledby="waiting-time-label">
+    <span class="choice-title" id="waiting-time-label">waiting time</span>
+    <div class="choice-buttons">
+      <button type="button" class="choice-btn" data-ms="1" aria-pressed="false"><svg class="check" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>1 ms</span></button>
+      <button type="button" class="choice-btn" data-ms="5" aria-pressed="true"><svg class="check" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>5 ms</span></button>
+      <button type="button" class="choice-btn" data-ms="100" aria-pressed="false"><svg class="check" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>100 ms</span></button>
+    </div>
+  </div>
+
+  <section class="stage" aria-label="Wait until it is quiet">
+    <div class="zone zone-wire">
+      <h2 class="zone-title">On the wire</h2>
+      <div class="rows" id="wire-rows">
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+        <div class="row row-wire empty"><span class="row-time"></span><span class="row-metal"></span></div>
+      </div>
+      <div class="field">
+        <span class="field-label">changes</span>
+        <span class="field-value" id="changes-value">0 of 8</span>
+      </div>
+    </div>
+
+    <div class="divider" aria-hidden="true"><div class="divider-line"></div></div>
+
+    <div class="zone zone-reported">
+      <h2 class="zone-title">What is reported</h2>
+      <div class="rows" id="reported-rows">
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+        <div class="row row-reported"><div class="bar-track" aria-hidden="true"><div class="bar-fill"></div></div><span class="row-word"></span></div>
+      </div>
+      <div class="field">
+        <span class="field-label">reported</span>
+        <span class="field-value" id="reported-value">0</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="status-box">
+    <span class="status-sizer" aria-hidden="true">One press of a finger, eight changes on the wire. Choose a waiting time, then press Step or Play.</span>
+    <span class="status-sizer" aria-hidden="true">100 ms of quiet, and the button is open, as it was before. Nothing is reported: the press is lost.</span>
+    <span class="status-sizer" aria-hidden="true">Change 4 at 1.9 ms. Then 1 ms of quiet: the level is new, so &#x201C;released&#x201D; is reported at 2.9 ms.</span>
+    <span class="status-sizer" aria-hidden="true">Change 7 at 90.2 ms. The next change comes after 0.8 ms, so the waiting time starts again.</span>
+    <p class="status-text" id="status-text" aria-live="polite">One press of a finger, eight changes on the wire. Choose a waiting time, then press Step or Play.</p>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="ctrl-btn" data-control="play">Play</button>
+    <button type="button" class="ctrl-btn" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl-btn" data-control="step">Step</button>
+    <button type="button" class="ctrl-btn" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var CHANGES = [
+    { atUs: 0, closed: true },
+    { atUs: 300, closed: false },
+    { atUs: 500, closed: true },
+    { atUs: 1900, closed: false },
+    { atUs: 3200, closed: true },
+    { atUs: 90000, closed: false },
+    { atUs: 90200, closed: true },
+    { atUs: 91000, closed: false }
+  ];
+
+  var TOTAL_STEPS = CHANGES.length;
+  var INITIAL_STATUS = 'One press of a finger, eight changes on the wire. Choose a waiting time, then press Step or Play.';
+  var STEP8_STATUS = {
+    1: 'Too short: one jump lasted longer than 1 ms. One press counts as two.',
+    5: 'Quiet since 91.0 ms: \u201Creleased\u201D is reported at 96.0 ms. One press, one release.',
+    100: '100 ms of quiet, and the button is open, as it was before. Nothing is reported: the press is lost.'
+  };
+
+  var stepBadge = document.getElementById('step-badge');
+  var changesValue = document.getElementById('changes-value');
+  var reportedValue = document.getElementById('reported-value');
+  var statusText = document.getElementById('status-text');
+  var wireRows = document.querySelectorAll('#wire-rows .row-wire');
+  var reportedRows = document.querySelectorAll('#reported-rows .row-reported');
+  var choiceButtons = document.querySelectorAll('.choice-btn');
+  var playBtn = document.querySelector('[data-control="play"]');
+  var pauseBtn = document.querySelector('[data-control="pause"]');
+  var stepBtn = document.querySelector('[data-control="step"]');
+  var resetBtn = document.querySelector('[data-control="reset"]');
+
+  var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  var step = 0;
+  var choice = 5;
+  var playing = false;
+  var animating = false;
+  var activeAnim = null;
+  var pauseTimer = null;
+  var activeToken = 0;
+
+  function formatMs(us) {
+    var tenths = Math.round(us / 100);
+    return Math.floor(tenths / 10) + '.' + (tenths % 10);
+  }
+
+  function computeOutcomes(choiceMs) {
+    var quietUs = choiceMs * 1000;
+    var lastClosed = false;
+    var reportedCount = 0;
+    var outcomes = [];
+
+    for (var i = 0; i < TOTAL_STEPS; i++) {
+      var cur = CHANGES[i];
+      var n = i + 1;
+      var atMsText = formatMs(cur.atUs);
+      var metalText = cur.closed ? 'closed' : 'open';
+      var gapUs = i + 1 < TOTAL_STEPS ? CHANGES[i + 1].atUs - cur.atUs : null;
+      var gapMsText = gapUs === null ? null : formatMs(gapUs);
+      var full = gapUs === null || gapUs >= quietUs;
+      var fraction = gapUs === null ? 1 : Math.min(1, gapUs / quietUs);
+      var labelText = '';
+      var wordKind = '';
+      var message = '';
+
+      if (!full) {
+        labelText = 'again';
+        wordKind = 'again';
+        message = 'Change ' + n + ' at ' + atMsText + ' ms. The next change comes after ' + gapMsText + ' ms, so the waiting time starts again.';
+      } else if (cur.closed !== lastClosed) {
+        lastClosed = cur.closed;
+        reportedCount += 1;
+        var eventWord = cur.closed ? 'pressed' : 'released';
+        var reportedAtText = formatMs(cur.atUs + quietUs);
+        labelText = reportedAtText + ' ' + eventWord;
+        wordKind = 'event';
+        if (n === TOTAL_STEPS) {
+          message = STEP8_STATUS[choiceMs];
+        } else {
+          message = 'Change ' + n + ' at ' + atMsText + ' ms. Then ' + choiceMs + ' ms of quiet: the level is new, so \u201C' + eventWord + '\u201D is reported at ' + reportedAtText + ' ms.';
+        }
+      } else {
+        labelText = 'nothing new';
+        wordKind = 'none';
+        if (n === TOTAL_STEPS) {
+          message = STEP8_STATUS[choiceMs];
+        } else {
+          message = 'Change ' + n + ' at ' + atMsText + ' ms. Then ' + choiceMs + ' ms of quiet: nothing new.';
+        }
+      }
+
+      outcomes.push({
+        atMsText: atMsText,
+        metalText: metalText,
+        fraction: fraction,
+        full: full,
+        labelText: labelText,
+        wordKind: wordKind,
+        reportedCount: reportedCount,
+        statusText: message,
+        pauseMs: full ? 3500 : 2500
+      });
+    }
+
+    return outcomes;
+  }
+
+  function renderState(currentStep, currentChoice, inFlight) {
+    var outcomes = computeOutcomes(currentChoice);
+
+    for (var b = 0; b < choiceButtons.length; b++) {
+      var btn = choiceButtons[b];
+      var selected = Number(btn.getAttribute('data-ms')) === currentChoice;
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    }
+
+    changesValue.textContent = currentStep + ' of ' + TOTAL_STEPS;
+
+    var settledStep = inFlight ? currentStep - 1 : currentStep;
+    stepBadge.textContent = settledStep === 0 ? 'Ready' : 'Step ' + settledStep + ' of ' + TOTAL_STEPS;
+    reportedValue.textContent = settledStep === 0 ? '0' : String(outcomes[settledStep - 1].reportedCount);
+
+    var nextStatus = settledStep === 0 ? INITIAL_STATUS : outcomes[settledStep - 1].statusText;
+    if (statusText.textContent !== nextStatus) {
+      statusText.textContent = nextStatus;
+    }
+
+    for (var i = 0; i < TOTAL_STEPS; i++) {
+      var wireRow = wireRows[i];
+      var timeEl = wireRow.querySelector('.row-time');
+      var metalEl = wireRow.querySelector('.row-metal');
+      var repRow = reportedRows[i];
+      var fillEl = repRow.querySelector('.bar-fill');
+      var wordEl = repRow.querySelector('.row-word');
+
+      if (i < currentStep) {
+        var item = outcomes[i];
+        wireRow.className = 'row row-wire filled';
+        timeEl.textContent = item.atMsText;
+        metalEl.textContent = item.metalText;
+
+        repRow.className = 'row row-reported active';
+        if (inFlight && i === currentStep - 1) {
+          fillEl.className = 'bar-fill filling';
+          fillEl.style.width = '0px';
+          wordEl.className = 'row-word';
+          wordEl.textContent = '';
+        } else {
+          fillEl.className = item.full ? 'bar-fill full' : 'bar-fill again';
+          fillEl.style.width = item.full ? '100%' : (item.fraction * 100) + '%';
+          wordEl.className = 'row-word ' + item.wordKind;
+          wordEl.textContent = item.labelText;
+        }
+      } else {
+        wireRow.className = 'row row-wire empty';
+        timeEl.textContent = '';
+        metalEl.textContent = '';
+
+        repRow.className = 'row row-reported';
+        fillEl.className = 'bar-fill';
+        fillEl.style.width = '0px';
+        wordEl.className = 'row-word';
+        wordEl.textContent = '';
+      }
+    }
+  }
+
+  function updateControls() {
+    var atEnd = step >= TOTAL_STEPS && !animating;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = step >= TOTAL_STEPS;
+  }
+
+  function cancelActive() {
+    activeToken += 1;
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+    if (activeAnim !== null) {
+      var anim = activeAnim;
+      activeAnim = null;
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    animating = false;
+  }
+
+  function scheduleNextStep(token, delayMs) {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+    }
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (token !== activeToken || !playing) return;
+      if (step < TOTAL_STEPS) {
+        startStep(step + 1);
+      } else {
+        playing = false;
+        updateControls();
+      }
+    }, delayMs);
+  }
+
+  function finishCurrentStep(token) {
+    if (token !== activeToken) return;
+    var finishedAnim = activeAnim;
+    activeAnim = null;
+    animating = false;
+
+    renderState(step, choice, false);
+
+    if (finishedAnim !== null) {
+      finishedAnim.onfinish = null;
+      finishedAnim.cancel();
+    }
+
+    if (step >= TOTAL_STEPS) {
+      playing = false;
+      updateControls();
+      return;
+    }
+
+    updateControls();
+    if (playing) {
+      var outcomes = computeOutcomes(choice);
+      scheduleNextStep(token, outcomes[step - 1].pauseMs);
+    }
+  }
+
+  function startStep(nextStep) {
+    cancelActive();
+    step = nextStep;
+    var outcomes = computeOutcomes(choice);
+    var outcome = outcomes[step - 1];
+    var token = activeToken;
+
+    if (reducedMotionQuery.matches) {
+      renderState(step, choice, false);
+      if (step >= TOTAL_STEPS) {
+        playing = false;
+        updateControls();
+        return;
+      }
+      updateControls();
+      if (playing) {
+        scheduleNextStep(token, outcome.pauseMs);
+      }
+      return;
+    }
+
+    renderState(step, choice, true);
+    var fillEl = reportedRows[step - 1].querySelector('.bar-fill');
+    var trackWidth = fillEl.parentElement.clientWidth;
+
+    if (typeof fillEl.animate !== 'function' || trackWidth <= 0) {
+      finishCurrentStep(token);
+      return;
+    }
+
+    var endPx = outcome.full
+      ? trackWidth
+      : Math.min(trackWidth, Math.max(2, outcome.fraction * trackWidth));
+    var duration = outcome.full ? 1500 : 1100;
+
+    animating = true;
+    updateControls();
+
+    var anim = fillEl.animate(
+      [{ width: '0px' }, { width: endPx + 'px' }],
+      { duration: duration, easing: 'linear', fill: 'forwards' }
+    );
+    activeAnim = anim;
+    anim.onfinish = function () {
+      finishCurrentStep(token);
+    };
+  }
+
+  for (var c = 0; c < choiceButtons.length; c++) {
+    choiceButtons[c].addEventListener('click', function () {
+      var nextChoice = Number(this.getAttribute('data-ms'));
+      if (nextChoice === choice) return;
+      playing = false;
+      cancelActive();
+      choice = nextChoice;
+      renderState(step, choice, false);
+      updateControls();
+    });
+  }
+
+  playBtn.addEventListener('click', function () {
+    if (step >= TOTAL_STEPS && !animating) return;
+    playing = true;
+    if (animating) {
+      updateControls();
+      return;
+    }
+    if (step < TOTAL_STEPS) {
+      startStep(step + 1);
+    }
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    playing = false;
+    cancelActive();
+    renderState(step, choice, false);
+    updateControls();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    if (step >= TOTAL_STEPS) return;
+    playing = false;
+    cancelActive();
+    startStep(step + 1);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    playing = false;
+    cancelActive();
+    step = 0;
+    choice = 5;
+    renderState(step, choice, false);
+    updateControls();
+  });
+
+  window.addEventListener('resize', function () {
+    if (!animating) return;
+    finishCurrentStep(activeToken);
+  });
+
+  renderState(step, choice, false);
+  updateControls();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+ "facts": [
+  "bench.py facts, 2026-12-31: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C, throttled=0x0",
+  "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
+ ],
+ "confirmed": [
+  "bench.py test 08 at 90e961a on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (68 s), memory checkers passed (103 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, the tutorial program and the lab programs compiled and linked there; ctest ran the lab tests only",
+  "Not shown by the bench run: which memory checker SAN=1 selected, the case counts (the lab text names 15/15, 9/9 and 6/6) and compiler warnings (bench.py keeps the output of failed runs only)",
+  "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ss, ssh tunnel, strace or g++ command of the lessons; no pin or sensor touched. Every output the module says to expect on the bench is still unconfirmed there",
+  "The error-text repair of this round is in the code that was tested: tcp_listen (netkit and lab solution, byte-identical) and who_can_knock make the text before the call, and test_tcp_server.cpp checks fork() for -1",
+  "lab-review.md says its failure messages were built and tested on a Pi 4B; that was not repeated on the bench Pi",
+  "08-W01 to 08-W09, 08-W21 and 08-W24 to 08-W26 need no breadboard part (some need a laptop or two SSH windows). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
+ ],
+ "changed": [
+  "No lesson, program or picture was changed",
+  "Register: 08-W17 and 08-W20 withdrawn and replaced by 08-W22 and 08-W23, because the lessons say the LEDs may stay on, not that they do (finding 08-39, now closed)",
+  "Register: 08-W24 to 08-W27 added for statements about the real Pi that had no entry (the runs on the Pi alone, the backlog limit and missing AES instructions, the tutorial's compile command and simulated runs, the lab server's start line and 'Device or resource busy')"
+ ],
+ "module": "08",
+ "by": "course-checker",
+ "when": "2026-12-31T08:11:33-05:00",
+ "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
+ "revision": "90e961a17f2c708fee37e3fcf4f178b38cfb106a",
+ "verdict": "wired checks deferred",
+ "not_checked": [
+  "08-W01: Lesson 1: ss -tln on the Pi as Mike set it up shows port 22, and which other ports are open",
+  "08-W02: Lesson 2: ip_local_port_range on the bench Pi says 32768 60999 (so on the studio Pi). ss -tn shows both ends of nc, and the client's port lies in that range",
+  "08-W03: Lesson 3: full_house paused with Ctrl-Z, then nc -v from another window: 'succeeded', although the program is stopped",
+  "08-W04: Lesson 4: two visitors at the same moment, both are served one after the other, both with descriptor 4",
+  "08-W05: Lesson 5: who_can_knock 0.0.0.0 5050, called from a real laptop. With cable and Wi-Fi at the same time both addresses get through, and 'dialled' names the one that was called",
+  "08-W06: Lesson 6: with the tunnel up, ss -tln shows 127.0.0.1:5050 on the laptop AND on the Pi; without the tunnel the laptop's call is refused",
+  "08-W07: Lesson 7: nc ended with Ctrl-D (-N) and with kill -9 after it has read everything: the server says 'finished' both times",
+  "08-W08: Lesson 8: exit in one SSH window, then ss -tan state time-wait on the Pi: note whether an entry for port 22 appears, so who hangs up first in SSH",
+  "08-W09: Lesson 9: door.hpp without the option: visitor_book can't restart. With the line back and built again within the minute it still can't, after the minute it can",
+  "08-W10: Lesson 10: one_at_a_time with the real LEDs: green while free, yellow for as long as a silent nc is connected",
+  "08-W11: Lesson 11: limit 5 seconds and a line every 3 seconds: yellow stays on without a break until the visitor leaves",
+  "08-W12: Lab, bench step 1: led_server through the tunnel from a laptop: 'led red on' lights the red LED, status, temp with the TMP102, quit",
+  "08-W13: Tutorial, step 5: button held down while somebody connects: nc prints 'The desk is closed.' and the desk hangs up",
+  "08-W14: Lesson 6 and tutorial, step 6: from a real laptop, ssh -N -L 5080:127.0.0.1:5080 pi@sentinel.local, then nc 127.0.0.1 5080 there: the greeting comes from the Pi, and the desk names 127.0.0.1 as the visitor",
+  "08-W15: Tutorial, step 3: nc on the Pi, Enter twice with a finger on the TMP102 in between: the second reading is higher",
+  "08-W16: Tutorial, step 5: rude visitor, then a polite one: green while free, yellow while busy, red comes on when the rude one is dropped, stays on DURING the next visit and goes off when that one has ended. Quiz question 12 rests on it (seen so with pretend LEDs)",
+  "08-W18: Tutorial, step 5 and quiz question 11: the button is pressed and held while a visitor sits at the desk: Enter still brings a reading",
+  "08-W19: Tutorial, step 6: temp_desk 0.0.0.0 5080 and a real laptop: readings arrive, and a second visitor from the Pi gets no greeting until the laptop is dropped after 10 seconds. Yellow stays on in between",
+  "08-W21: Lessons 5 and 6, tutorial and lab with a Windows laptop (ncat from Nmap, ssh in PowerShell) and with macOS (nc -d, ssh -L): note every difference",
+  "08-W22: Tutorial, step 5: Ctrl-C while the desk is free: the program is gone. The text promises only that green MAY stay on (it depends on the kernel version): note what the LED does, neither answer is a failure. The next start puts it right",
+  "08-W23: Lab, bench steps 2 and 3: led_server 5050 0.0.0.0 prints its warning; the laptop stays silent, 'led green on' from the Pi: green comes on about 30 seconds later. After Ctrl-C the LEDs may stay on (depends on the kernel version): note what they do",
+  "08-W24: Lessons 1 to 5 and 7 to 11: the runs on the Pi alone, in two to four SSH windows, show what the text shows: claim_port (refused between bind and listen, 'Permission denied' for port 80), free_port, full_house with backlog 0 and 1 (ss numbers) and the 18 waiting bytes, visitor_book (descriptor 4 each time, strace), who_can_knock (practice addresses differ, 'Cannot assign requested address'), nc 0.0.0.0, whose_problem fragile and sturdy, who_hangs_up (port back after about a minute, at once if the visitor hung up first), restart, one_at_a_time with knock (0 ms, then the wait; about 5 and 15 s with a limit of 5) and 0.0 %CPU in top. Times, ports and process numbers vary. Needs no wired part",
+  "08-W25: Lessons 3 and 6, claims about the Pi: the kernel cuts a backlog down to 4096 (cat /proc/sys/net/core/somaxconn), and the processor has no AES instructions (no 'aes' among the Features in /proc/cpuinfo). Needs no wired part",
+  "08-W26: Tutorial, steps 1 to 5 with NK_SIM=1 on the Pi: the g++ command of the tutorial prints nothing for the finished temp_desk.cpp, and the runs print what the text shows ('usage' for 10.0.0, 'Connection reset by peer', 'Resource temporarily unavailable' after 10 s, the red/yellow/green lines). Needs no wired part",
+  "08-W27: Lab, On the bench: lab_led_server prints 'Listening on 127.0.0.1:5050' with the real LEDs; started while temp_desk still runs it says 'Device or resource busy'"
+ ]
+}

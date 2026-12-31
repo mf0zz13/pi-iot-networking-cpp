@@ -2,119 +2,119 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "A program opens `/sys/class/thermal/thermal_zone0/temp` once. Then it calls `read` on that descriptor every second, with a 32-byte buffer. What does the second `read` give?",
+  "q": "A program reads from your keyboard. You press Ctrl-D on an empty line, and `read` returns 0. The program takes no notice and calls `read` again. What does this second call do?",
   "options": [
-   "The current temperature, freshly measured",
-   "The same six bytes as the first time",
-   "0, and no new bytes in the buffer",
-   "-1, because the sensor is still busy"
+   "It returns 0 again, without waiting",
+   "It waits for new typing",
+   "It returns -1, with a reason in errno",
+   "It returns the last line once more"
   ],
-  "answer": 2,
-  "explain": "The descriptor remembers how far you have got. The sensor file gives its few bytes in one read, then 0, like any file at its end. That is why cputemp opens the file again for every sample."
+  "answer": 1,
+  "explain": "At a keyboard, Ctrl-D ends the input once, not for good, so the next read waits for new typing. A file or a pipe that has ended would keep answering 0 (lesson 5)."
  },
  {
   "id": 2,
   "kind": "concept",
-  "q": "`buffer` is a `std::vector<char>` with 8 elements. By a mistake the program writes to `buffer[5000]`, and that address happens to lie inside another vector that is in use. What does AddressSanitizer do?",
+  "q": "A function has the plain array `char text[16];`. By a mistake it writes `text[n] = '\\0';` while `n` is 16. You run the program under Valgrind, with no other checker. What does Valgrind say about this line?",
   "options": [
-   "It says nothing about this write",
-   "It reports a write 4992 bytes past the block",
-   "It reports it when the other vector is freed",
-   "It refuses to compile the line"
+   "Nothing at all",
+   "Invalid write, 0 bytes after a block",
+   "Invalid write, on the stack of the function",
+   "Use of an uninitialised value"
   ],
   "answer": 0,
-  "explain": "ASan leaves guarded gaps around each block and stops at the first access that lands in a gap. This write jumped over the gap into memory that is in use. No report means only that no gap was touched."
+  "explain": "Valgrind keeps its notes about memory that the program asks for while running, such as the inside of a std::vector. For a plain array inside a function it sees nothing wrong. UBSan reports the index, and that is why SAN=1 uses both (lesson 6)."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "On the Pi's current system, a program adds a line to `/tmp/temps.csv` every second. What does that normally mean for the microSD card and the file?",
+  "q": "The demo `count_reads` expects a file, and you give it a folder: `./build/m01/count_reads /tmp`. Which call brings the bad news?",
   "options": [
-   "The card is written; the file survives a restart",
-   "The card is written; the file is deleted at the next start",
-   "The card is not written; the file is saved at shutdown",
-   "The card is not written; the file is gone after a restart"
+   "`open`, which returns -1",
+   "`read`, which returns 0 at once",
+   "`read`, which returns -1",
+   "None: `read` delivers the file names"
   ],
-  "answer": 3,
-  "explain": "Raspberry Pi OS normally keeps /tmp in memory. `findmnt /tmp` shows `tmpfs` if yours does. The log costs the card nothing, and it does not survive a restart."
+  "answer": 2,
+  "explain": "The run in lesson 5 shows it: open succeeded and gave a descriptor, and only read failed, with \"Is a directory\". That is why every call is checked, not only the first."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "`write(fd, data, 600)` returns 400, because the disk has just filled up. How does the program find out the reason?",
+  "q": "You compile the demo `day_average` by hand with `-fsanitize=undefined`, as in lesson 6, and start it. Half-way through, the sum gets too large for an `int`. What happens?",
   "options": [
-   "From errno, straight after this write",
-   "From the next write, which returns -1",
-   "From the count: 400 stands for a full disk",
-   "From close, which passes the reason on"
+   "UBSan reports it, and the program ends there",
+   "UBSan reports it, and the program runs on",
+   "An exception is thrown, and nobody catches it",
+   "Nothing: g++ has refused to build the program"
   ],
   "answer": 1,
-  "explain": "A short write is not a failure, so it gives no reason. The program has to offer the remaining 200 bytes. That call returns -1, and only then does errno hold the reason."
+  "explain": "The run in lesson 6 shows the runtime error and, after it, the wrong average of -1.498 C. The report does not repair the calculation or stop it. (The course's SAN=1 build is stricter: there, the first report ends the program.)"
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "You watch this line with strace. How many `write` calls does it make?\n\nstd::cerr << \"got \" << 6 << \" bytes\\n\";",
+  "q": "The finished `cputemp` from the tutorial takes two samples and logs them to a file. You record it with `strace -e trace=openat,close`. Which descriptors does `openat` return for the sensor and the log, in the order of the calls?",
   "options": [
-   "1, when the newline arrives",
-   "1, when the program ends",
-   "2, one for each piece of text",
-   "3, one for each <<"
+   "3, 4",
+   "3, 4, 3",
+   "3, 4, 3, 4",
+   "3, 3, 3, 3"
   ],
   "answer": 3,
-  "explain": "The trace in lesson 3 shows it: \"read gave me \", \"6\" and \" bytes\\n\" are three separate write(2, ...) calls. std::cerr hands over each piece at once."
+  "explain": "cputemp opens the sensor and the log anew for every sample, and closes each file before it opens the next. So 3 is the lowest free number every time (step 6 of the tutorial). Numbers that climb would show a leak."
  },
  {
   "id": 6,
   "kind": "applied",
-  "q": "This is the core of the demo `off_by_one`. You build it with AddressSanitizer and run `echo sensors | /tmp/off_by_one`. What happens?\n\nstd::vector<char> buffer(8);\nssize_t got = read(fd, buffer.data(), buffer.size());\nbuffer[got] = '\\0';\nstd::cout << \"you typed: \" << buffer.data() << \"\\n\";",
+  "q": "The demo `first_read` tells you its process id, its descriptor and how many bytes it got. It also gives you the content of the file. What does `/tmp/out.txt` hold after this command?\n\n./build/m01/first_read /tmp/fake_temp > /tmp/out.txt",
   "options": [
-   "It prints `you typed: sensors`, with no report",
-   "It prints `you typed: sensor`, with no report",
-   "ASan reports a write, 0 bytes after the block",
-   "ASan reports a read, 1 byte after the block"
+   "The content, but not the reports",
+   "The reports, but not the content",
+   "The reports and then the content",
+   "Nothing: all of it is on the screen"
   ],
-  "answer": 2,
-  "explain": "echo adds a newline, so seven letters make 8 bytes. read fills all eight places, got is 8, and the '\\0' goes to buffer[8], the very next byte after the block."
+  "answer": 0,
+  "explain": "first_read writes its reports to std::cerr and the content to descriptor 1, and > moves only standard output. So the file holds the value alone, and another program can use it (lesson 4)."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "A correct `picat` with a 4096-byte buffer copies one file of 10,000 bytes. Every `read` delivers as much as it can. Standard output accepts at most 1000 bytes per call. How many `write` calls are made?",
+  "q": "In your `picat`, the body of `write_all` is only the line below. Everything else is right. You copy a file of 12 million bytes with `./build/m01/lab_picat /usr/bin/gdb > /tmp/b`, and `/tmp` has room. What does `cmp` find when it compares the copy with the original?\n\nreturn write(fd, data, size) >= 0;",
   "options": [
-   "12",
-   "10",
-   "11",
-   "3"
+   "The copy ends after 4096 bytes",
+   "Some pieces are missing in the middle",
+   "The length is right, but bytes differ",
+   "No difference: the copy is complete"
   ],
-  "answer": 0,
-  "explain": "The reads deliver 4096, 4096 and 1808 bytes, and each piece is written out before the next read. That takes 5, 5 and 2 calls: 1000 four times and then 96, the same again, then 1000 and 808."
+  "answer": 3,
+  "explain": "An ordinary file with room takes all that each write offers, so the missing loop does not show. That is what makes short writes dangerous (lesson 5). The lab has a test that shortens the writes on purpose, and there this version loses data."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "`a.txt` and `b.txt` exist. What does the finished `picat` from the lab do with this command?\n\npicat a.txt -- b.txt",
+  "q": "The Pi's sensor file holds a text such as `48212`. You give the finished `cputemp` from the tutorial another file as its sensor. That one holds `48.212` and a newline. What do you get?",
   "options": [
-   "Copies both files, exit code 0",
-   "Prints only the usage line, exit code 2",
-   "Copies a.txt, then the usage line, exit code 2",
-   "Copies both, reports `--` as missing, exit code 1"
+   "`sample 1: 48.212 C`",
+   "`sample 1: 0.048 C`",
+   "The error `not a whole number`",
+   "The error `Invalid argument`"
   ],
-  "answer": 1,
-  "explain": "Requirement 9: any argument that starts with - and is longer than one character is refused, and `--` is included. The check comes before any copying, so not even a.txt appears."
+  "answer": 2,
+  "explain": "std::from_chars stops at the dot, after a good 48. cputemp then checks that nothing is left over, and refuses the text. Without that check it would report 0.048 C (steps 3 and 4 of the tutorial)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "In the tutorial's `append_line`, the `write` to the log takes only half of the line. What does `cputemp` do?",
+  "q": "You type `SAN=1 ./check.sh 01` on your Pi 4B, with the system from lesson 1. How does the script look for hidden mistakes in your lab?",
   "options": [
-   "It writes the rest with another call to write",
-   "It goes on, and the next sample starts a new line",
-   "It says that the line was cut short, and stops",
-   "It cuts the half line off the file and tries again"
+   "ASan and UBSan are both compiled in",
+   "UBSan is compiled in, Valgrind runs it",
+   "ASan is compiled in, Valgrind runs it",
+   "Valgrind runs it, nothing is compiled in"
   ],
-  "answer": 2,
-  "explain": "append_line treats a short write as a failure: it prints \"line was cut short\" and returns false, and main returns 1. For one short log line that is good enough. picat has to carry on writing instead."
+  "answer": 1,
+  "explain": "ASan cannot start on this kernel. So the course builds the lab with UBSan, for sums and array indexes, and runs it under Valgrind, for memory from new (lesson 6; step 6 of the tutorial does the same by hand)."
  },
  {
   "id": 10,
@@ -132,27 +132,27 @@
  {
   "id": 11,
   "kind": "course",
-  "q": "You run `./cputemp 2 /tmp/temps.csv` on the Pi. What does each line of the file hold?",
+  "q": "In step 5 of the tutorial, `cputemp` adds a line to `/tmp/temps.csv` every second. You let it run for an hour on the Pi, with the system from lesson 1. When does this log write to the microSD card?",
   "options": [
-   "Seconds since 1970, then thousandths of a degree",
-   "The number of the sample, then thousandths of a degree",
-   "Date and time, then degrees Celsius",
-   "The number of the sample, then degrees Celsius"
+   "With every line",
+   "Every few seconds",
+   "At no time",
+   "When the program ends"
   ],
-  "answer": 1,
-  "explain": "A line looks like 1,48212. The numbering starts at 1 again in every run, and the value is the sensor's own whole number. Only the screen shows degrees Celsius."
+  "answer": 2,
+  "explain": "On this system /tmp is a tmpfs: it is kept in memory, and findmnt /tmp shows it. The card is spared, and the log is gone after a restart (lesson 2, and step 5 of the tutorial)."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "In the lab you follow the suggested path and have finished TODOs 1 to 4, but not 5 and 6. What can your `picat` do now?",
+  "q": "You built the module in lesson 3. Now you have finished your `picat`, and `./check.sh 01` ends with `14/14 passed`. Straight after that you start `./build/m01/lab_picat` by hand. Which version runs?",
   "options": [
-   "Copy one named file, but not several",
-   "Copy named files, but not refuse options",
-   "Nothing yet: every test still fails",
-   "Copy standard input, but no named files"
+   "The finished one, as the tests have just built it",
+   "The reference solution, not your own work",
+   "None: the script removes what it has built",
+   "The old one, from your last `cmake --build`"
   ],
   "answer": 3,
-  "explain": "TODO 4 calls copy_one for every name, and its line for `-` was given, so standard input works. Opening a named file is TODO 5. At this point 3 of the 14 tests pass."
+  "explain": "check.sh builds in a folder of its own and leaves build/m01 as it was. Repeat cmake --build build/m01 -j2 before you try the program by hand (lesson 3, and \"Suggested path\" in the lab)."
  }
 ]

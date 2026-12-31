@@ -1,0 +1,168 @@
+{
+ "module": "08",
+ "gate": "ready",
+ "passed": true,
+ "hardware_verified": false,
+ "revision": "211d919f6f34c1698d4c0660287dab20b8632680",
+ "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
+ "when": "2026-12-31T08:22:26-05:00",
+ "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
+ "checks": [
+  {
+   "check": "files, starter fails, solution passes",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "solution under the memory checkers",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no files outside this module",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no compiled programs in git",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no private keys or tokens",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no unfinished text",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the visuals passed in a browser, as they are now",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is committed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence can be read",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "the evidence is in the commit",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student luna: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student luna: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: lab passed",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "student haiku: quiz 10 of 12 or better",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "a student passed the new task",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "blind quiz 6 of 12 or less",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "findings file is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no open blocker or major finding",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "ordinary tests passed on the bench Pi",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "register of wired checks is valid",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "every promise about the real Pi is in the register",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "no known failure on the hardware",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "wired checks done",
+   "ok": false,
+   "state": "deferred",
+   "detail": "25 wait for the wired bench: 08-W01, 08-W02, 08-W03, 08-W04, 08-W05, 08-W06, 08-W07, 08-W08, 08-W09, 08-W10, 08-W11, 08-W12, 08-W13, 08-W14, 08-W15, 08-W16, 08-W18, 08-W19, 08-W21, 08-W22, 08-W23, 08-W24, 08-W25, 08-W26, 08-W27"
+  },
+  {
+   "check": "bench verdict by a checker",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "everything is still committed at the end",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  },
+  {
+   "check": "nothing changed while the gate ran",
+   "ok": true,
+   "state": "ok",
+   "detail": ""
+  }
+ ]
+}

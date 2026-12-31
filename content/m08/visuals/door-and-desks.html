@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Door and desks</title>
+  <style>
+    :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+
+    html {
+      color-scheme: light dark;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 1px 0;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 18px;
+      letter-spacing: -0.015em;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    .sim-label {
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 16px;
+      color: var(--soft);
+    }
+
+    .badge {
+      min-width: 74px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 16px;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .choice-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 44px;
+      padding: 5px 6px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 16px;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .choice-check {
+      width: 12px;
+      flex: 0 0 12px;
+      text-align: center;
+      visibility: hidden;
+    }
+
+    .choice-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .choice-btn[aria-pressed="true"] .choice-check {
+      visibility: visible;
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .zone {
+      border-radius: 6px;
+    }
+
+    .zone-kernel {
+      background: var(--field);
+      border: 1px solid var(--line);
+      padding: 7px 9px 8px;
+    }
+
+    .zone-program {
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      padding: 6px 8px 7px;
+    }
+
+    .zone-heading {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 16px;
+      color: var(--ink);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .queue-row {
+      align-items: center;
+    }
+
+    .queue-first {
+      grid-column: 1;
+      justify-self: end;
+      padding-right: 4px;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 16px;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+
+    .fd-col {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .fd-num {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .slot {
+      position: relative;
+      width: 100%;
+      height: 44px;
+    }
+
+    .slot-empty {
+      position: absolute;
+      inset: 0;
+      border: 1px dashed var(--soft);
+      border-radius: 4px;
+      background: transparent;
+    }
+
+    .card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 15px;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .card.door {
+      border: 2px solid var(--blue);
+    }
+
+    .fields {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 16px;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+
+    .field-value {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 16px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .flight-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .status {
+      min-height: 69px;
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--field);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 17px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      min-height: 44px;
+      padding: 0 4px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 18px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      .choice-btn[aria-pressed="false"]:hover,
+      .ctrl-btn:not(:disabled):hover {
+        background: var(--field);
+      }
+    }
+
+    @media (min-width: 520px) {
+      .app {
+        padding: 10px 14px;
+        gap: 12px;
+      }
+
+      .title {
+        font-size: 17px;
+        line-height: 22px;
+        letter-spacing: 0;
+      }
+
+      .header-meta {
+        gap: 10px;
+      }
+
+      .sim-label,
+      .badge {
+        font-size: 14px;
+        line-height: 18px;
+      }
+
+      .badge {
+        min-width: 86px;
+      }
+
+      .choices {
+        gap: 10px;
+      }
+
+      .choice-btn {
+        min-height: 46px;
+        gap: 4px;
+        padding: 6px 12px;
+        font-size: 14px;
+        line-height: 18px;
+      }
+
+      .choice-check {
+        width: 14px;
+        flex: 0 0 14px;
+      }
+
+      .stage {
+        gap: 12px;
+      }
+
+      .zone-kernel {
+        padding: 11px 13px 12px;
+      }
+
+      .zone-program {
+        padding: 10px 12px 11px;
+      }
+
+      .zone-heading {
+        margin-bottom: 8px;
+        font-size: 14px;
+        line-height: 18px;
+      }
+
+      .card-grid {
+        gap: 12px;
+      }
+
+      .queue-first {
+        padding-right: 8px;
+        font-size: 14px;
+        line-height: 18px;
+      }
+
+      .fd-col {
+        gap: 4px;
+      }
+
+      .fd-num {
+        font-size: 15px;
+        line-height: 18px;
+      }
+
+      .slot {
+        height: 52px;
+      }
+
+      .card {
+        padding: 4px 8px;
+        font-size: 14px;
+        line-height: 18px;
+        letter-spacing: 0;
+      }
+
+      .fields {
+        margin-top: 12px;
+        grid-template-columns: 1.09fr 0.95fr 1.18fr;
+        gap: 6px;
+      }
+
+      .field {
+        min-height: 34px;
+        padding: 6px;
+        letter-spacing: -0.02em;
+      }
+
+      .field-label,
+      .field-value {
+        font-size: 14px;
+        line-height: 18px;
+      }
+
+      .status {
+        min-height: 58px;
+        padding: 8px 12px;
+        font-size: 14px;
+        line-height: 20px;
+      }
+
+      .controls {
+        gap: 10px;
+      }
+
+      .ctrl-btn {
+        min-height: 46px;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .fields {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field {
+        padding: 6px 10px;
+        letter-spacing: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1 class="title">Door and desks</h1>
+      <div class="header-meta">
+        <span class="sim-label">Simulation</span>
+        <span class="badge" id="step-badge">Ready</span>
+      </div>
+    </header>
+
+    <div class="choices">
+      <button type="button" class="choice-btn" data-choice="hangup" aria-pressed="true">
+        <span class="choice-check" aria-hidden="true">✓</span>
+        <span class="choice-label">hang up after each</span>
+      </button>
+      <button type="button" class="choice-btn" data-choice="stay" aria-pressed="false">
+        <span class="choice-check" aria-hidden="true">✓</span>
+        <span class="choice-label">all three stay</span>
+      </button>
+    </div>
+
+    <div class="stage" id="stage">
+      <section class="zone zone-kernel" aria-labelledby="kernel-heading">
+        <h2 class="zone-heading" id="kernel-heading">The kernel: the queue at port 5050</h2>
+        <div class="card-grid queue-row">
+          <div class="queue-first">first</div>
+          <div class="slot" data-queue-slot="0"><div class="slot-empty" aria-hidden="true"></div><div class="card">:45486</div></div>
+          <div class="slot" data-queue-slot="1"><div class="slot-empty" aria-hidden="true"></div><div class="card">:45492</div></div>
+          <div class="slot" data-queue-slot="2"><div class="slot-empty" aria-hidden="true"></div><div class="card">:45508</div></div>
+        </div>
+      </section>
+
+      <section class="zone zone-program" aria-labelledby="program-heading">
+        <h2 class="zone-heading" id="program-heading">Your program: its descriptors</h2>
+        <div class="card-grid fd-grid">
+          <div class="fd-col">
+            <div class="fd-num">3</div>
+            <div class="slot" data-door-slot><div class="slot-empty" aria-hidden="true"></div><div class="card door">the door</div></div>
+          </div>
+          <div class="fd-col">
+            <div class="fd-num">4</div>
+            <div class="slot" data-desk-slot="0"><div class="slot-empty" aria-hidden="true"></div></div>
+          </div>
+          <div class="fd-col">
+            <div class="fd-num">5</div>
+            <div class="slot" data-desk-slot="1"><div class="slot-empty" aria-hidden="true"></div></div>
+          </div>
+          <div class="fd-col">
+            <div class="fd-num">6</div>
+            <div class="slot" data-desk-slot="2"><div class="slot-empty" aria-hidden="true"></div></div>
+          </div>
+        </div>
+
+        <div class="fields">
+          <div class="field">
+            <span class="field-label">accept4 returned</span>
+            <span class="field-value" id="val-accepted">-</span>
+          </div>
+          <div class="field">
+            <span class="field-label">sockets in use</span>
+            <span class="field-value" id="val-in-use">1</span>
+          </div>
+          <div class="field">
+            <span class="field-label">hung up on</span>
+            <span class="field-value" id="val-hung-up">nobody</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+    </div>
+
+    <div class="status" id="status" aria-live="polite">Three visitors are waiting. The program has one socket, the door, and it is descriptor 3.</div>
+
+    <div class="controls">
+      <button type="button" class="ctrl-btn" data-control="play">Play</button>
+      <button type="button" class="ctrl-btn" data-control="pause" disabled>Pause</button>
+      <button type="button" class="ctrl-btn" data-control="step">Step</button>
+      <button type="button" class="ctrl-btn" data-control="reset">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const INITIAL_STATE = {
+        queue: [':45486', ':45492', ':45508'],
+        desks: [null, null, null],
+        accepted: '-',
+        inUse: '1',
+        hungUp: 'nobody',
+        status: 'Three visitors are waiting. The program has one socket, the door, and it is descriptor 3.'
+      };
+
+      const SCENARIOS = {
+        hangup: [
+          {
+            queue: [':45492', ':45508'],
+            desks: [':45486', null, null],
+            accepted: '4',
+            inUse: '2',
+            hungUp: 'nobody',
+            status: 'accept4 calls in the first one and returns a new descriptor. 4 is the lowest free number.',
+            pause: 2500,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 0, kind: 'drop', duration: 1300, delay: 0 },
+              { zone: 'queue', from: 1, toZone: 'queue', to: 0, kind: 'slide', duration: 1100, delay: 460 },
+              { zone: 'queue', from: 2, toZone: 'queue', to: 1, kind: 'slide', duration: 1100, delay: 460 }
+            ]
+          },
+          {
+            queue: [':45492', ':45508'],
+            desks: [null, null, null],
+            accepted: '4',
+            inUse: '1',
+            hungUp: ':45486',
+            status: 'The closing brace of the loop hangs up. 4 is free again. The door is still 3.',
+            pause: 3500,
+            moves: [
+              { zone: 'desk', from: 0, kind: 'fade', duration: 1100, delay: 0 }
+            ]
+          },
+          {
+            queue: [':45508'],
+            desks: [':45492', null, null],
+            accepted: '4',
+            inUse: '2',
+            hungUp: ':45486',
+            status: 'The next round. The lowest free number is 4 once more.',
+            pause: 2500,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 0, kind: 'drop', duration: 1300, delay: 0 },
+              { zone: 'queue', from: 1, toZone: 'queue', to: 0, kind: 'slide', duration: 1100, delay: 460 }
+            ]
+          },
+          {
+            queue: [':45508'],
+            desks: [null, null, null],
+            accepted: '4',
+            inUse: '1',
+            hungUp: ':45492',
+            status: 'The brace again, and 4 is free.',
+            pause: 2500,
+            moves: [
+              { zone: 'desk', from: 0, kind: 'fade', duration: 1100, delay: 0 }
+            ]
+          },
+          {
+            queue: [],
+            desks: [':45508', null, null],
+            accepted: '4',
+            inUse: '2',
+            hungUp: ':45492',
+            status: 'The third visitor gets 4 as well.',
+            pause: 2500,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 0, kind: 'drop', duration: 1300, delay: 0 }
+            ]
+          },
+          {
+            queue: [],
+            desks: [null, null, null],
+            accepted: '4',
+            inUse: '1',
+            hungUp: ':45508',
+            status: 'Three visitors, and each of them was 4. They used the same number, but never the same socket.',
+            pause: 0,
+            moves: [
+              { zone: 'desk', from: 0, kind: 'fade', duration: 1100, delay: 0 }
+            ]
+          }
+        ],
+        stay: [
+          {
+            queue: [':45492', ':45508'],
+            desks: [':45486', null, null],
+            accepted: '4',
+            inUse: '2',
+            hungUp: 'nobody',
+            status: 'accept4 calls in the first one and returns a new descriptor. 4 is the lowest free number.',
+            pause: 2500,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 0, kind: 'drop', duration: 1300, delay: 0 },
+              { zone: 'queue', from: 1, toZone: 'queue', to: 0, kind: 'slide', duration: 1100, delay: 460 },
+              { zone: 'queue', from: 2, toZone: 'queue', to: 1, kind: 'slide', duration: 1100, delay: 460 }
+            ]
+          },
+          {
+            queue: [':45508'],
+            desks: [':45486', ':45492', null],
+            accepted: '5',
+            inUse: '3',
+            hungUp: 'nobody',
+            status: 'The first one is still here, so 4 is taken. The next free number is 5.',
+            pause: 3500,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 1, kind: 'corridor', duration: 1300, delay: 0 },
+              { zone: 'queue', from: 1, toZone: 'queue', to: 0, kind: 'slide', duration: 1100, delay: 460 }
+            ]
+          },
+          {
+            queue: [],
+            desks: [':45486', ':45492', ':45508'],
+            accepted: '6',
+            inUse: '4',
+            hungUp: 'nobody',
+            status: 'Three conversations and the door: four sockets. All of them have port 5050 on our side, and only 3 is the door.',
+            pause: 0,
+            moves: [
+              { zone: 'queue', from: 0, toZone: 'desk', to: 2, kind: 'corridor', duration: 1300, delay: 0 }
+            ]
+          }
+        ]
+      };
+
+      const badgeEl = document.getElementById('step-badge');
+      const flightLayer = document.getElementById('flight-layer');
+      const acceptedEl = document.getElementById('val-accepted');
+      const inUseEl = document.getElementById('val-in-use');
+      const hungUpEl = document.getElementById('val-hung-up');
+      const statusEl = document.getElementById('status');
+      const choiceBtns = Array.from(document.querySelectorAll('[data-choice]'));
+      const playBtn = document.querySelector('[data-control="play"]');
+      const pauseBtn = document.querySelector('[data-control="pause"]');
+      const stepBtn = document.querySelector('[data-control="step"]');
+      const resetBtn = document.querySelector('[data-control="reset"]');
+      const queueSlots = [0, 1, 2].map((i) => document.querySelector('[data-queue-slot="' + i + '"]'));
+      const deskSlots = [0, 1, 2].map((i) => document.querySelector('[data-desk-slot="' + i + '"]'));
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      let choice = 'hangup';
+      let step = 0;
+      let isPlaying = false;
+      let isAnimating = false;
+      let pendingStep = null;
+      let activeAnimations = [];
+      let pauseTimer = null;
+      let runToken = 0;
+      let lastWidth = window.innerWidth;
+
+      function getSlot(zone, index) {
+        return zone === 'queue' ? queueSlots[index] : deskSlots[index];
+      }
+
+      function setSlotCard(slot, label) {
+        const existing = slot.querySelector('.card');
+        if (!label) {
+          if (existing) existing.remove();
+          return;
+        }
+        if (existing) {
+          if (existing.textContent !== label) existing.textContent = label;
+          return;
+        }
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.textContent = label;
+        slot.appendChild(card);
+      }
+
+      function updateButtons() {
+        const total = SCENARIOS[choice].length;
+        const atEnd = step >= total;
+        playBtn.disabled = atEnd || isPlaying;
+        pauseBtn.disabled = atEnd || !isPlaying;
+        // Nothing follows the last movement, so Step is over as soon as that one begins.
+        stepBtn.disabled = atEnd || (isAnimating && pendingStep >= total);
+        resetBtn.disabled = false;
+      }
+
+      function renderState(choiceKey, stepNum) {
+        const steps = SCENARIOS[choiceKey];
+        const total = steps.length;
+        const state = stepNum === 0 ? INITIAL_STATE : steps[stepNum - 1];
+
+        for (const btn of choiceBtns) {
+          btn.setAttribute('aria-pressed', btn.dataset.choice === choiceKey ? 'true' : 'false');
+        }
+
+        for (let i = 0; i < 3; i += 1) {
+          setSlotCard(queueSlots[i], state.queue[i] || null);
+          setSlotCard(deskSlots[i], state.desks[i] || null);
+        }
+
+        badgeEl.textContent = stepNum === 0 ? 'Ready' : 'Step ' + stepNum + ' of ' + total;
+        acceptedEl.textContent = state.accepted;
+        inUseEl.textContent = state.inUse;
+        hungUpEl.textContent = state.hungUp;
+        if (statusEl.textContent !== state.status) {
+          statusEl.textContent = state.status;
+        }
+        updateButtons();
+      }
+
+      function clearTimer() {
+        if (pauseTimer !== null) {
+          clearTimeout(pauseTimer);
+          pauseTimer = null;
+        }
+      }
+
+      function clearFlight() {
+        for (const anim of activeAnimations) {
+          anim.cancel();
+        }
+        activeAnimations = [];
+        flightLayer.innerHTML = '';
+      }
+
+      // Solves CSS cubic-bezier(0.42, 0, 0.58, 1) so the curved corridor path matches ease-in-out timing.
+      function cubicEaseInOut(u) {
+        if (u <= 0) return 0;
+        if (u >= 1) return 1;
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 16; i += 1) {
+          const m = (lo + hi) / 2;
+          const omt = 1 - m;
+          const x = 3 * omt * omt * m * 0.42 + 3 * omt * m * m * 0.58 + m * m * m;
+          if (x < u) lo = m;
+          else hi = m;
+        }
+        const p = (lo + hi) / 2;
+        const omp = 1 - p;
+        return 3 * omp * p * p + p * p * p;
+      }
+
+      // Routes diagonal moves through the gap between rows so flying cards never cross occupied cards.
+      function buildCorridorKeyframes(dx, dy, fromRect, toRect) {
+        const samples = 36;
+        const clearance = toRect.top - fromRect.bottom;
+        const slack = (clearance - fromRect.height) / 2;
+        const frames = [];
+
+        if (slack <= 2) {
+          for (let i = 0; i <= samples; i += 1) {
+            const u = i / samples;
+            const s = cubicEaseInOut(u);
+            frames.push({ offset: u, transform: 'translate(' + (dx * s) + 'px, ' + (dy * s) + 'px)' });
+          }
+          return frames;
+        }
+
+        const midY = dy / 2;
+        const dir = Math.sign(dx) || 1;
+        const r = Math.max(0, Math.min(10, slack - 1, Math.abs(dx) / 4));
+        const l1 = midY - r;
+        const arc = (Math.PI / 2) * r;
+        const l2 = Math.abs(dx) - 2 * r;
+        const l3 = (dy - midY) - r;
+        const total = l1 + arc + l2 + arc + l3;
+
+        function pointAt(d) {
+          if (d <= 0) return { x: 0, y: 0 };
+          if (d >= total) return { x: dx, y: dy };
+          if (d <= l1) return { x: 0, y: d };
+          if (d <= l1 + arc) {
+            const a = (d - l1) / r;
+            return { x: dir * (r - r * Math.cos(a)), y: (midY - r) + r * Math.sin(a) };
+          }
+          if (d <= l1 + arc + l2) {
+            return { x: dir * (r + (d - l1 - arc)), y: midY };
+          }
+          if (d <= l1 + arc + l2 + arc) {
+            const a = (d - l1 - arc - l2) / r;
+            return { x: dx - dir * r + dir * r * Math.sin(a), y: midY + r - r * Math.cos(a) };
+          }
+          return { x: dx, y: midY + r + (d - l1 - arc - l2 - arc) };
+        }
+
+        for (let i = 0; i <= samples; i += 1) {
+          const u = i / samples;
+          const pt = pointAt(cubicEaseInOut(u) * total);
+          frames.push({ offset: u, transform: 'translate(' + pt.x + 'px, ' + pt.y + 'px)' });
+        }
+        return frames;
+      }
+
+      function scheduleNextAfter(currentStep) {
+        clearTimer();
+        const steps = SCENARIOS[choice];
+        if (currentStep >= steps.length) {
+          isPlaying = false;
+          updateButtons();
+          return;
+        }
+        const waitMs = steps[currentStep - 1].pause;
+        const myToken = runToken;
+        pauseTimer = setTimeout(() => {
+          if (myToken !== runToken || !isPlaying) return;
+          pauseTimer = null;
+          startStep(currentStep + 1);
+        }, waitMs);
+      }
+
+      function finalizeStep(targetStep) {
+        clearFlight();
+        step = targetStep;
+        pendingStep = null;
+        isAnimating = false;
+        if (step >= SCENARIOS[choice].length) {
+          isPlaying = false;
+        }
+        renderState(choice, step);
+        if (isPlaying) {
+          scheduleNextAfter(step);
+        }
+      }
+
+      function finishCurrentMovement() {
+        if (!isAnimating || pendingStep === null) return;
+        runToken += 1;
+        finalizeStep(pendingStep);
+      }
+
+      function startStep(targetStep) {
+        const steps = SCENARIOS[choice];
+        if (targetStep < 1 || targetStep > steps.length) return;
+
+        if (reducedMotion.matches) {
+          step = targetStep;
+          pendingStep = null;
+          isAnimating = false;
+          if (step >= steps.length) isPlaying = false;
+          renderState(choice, step);
+          if (isPlaying) scheduleNextAfter(step);
+          return;
+        }
+
+        const event = steps[targetStep - 1];
+        const layerRect = flightLayer.getBoundingClientRect();
+        const prepared = [];
+
+        for (const move of event.moves) {
+          const fromSlot = getSlot(move.zone, move.from);
+          const original = fromSlot.querySelector('.card');
+          if (!original) continue;
+          const fromRect = fromSlot.getBoundingClientRect();
+          const toRect = move.kind === 'fade' ? fromRect : getSlot(move.toZone, move.to).getBoundingClientRect();
+          const clone = original.cloneNode(true);
+          clone.style.position = 'absolute';
+          clone.style.left = (fromRect.left - layerRect.left) + 'px';
+          clone.style.top = (fromRect.top - layerRect.top) + 'px';
+          clone.style.width = fromRect.width + 'px';
+          clone.style.height = fromRect.height + 'px';
+          clone.style.margin = '0';
+          clone.style.zIndex = move.kind === 'slide' ? '1' : '2';
+          prepared.push({ move, original, clone, fromRect, toRect });
+        }
+
+        pendingStep = targetStep;
+        isAnimating = true;
+        const myToken = ++runToken;
+        updateButtons();
+
+        const anims = [];
+        for (const item of prepared) {
+          item.original.remove();
+          flightLayer.appendChild(item.clone);
+          const { move, clone, fromRect, toRect } = item;
+          let anim;
+          if (move.kind === 'fade') {
+            anim = clone.animate(
+              [{ opacity: 1 }, { opacity: 0 }],
+              { duration: move.duration, delay: move.delay, easing: 'ease-in-out', fill: 'both' }
+            );
+          } else if (move.kind === 'corridor') {
+            const dx = toRect.left - fromRect.left;
+            const dy = toRect.top - fromRect.top;
+            const frames = buildCorridorKeyframes(dx, dy, fromRect, toRect);
+            anim = clone.animate(frames, {
+              duration: move.duration,
+              delay: move.delay,
+              easing: 'linear',
+              fill: 'both'
+            });
+          } else {
+            const dx = toRect.left - fromRect.left;
+            const dy = toRect.top - fromRect.top;
+            anim = clone.animate(
+              [
+                { transform: 'translate(0px, 0px)' },
+                { transform: 'translate(' + dx + 'px, ' + dy + 'px)' }
+              ],
+              { duration: move.duration, delay: move.delay, easing: 'ease-in-out', fill: 'both' }
+            );
+          }
+          anims.push(anim);
+        }
+
+        activeAnimations = anims;
+        Promise.all(anims.map((anim) => anim.finished))
+          .then(() => {
+            if (myToken !== runToken) return;
+            finalizeStep(targetStep);
+          })
+          .catch(() => {});
+      }
+
+      function cancelAll() {
+        runToken += 1;
+        clearTimer();
+        clearFlight();
+        isPlaying = false;
+        isAnimating = false;
+        pendingStep = null;
+      }
+
+      playBtn.addEventListener('click', () => {
+        if (isPlaying || step >= SCENARIOS[choice].length) return;
+        isPlaying = true;
+        updateButtons();
+        if (!isAnimating) {
+          startStep(step + 1);
+        }
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (!isPlaying) return;
+        isPlaying = false;
+        clearTimer();
+        if (isAnimating) {
+          finishCurrentMovement();
+        } else {
+          runToken += 1;
+          updateButtons();
+        }
+      });
+
+      stepBtn.addEventListener('click', () => {
+        if (step >= SCENARIOS[choice].length) return;
+        isPlaying = false;
+        clearTimer();
+        if (isAnimating) {
+          finishCurrentMovement();
+        } else {
+          runToken += 1;
+        }
+        if (step < SCENARIOS[choice].length) {
+          startStep(step + 1);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        cancelAll();
+        step = 0;
+        renderState(choice, 0);
+      });
+
+      for (const btn of choiceBtns) {
+        btn.addEventListener('click', () => {
+          const nextChoice = btn.dataset.choice;
+          if (!SCENARIOS[nextChoice]) return;
+          cancelAll();
+          choice = nextChoice;
+          step = 0;
+          renderState(choice, 0);
+        });
+      }
+
+      // Ignore height-only resizes caused by mobile browsers hiding the address bar.
+      window.addEventListener('resize', () => {
+        const width = window.innerWidth;
+        if (width === lastWidth) return;
+        lastWidth = width;
+        if (isAnimating) {
+          finishCurrentMovement();
+        }
+      });
+
+      renderState(choice, step);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The router's book</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0);color-scheme:light dark;--card-h:65px;--card-w:none}
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .visual {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3px 3px 4px;
+  }
+
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+
+  .top h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .top-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .sim-label {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .step-badge {
+    min-width: 76px;
+    text-align: right;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .zone {
+    border-radius: 6px;
+    padding: 3px 2px;
+  }
+
+  .zone-house,
+  .zone-internet {
+    background: var(--field);
+    border: 1px solid var(--line);
+  }
+
+  .zone-house {
+    margin-bottom: 4px;
+  }
+
+  .zone-internet {
+    margin-bottom: 4px;
+  }
+
+  .zone-router {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+  }
+
+  .zone h2 {
+    margin: 0 0 2px;
+    padding: 0 2px;
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .node {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 2px;
+  }
+
+  .node-name {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 1px;
+    white-space: nowrap;
+  }
+
+  .slot {
+    width: 100%;
+    max-width: var(--card-w);
+    height: var(--card-h);
+    margin: 0 auto;
+    border: 1px dashed var(--soft);
+    border-radius: 4px;
+    background: transparent;
+  }
+
+  .slot.is-filled {
+    border: 0;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .card.is-wrong {
+    border-color: var(--red);
+    border-style: dashed;
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--red) 15%, var(--bg)) 0 6px,
+      var(--bg) 6px 12px
+    );
+  }
+
+  .card-line {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card-label {
+    font-size: 13px;
+    line-height: 14px;
+    font-weight: 400;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .card-val {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .card-val.is-changed {
+    color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 14%, var(--bg));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 35%, transparent);
+    border-radius: 3px;
+    padding: 0 2px;
+    margin: 0 -2px;
+  }
+
+  .book-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3px;
+    border: 2px solid transparent;
+    padding: 0 1px;
+    margin-bottom: 1px;
+  }
+
+  .book-th {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 600;
+    color: var(--soft);
+    padding: 0 2px;
+  }
+
+  .book-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3px;
+    border: 2px solid transparent;
+    border-radius: 5px;
+    padding: 1px;
+  }
+
+  .book-row.is-match {
+    border-color: var(--green);
+    background: color-mix(in srgb, var(--green) 10%, var(--bg));
+  }
+
+  .book-cell {
+    height: 19px;
+    padding: 1px 2px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+  }
+
+  .book-cell.is-empty {
+    border: 1px dashed var(--soft);
+    background: transparent;
+  }
+
+  .book-row.is-match .book-cell {
+    border-color: color-mix(in srgb, var(--green) 50%, var(--line));
+  }
+
+  .router-area {
+    margin-top: 2px;
+  }
+
+  .router-label {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 600;
+    color: var(--soft);
+    text-align: center;
+    margin-bottom: 1px;
+  }
+
+  /* Match the width of the device card slots in zones 1 and 3 on 324-519 px screens. */
+  .router-card-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(50% - 7px) minmax(0, 1fr);
+    gap: 4px;
+    align-items: center;
+  }
+
+  .thrown-away {
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 700;
+    color: var(--red);
+    text-align: left;
+    padding-left: 1px;
+    visibility: hidden;
+  }
+
+  .thrown-away.is-visible {
+    visibility: visible;
+  }
+
+  .house-border {
+    border: 0;
+    border-top: 2px dashed var(--soft);
+    margin: 5px 0;
+  }
+
+  .flight-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .status {
+    margin: 0 0 4px;
+    padding: 4px 6px;
+    min-height: 58px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--ink);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .controls button {
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .controls button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .controls button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 520px) {
+    :root {
+      --card-h: 58px;
+      --card-w: 225px;
+    }
+
+    .visual {
+      padding: 10px 10px;
+    }
+
+    .top {
+      margin-bottom: 10px;
+    }
+
+    .top h1 {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .zone {
+      padding: 10px;
+    }
+
+    .zone-house,
+    .zone-internet {
+      margin-bottom: 10px;
+    }
+
+    .zone h2 {
+      font-size: 14px;
+      line-height: 18px;
+      padding: 0;
+      margin-bottom: 8px;
+    }
+
+    .pair {
+      gap: 12px;
+    }
+
+    .node {
+      padding: 8px;
+      border-radius: 6px;
+    }
+
+    .node-name {
+      font-size: 14px;
+      line-height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .card {
+      padding: 7px 10px;
+      gap: 3px;
+    }
+
+    .card-line {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .card-label,
+    .card-val {
+      font-size: 14px;
+      line-height: 19px;
+      letter-spacing: normal;
+    }
+
+    .card-val.is-changed {
+      padding: 1px 4px;
+      margin: -1px -4px;
+    }
+
+    .book-head {
+      gap: 4px;
+      padding: 0 2px;
+      margin-bottom: 4px;
+    }
+
+    .book-th {
+      font-size: 14px;
+      line-height: 18px;
+      padding: 0 4px;
+    }
+
+    .book-row {
+      gap: 4px;
+      padding: 2px;
+    }
+
+    .book-cell {
+      height: 29px;
+      padding: 4px;
+      font-size: 14px;
+      line-height: 19px;
+      letter-spacing: normal;
+    }
+
+    .router-area {
+      margin-top: 10px;
+    }
+
+    .router-label {
+      font-size: 14px;
+      line-height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .router-card-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .router-spacer {
+      display: none;
+    }
+
+    .thrown-away {
+      font-size: 14px;
+      line-height: 18px;
+      min-height: 18px;
+      white-space: nowrap;
+      text-align: center;
+      padding: 0;
+    }
+
+    .house-border {
+      margin: 10px 0;
+    }
+
+    .status {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      min-height: 58px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .controls {
+      gap: 8px;
+    }
+  }
+
+  /* Switch table and card side by side once both fit cleanly at 14 px. */
+  @media (min-width: 620px) {
+    :root {
+      --card-w: 228px;
+    }
+
+    .router-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--card-w);
+      gap: 14px;
+      align-items: center;
+    }
+
+    .router-area {
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 700px) {
+    :root {
+      --card-w: 256px;
+    }
+
+    .zone {
+      padding: 12px 14px;
+    }
+
+    .pair {
+      gap: 16px;
+    }
+
+    .router-layout {
+      gap: 20px;
+    }
+
+    .status {
+      padding: 9px 14px;
+      min-height: 60px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0s !important;
+      transition-duration: 0s !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="visual">
+  <header class="top">
+    <h1>The router's book</h1>
+    <div class="top-meta">
+      <span class="sim-label">Simulation</span>
+      <span class="step-badge" id="step-badge">Ready</span>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="zone zone-house" aria-labelledby="heading-house">
+      <h2 id="heading-house">Your house</h2>
+      <div class="pair">
+        <div class="node">
+          <div class="node-name">the Pi</div>
+          <div class="slot" id="slot-pi"></div>
+        </div>
+        <div class="node">
+          <div class="node-name">laptop</div>
+          <div class="slot" id="slot-laptop"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="zone zone-router" aria-labelledby="heading-router">
+      <h2 id="heading-router">The router's book</h2>
+      <div class="router-layout">
+        <div class="book" role="table" aria-label="The router's book">
+          <div role="rowgroup">
+            <div class="book-head" role="row">
+              <div class="book-th" role="columnheader">inside</div>
+              <div class="book-th" role="columnheader">outside</div>
+            </div>
+          </div>
+          <div role="rowgroup">
+            <div class="book-row" id="book-row-1" role="row">
+              <div class="book-cell is-empty" id="cell-1-in" role="cell"><span class="sr-only">empty</span></div>
+              <div class="book-cell is-empty" id="cell-1-out" role="cell"><span class="sr-only">empty</span></div>
+            </div>
+            <div class="book-row" id="book-row-2" role="row">
+              <div class="book-cell is-empty" id="cell-2-in" role="cell"><span class="sr-only">empty</span></div>
+              <div class="book-cell is-empty" id="cell-2-out" role="cell"><span class="sr-only">empty</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="router-area">
+          <div class="router-label">at the router</div>
+          <div class="router-card-row">
+            <div class="router-spacer" aria-hidden="true"></div>
+            <div class="slot router-slot" id="slot-router"></div>
+            <div class="thrown-away" id="thrown-away" aria-hidden="true">thrown away</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="house-border" aria-hidden="true">
+
+    <section class="zone zone-internet" aria-labelledby="heading-internet">
+      <h2 id="heading-internet">The internet</h2>
+      <div class="pair">
+        <div class="node">
+          <div class="node-name">server</div>
+          <div class="slot" id="slot-server"></div>
+        </div>
+        <div class="node">
+          <div class="node-name">a stranger</div>
+          <div class="slot" id="slot-stranger"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </main>
+
+  <p class="status" id="status" aria-live="polite" aria-atomic="true">Both want to send to the same server, and by chance both use port 40000.</p>
+
+  <div class="controls">
+    <button type="button" data-control="play">Play</button>
+    <button type="button" data-control="pause" disabled>Pause</button>
+    <button type="button" data-control="step">Step</button>
+    <button type="button" data-control="reset">Reset</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const TOTAL_STEPS = 7;
+
+  const badgeEl = document.getElementById("step-badge");
+  const statusEl = document.getElementById("status");
+  const stageEl = document.getElementById("stage");
+  const flightLayer = document.getElementById("flight-layer");
+  const thrownAwayEl = document.getElementById("thrown-away");
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+
+  const slots = {
+    pi: document.getElementById("slot-pi"),
+    laptop: document.getElementById("slot-laptop"),
+    router: document.getElementById("slot-router"),
+    server: document.getElementById("slot-server"),
+    stranger: document.getElementById("slot-stranger")
+  };
+
+  const bookRows = [
+    null,
+    {
+      row: document.getElementById("book-row-1"),
+      inside: document.getElementById("cell-1-in"),
+      outside: document.getElementById("cell-1-out")
+    },
+    {
+      row: document.getElementById("book-row-2"),
+      inside: document.getElementById("cell-2-in"),
+      outside: document.getElementById("cell-2-out")
+    }
+  ];
+
+  const CARDS = {
+    piOut: { from: "192.168.1.50:40000", to: "203.0.113.10:9001", changed: null, wrong: false },
+    piPublic: { from: "198.51.100.7:40000", to: "203.0.113.10:9001", changed: "from", wrong: false },
+    laptopOut: { from: "192.168.1.23:40000", to: "203.0.113.10:9001", changed: null, wrong: false },
+    laptopPublic: { from: "198.51.100.7:23181", to: "203.0.113.10:9001", changed: "from", wrong: false },
+    serverReplyPublic: { from: "203.0.113.10:9001", to: "198.51.100.7:23181", changed: null, wrong: false },
+    serverReplyLaptop: { from: "203.0.113.10:9001", to: "192.168.1.23:40000", changed: "to", wrong: false },
+    strangerFlying: { from: "a stranger", to: "198.51.100.7:22", changed: null, wrong: false },
+    strangerWrong: { from: "a stranger", to: "198.51.100.7:22", changed: null, wrong: true }
+  };
+
+  const ROW_1 = { inside: "192.168.1.50:40000", outside: "198.51.100.7:40000" };
+  const ROW_2 = { inside: "192.168.1.23:40000", outside: "198.51.100.7:23181" };
+
+  const STATES = [
+    {
+      slots: { pi: CARDS.piOut, laptop: CARDS.laptopOut },
+      book: [null, null],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 0,
+      status: "Both want to send to the same server, and by chance both use port 40000."
+    },
+    {
+      slots: { laptop: CARDS.laptopOut, router: CARDS.piOut },
+      book: [null, null],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 2500,
+      status: "The Pi's packet reaches the router. Its private address means nothing outside."
+    },
+    {
+      slots: { laptop: CARDS.laptopOut, server: CARDS.piPublic },
+      book: [ROW_1, null],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 3500,
+      status: "The router writes its own public address on the packet, and notes in its book whose it was."
+    },
+    {
+      slots: { router: CARDS.laptopOut },
+      book: [ROW_1, null],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 2500,
+      status: "Now the laptop's packet, from the same port 40000."
+    },
+    {
+      slots: { server: CARDS.laptopPublic },
+      book: [ROW_1, ROW_2],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 3500,
+      status: "Outside, 40000 is taken. So the router gives this packet another port, 23181."
+    },
+    {
+      slots: { router: CARDS.serverReplyPublic },
+      book: [ROW_1, ROW_2],
+      row2Match: false,
+      thrownAway: false,
+      pauseMs: 2500,
+      status: "The server answers. It knows only the public address and the port 23181."
+    },
+    {
+      slots: { laptop: CARDS.serverReplyLaptop },
+      book: [ROW_1, ROW_2],
+      row2Match: true,
+      thrownAway: false,
+      pauseMs: 3500,
+      status: "The router looks up port 23181 in its book, and the laptop gets its answer."
+    },
+    {
+      slots: { laptop: CARDS.serverReplyLaptop, router: CARDS.strangerWrong },
+      book: [ROW_1, ROW_2],
+      row2Match: false,
+      thrownAway: true,
+      pauseMs: 3500,
+      status: "A stranger knocks at port 22. The book has no entry for it, so the router throws the packet away."
+    }
+  ];
+
+  const MOVES = [
+    null,
+    { from: "pi", to: "router", holdMs: 0, flightMs: 1200, card: CARDS.piOut },
+    {
+      from: "router",
+      to: "server",
+      holdMs: 400,
+      flightMs: 1200,
+      card: CARDS.piPublic,
+      before: function () {
+        setBookRow(1, ROW_1);
+        setSlotCard("router", CARDS.piPublic);
+      }
+    },
+    {
+      from: "laptop",
+      to: "router",
+      holdMs: 0,
+      flightMs: 1200,
+      card: CARDS.laptopOut,
+      before: function () {
+        setSlotCard("server", null);
+      }
+    },
+    {
+      from: "router",
+      to: "server",
+      holdMs: 400,
+      flightMs: 1200,
+      card: CARDS.laptopPublic,
+      before: function () {
+        setBookRow(2, ROW_2);
+        setSlotCard("router", CARDS.laptopPublic);
+      }
+    },
+    {
+      from: "server",
+      to: "router",
+      holdMs: 0,
+      flightMs: 1200,
+      card: CARDS.serverReplyPublic,
+      before: function () {
+        setSlotCard("server", null);
+      }
+    },
+    {
+      from: "router",
+      to: "laptop",
+      holdMs: 400,
+      flightMs: 1200,
+      card: CARDS.serverReplyLaptop,
+      before: function () {
+        bookRows[2].row.classList.add("is-match");
+        setSlotCard("router", CARDS.serverReplyLaptop);
+      }
+    },
+    { from: "stranger", to: "router", holdMs: 0, flightMs: 1400, card: CARDS.strangerFlying, before: function () { bookRows[2].row.classList.remove("is-match"); } }
+  ];
+
+  let step = 0;
+  let isPlaying = false;
+  let isMoving = false;
+  let pendingStep = null;
+  let moveTimer = null;
+  let playTimer = null;
+  let activeAnim = null;
+  let runToken = 0;
+
+  function prefersReducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function createEmptyMark() {
+    const span = document.createElement("span");
+    span.className = "sr-only";
+    span.textContent = "empty";
+    return span;
+  }
+
+  function createCard(data) {
+    const card = document.createElement("div");
+    card.className = data.wrong ? "card is-wrong" : "card";
+
+    card.appendChild(createCardLine("from", data.from, data.changed === "from"));
+    card.appendChild(createCardLine("to", data.to, data.changed === "to"));
+    return card;
+  }
+
+  function createCardLine(labelText, valueText, isChanged) {
+    const line = document.createElement("div");
+    line.className = "card-line";
+
+    const label = document.createElement("span");
+    label.className = "card-label";
+    label.textContent = labelText;
+
+    const value = document.createElement("span");
+    value.className = isChanged ? "card-val is-changed" : "card-val";
+    value.textContent = valueText;
+
+    line.appendChild(label);
+    line.appendChild(value);
+    return line;
+  }
+
+  function setSlotCard(slotName, cardData) {
+    const slot = slots[slotName];
+    slot.replaceChildren();
+    if (cardData) {
+      slot.classList.add("is-filled");
+      slot.appendChild(createCard(cardData));
+    } else {
+      slot.classList.remove("is-filled");
+      slot.appendChild(createEmptyMark());
+    }
+  }
+
+  function setBookCell(cell, text) {
+    cell.replaceChildren();
+    if (text) {
+      cell.classList.remove("is-empty");
+      cell.textContent = text;
+    } else {
+      cell.classList.add("is-empty");
+      cell.appendChild(createEmptyMark());
+    }
+  }
+
+  function setBookRow(rowNumber, entry) {
+    const row = bookRows[rowNumber];
+    setBookCell(row.inside, entry ? entry.inside : null);
+    setBookCell(row.outside, entry ? entry.outside : null);
+  }
+
+  function renderState(stepNumber) {
+    const state = STATES[stepNumber];
+    const slotNames = Object.keys(slots);
+    for (let i = 0; i < slotNames.length; i++) {
+      const name = slotNames[i];
+      setSlotCard(name, state.slots[name] || null);
+    }
+
+    setBookRow(1, state.book[0]);
+    setBookRow(2, state.book[1]);
+    bookRows[2].row.classList.toggle("is-match", state.row2Match);
+
+    // Keep visibility instead of display so the room for "thrown away" stays reserved.
+    thrownAwayEl.classList.toggle("is-visible", state.thrownAway);
+    thrownAwayEl.setAttribute("aria-hidden", state.thrownAway ? "false" : "true");
+
+    badgeEl.textContent = stepNumber === 0 ? "Ready" : "Step " + stepNumber + " of " + TOTAL_STEPS;
+    statusEl.textContent = state.status;
+  }
+
+  function updateButtons(focusFrom) {
+    playBtn.disabled = isPlaying || step >= TOTAL_STEPS;
+    pauseBtn.disabled = !isPlaying;
+    stepBtn.disabled = step >= TOTAL_STEPS;
+    resetBtn.disabled = false;
+
+    if (focusFrom && focusFrom.disabled) {
+      if (focusFrom === playBtn && !pauseBtn.disabled) {
+        pauseBtn.focus();
+      } else if (focusFrom === pauseBtn && !playBtn.disabled) {
+        playBtn.focus();
+      } else {
+        resetBtn.focus();
+      }
+    }
+  }
+
+  function clearPlayTimer() {
+    if (playTimer !== null) {
+      clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelMotion() {
+    // Bump token so callbacks from cancelled timers or animations are ignored.
+    runToken += 1;
+    if (moveTimer !== null) {
+      clearTimeout(moveTimer);
+      moveTimer = null;
+    }
+    if (activeAnim) {
+      const anim = activeAnim;
+      activeAnim = null;
+      anim.onfinish = null;
+      anim.oncancel = null;
+      anim.cancel();
+    }
+    flightLayer.replaceChildren();
+    isMoving = false;
+    pendingStep = null;
+  }
+
+  function finishCurrentMove() {
+    if (!isMoving || pendingStep === null) {
+      return false;
+    }
+    const target = pendingStep;
+    cancelMotion();
+    step = target;
+    renderState(step);
+    return true;
+  }
+
+  function scheduleNextPlayStep(completedStep) {
+    clearPlayTimer();
+    if (!isPlaying) {
+      return;
+    }
+    if (completedStep >= TOTAL_STEPS) {
+      isPlaying = false;
+      updateButtons(document.activeElement);
+      return;
+    }
+    const delay = STATES[completedStep].pauseMs;
+    playTimer = setTimeout(function () {
+      playTimer = null;
+      if (isPlaying && step < TOTAL_STEPS) {
+        startStep(step + 1);
+      }
+    }, delay);
+  }
+
+  function arriveAtStep(targetStep) {
+    flightLayer.replaceChildren();
+    activeAnim = null;
+    isMoving = false;
+    pendingStep = null;
+    step = targetStep;
+    renderState(step);
+
+    if (step >= TOTAL_STEPS) {
+      isPlaying = false;
+    }
+    updateButtons(document.activeElement);
+
+    if (isPlaying) {
+      scheduleNextPlayStep(step);
+    }
+  }
+
+  function launchFlight(move, targetStep, token) {
+    // Measure right as the card leaves so positions match even after a pre-flight hold.
+    const stageRect = stageEl.getBoundingClientRect();
+    const fromRect = slots[move.from].getBoundingClientRect();
+    const toRect = slots[move.to].getBoundingClientRect();
+
+    const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+    const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+
+    const clone = createCard(move.card);
+    clone.style.position = "absolute";
+    clone.style.left = (fromRect.left - stageRect.left) + "px";
+    clone.style.top = (fromRect.top - stageRect.top) + "px";
+    clone.style.width = fromRect.width + "px";
+    clone.style.height = fromRect.height + "px";
+    clone.style.margin = "0";
+
+    setSlotCard(move.from, null);
+    flightLayer.appendChild(clone);
+
+    const anim = clone.animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: "translate(" + dx + "px, " + dy + "px)" }
+      ],
+      {
+        duration: move.flightMs,
+        easing: "ease-in-out",
+        fill: "forwards"
+      }
+    );
+    activeAnim = anim;
+    anim.onfinish = function () {
+      if (token !== runToken) {
+        return;
+      }
+      arriveAtStep(targetStep);
+    };
+  }
+
+  function startStep(targetStep) {
+    const move = MOVES[targetStep];
+    if (!move) {
+      return;
+    }
+    clearPlayTimer();
+    cancelMotion();
+
+    if (prefersReducedMotion()) {
+      step = targetStep;
+      renderState(step);
+      if (step >= TOTAL_STEPS) {
+        isPlaying = false;
+      }
+      updateButtons(document.activeElement);
+      if (isPlaying) {
+        scheduleNextPlayStep(step);
+      }
+      return;
+    }
+
+    const token = runToken;
+    isMoving = true;
+    pendingStep = targetStep;
+
+    if (move.before) {
+      move.before();
+    }
+
+    if (move.holdMs > 0) {
+      moveTimer = setTimeout(function () {
+        moveTimer = null;
+        if (token !== runToken) {
+          return;
+        }
+        launchFlight(move, targetStep, token);
+      }, move.holdMs);
+    } else {
+      launchFlight(move, targetStep, token);
+    }
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (step >= TOTAL_STEPS) {
+      return;
+    }
+    isPlaying = true;
+    updateButtons(playBtn);
+    if (!isMoving) {
+      startStep(step + 1);
+    }
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    isPlaying = false;
+    clearPlayTimer();
+    finishCurrentMove();
+    updateButtons(pauseBtn);
+  });
+
+  stepBtn.addEventListener("click", function () {
+    isPlaying = false;
+    clearPlayTimer();
+    if (isMoving) {
+      finishCurrentMove();
+    }
+    if (step < TOTAL_STEPS) {
+      startStep(step + 1);
+    }
+    updateButtons(stepBtn);
+  });
+
+  resetBtn.addEventListener("click", function () {
+    isPlaying = false;
+    clearPlayTimer();
+    cancelMotion();
+    step = 0;
+    renderState(0);
+    updateButtons(resetBtn);
+  });
+
+  window.addEventListener("resize", function () {
+    if (!isMoving) {
+      return;
+    }
+    const wasPlaying = isPlaying;
+    finishCurrentMove();
+    if (wasPlaying && step < TOTAL_STEPS) {
+      scheduleNextPlayStep(step);
+    } else if (step >= TOTAL_STEPS) {
+      isPlaying = false;
+    }
+    updateButtons(document.activeElement);
+  });
+
+  renderState(0);
+  updateButtons(null);
+})();
+</script>
+</body>
+</html>

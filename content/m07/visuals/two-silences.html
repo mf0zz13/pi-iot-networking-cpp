@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two silences</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+html{color-scheme:light dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:18px}
+.app{width:100%;max-width:760px;margin:0 auto;padding:4px}
+
+.header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 6px;margin-bottom:6px}
+.title{margin:0;font-size:15px;line-height:20px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap}
+.title-meta{display:flex;align-items:baseline;gap:6px;margin-left:auto;white-space:nowrap}
+.sim-tag{font-size:13px;line-height:18px;font-weight:400;color:var(--soft);letter-spacing:-0.015em}
+.badge{font-size:13px;line-height:18px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums;min-width:74px;text-align:right;letter-spacing:-0.015em}
+
+.choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:6px}
+.choice,.ctrl{appearance:none;-webkit-appearance:none;touch-action:manipulation;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px;line-height:18px;font-weight:600;cursor:pointer}
+.choice{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:4px 4px;letter-spacing:-0.015em;white-space:nowrap}
+.choice[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chk,.chk-bal{display:inline-block;flex-shrink:0}
+.chk{width:13px;text-align:center;visibility:hidden}
+.chk-bal{width:8px}
+.choice[aria-pressed="true"] .chk{visibility:visible}
+.ctrl{padding:4px 4px;white-space:nowrap}
+.ctrl:disabled{opacity:0.45;cursor:default}
+.choice:focus-visible,.ctrl:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (hover:hover){
+  .ctrl:not(:disabled):hover{background:var(--field)}
+  .choice:not([aria-pressed="true"]):hover{background:var(--field)}
+}
+
+/* Shared 3-row grid keeps both lanes aligned horizontally at every width. */
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 6px;margin-bottom:6px}
+.flight-layer{position:absolute;inset:0;pointer-events:none;z-index:10}
+
+.zone-laptop{grid-row:1;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px;display:flex;flex-direction:column;align-items:center}
+.lane-left{grid-column:1}
+.lane-right{grid-column:2}
+.zone-heading{align-self:flex-start;margin:0;font-size:13px;line-height:16px;font-weight:700;color:var(--ink)}
+.laptop-note{align-self:flex-start;margin:2px 0 5px;font-size:13px;line-height:16px;font-weight:400;color:var(--ink)}
+
+.slot{position:relative;width:96px;height:32px;border:1px dashed var(--soft);border-radius:4px;margin:0 auto}
+.slot.filled{border-color:transparent}
+.card,.mark-wrong,.flight-card{border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.card,.mark-wrong{position:absolute;inset:-1px}
+.card,.flight-card{background:var(--bg);border:1.5px solid var(--ink)}
+.flight-card{position:absolute}
+.mark-wrong{border:1.5px dashed var(--red);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--red) 15%,var(--bg)) 0 5px,var(--bg) 5px 10px)}
+
+.way{grid-row:2;position:relative;height:42px;overflow:hidden}
+.cable-stub{position:absolute;left:50%;width:2px;height:50%;margin-left:-1px;background:var(--ink)}
+.cable-top{top:0}
+.cable-bot{bottom:0}
+.cable-stub-red{position:absolute;inset:0;background:var(--red);opacity:0}
+.cable-top .cable-stub-red::after,.cable-bot .cable-stub-red::before{content:"";position:absolute;left:-4px;width:10px;height:2px;background:var(--red)}
+.cable-top .cable-stub-red::after{bottom:0}
+.cable-bot .cable-stub-red::before{top:0}
+.cable-label{position:absolute;left:calc(50% + 7px);top:50%;transform:translateY(-50%);font-size:13px;line-height:16px;font-weight:600;color:var(--red);letter-spacing:-0.02em;white-space:nowrap;opacity:0;visibility:hidden}
+.way.is-out .cable-top{transform:translateY(-7px)}
+.way.is-out .cable-bot{transform:translateY(7px)}
+.way.is-out .cable-stub-red{opacity:1}
+.way.is-out .cable-label{opacity:1;visibility:visible}
+
+.zone-pi{grid-row:3;background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:6px;display:flex;flex-direction:column}
+.zone-pi .zone-heading{margin-bottom:5px}
+.zone-pi .slot{margin-bottom:8px}
+
+.bar-wrap{width:100%;margin-bottom:6px}
+.bar-track{position:relative;width:100%;height:10px;background:var(--bg);overflow:hidden}
+.bar-fill{position:absolute;top:1px;bottom:1px;left:1px;right:1px;background:var(--yellow);transform-origin:left center;transform:scaleX(0);border-radius:1px;z-index:1}
+.bar-solid,.bar-open{position:absolute;top:0;bottom:0;pointer-events:none;z-index:2}
+.mode-limit .bar-solid{left:0;right:0;border:1px solid var(--ink);border-radius:2px}
+.mode-limit .bar-open{display:none}
+.mode-nolimit .bar-solid{left:0;width:72%;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);border-left:1px solid var(--ink);border-right:none;border-radius:2px 0 0 2px}
+.mode-nolimit .bar-open{display:block;left:72%;right:0;border-top:1px dashed var(--ink);border-bottom:1px dashed var(--ink);border-left:none;border-right:none}
+.mode-nolimit .bar-fill{right:0;border-radius:1px 0 0 1px}
+
+.bar-scale{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;column-gap:4px;font-size:13px;line-height:16px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-0.015em}
+.scale-start,.scale-mid,.scale-end{white-space:nowrap}
+.scale-mid{text-align:center;font-weight:600;color:var(--yellow);visibility:hidden}
+.scale-mid.is-shown{visibility:visible}
+
+.fields{margin:0;display:flex;flex-direction:column;gap:3px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid var(--line);border-radius:4px;padding:4px 5px;min-height:26px;font-size:13px;line-height:16px}
+.field-label{color:var(--soft);font-weight:600;letter-spacing:-0.015em;white-space:nowrap}
+.field-val{margin:0;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.015em;white-space:nowrap}
+.tone-yellow{color:var(--yellow)}
+.tone-green{color:var(--green)}
+.tone-ink{color:var(--ink)}
+
+.status{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:68px;font-size:13px;line-height:18px;margin-bottom:6px;display:flex;align-items:center}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+
+@media (min-width:520px){
+  body{font-size:14px;line-height:20px}
+  .app{padding:12px 16px}
+  .header{margin-bottom:10px}
+  .title{font-size:17px;line-height:22px;letter-spacing:0}
+  .sim-tag,.badge{font-size:14px;line-height:20px;letter-spacing:0}
+  .badge{min-width:80px}
+  .choices{gap:12px;margin-bottom:10px}
+  .choice{line-height:20px;padding:6px 12px;letter-spacing:0;gap:4px}
+  .chk,.chk-bal{width:16px}
+  .stage{gap:0 16px;margin-bottom:10px}
+  .zone-laptop,.zone-pi{padding:12px 14px}
+  .zone-heading{font-size:14px;line-height:20px}
+  .laptop-note{font-size:14px;line-height:20px;margin:4px 0 10px}
+  .zone-pi .zone-heading{margin-bottom:10px}
+  .slot{width:124px;height:38px}
+  .zone-pi .slot{margin-bottom:14px}
+  .card,.mark-wrong,.flight-card{font-size:14px;line-height:20px}
+  .way{height:56px}
+  .cable-label{font-size:14px;line-height:20px;letter-spacing:0;left:calc(50% + 10px)}
+  .bar-wrap{margin-bottom:10px}
+  .bar-scale{font-size:14px;line-height:18px;letter-spacing:0;margin-top:4px}
+  .scale-mid{text-align:right;padding-right:clamp(12px,16%,48px)}
+  .fields{gap:6px}
+  .field{font-size:14px;line-height:20px;padding:5px 10px;min-height:32px}
+  .field-label,.field-val{letter-spacing:0}
+  .status{font-size:14px;line-height:20px;padding:9px 12px;min-height:80px;margin-bottom:10px}
+  .controls{gap:10px}
+  .ctrl{line-height:20px;padding:6px 12px}
+}
+@media (min-width:600px){
+  .status{min-height:60px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <h1 class="title">Two silences</h1>
+    <div class="title-meta">
+      <span class="sim-tag">Simulation</span>
+      <span class="badge" id="badge">Ready</span>
+    </div>
+  </header>
+
+  <div class="choices" role="group" aria-label="Time limit">
+    <button type="button" class="choice" data-choice="none" aria-pressed="true"><span class="chk" aria-hidden="true">&#x2713;</span><span>no limit</span><span class="chk-bal" aria-hidden="true"></span></button>
+    <button type="button" class="choice" data-choice="limit" aria-pressed="false"><span class="chk" aria-hidden="true">&#x2713;</span><span>limit 1500 ms</span><span class="chk-bal" aria-hidden="true"></span></button>
+  </div>
+
+  <div class="stage mode-nolimit" id="stage" aria-label="Two connections side by side">
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+
+    <section class="zone-laptop lane-left" aria-label="Left laptop">
+      <h2 class="zone-heading">The laptop</h2>
+      <p class="laptop-note" id="l-note">nobody types</p>
+      <div class="slot" id="l-laptop-slot"></div>
+    </section>
+
+    <div class="way lane-left" id="l-way">
+      <div class="cable-stub cable-top" id="l-cable-top" aria-hidden="true"><div class="cable-stub-red" id="l-cable-red-top"></div></div>
+      <div class="cable-stub cable-bot" id="l-cable-bot" aria-hidden="true"><div class="cable-stub-red" id="l-cable-red-bot"></div></div>
+      <span class="cable-label" id="l-cable-label">cable out</span>
+    </div>
+
+    <section class="zone-pi lane-left" aria-label="What the left Pi knows">
+      <h2 class="zone-heading">The Pi knows</h2>
+      <div class="slot" id="l-pi-slot"></div>
+      <div class="bar-wrap">
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-fill" id="l-bar-fill"></div>
+          <div class="bar-solid"></div>
+          <div class="bar-open"></div>
+        </div>
+        <div class="bar-scale">
+          <span class="scale-start">0</span>
+          <span class="scale-mid" id="l-scale-mid">60 s</span>
+          <span class="scale-end" id="l-scale-end">no end</span>
+        </div>
+      </div>
+      <dl class="fields">
+        <div class="field"><dt class="field-label">recv</dt><dd class="field-val tone-yellow" id="l-recv">waits</dd></div>
+        <div class="field"><dt class="field-label">ss says</dt><dd class="field-val" id="l-ss">ESTAB</dd></div>
+        <div class="field"><dt class="field-label">silences</dt><dd class="field-val" id="l-silences">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="zone-laptop lane-right" aria-label="Right laptop">
+      <h2 class="zone-heading">The laptop</h2>
+      <p class="laptop-note" id="r-note">nobody types</p>
+      <div class="slot" id="r-laptop-slot"></div>
+    </section>
+
+    <div class="way lane-right" id="r-way">
+      <div class="cable-stub cable-top" id="r-cable-top" aria-hidden="true"><div class="cable-stub-red" id="r-cable-red-top"></div></div>
+      <div class="cable-stub cable-bot" id="r-cable-bot" aria-hidden="true"><div class="cable-stub-red" id="r-cable-red-bot"></div></div>
+      <span class="cable-label" id="r-cable-label">cable out</span>
+    </div>
+
+    <section class="zone-pi lane-right" aria-label="What the right Pi knows">
+      <h2 class="zone-heading">The Pi knows</h2>
+      <div class="slot" id="r-pi-slot"></div>
+      <div class="bar-wrap">
+        <div class="bar-track" aria-hidden="true">
+          <div class="bar-fill" id="r-bar-fill"></div>
+          <div class="bar-solid"></div>
+          <div class="bar-open"></div>
+        </div>
+        <div class="bar-scale">
+          <span class="scale-start">0</span>
+          <span class="scale-mid" id="r-scale-mid">60 s</span>
+          <span class="scale-end" id="r-scale-end">no end</span>
+        </div>
+      </div>
+      <dl class="fields">
+        <div class="field"><dt class="field-label">recv</dt><dd class="field-val tone-yellow" id="r-recv">waits</dd></div>
+        <div class="field"><dt class="field-label">ss says</dt><dd class="field-val" id="r-ss">ESTAB</dd></div>
+        <div class="field"><dt class="field-label">silences</dt><dd class="field-val" id="r-silences">0</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="status" id="status" role="status" aria-live="polite" aria-atomic="true">Two calls are open. In both of them the Pi has called recv, and nobody has said anything yet.</div>
+
+  <div class="controls" role="group" aria-label="Controls">
+    <button type="button" class="ctrl" data-control="play">Play</button>
+    <button type="button" class="ctrl" data-control="pause" disabled>Pause</button>
+    <button type="button" class="ctrl" data-control="step">Step</button>
+    <button type="button" class="ctrl" data-control="reset">Reset</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const STEPS = {
+    none: {
+      total: 3,
+      scaleEnd: "no end",
+      states: [
+        {
+          status: "Two calls are open. In both of them the Pi has called recv, and nobody has said anything yet.",
+          pauseAfter: 0,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" },
+          right: { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        },
+        {
+          status: "On the right somebody pulls the cable. Nobody tells the Pi, and its side stays as it was.",
+          pauseAfter: 2500,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" },
+          right: { cableOut: true,  piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        },
+        {
+          status: "60 seconds later both still wait, and ss still says ESTAB. From here nobody can tell them apart.",
+          pauseAfter: 3500,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 0.7, show60: true, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" },
+          right: { cableOut: true,  piCard: "", piMark: "", bar: 0.7, show60: true, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        },
+        {
+          status: "On the left a word ends the wait. On the right nothing will ever come, and recv waits for ever.",
+          pauseAfter: 0,
+          left:  { cableOut: false, piCard: "hello", piMark: "", bar: 0,   show60: false, recv: "6 bytes", recvTone: "green",  ss: "ESTAB", silences: "0" },
+          right: { cableOut: true,  piCard: "",      piMark: "", bar: 0.7, show60: true,  recv: "waits",   recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        }
+      ]
+    },
+    limit: {
+      total: 4,
+      scaleEnd: "1500 ms",
+      states: [
+        {
+          status: "Two calls are open. In both of them the Pi has called recv, and nobody has said anything yet.",
+          pauseAfter: 0,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" },
+          right: { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        },
+        {
+          status: "On the right somebody pulls the cable. Nobody tells the Pi, and its side stays as it was.",
+          pauseAfter: 2500,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" },
+          right: { cableOut: true,  piCard: "", piMark: "", bar: 0, show60: false, recv: "waits", recvTone: "yellow", ss: "ESTAB", silences: "0" }
+        },
+        {
+          status: "The time is over, with the same answer on both sides: nothing yet. Both connections still count as good.",
+          pauseAfter: 3500,
+          left:  { cableOut: false, piCard: "", piMark: "", bar: 1, show60: false, recv: "-1, EAGAIN", recvTone: "yellow", ss: "ESTAB", silences: "1" },
+          right: { cableOut: true,  piCard: "", piMark: "", bar: 1, show60: false, recv: "-1, EAGAIN", recvTone: "yellow", ss: "ESTAB", silences: "1" }
+        },
+        {
+          status: "Both asked again. On the left hello comes after a timeout, and nothing is lost. On the right it is the second silence.",
+          pauseAfter: 2500,
+          left:  { cableOut: false, piCard: "hello", piMark: "", bar: 0.7, show60: false, recv: "6 bytes",    recvTone: "green",  ss: "ESTAB", silences: "0" },
+          right: { cableOut: true,  piCard: "",      piMark: "", bar: 1,   show60: false, recv: "-1, EAGAIN", recvTone: "yellow", ss: "ESTAB", silences: "2" }
+        },
+        {
+          status: "Three silences in a row, and the right program gives up. It doesn't know why nobody spoke, but it has its turn again.",
+          pauseAfter: 0,
+          left:  { cableOut: false, piCard: "", piMark: "",         bar: 1, show60: false, recv: "-1, EAGAIN", recvTone: "yellow", ss: "ESTAB", silences: "1" },
+          right: { cableOut: true,  piCard: "", piMark: "gives up", bar: 1, show60: false, recv: "-1, EAGAIN", recvTone: "yellow", ss: "ESTAB", silences: "3" }
+        }
+      ]
+    }
+  };
+
+  const stage = document.getElementById("stage");
+  const flightLayer = document.getElementById("flight-layer");
+  const badge = document.getElementById("badge");
+  const statusEl = document.getElementById("status");
+  const choiceBtns = Array.from(document.querySelectorAll("[data-choice]"));
+  const playBtn = document.querySelector('[data-control="play"]');
+  const pauseBtn = document.querySelector('[data-control="pause"]');
+  const stepBtn = document.querySelector('[data-control="step"]');
+  const resetBtn = document.querySelector('[data-control="reset"]');
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function getLane(prefix) {
+    return {
+      laptopSlot: document.getElementById(prefix + "-laptop-slot"),
+      note: document.getElementById(prefix + "-note"),
+      way: document.getElementById(prefix + "-way"),
+      cableTop: document.getElementById(prefix + "-cable-top"),
+      cableBot: document.getElementById(prefix + "-cable-bot"),
+      cableRedTop: document.getElementById(prefix + "-cable-red-top"),
+      cableRedBot: document.getElementById(prefix + "-cable-red-bot"),
+      cableLabel: document.getElementById(prefix + "-cable-label"),
+      piSlot: document.getElementById(prefix + "-pi-slot"),
+      barFill: document.getElementById(prefix + "-bar-fill"),
+      scaleMid: document.getElementById(prefix + "-scale-mid"),
+      scaleEnd: document.getElementById(prefix + "-scale-end"),
+      recv: document.getElementById(prefix + "-recv"),
+      ss: document.getElementById(prefix + "-ss"),
+      silences: document.getElementById(prefix + "-silences")
+    };
+  }
+
+  const lanes = {
+    left: getLane("l"),
+    right: getLane("r")
+  };
+
+  let choice = "none";
+  let step = 0;
+  let targetStep = 0;
+  let playing = false;
+  let animating = false;
+  let pauseTimer = null;
+  let activeAnims = [];
+  let runId = 0;
+
+  function setSlotContent(slot, cardText, markText) {
+    slot.innerHTML = "";
+    if (cardText) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = cardText;
+      slot.appendChild(card);
+      slot.classList.add("filled");
+    } else if (markText) {
+      const mark = document.createElement("div");
+      mark.className = "mark-wrong";
+      mark.textContent = markText;
+      slot.appendChild(mark);
+      slot.classList.add("filled");
+    } else {
+      slot.classList.remove("filled");
+    }
+  }
+
+  function setRecv(el, text, tone) {
+    el.textContent = text;
+    el.className = "field-val tone-" + tone;
+  }
+
+  function renderLane(lane, laneState, scaleEnd) {
+    setSlotContent(lane.laptopSlot, "", "");
+    lane.note.textContent = laneState.piCard ? "somebody typed" : "nobody types";
+    lane.way.classList.toggle("is-out", laneState.cableOut);
+    lane.cableLabel.style.visibility = "";
+    setSlotContent(lane.piSlot, laneState.piCard, laneState.piMark);
+    lane.barFill.style.transform = "scaleX(" + laneState.bar + ")";
+    lane.scaleMid.classList.toggle("is-shown", laneState.show60);
+    lane.scaleEnd.textContent = scaleEnd;
+    setRecv(lane.recv, laneState.recv, laneState.recvTone);
+    lane.ss.textContent = laneState.ss;
+    lane.silences.textContent = laneState.silences;
+  }
+
+  function renderState(choiceName, stepNum) {
+    const plan = STEPS[choiceName];
+    const state = plan.states[stepNum];
+
+    choiceBtns.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.choice === choiceName ? "true" : "false");
+    });
+
+    stage.classList.toggle("mode-limit", choiceName === "limit");
+    stage.classList.toggle("mode-nolimit", choiceName === "none");
+    badge.textContent = stepNum === 0 ? "Ready" : "Step " + stepNum + " of " + plan.total;
+
+    renderLane(lanes.left, state.left, plan.scaleEnd);
+    renderLane(lanes.right, state.right, plan.scaleEnd);
+
+    if (statusEl.textContent !== state.status) {
+      statusEl.textContent = state.status;
+    }
+  }
+
+  function updateButtons() {
+    const atEnd = step >= STEPS[choice].total && !animating;
+    playBtn.disabled = atEnd || playing;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+    resetBtn.disabled = false;
+  }
+
+  function clearPause() {
+    if (pauseTimer !== null) {
+      clearTimeout(pauseTimer);
+      pauseTimer = null;
+    }
+  }
+
+  function stopAnimations() {
+    // Cancel active fill:"forwards" animations so renderState owns inline styles again.
+    activeAnims.forEach(function (anim) {
+      anim.onfinish = null;
+      anim.cancel();
+    });
+    activeAnims = [];
+    flightLayer.innerHTML = "";
+    lanes.left.cableLabel.style.visibility = "";
+    lanes.right.cableLabel.style.visibility = "";
+  }
+
+  function cancelRun() {
+    runId += 1;
+    clearPause();
+    stopAnimations();
+    animating = false;
+    targetStep = step;
+  }
+
+  function track(anim) {
+    activeAnims.push(anim);
+    return anim;
+  }
+
+  function makeFlightCard(fromSlot, toSlot, text) {
+    const stageRect = stage.getBoundingClientRect();
+    const fromRect = fromSlot.getBoundingClientRect();
+    const toRect = toSlot.getBoundingClientRect();
+    const clone = document.createElement("div");
+    clone.className = "flight-card";
+    clone.textContent = text;
+    clone.style.left = (fromRect.left - stageRect.left) + "px";
+    clone.style.top = (fromRect.top - stageRect.top) + "px";
+    clone.style.width = fromRect.width + "px";
+    clone.style.height = fromRect.height + "px";
+    flightLayer.appendChild(clone);
+    return {
+      clone: clone,
+      dx: toRect.left - fromRect.left,
+      dy: toRect.top - fromRect.top
+    };
+  }
+
+  function scheduleNext() {
+    clearPause();
+    const delay = STEPS[choice].states[step].pauseAfter;
+    if (delay <= 0) {
+      return;
+    }
+    const myRun = runId;
+    pauseTimer = setTimeout(function () {
+      pauseTimer = null;
+      if (myRun !== runId || !playing) {
+        return;
+      }
+      startStep(step + 1);
+    }, delay);
+  }
+
+  function finishMovement(keepPlaying) {
+    if (!animating) {
+      return;
+    }
+    runId += 1;
+    clearPause();
+    stopAnimations();
+    step = targetStep;
+    animating = false;
+    renderState(choice, step);
+
+    if (step >= STEPS[choice].total) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    playing = keepPlaying;
+    updateButtons();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  function waitFor(anim, myRun) {
+    anim.onfinish = function () {
+      if (myRun !== runId) {
+        return;
+      }
+      finishMovement(playing);
+    };
+  }
+
+  function startStep(nextStep) {
+    const total = STEPS[choice].total;
+    if (nextStep > total) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+
+    targetStep = nextStep;
+    if (reducedMotion.matches) {
+      step = nextStep;
+      renderState(choice, step);
+      if (step >= total) {
+        playing = false;
+        updateButtons();
+      } else {
+        updateButtons();
+        if (playing) {
+          scheduleNext();
+        }
+      }
+      return;
+    }
+
+    animating = true;
+    runId += 1;
+    const myRun = runId;
+    updateButtons();
+
+    if (nextStep === 1) {
+      const r = lanes.right;
+      r.cableLabel.style.visibility = "visible";
+      const main = track(r.cableTop.animate(
+        [{ transform: "translateY(0px)" }, { transform: "translateY(-7px)" }],
+        { duration: 1200, easing: "ease-in-out", fill: "forwards" }
+      ));
+      track(r.cableBot.animate(
+        [{ transform: "translateY(0px)" }, { transform: "translateY(7px)" }],
+        { duration: 1200, easing: "ease-in-out", fill: "forwards" }
+      ));
+      track(r.cableRedTop.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 1200, easing: "ease-in-out", fill: "forwards" }
+      ));
+      track(r.cableRedBot.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 1200, easing: "ease-in-out", fill: "forwards" }
+      ));
+      track(r.cableLabel.animate(
+        [
+          { opacity: 0, offset: 0 },
+          { opacity: 0, offset: 0.25 },
+          { opacity: 1, offset: 1 }
+        ],
+        { duration: 1200, easing: "ease-in-out", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    } else if (choice === "none" && nextStep === 2) {
+      const main = track(lanes.left.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(0.7)" }],
+        { duration: 1600, easing: "linear", fill: "forwards" }
+      ));
+      track(lanes.right.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(0.7)" }],
+        { duration: 1600, easing: "linear", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    } else if (choice === "none" && nextStep === 3) {
+      lanes.left.note.textContent = "somebody typed";
+      const flight = makeFlightCard(lanes.left.laptopSlot, lanes.left.piSlot, "hello");
+      const main = track(flight.clone.animate(
+        [
+          { transform: "translate(0px, 0px)" },
+          { transform: "translate(" + flight.dx + "px, " + flight.dy + "px)" }
+        ],
+        { duration: 1300, easing: "ease-in-out", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    } else if (choice === "limit" && nextStep === 2) {
+      const main = track(lanes.left.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 1500, easing: "linear", fill: "forwards" }
+      ));
+      track(lanes.right.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 1500, easing: "linear", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    } else if (choice === "limit" && nextStep === 3) {
+      lanes.left.note.textContent = "somebody typed";
+      // Program calls recv again at the start of the step.
+      lanes.left.barFill.style.transform = "scaleX(0)";
+      lanes.right.barFill.style.transform = "scaleX(0)";
+      setRecv(lanes.left.recv, "waits", "yellow");
+      setRecv(lanes.right.recv, "waits", "yellow");
+      const flight = makeFlightCard(lanes.left.laptopSlot, lanes.left.piSlot, "hello");
+      track(flight.clone.animate(
+        [
+          { transform: "translate(0px, 0px)", offset: 0, easing: "ease-in-out" },
+          { transform: "translate(" + flight.dx + "px, " + flight.dy + "px)", offset: 0.7 },
+          { transform: "translate(" + flight.dx + "px, " + flight.dy + "px)", offset: 1 }
+        ],
+        { duration: 1600, fill: "forwards" }
+      ));
+      track(lanes.left.barFill.animate(
+        [
+          { transform: "scaleX(0)", offset: 0 },
+          { transform: "scaleX(0.7)", offset: 0.7 },
+          { transform: "scaleX(0.7)", offset: 1 }
+        ],
+        { duration: 1600, easing: "linear", fill: "forwards" }
+      ));
+      const main = track(lanes.right.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 1600, easing: "linear", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    } else if (choice === "limit" && nextStep === 4) {
+      // Previous card clears and recv starts waiting again when step 4 begins.
+      setSlotContent(lanes.left.piSlot, "", "");
+      lanes.left.note.textContent = "nobody types";
+      lanes.left.barFill.style.transform = "scaleX(0)";
+      lanes.right.barFill.style.transform = "scaleX(0)";
+      setRecv(lanes.left.recv, "waits", "yellow");
+      setRecv(lanes.right.recv, "waits", "yellow");
+      track(lanes.left.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 1500, easing: "linear", fill: "forwards" }
+      ));
+      const main = track(lanes.right.barFill.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 1500, easing: "linear", fill: "forwards" }
+      ));
+      waitFor(main, myRun);
+    }
+  }
+
+  playBtn.addEventListener("click", function () {
+    if (step >= STEPS[choice].total && !animating) {
+      return;
+    }
+    playing = true;
+    if (animating) {
+      updateButtons();
+      return;
+    }
+    clearPause();
+    startStep(step + 1);
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    if (!playing) {
+      return;
+    }
+    clearPause();
+    if (animating) {
+      finishMovement(false);
+    } else {
+      playing = false;
+      updateButtons();
+    }
+  });
+
+  stepBtn.addEventListener("click", function () {
+    clearPause();
+    if (animating) {
+      finishMovement(false);
+      if (step < STEPS[choice].total) {
+        startStep(step + 1);
+      }
+      return;
+    }
+    playing = false;
+    if (step < STEPS[choice].total) {
+      startStep(step + 1);
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    cancelRun();
+    playing = false;
+    step = 0;
+    renderState(choice, 0);
+    updateButtons();
+  });
+
+  choiceBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      cancelRun();
+      playing = false;
+      choice = btn.dataset.choice;
+      step = 0;
+      renderState(choice, 0);
+      updateButtons();
+    });
+  });
+
+  let lastWidth = stage.clientWidth;
+  window.addEventListener("resize", function () {
+    // Only a new width moves the places. A phone that hides its address bar changes the height alone.
+    if (stage.clientWidth === lastWidth) {
+      return;
+    }
+    lastWidth = stage.clientWidth;
+    if (animating) {
+      finishMovement(playing);
+    }
+  });
+
+  renderState(choice, step);
+  updateButtons();
+}());
+</script>
+</body>
+</html>

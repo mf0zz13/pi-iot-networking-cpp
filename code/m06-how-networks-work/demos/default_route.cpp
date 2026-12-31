@@ -27,20 +27,28 @@ std::string address_text(std::uint32_t raw) {
 int main() {
   std::ifstream table("/proc/net/route");
   std::string line;
-  std::getline(table, line);   // the first line holds the column titles
+  if (!std::getline(table, line)) {   // the first line holds the column titles
+    std::cerr << "cannot read /proc/net/route\n";
+    return 1;
+  }
 
   bool found = false;
   while (std::getline(table, line)) {
     std::istringstream columns(line);
-    std::string interface, destination, gateway;
-    columns >> interface >> destination >> gateway;
+    std::string interface, destination, gateway, flags, skipped, mask;
+    columns >> interface >> destination >> gateway >> flags >> skipped >> skipped >> skipped >> mask;
 
-    if (destination != "00000000") continue;   // 0.0.0.0 here means "everything else"
+    // "Everything else" is 0.0.0.0/0: address AND mask are zero. 0.0.0.0/1 is only half of it.
+    if (destination != "00000000" || mask != "00000000") continue;
     const auto raw = parse_hex(gateway);
     if (!raw) continue;
-    std::cout << "everything else goes to " << address_text(*raw) << " through " << interface
-              << "   (file says " << gateway << ")\n";
     found = true;
+    if (*raw == 0) {
+      std::cout << "everything else goes straight out through " << interface << ", to no router\n";
+    } else {
+      std::cout << "everything else goes to " << address_text(*raw) << " through " << interface
+                << "   (file says " << gateway << ")\n";
+    }
   }
-  if (!found) std::cout << "no router known: only the local network is reachable\n";
+  if (!found) std::cout << "no default route: only what has a line of its own is reachable\n";
 }

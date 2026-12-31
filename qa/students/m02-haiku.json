@@ -1,0 +1,84 @@
+{
+ "student": "haiku",
+ "module": "02",
+ "quiz": {
+  "module": "02",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "19/19",
+  "test_runs": 3,
+  "learned": [
+   "A copied descriptor is just a copied number, so exactly one object must own it and close it, which is why copies are deleted and moves are allowed.",
+   "A destructor runs at a fixed line on every way out, return or throw, so cleanup written there cannot be forgotten, and it must not throw.",
+   "Failures that should not happen become exceptions carrying errno, normal empty answers become std::optional, and span and string_view only borrow, so they can dangle."
+  ],
+  "confusing": [
+   {
+    "where": "read/05-a-class-that-moves.md, '## Two situations, two functions'",
+    "what": "The 4-row table with '–' cells made it unclear which steps apply to move construction and which to move assignment; I had to work out for myself that the 'finish with what I own' step is only for assignment."
+   },
+   {
+    "where": "read/tutorial.md, 'Step 5: Failures that come late'",
+    "what": "The finish() plus destructor interplay was clear, but the strace inject line said 'try 6 or 8' if the 7th close is not the log, and I could not tell from the text how to identify the log's close."
+   },
+   {
+    "where": "read/03-errors-that-travel.md, '## Three limits', bullet about destructors",
+    "what": "The parenthesis 'C++ lets a class lift that ban. But if the destructor runs because of a first exception, a second one still ends the program' did not explain how a class lifts the ban, and I did not follow it."
+   }
+  ],
+  "undefined_terms": [
+   "withheld: about the hidden task",
+   "pgrep -n (lab on-bench command; used without explanation in the tutorial)",
+   "strace -e inject=... (fault injection flag; used in the tutorial without explanation)",
+   "valgrind / libc6-dbg (named in the SAN=1 section but never introduced in this pack)"
+  ],
+  "needed_but_not_taught": [
+   "withheld: about the hidden task",
+   "How to know whether the lab's SAN=1 check needs a package that is not installed; the lab text says 'takes about a minute' and points to the module 01 table, which is not in this pack, and check.sh's header says valgrind and libc6-dbg are required. I had no sudo, so SAN=1 could not run.",
+   "The module 01 table referred to in the lab's SAN=1 paragraph is not in this pack, so I could not follow that cure."
+  ],
+  "errors_found": [
+   "lab.md, 'Test it': 'If it stops before any test has run, the table in module 01, lesson 6, has the cure' refers to material outside this pack; following it was not possible from here.",
+   "lab.md, 'Test it' and check.sh header: SAN=1 needs valgrind and libc6-dbg, which the lab text does not mention. On my machine (no sudo) SAN=1 stopped at cmake configure with 'ASan cannot start on this kernel', not a test failure."
+  ],
+  "explain_back": [
+   "Copying a descriptor copies only the number, not the open file, so two objects holding the same number would both think they must close it. That is why a descriptor owner deletes its copy operations and allows moves, so that exactly one object is responsible at any time.",
+   "An object's destructor runs at its closing brace on every exit path, including a return or an exception, so cleanup written there cannot be forgotten. Because it runs during stack unwinding, a destructor must not throw.",
+   "A failed system call becomes an exception that keeps errno and a message, which one catch in main can report, while a normal empty answer such as a text that is not a number is returned as std::optional instead. span and string_view only look at data that someone else owns, so they are safe only while that owner is alive and has not moved its data."
+  ],
+  "task_notes": "withheld: about the hidden task",
+  "hardest_step": "withheld: about the hidden task"
+ },
+ "evidence": {
+  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
+  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
+  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
+  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
+  "graded": "2026-12-29T22:52:56-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

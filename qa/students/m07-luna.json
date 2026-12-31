@@ -1,0 +1,86 @@
+{
+ "student": "luna",
+ "module": "07",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T04:33:13-05:00",
+  "session": "local-baa0fc75ae39e8eaae358ebbc4f56afa356b810b194866cd6ad35a257172d797",
+  "started": "2026-12-31T04:26:03-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "07",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    3,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   3
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "11/11 and 25/25",
+  "test_runs": 2,
+  "learned": [
+   "A TCP connection carries bytes in order, but it does not preserve the boundaries between separate sends. A receiver has to define its own way to recognize a whole message.",
+   "A send result only says how many bytes the local kernel accepted, so code must keep sending the remainder. If the connection has a problem, MSG_NOSIGNAL lets the program handle an error instead of being killed by SIGPIPE.",
+   "A receive can bring some bytes, the end of the stream, or an error, and a silent peer can wait forever unless there is a timeout. EINTR is just an interruption, while EAGAIN means the configured wait ended without data."
+  ],
+  "explain_back": [
+   "TCP is more like a stream of paper tape than a row of messages. If I need lines or commands, I need to find their boundaries in the bytes myself.",
+   "When I send, I only know the local kernel took some bytes; the other program may not have read them yet. I should continue from the first byte not accepted and avoid SIGPIPE so errors can be handled.",
+   "Receiving can wait, return data, say the other side is done, or fail. Timeouts and signal handling matter because waiting or being interrupted doesn't automatically mean the connection broke."
+  ],
+  "task_notes": "Lessons 6, 7, 8, 9, 10, and 11 helped: I used newline framing, buffered partial input, distinguished timeout from EOF/error, retried EINTR, and looped over receipt sends with MSG_NOSIGNAL. What I missed was how much state to retain when a receipt write fails after a full order has already arrived; I chose to return that order and keep processing buffered complete orders. I did not have a provided task test, so I compiled the header and exercised basic split/combined lines, receipt output, timeout, and normal finish with my own socketpair probe.",
+  "confusing": [
+   {
+    "where": "read/06-one-recv-is-not-one-message.md — What is going on",
+    "what": "I initially wanted to associate one recv with one command, but recv boundaries depend on timing and buffer space, not send calls."
+   },
+   {
+    "where": "read/07-the-end-of-the-stream.md — Finished, or broken off?",
+    "what": "A clean zero only says no more bytes will arrive; it cannot prove the sender completed the intended message."
+   },
+   {
+    "where": "read/09-interrupted.md — For connect: don't ask again",
+    "what": "I had to distinguish an interrupted connect, which keeps running in the kernel, from recv/send where trying the call again is the lesson's repair."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [
+   "For the new task I used a byte buffer to retain incomplete line fragments and a bounded SO_SNDTIMEO for receipt writes; the lessons explain the respective pieces but do not give this combined Receiver design."
+  ],
+  "errors_found": [],
+  "hardest_step": "Keeping TCP stream framing, timeout handling, and whole receipt writes separate while still returning a completed order immediately."
+ },
+ "evidence": {
+  "pack_id": "9d2d054ca49a4a2eb178c671300d99a7",
+  "pack": "sha256:b307442a81af96686f375bc3b87f4faf8806b3de4de9345dcb93e8c261eea1ec",
+  "source": "sha256:ea588daee89d73fb095a984373ef921052e0825b4c92234295dc2a69909027d5",
+  "revision": "38462e88b272eabc86bec7ab1e3ddcdebfaeac02",
+  "graded": "2026-12-31T04:34:03-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

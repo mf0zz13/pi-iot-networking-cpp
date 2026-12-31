@@ -11,7 +11,7 @@
 #include "nk/gpio.hpp"
 #include "nk/sensor.hpp"
 
-// ---- given: what the payloads look like (see the SNP specification in lesson 5) --------------
+// ---- given: what the payloads look like (see the SNP specification in lesson 13) -------------
 
 inline nk::Bytes text_payload(std::string_view text) {
   return nk::ByteWriter().text(text).take();

@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
       return 1;
     }
     std::cout << "asked for " << sizeof buffer << ", got " << got << std::endl;  // endl: show it now
-    if (got == 0) break;  // the end: nothing more will ever come
+    if (got == 0) break;  // 0: the input has ended
     total += got;
   }
   std::cout << "total " << total << " bytes\n";

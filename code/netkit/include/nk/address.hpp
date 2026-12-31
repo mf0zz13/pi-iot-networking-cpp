@@ -54,11 +54,12 @@ inline std::vector<SocketAddress> resolve(const std::string& host, std::uint16_t
   hints.ai_socktype = socktype;
   hints.ai_flags = AI_NUMERICSERV;   // the port is already a number
 
+  const std::string what = "resolve " + host;   // before the call: making a text may change errno
   addrinfo* raw = nullptr;
   const int code = ::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &raw);
-  if (code == EAI_SYSTEM) throw_errno("resolve " + host);
+  if (code == EAI_SYSTEM) throw_errno(what);
   // getaddrinfo has its own error codes and does not use errno for them.
-  if (code != 0) throw std::runtime_error("resolve " + host + ": " + ::gai_strerror(code));
+  if (code != 0) throw std::runtime_error(what + ": " + ::gai_strerror(code));
   const std::unique_ptr<addrinfo, void (*)(addrinfo*)> list(raw, ::freeaddrinfo);
 
   std::vector<SocketAddress> result;

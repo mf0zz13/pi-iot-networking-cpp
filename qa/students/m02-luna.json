@@ -1,0 +1,72 @@
+{
+ "student": "luna",
+ "module": "02",
+ "quiz": {
+  "module": "02",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "test_error 4/4; test_unique_fd 15/15",
+  "test_runs": 1,
+  "learned": [
+   "A C++ class variable is the object, so copying one can duplicate a descriptor number without duplicating the open resource. That is why a resource needs one clear owner.",
+   "An object's end point runs its destructor, including on early returns and exception unwinding. Wrapping a resource in such an object means cleanup does not need to be repeated at every exit.",
+   "A move hands responsibility to another object and leaves the first one harmlessly empty. Borrowed views are only safe while their owner and data location remain valid."
+  ],
+  "explain_back": [
+   "A class variable is a whole object, so a copied descriptor-owning object might have two holders of one kernel file. Ownership should be unique so one part closes it exactly once.",
+   "Objects end at their block's closing brace, and destructors run even when the function leaves early. This makes an object's lifetime a reliable place to release a file or other resource.",
+   "Moving transfers responsibility, not simply a copy, and the old object must become safe to destroy. A view borrows existing memory and must not outlive or get separated from the storage it references."
+  ],
+  "task_notes": "withheld: about the hidden task",
+  "confusing": [
+   {
+    "where": "read/04-handing-over.md — What is left behind?",
+    "what": "I had to keep reminding myself that std::move on an int still copies it; the source only empties when I explicitly exchange or otherwise change it."
+   },
+   {
+    "where": "read/06-borrowing.md — When the owner goes first",
+    "what": "It was hard to keep track of when a view becomes dangling, especially when an unnamed temporary lasts only until the end of the full statement."
+   },
+   {
+    "where": "read/05-a-class-that-moves.md — The empty state comes first",
+    "what": "The move-assignment order was confusing: first discard the target's old responsibility, then take the source's, while still handling self-move."
+   }
+  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [],
+  "errors_found": [],
+  "hardest_step": "withheld: about the hidden task"
+ },
+ "evidence": {
+  "pack_id": "dc8ca95e09a143cfada7551690a2fabd",
+  "pack": "sha256:c5cbfca08c38cf1415820d19549a0c38c02ea028b921f1fe3a0dc27702f66a31",
+  "source": "sha256:c12681d36e2c5728eb9bf82f477605c2958a3f4a9b09e93ec807d59a53d3c7da",
+  "revision": "c95e6443730fcdfc80bf4843bdb07addd8253f79",
+  "graded": "2026-12-29T22:52:39-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

@@ -1,46 +1,60 @@
-# Tutorial: blink_node, light patterns over the network
+# Tutorial: light patterns over the network
 
-We design a tiny protocol together and build the device that speaks it. You send a light pattern as a few bytes, and the three LEDs play it. The protocol is not SNP. It is smaller, so that you can practise everything the lab needs (encode, decode in pieces, refuse nonsense) on something you can finish in one sitting.
+You are going to design a small protocol and build the device that speaks it. Somebody sends a pattern of light as a few bytes, and your three LEDs play it. The protocol isn't SNP. It is smaller, so that you can practise in one sitting what the lab needs: encode, decode from pieces, and refuse nonsense.
 
-You need the breadboard from module 03, two SSH sessions to the Pi and about 40 minutes. The finished program is `m09-framing/tutorial/blink_node.cpp`. Type your own version:
+You need:
+
+- The breadboard from module 05, with nothing new to wire, and no `sudo`: your user is in the groups `gpio` and `i2c`. `open_bench()` opens the whole board, the three LEDs, the button and the sensor, although this program needs only the LEDs. If no TMP102 answers, it says so and goes on without it.
+- Two SSH windows, A for the device and B for the sender.
+
+> **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
+
+**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./blink_node play`. The LEDs then become lines such as `[red] ON`. The outputs below were made that way. On your board you don't get those lines, because you have the LEDs.
+
+Work in your own file:
 
 ```text
-pi@sentinel:~ $ mkdir -p ~/bench && cd ~/bench
+pi@sentinel:~ $ mkdir -p ~/bench
+pi@sentinel:~ $ cd ~/bench
 pi@sentinel:~/bench $ nano blink_node.cpp
 ```
 
-Your user needs access to the GPIO pins. On Raspberry Pi OS the user `pi` has it already, through the group `gpio`. No `sudo` anywhere in this tutorial.
+After **every** change, save and compile with this command. It should print nothing:
 
-**Without the breadboard:** put `NK_SIM=1` in front of the command, as in `NK_SIM=1 ./blink_node play`. The LEDs then become lines of text.
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g -I ~/course/code/netkit/include blink_node.cpp -o blink_node
+```
+
+The finished version is `~/course/code/m09-framing/tutorial/blink_node.cpp`, in case you get lost.
 
 ## Step 1: Design it on paper
 
-**Goal:** a format, before any code.
+**Goal.** A format, before there is any code.
 
-A pattern is a list of steps. One step says which lights are on, and for how long. With three LEDs, the lights fit into three bits, as in module 04. The time can be a small number of ticks of 50 ms.
+A pattern is a list of steps. A step says which lights are on, and for how long. Three lights fit into three bits (module 04), and the time can be a small number of ticks, 50 ms each:
 
 ```text
- frame:  | count | step 1        | step 2        | ...
-         |  u8   | lights | ticks| lights | ticks|
+ frame:  | count | step 1         | step 2         | ...
+         |  u8   | lights | ticks | lights | ticks |
+
  lights: bit 0 = red, bit 1 = yellow, bit 2 = green
 ```
 
-The first byte is a length prefix. It counts steps and not bytes, so `count * 2` bytes follow it. Write down one example by hand: red for 0.5 s, then green for 0.5 s.
+The first byte is a length in front (lesson 5). It counts steps, and not bytes, so `count * 2` bytes follow it. Write down one example with a pencil: red for half a second, then green for half a second.
 
-**What you should have:** `02 01 0a 04 0a`. Two steps; red (1) for ten ticks; green (4) for ten ticks.
+**What you should have.** `02 01 0a 04 0a`: two steps, red (1) for ten ticks, green (4) for ten ticks.
 
-**Why no magic and no version?** To keep the exercise small. You will see in step 7 what we lose.
+**Why no magic and no version?** To keep it small. In step 7 you see what that costs.
 
 ## Step 2: Encode
 
-**Goal:** turn a pattern into bytes and look at them.
-
-Start the file with the includes, the format and the encoder:
+**Goal.** Turn a pattern into bytes, and look at them. The includes are right for all steps:
 
 ```cpp
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
@@ -53,7 +67,7 @@ Start the file with the includes, the format and the encoder:
 #include "nk/tcp.hpp"
 #include "nk/tcp_server.hpp"
 
-// ---- step 1: the format ------------------------------------------------------------
+using namespace std::chrono_literals;
 
 constexpr std::size_t max_steps = 16;
 constexpr std::uint8_t max_ticks = 40;   // 40 * 50 ms = 2 seconds
@@ -67,10 +81,8 @@ using Pattern = std::vector<Step>;
 
 const Pattern chase{{0b001, 4}, {0b010, 4}, {0b100, 4}, {0b111, 10}, {0b000, 2}};
 
-// ---- step 2: encode ----------------------------------------------------------------
-
 nk::Bytes encode_pattern(const Pattern& pattern) {
-  // A wrong pattern here is our own bug, not bad input from outside.
+  // A wrong pattern here is a mistake in our own program, and not bad input from outside.
   if (pattern.empty() || pattern.size() > max_steps) throw std::length_error("1 to 16 steps");
   nk::ByteWriter writer;
   writer.u8(static_cast<std::uint8_t>(pattern.size()));
@@ -79,7 +91,7 @@ nk::Bytes encode_pattern(const Pattern& pattern) {
 }
 ```
 
-Add a first `main` below it. We will replace it twice:
+And a first `main`, which will be replaced later:
 
 ```cpp
 int main() {
@@ -87,34 +99,31 @@ int main() {
 }
 ```
 
-Build and run it:
+**Run it.**
 
 ```text
-pi@sentinel:~/bench $ g++ -std=c++20 -Wall -Wextra -Wpedantic -I ~/course/code/netkit/include blink_node.cpp -o blink_node
 pi@sentinel:~/bench $ ./blink_node
 0000  05 01 04 02 04 04 04 07  0a 00 02                 |...........|
 ```
 
-**What you should see:** a count of 5, then five pairs. Check two of them against `chase`.
+A count of 5, and then five pairs. Compare two of them with `chase`.
 
-**Why throw `std::length_error`?** A pattern with 17 steps in our own program is our own bug. It should be loud, and it should not look like bad input from a stranger, which is `ParseError`.
+**Why.** Seventeen steps in our own program are our own mistake, so `encode_pattern` throws a `std::length_error`, and not a `ParseError` (lesson 8). It doesn't look at the lights and the ticks. The next steps show who does.
 
-## Step 3: Decode, in pieces of any size
+## Step 3: Decode from pieces of any size
 
-**Goal:** a decoder that gives a pattern back, even if the bytes come one at a time.
-
-Put this between `encode_pattern` and `main`:
+**Goal.** Get the pattern back, even if the bytes come one at a time. Put this between `encode_pattern` and `main`:
 
 ```cpp
 class PatternDecoder {
  public:
-  void feed(nk::ByteView data) { buffer_.insert(buffer_.end(), data.begin(), data.end()); }
+  void feed(nk::ByteView data) { table_.insert(table_.end(), data.begin(), data.end()); }
 
   std::optional<Pattern> next() {
-    if (buffer_.empty()) return std::nullopt;   // not even the count is here
-    nk::ByteReader reader(buffer_);
+    if (table_.empty()) return std::nullopt;   // not even the count is here
+    nk::ByteReader reader(table_);
     const std::size_t count = reader.u8();
-    if (reader.remaining() < count * 2) return std::nullopt;   // steps still on their way
+    if (reader.remaining() < count * 2) return std::nullopt;   // steps are still on their way
 
     Pattern pattern;
     for (std::size_t i = 0; i < count; ++i) {
@@ -122,12 +131,12 @@ class PatternDecoder {
       const std::uint8_t ticks = reader.u8();
       pattern.push_back({lights, ticks});
     }
-    buffer_.erase(buffer_.begin(), buffer_.begin() + static_cast<std::ptrdiff_t>(reader.position()));
+    table_.erase(table_.begin(), table_.begin() + static_cast<std::ptrdiff_t>(reader.position()));
     return pattern;
   }
 
  private:
-  nk::Bytes buffer_;
+  nk::Bytes table_;
 };
 ```
 
@@ -140,51 +149,52 @@ int main() {
   for (const std::uint8_t byte : encode_pattern(chase)) {
     decoder.feed(nk::ByteView(&byte, 1));
     ++fed;
-    if (const auto pattern = decoder.next()) {
+    while (const auto pattern = decoder.next()) {
       std::cout << "complete after " << fed << " bytes, " << pattern->size() << " steps\n";
     }
   }
 }
 ```
 
-**What you should see:**
+**Run it.**
 
 ```text
+pi@sentinel:~/bench $ ./blink_node
 complete after 11 bytes, 5 steps
 ```
 
-**Why it works.** `ByteReader` reads from the buffer but removes nothing. As long as something is missing, we return `nullopt` and the buffer stays as it was. The next call starts again at the count. Only when the whole frame has been read does `erase` take it off the table. `reader.position()` is the number of bytes we have used. The `static_cast` is there because moving an iterator takes a signed number.
+**Why.** A `ByteReader` reads from the table, and removes nothing. As long as something is missing, we return `nullopt`, and the table is as it was. The next call begins at the count again. Only when the whole frame has been read does `erase` take it off: count and steps together (lesson 9).
 
-`nk::ByteView(&byte, 1)` is a view of exactly one byte. Feeding single bytes is the hardest test for a decoder, and it costs one loop.
+`reader.position()` is the number of bytes that have been read. The `static_cast` is there because an iterator wants to be moved by a number with a sign.
+
+`nk::ByteView(&byte, 1)` is a view of exactly one byte. Single bytes are the hardest test for a decoder, and they cost you one loop.
 
 ## Step 4: Refuse nonsense
 
-**Goal:** limits.
+**Goal.** Limits.
 
-Which limits does a protocol need whose length is a single byte? Memory is safe already: 255 steps are 510 bytes at most. The danger here is **time**. A legal frame with 255 steps of 255 ticks keeps the LEDs, and the whole program, busy for 54 minutes. That frame has 511 bytes, and anybody can send it.
+What can a length of one byte do? Not much to your memory: 255 steps are 510 bytes. Here the danger is **time**. A frame with 255 steps of 255 ticks keeps your LEDs, and the whole program, busy for 54 minutes. It has 511 bytes, and anybody can send it.
 
-So the format gets limits: 1 to 16 steps, 1 to 40 ticks. The longest pattern then takes 16 × 2 s = 32 seconds. Add the first check directly after reading `count`:
+So the format gets limits: 1 to 16 steps, and 1 to 40 ticks. The longest pattern then takes 16 · 2 = 32 seconds. The first check goes right below the line with `count = reader.u8()`:
 
 ```cpp
     if (count == 0 || count > max_steps) throw nk::ParseError("count must be 1 to 16");
 ```
 
-And two more in the loop, before `push_back`:
+And two more in the loop, above `push_back`:
 
 ```cpp
       if (lights > all_lights) throw nk::ParseError("there are only three lights");
       if (ticks == 0 || ticks > max_ticks) throw nk::ParseError("ticks must be 1 to 40");
 ```
 
-**What you should see:** build and run again. Nothing has changed for a good pattern.
+**Run it.** Nothing has changed for a good pattern: `complete after 11 bytes, 5 steps`. The bad ones come in step 7.
 
-**Why check `count` before waiting?** If the count is 200, the frame is already refused, and there is no reason to collect 400 more bytes first. The same thought is worth much more in SNP, where the length has 32 bits.
+**Why** is the count checked *before* the question whether everything is here? If it says 200, the frame is refused already, and there is no reason to collect 400 bytes first. That is the order from lesson 9. In SNP the length has 32 bits, and the same line is worth much more.
 
 ## Step 5: Play it on the breadboard
 
-**Goal:** light.
-
-Above `main`, add:
+**Goal.** Light. Put two functions above `main`:
 
 ```cpp
 void play(const Pattern& pattern, nk::Bench& bench) {
@@ -192,44 +202,54 @@ void play(const Pattern& pattern, nk::Bench& bench) {
     bench.red->set((step.lights & 0b001) != 0);
     bench.yellow->set((step.lights & 0b010) != 0);
     bench.green->set((step.lights & 0b100) != 0);
-    std::this_thread::sleep_for(step.ticks * std::chrono::milliseconds(50));
+    std::this_thread::sleep_for(step.ticks * 50ms);
   }
   bench.red->set(false);
   bench.yellow->set(false);
   bench.green->set(false);
 }
-```
 
-Replace `main` with the start of the final version. It chooses by the first argument:
-
-```cpp
-int main(int argc, char** argv) {
-  const std::string mode = argc > 1 ? argv[1] : "example";
-  if (mode == "example") {
-    std::cout << nk::hexdump(encode_pattern(chase));
-    return 0;
-  }
-  nk::Bench bench = nk::open_bench();
-  if (mode == "play") {
-    PatternDecoder decoder;
-    int fed = 0;
-    for (const std::uint8_t byte : encode_pattern(chase)) {
-      decoder.feed(nk::ByteView(&byte, 1));
-      ++fed;
-      if (const auto pattern = decoder.next()) {
-        std::cout << "complete after " << fed << " bytes" << std::endl;
-        play(*pattern, bench);
-      }
+void play_example(nk::Bench& bench) {
+  PatternDecoder decoder;
+  int fed = 0;
+  for (const std::uint8_t byte : encode_pattern(chase)) {
+    decoder.feed(nk::ByteView(&byte, 1));
+    ++fed;
+    while (const auto pattern = decoder.next()) {
+      std::cout << "complete after " << fed << " bytes" << std::endl;
+      play(*pattern, bench);
     }
   }
 }
 ```
 
-Run `./blink_node play`.
+And this is the new `main`. The first argument says what to do:
 
-**What you should see.** Expected on the Pi: red, yellow, green one after the other, then all three together for half a second, then dark. With `NK_SIM=1`:
+```cpp
+int main(int argc, char** argv) {
+  const std::string mode = argc > 1 ? argv[1] : "example";
+  if (mode != "example" && mode != "play" && mode != "serve") {
+    std::cerr << "usage: blink_node example | play | serve [ADDRESS]\n";
+    return 2;
+  }
+  if (mode == "example") {
+    std::cout << nk::hexdump(encode_pattern(chase));
+    return 0;
+  }
+  try {
+    nk::Bench bench = nk::open_bench();
+    if (mode == "play") play_example(bench);
+  } catch (const std::exception& problem) {
+    std::cerr << "blink_node: " << problem.what() << "\n";
+    return 1;
+  }
+}
+```
+
+**Run it.** Expected on the Pi: with `./blink_node play`, red, yellow and green light up one after the other, then all three together for half a second, and then it is dark. Without the board:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./blink_node play
 complete after 11 bytes
 [red] ON
 [red] off
@@ -243,26 +263,22 @@ complete after 11 bytes
 [green] off
 ```
 
-**Why switch everything off at the end?** A pattern may end with a light on. The device should not depend on the sender being tidy.
+**Why** switch everything off at the end? A pattern may end with a light on. Your device shouldn't depend on the sender being tidy.
 
-> **Pi 4B limit:** All three LEDs together draw about 12 mA, as calculated in module 03, far below the 50 mA that all pins may supply together. That is why `0b111` is a legal value. With twenty LEDs on the pins, the protocol would have to forbid "all on".
+> **Pi 4B limit:** All three LEDs together draw about 12 mA (module 03), far less than the 50 mA for all pins. That is why `0b111` is a legal value. With twenty LEDs on the pins, the *protocol* would have to forbid "all on".
 
 ## Step 6: Put it on the network
 
-**Goal:** receive patterns from any program that can open a TCP connection.
-
-Add the server above `main`. It is an iterative server, as in module 08:
+**Goal.** Take patterns from any program that can open a TCP connection. The server goes above `main`. It serves one client after the other, as in module 08:
 
 ```cpp
 void serve_client(int client, nk::Bench& bench) {
-  nk::set_io_timeout(client, std::chrono::seconds(30));   // a silent client may not stay
+  nk::set_io_timeout(client, 30s);   // a silent client may not stay
   PatternDecoder decoder;
   std::array<std::uint8_t, 256> chunk{};
-  while (true) {
-    const std::size_t n = nk::recv_some(client, chunk);
-    if (n == 0) return;
-    std::cout << "  " << n << " bytes arrived" << std::endl;
-    decoder.feed(nk::ByteView(chunk).first(n));
+  while (const std::size_t count = nk::recv_some(client, chunk)) {
+    std::cout << "  " << count << " bytes arrived" << std::endl;
+    decoder.feed(nk::ByteView(chunk).first(count));
     while (const auto pattern = decoder.next()) {
       std::cout << "  playing " << pattern->size() << " steps" << std::endl;
       play(*pattern, bench);
@@ -286,51 +302,23 @@ void serve(const std::string& address, nk::Bench& bench) {
 }
 ```
 
-`main` gets two more branches, `serve` and an answer to a wrong word. This is the complete and final `main`; replace the old one with it:
+In `main` one line is missing, below the one with `play_example`:
 
 ```cpp
-int main(int argc, char** argv) {
-  const std::string mode = argc > 1 ? argv[1] : "example";
-  if (mode == "example") {
-    std::cout << nk::hexdump(encode_pattern(chase));
-    return 0;
-  }
-  nk::Bench bench = nk::open_bench();
-  if (mode == "play") {
-    PatternDecoder decoder;
-    int fed = 0;
-    for (const std::uint8_t byte : encode_pattern(chase)) {
-      decoder.feed(nk::ByteView(&byte, 1));
-      ++fed;
-      if (const auto pattern = decoder.next()) {
-        std::cout << "complete after " << fed << " bytes" << std::endl;
-        play(*pattern, bench);
-      }
-    }
-  } else if (mode == "serve") {
-    serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
-  } else {
-    std::cerr << "usage: blink_node example | play | serve [address]\n";
-    return 2;
-  }
-}
+    if (mode == "serve") serve(argc > 2 ? argv[2] : "127.0.0.1", bench);
 ```
 
-Build it with the same command as in step 2. Start `./blink_node serve` in the first session. In the second session, send the five bytes from step 1. `printf` turns `\x02` into the byte 0x02. `nc -N` closes the connection after sending:
+**Run it.** Start `./blink_node serve` in window A. In B, send the five bytes from step 1. `printf` makes the byte 0x02 of `\x02`, and `nc -N` hangs up after sending. Then send the same frame once more, but cut in the middle of the first step, between its lights and its ticks, with two seconds in between:
 
 ```text
-pi@sentinel:~ $ printf '\x02\x01\x0a\x04\x0a' | nc -N 127.0.0.1 7010
+pi@sentinel:~/bench $ printf '\x02\x01\x0a\x04\x0a' | nc -N 127.0.0.1 7010
+pi@sentinel:~/bench $ (printf '\x02\x01'; sleep 2; printf '\x0a\x04\x0a') | nc -N 127.0.0.1 7010
 ```
 
-Then the same frame, cut in the middle of a step, with two seconds between the halves:
+Window A, without the board:
 
 ```text
-pi@sentinel:~ $ (printf '\x02\x01\x0a'; sleep 2; printf '\x04\x0a') | nc -N 127.0.0.1 7010
-```
-
-**What you should see** in the first session (simulated here; with the breadboard you see light instead of the `[red]` lines):
-
-```text
+pi@sentinel:~/bench $ NK_SIM=1 ./blink_node serve
 waiting on 127.0.0.1 port 7010
 client connected
   5 bytes arrived
@@ -341,8 +329,8 @@ client connected
 [green] off
 client finished
 client connected
-  3 bytes arrived
   2 bytes arrived
+  3 bytes arrived
   playing 2 steps
 [red] ON
 [red] off
@@ -351,46 +339,48 @@ client connected
 client finished
 ```
 
-**Why this is the moment of truth.** The second client delivered 3 bytes and then 2. A server without a decoder would have taken the 3 bytes for a message. Yours waited, and played one pattern.
+**Why.** The second client delivered 2 bytes, and then 3. A server without a table would have taken the 2 bytes for a message. Yours waited, and played one pattern.
 
-`serve_client` has the two loops from lesson 2: the outer one receives, the inner one empties the decoder. An exception ends this client only, because the `try` is inside the accept loop.
+`serve_client` has the two loops from lesson 2. The outer one receives, and the inner one empties the decoder. The `try` in `serve` surrounds one visit, so a mistake costs one visit (module 08, lesson 7).
 
 ## Step 7: Be a bad guest
 
-**Goal:** see the limits work, and see what they miss.
+**Goal.** See the limits at work, and see what they miss. Send a word, and then three bytes that begin with a line feed:
 
 ```text
-pi@sentinel:~ $ printf 'hello' | nc -N 127.0.0.1 7010
+pi@sentinel:~/bench $ printf 'hello' | nc -N 127.0.0.1 7010
+pi@sentinel:~/bench $ printf '\n\x01\x02' | nc -N 127.0.0.1 7010
 ```
 
-**What you should see** in the first session:
+Window A:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./blink_node serve
+waiting on 127.0.0.1 port 7010
 client connected
   5 bytes arrived
 client dropped: count must be 1 to 16
-```
-
-The `h` is 0x68 = 104, and 104 steps are too many. Good. Now a different stranger, whose three bytes begin with a line break:
-
-```text
-pi@sentinel:~ $ printf '\n\x01\x02' | nc -N 127.0.0.1 7010
-```
-
-```text
 client connected
   3 bytes arrived
 client finished
 ```
 
-No complaint. A newline is 0x0a, so for the decoder this is the start of a good frame with 10 steps. Ten steps are 20 bytes, 2 are here, and it waits for 18 more. Only the hang-up of `nc` ended the wait. Leave out `-N`, and the client occupies the server for 30 seconds. **That** is what a magic number is for, and why SNP spends two bytes on it.
+**The first guest is refused.** The `h` is 0x68, that is 104, and 104 steps are too many.
 
-To play patterns from your laptop, start `./blink_node serve 0.0.0.0` and send to `sentinel.local` instead of `127.0.0.1`. Do this in your home network only, and stop the server with Ctrl-C afterwards: anybody who can reach the port can use it. (On macOS, leave out `-N`. On Windows, use a second SSH session.)
+**The second one isn't,** and that is worth a thought. A line feed is 0x0a, so ten steps are announced. That is allowed. Ten steps are 20 bytes, two of them are here, and the decoder waits for 18 more. It says "not yet", and it is right by its rules. Only because `nc -N` hung up did the wait come to an end. Leave out `-N`, and this guest occupies your device for 30 seconds.
 
-## What you have now
+This decoder can't see that a stranger is calling. **That** is what magic is for, and why SNP spends two bytes on it.
 
-- A protocol that fits on a card, with limits that come from the device.
-- An encoder, a streaming decoder, and a server that survives cut, glued and wrong input.
-- One weakness you know by name.
+To play patterns from your laptop, build a tunnel as in module 08, lesson 6: `ssh -N -L 7010:127.0.0.1:7010 pi@sentinel.local`. Then send to port 7010 of the laptop, from a shell that has `printf` and `nc`.
 
-In the lab you build the same three parts for SNP. It has a longer header, a length that can lie by gigabytes, and a conversation with rules.
+When you have finished, stop in this order: send nothing more, wait until window A says `client finished` and all LEDs are dark, and only then press Ctrl-C. Ctrl-C ends the program at once. In the middle of a pattern, the lines that switch the LEDs off wouldn't run, and an LED may stay on. If that has happened, let `./blink_node play` run to its end: it leaves all three dark.
+
+## What you built
+
+A protocol that fits on a card, with limits that come from the device. An encoder, a decoder that doesn't care how the bytes arrive, and a server that survives cut, glued and wrong input. It has one weakness, and you know its name.
+
+In the lab you build the same parts for SNP. Its header is longer, its length can lie by gigabytes, and its conversation has rules. It starts in the course folder:
+
+```sh
+cd ~/course/code
+```
