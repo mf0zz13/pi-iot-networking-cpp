@@ -112,13 +112,19 @@ In both runs `nc` had read everything before it ended. That isn't always so. We 
 | ends, and leaves something unread | `ECONNRESET` | `EPIPE` |
 | only stops sending, and goes on reading | succeeds, and the line arrives | the same again |
 
-You know the second row from lesson 7. There the line is cut at once, so not even one more `send` succeeded:
+You know the second row from lesson 7. To see it here, start `nc -l 9000`, and pause it with Ctrl-Z **before** you start `gone`. The kernel still accepts the lines for `nc`, but `nc` reads none of them. After line 4 we ended `nc` with `kill -9`. Look up its job number first, as in lesson 7:
 
 ```text
+pi@sentinel:~/course/code $ ./build/m07/gone 127.0.0.1 9000 error
+sent line 1
+sent line 2
+sent line 3
 sent line 4
 send: Connection reset by peer
 still alive: we can clean up, and call again later
 ```
+
+All four lines went out while `nc` was still there. With its end the line was cut at once, so not even one more `send` succeeded.
 
 For the third row, start `nc -N -l 9000`, and press Ctrl-D while `gone` is running. With that `nc` says goodbye, and still prints one line after the other. A `recv` would return 0 now, and yet your lines arrive.
 

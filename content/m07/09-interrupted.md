@@ -23,7 +23,7 @@ after 2910 ms: patience: recv: Interrupted system call
 
 Ctrl-Z stopped the program, and `fg` woke it up. Waking up is a signal, too. It cut `recv` short, `patience` took `EINTR` for an error like any other, and gave up a good connection.
 
-Try the same with `chunks` from lesson 6, and nothing happens. It goes on waiting. Its socket has no time limit, and then Linux starts `recv` again by itself. **With** a limit it doesn't. So the mistake sleeps in a program until somebody adds a timeout, and that is a good idea otherwise.
+Try the same with `chunks` from lesson 6, and nothing happens. It goes on waiting. Its socket has no time limit, and then Linux starts `recv` again by itself. **With a time limit on the socket it doesn't, and your program gets the `EINTR`.** So the mistake sleeps in a program until somebody adds a timeout, and that is a good idea otherwise.
 
 ## For recv and send: ask again
 
@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-Take an address in your own network that nobody has. Then the call takes three seconds, and you have time to press Ctrl-Z and type `fg`:
+Take an address in your own network that nobody has. Then the call takes three seconds, and you have time to press Ctrl-Z and type `fg`. We pressed Ctrl-Z after one second, and typed `fg` one second later:
 
 ```text
 $ ./build/m07/interrupted 192.168.1.99 9000
@@ -146,7 +146,7 @@ $ ./build/m07/interrupted 192.168.1.99 9000
 $ fg
 ./build/m07/interrupted 192.168.1.99 9000
 connect: Interrupted system call
-after 3073 ms: No route to host
+after 3048 ms: No route to host
 ```
 
 And without any key:
@@ -157,6 +157,8 @@ after 3065 ms: No route to host
 ```
 
 The same answer after the same three seconds. The interruption has cost nothing, and the kernel really went on calling while the program was stopped.
+
+Count from `fg`: the result came one second later, and not three. The three seconds belong to the kernel's call, and that clock runs on while your program stands still. `poll` waits only for what is left of the call.
 
 `strace` shows the two steps in the interrupted run. The lines are shortened:
 
@@ -203,7 +205,7 @@ You don't have to write `finish_connect` yourself in the lab. It is given there,
 ## Recap
 
 - A signal can cut a waiting call short: -1 and `EINTR`. Nothing is broken.
-- Repeat `recv`, `send` and `poll`.
-- Don't repeat `connect`. Wait with `poll` for `POLLOUT`, and ask for `SO_ERROR`.
+- Repeat `recv`, `send` and `poll`. After Ctrl-Z and `fg`, Linux repeats a `recv` for you only if the socket has no time limit.
+- Don't repeat `connect`. The kernel is still calling: wait with `poll` for `POLLOUT`, and ask for `SO_ERROR`.
 
 You can now listen with patience, and nothing throws you off. Talking looks easier. You call `send`, it returns a number, and you believe it. Do you?

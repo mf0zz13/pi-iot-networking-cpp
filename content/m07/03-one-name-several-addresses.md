@@ -110,6 +110,7 @@ int main(int argc, char** argv) {
 ```
 
 - `addrinfo hints{};` sets all fields to zero first. The function insists on that for the fields that you don't use.
+- But for `ai_socktype` a zero is a wish of its own: "every kind of socket". So if you forget that line, nothing fails. The list only gets longer, as with `getent`.
 - `&list` is the address of a pointer. The function puts the start of its list there.
 - `if (code != 0)` comes before everything else. After a failure there is no list to walk, and none to free.
 - The `for` loop is the usual way through a linked list: begin at the start, go on to `ai_next`, stop at `nullptr`.
@@ -183,7 +184,7 @@ no-such-name.invalid: Name or service not known
 ## Recap
 
 - A name leads to a list of addresses, IPv6 and IPv4 mixed.
-- `getaddrinfo` fills in the forms for you, byte order included.
+- `getaddrinfo` fills in the forms for you, byte order included. Set `ai_socktype`, or each address comes once for every kind of socket.
 - Its errors go through `gai_strerror`, and its list goes back with `freeaddrinfo`.
 
 The list has to be given back. But you want to use the addresses afterwards. So you have to copy them, and there is one obvious way to do that wrong.

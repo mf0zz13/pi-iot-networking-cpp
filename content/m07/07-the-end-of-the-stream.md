@@ -143,6 +143,8 @@ cut off after 0 bytes: Connection reset by peer
 
 How much of your question had been read? In this run nothing, but we know that only because we had paused `nc`. The error itself doesn't say. In another test the other program read one single byte of the question before it ended, and `collect` printed the very same line. (The "0 bytes" in it counts the answer, not the question.) So after `ECONNRESET` the other program may have acted on a part of what you sent, or on none of it.
 
+Is `kill -9` to blame, because it is so rough? No. We ended a paused `nc` with the signal of Ctrl-C as well, and `collect` printed the same line. **How a program is ended makes no difference here. What counts is whether it leaves something unread.**
+
 | The other program | Your `recv` | Say to yourself |
 |---|---|---|
 | hangs up after its last byte | 0 | the end |
@@ -191,6 +193,6 @@ text: At the top is the laptop with two fields: what nc is doing, and whether it
 
 - `recv` returns 0 at the end of the stream, behind all the data, and from then on always.
 - Collect until 0, and you have every byte that was sent before the end, however it was cut.
-- 0 means "no more". It doesn't mean "complete". `ECONNRESET` means "cut off".
+- 0 means "no more". It doesn't mean "complete". `ECONNRESET` means "cut off". When a program ends, its unread bytes decide which of the two you get, and not the way it was ended.
 
 The table has one row in which nothing happens. The cable is out, and your program waits. How long?
