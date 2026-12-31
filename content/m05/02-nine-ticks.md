@@ -37,7 +37,7 @@ Now come nine ticks:
 
 This one bit makes I2C pleasant to work with. Software can't tell whether an LED is connected. It can ask an I2C chip. In the lab you turn the missing answer into a C++ exception.
 
-If tick 9 of the address stays high, the call ends there. No data follows, and your program gets an error and no bytes. If the chip has answered, the data follows, one byte and one ACK at a time. From then on a 1 in a data byte is a 1 that the chip means, and no sign of a missing chip. At the end the Pi lets SDA rise while SCL is high. That is **stop**, and the bus rests again.
+If tick 9 of the address stays high, the call ends there. No data follows, and your program gets an error and no bytes. If the chip has answered, the data follows, one byte and one ACK at a time. The ninth tick always belongs to the side that has just *received* the byte. In a call that is the chip. When the chip sends data, it is the Pi (lesson 6). From then on a 1 in a data byte is a 1 that the chip means, and no sign of a missing chip. At the end the Pi lets SDA rise while SCL is high. That is **stop**, and the bus rests again.
 
 ```visual
 file: nine-ticks.html
@@ -145,7 +145,7 @@ The last line calls an address where nobody lives. No error message travels over
 ## Recap
 
 - A call is a start, seven address bits, one direction bit and one bit for the answer.
-- The chip that is meant pulls the ninth bit low. If it stays high, nobody is there.
+- After the address, the chip that is meant pulls the ninth bit low. If it stays high there, nobody is home. After a data byte, the ninth bit belongs to whoever received that byte.
 - Linux wants the 7-bit address, `0x48`. `0x90` and `0x91` include the direction.
 
 You know what a call looks like. In the next lesson you give the Pi somebody to call.

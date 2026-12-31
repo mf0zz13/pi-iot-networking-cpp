@@ -58,9 +58,23 @@ text: Two programs share one TMP102. A wants register 0, the temperature, and B 
   Step 4: B reads 60 a0, the configuration, and sends the stop. Both have what they asked for, because nobody got in between.
 ```
 
-Look at the ninth ticks. While the Pi sends, the chip acknowledges. While the chip sends, the **Pi** does: the listener always answers. It acknowledges `17`, "go on", and leaves the wire high after `50`, "that was enough".
+Look at the ninth ticks. There are five, one after each byte, and the side that received the byte answers in it. In the middle of the transaction the roles change:
+
+| Byte | Sent by | Ninth tick | Set by | It means |
+|---|---|---|---|---|
+| `48`+write | the Pi | low | the chip | I'm here |
+| `00` | the Pi | low | the chip | I have it |
+| `48`+read | the Pi | low | the chip | I'm here |
+| `17` | the chip | low | **the Pi** | go on |
+| `50` | the chip | high | **the Pi** | that was enough |
+
+So the last tick is high in every read that went well. It is no error, and it is no message from the chip. The chip can't say "that was all": while it sends, the ninth tick isn't its own. How many bytes travel is the Pi's decision.
 
 Writing a register needs only one message: the register's number, and then the data. `01 60 a0` puts `60 a0` into register 1. There is no change of direction, so there is no second start. Afterwards the finger is on register 1. If you want the temperature next, you have to name register 0 again, in the same transaction as the read.
+
+**On paper.** The Pi writes `01 60 a0`, and SDA stays high in the ninth tick after `a0`. Whose tick is it, and what does the high wire mean?
+
+<details><summary>Answer</summary>The Pi sent this byte, so the tick belongs to the chip. It should have pulled SDA low and didn't: it has not taken the byte. The write failed, and your program gets an error. After the last byte of a <em>read</em>, the same high tick comes from the Pi, and all is well.</details>
 
 ## How to say it to Linux
 
@@ -173,7 +187,7 @@ Then `ioctl` returns −1, and `errno` has the reason. On the Pi you can meet th
 
 | `errno` | Text | What happened on the wires |
 |---|---|---|
-| `EREMOTEIO` | Remote I/O error | nobody pulled SDA low in a ninth tick |
+| `EREMOTEIO` | Remote I/O error | in a ninth tick that belongs to the chip, nobody pulled SDA low |
 | `ETIMEDOUT` | Connection timed out | the transaction did not come to its end in time |
 | `EIO` | Input/output error | another disturbance, for example SCL was held down too long |
 

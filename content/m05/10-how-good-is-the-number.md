@@ -35,7 +35,15 @@ A real sensor trembles a little. If the true temperature lies between two steps,
  you ask         a    b     c      d e
 ```
 
-`a` and `b` get the same measurement, although much time lies between them. `d` and `e` get two different ones, although they follow each other closely. What counts is whether an update lies in between. If you ask a hundred times without a pause, that takes about 50 ms, and you get one measurement a hundred times, or two if you are lucky.
+`a` and `b` get the same measurement, although much time lies between them. `d` and `e` get two different ones, although they follow each other closely. What counts is whether an update lies in between:
+
+**Different measurements = updates between your first and your last question, plus one.**
+
+If you ask a hundred times without a pause, that takes about 50 ms. Mostly no update falls into them, and you get one measurement a hundred times. Now and then one does, and you get two. You can't choose, because the chip doesn't know when you ask.
+
+**On paper.** You ask without a pause for 400 ms. How many different measurements can you get? Draw the updates as above, and move your 400 ms along the line.
+
+<details><summary>Answer</summary>Two or three. At least one update always falls into 400 ms, and sometimes two do. Three don't fit: from the first to the third it takes 500 ms.</details>
 
 **It can't repair a wrong value.** One wild number moves the whole average. And an error of half a degree sits in every sample, so it sits in the average too.
 
@@ -132,7 +140,7 @@ a pretend bench, temperature
 8 in 2 seconds             low 21.209   high 22.486   average 21.882
 ```
 
-- **The first two lines** are the same sensor with the same flicker. "8 at once" shows no spread at all, and that looks wonderfully steady. In truth no update fell between the eight questions, and it is a single measurement, seen eight times. Only the second line finds 21.031, a value between the steps, which a single reading can't show.
+- **The first two lines** are the same sensor with the same flicker. "8 at once" shows no spread at all, and that looks wonderfully steady. In truth no update fell between the eight questions, and it is a single measurement, seen eight times. The demo shows this on every run, because the clock of its scripted chip starts together with the questions. The clock of a real chip has been running for long, so now and then an update falls between eight quick questions too. Only the second line finds 21.031, a value between the steps, which a single reading can't show.
 - **The third line** has seven good values and one 85. The average is 29.0, a number that nobody ever measured. Low and high give the game away, so print them while you are getting to know a sensor.
 - **The last line** is the wave of the pretend bench. It moves with every reading, so its spread is large.
 

@@ -46,7 +46,16 @@ Dropping four bits is easy in hex: four bits are one digit. `1750` becomes `175`
 
 ## Why the first byte alone is nearly enough
 
-Dividing by 16 moves no bit. It puts a point in front of the last four: `0001 0111 . 0101`. What stands before the point is the first byte, and the four bits of the fraction stand alone in the second. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23. The fraction only ever *adds* something, below zero too: `f6` alone is −10, and `f6 80` is −10 + 0.5 = −9.5.
+Dividing by 16 moves no bit. It puts a point in front of the last four: `0001 0111 . 0101`. What stands before the point is the first byte, and the four bits of the fraction stand alone in the second. So the first byte by itself is the temperature in whole degrees, as a signed number of 8 bits, **rounded down**. `17` is 23.
+
+Below zero, "rounded down" means towards the cold. The second byte only ever *adds* something, so it makes the number warmer:
+
+```text
+ bytes      f6 00    f6 80    f6 f0     f7 00
+ degrees     -10     -9.5     -9.0625    -9
+```
+
+`f6 80` is −10 + 0.5 = −9.5. The usual mistake is to read it as "minus ten and a half", −10.5. But the minus sign belongs to the first byte alone, and the fraction counts upwards from there.
 
 That is a quick test at the bench. Read the first byte of a dump, and you know the room.
 
@@ -201,6 +210,7 @@ The last line of the table lasts only for a small part of a second after power-u
 ## Recap
 
 - Join the bytes, drop four bits, mind the sign of 12 bits, divide by 16.
+- The first byte alone is the temperature rounded down. The second only adds to it, below zero too.
 - A cast to 16 bits finds the sign only before the shift.
 - `ff ff` and `00 00` decode to believable temperatures. A missing chip has to be noticed on the bus, because no number shows it.
 

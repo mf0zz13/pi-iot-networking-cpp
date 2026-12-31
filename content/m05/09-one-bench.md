@@ -93,7 +93,9 @@ sensor:          temperature, 21 C
 0x48 on the bus: answers
 ```
 
-Without it, on the real Pi. **From here on, `open_bench()` takes your real pins**, so run it without `NK_SIM=1` only on the Pi with this breadboard. Expected on the Pi with the TMP102:
+The chip that answers here is poorer than the pretend chip from lesson 5. That one had all four registers. `open_bench()` fills only register 0 of its own, with `15 00`, which is 21 °C. The other three were never set, so they give `ff ff`, by our rule from lesson 5. So you can't rehearse the look at the configuration here: the `60 a0` never appears on this bench.
+
+Without `NK_SIM=1`, on the real Pi. **From here on, `open_bench()` takes your real pins**, so run it without `NK_SIM=1` only on the Pi with this breadboard. Expected on the Pi with the TMP102:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m05/which_bench
