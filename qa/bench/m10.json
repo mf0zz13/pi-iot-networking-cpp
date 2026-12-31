@@ -13,9 +13,9 @@
  "changed": [],
  "module": "10",
  "by": "course-checker",
- "when": "2026-12-29T16:02:50-05:00",
- "source": "sha256:c70bca2b5274319515a1beba4b7ab26b400d1d79c988d2c76287285d6230da27",
- "revision": "2d65655fe59609299bde63e3bc4d2e198dbf615a",
+ "when": "2026-12-31T14:31:59-05:00",
+ "source": "sha256:1b5ffb224e036db0fae734e9b02f8f4b488db55a0ce7eab6cc043674cda74986",
+ "revision": "11475e63244401ac6c2a75a50fc349842b465378",
  "verdict": "wired checks deferred",
  "not_checked": [
   "10-W01: > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",

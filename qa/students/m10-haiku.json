@@ -1,6 +1,16 @@
 {
  "student": "haiku",
  "module": "10",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T14:23:12-05:00",
+  "session": "local-bee80b3b12af707607a1cd3966bf9d25d26878013a58716a06057c6cf65b0c52",
+  "started": "2026-12-31T14:15:57-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "10",
   "score": 12,
@@ -25,49 +35,52 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "11/11 (test_udp), 15/15 (test_discovery), 2/2 (test_responder)",
+  "tests_passed": "28/28 (test_discovery 15/15, test_responder 2/2, test_udp 11/11)",
   "test_runs": 1,
   "learned": [
-   "A UDP socket gives one whole datagram per receive call, and each receive tells you who sent it, so the reply address comes from the message rather than from a connection.",
-   "Big datagrams get cut into IP pieces at about 1472 bytes on a 1500-byte MTU network, and losing any piece loses the whole message, so keep messages small or use TCP.",
-   "To find devices without an address you send a question to a multicast group with an id, collect answers from the sender's address for a fixed time over several rounds, and ignore duplicates and anything that does not parse."
+   "UDP keeps message boundaries: one receive returns one whole datagram, and if the buffer is too small the rest of that datagram is thrown away without any error. A successful send only means the kernel took the datagram; it says nothing about arrival.",
+   "Most UDP loss happens because the receiver's buffer is full, and the newest data is the part that gets dropped. Sequence numbers can show gaps, repeats and late arrivals, but a lost last message leaves no gap, so silence is not something a number can reveal.",
+   "To find devices without knowing their address, the finder sends one question to a multicast group and each device answers to the address the question came from. The finder asks several rounds with one fixed id, collects answers until a deadline, and counts each device once."
   ],
   "confusing": [
    {
-    "where": "read/02-how-big.md, heading 'See it in C++'",
-    "what": "I was not sure what IP_PMTUDISC_PROBE does exactly: whether the kernel refuses the send at once or only the later piece fails, and why the 1473-byte line says 'sent' in one column and 'Message too long' in the other."
+    "where": "read/03-lost-doubled-overtaken.md, heading 'Follow the first seven'",
+    "what": "The step-by-step picture is described in words, and the text next to it says 'Guess what the receiver prints'. I could follow the table afterwards, but I could not tell from the picture alone whether step 3 really shows a gap or only a delay. The paragraph about late versus lost, which explains that the two look the same at the moment of the gap, only became clear to me after reading the table twice."
    },
    {
-    "where": "read/04-ask-again.md, heading 'What the demo leaves out'",
-    "what": "The claim that poll can report readable while recvfrom finds nothing was hard to picture; I understood the MSG_DONTWAIT fix but not why a blocking socket can wait for ever."
+    "where": "read/05-who-is-there.md, heading 'The two halves of a membership'",
+    "what": "The 'Picture, described in words' paragraph lists three machines and three kinds of address, but it does not say clearly what the printer's network card does. I understood that the printer has to look at the broadcast frame, but I did not understand why the multicast frame can be skipped early. The later table about one port shared by two sockets is also hard to picture."
    },
-   "withheld: about the hidden task"
+   {
+    "where": "read/tutorial.md, heading 'Step 6: Say it three times'",
+    "what": "The RingLog class is short, but its rules are spread over several paragraphs: a new session resets the last number, a number that is lower is silently dropped, and the missed count only appears after a new number. I had to work out by hand what happens when two bells ring in turn, and I am still not sure that my answer to quiz question 12 is what the author meant."
+   }
   ],
   "undefined_terms": [
-   "pollfd.revents",
-   "std::all_of",
+   "MSG_NOSIGNAL on a UDP socket (only the lab hint mentions it)",
    "withheld: about the hidden task"
   ],
   "needed_but_not_taught": [
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "None found in the parts I ran. I did not run the demo programs, and I ran the lab check only once, so I did not compare the intermediate counts that lab.md gives after each TODO."
+   "lab.md 'Requirements' item 6 says the name and port of a Question are not looked at, but the TODO 5 comment in discovery.hpp says to check the name before encoding, for every message. I followed the requirement (check only non-Question messages), and the tests pass that way. Either the comment or the requirement should be fixed.",
+   "withheld: about the hidden task"
   ],
   "hardest_step": "withheld: about the hidden task",
   "explain_back": [
-   "A UDP socket sends and receives whole messages with no connection, so one receive returns one datagram and also tells you the sender's address. Nothing confirms delivery, and a message can be lost, duplicated or arrive late, so the program must cope with that itself.",
-   "A datagram bigger than about 1472 bytes is cut into several IP pieces on a normal 1500-byte network, and if any piece goes missing the whole message is gone. Keep messages small, or use TCP when the data is large.",
-   "To find devices you do not know the address of, you ask a multicast group with a question that carries an id, each device answers straight back to the sender's address, and the finder collects answers for a set time over a few rounds while ignoring duplicates and bad data. Bind to 0.0.0.0 and join the group so the socket can hear the group's messages."
+   "UDP sends each message as one separate unit, and a receive call returns exactly one of them. If your buffer is smaller than the datagram, the extra bytes are simply gone and nothing tells you; a send that succeeded only means the message left your program.",
+   "Datagrams get lost, duplicated or arrive out of order, and in practice the usual cause is a full receive buffer rather than a broken cable. Numbering messages lets you spot gaps, but a dropped last message leaves nothing to spot, so questions need a timeout, retries, and an id to match each answer with its question.",
+   "A device can be found by asking a multicast group, while the answer goes straight back to the address the question came from, so nobody has to type an address. The finder repeats the question with the same id a few times and collects answers until a fixed deadline, and it must count each device only once."
   ],
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "6bebd2e2c30d4a9c93b64abac5c940a7",
-  "pack": "sha256:e30705114018e290b97ad66c698a770188515a489be53a286b37b06a38d2e6f5",
-  "source": "sha256:c70bca2b5274319515a1beba4b7ab26b400d1d79c988d2c76287285d6230da27",
-  "revision": "2d65655fe59609299bde63e3bc4d2e198dbf615a",
-  "graded": "2026-12-29T16:21:21-05:00",
+  "pack_id": "e96e6a018cb941d19e700e12a12dab6c",
+  "pack": "sha256:e37f74723f5e011bf64fc31936566c4ab6040a1c9729cee5869dd33f4066f3fd",
+  "source": "sha256:1b5ffb224e036db0fae734e9b02f8f4b488db55a0ce7eab6cc043674cda74986",
+  "revision": "3a76e89bd903994656ae33d63961a17b54036dac",
+  "graded": "2026-12-31T14:26:21-05:00",
   "handed_in": [
    "quiz",
    "task",

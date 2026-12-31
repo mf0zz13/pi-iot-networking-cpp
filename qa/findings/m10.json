@@ -12,7 +12,8 @@
     "to_everyone: both hosts received broadcast and multicast; without SO_BROADCAST 'Permission denied'. tcpdump showed ff:ff:ff:ff:ff:ff vs 01:00:5e:7f:2a:2a; ip maddr show eth0 gained and lost 239.255.42.42. Compiled and ran tutorial edits in scratch. Two listeners received rings 1–3. Link down gave 'Network is unreachable' on send and 'No such device' on join. Seed 5 gave rings 3,4,6,7 before repeats and 1,2,3,4,6,8 after.",
     "Ran lab_responder, lab_finder locally, across the veth and through the relay. Announcement, 'sentinel  192.168.1.50:7009', '1 found', then m09 lab_snp_node and lab_snp_hub returned 'Hello from sentinel', '[green] ON', 'Ack'. Ten-second strace -c of simulated responder: 194 ppoll, 297 total calls. Checked ND sizes, 1b 61 = 7009, ports 7011/7012, and bench.hpp GPIO 17/27/22/23 and sensor fallback. NK_SIM=1; no physical Pi bench, button, TMP102, cable, Wi-Fi range, macOS or Windows verification.",
     "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final.",
-    "course-checker, t_0a31e15e, at 3a76e89 (main b85c584 merged; no commit that exists only on course/m10-exception is in). Reviewed the writer's changes: the two sentences of lesson 4 and the lab paragraph hold (ask_again serve, ask and numbered receive stopped and continued six times each: all kept running, no EINTR; module 09's node on 0.0.0.0 warns; finder, node and hub of the lab run with module 09 as published). New 100-device test against wrong finders of my own: 2, 5 and 50 ms per answer and 5 ms per new device pass the old test and fail the new one; 600 ms per device takes 72 s with the old test and 8 s with the new; solution 3 of 3 under UBSan + Memcheck at load about 5. gate.py 10 PASSED. Old findings 10-01 to 10-26 repeated on this text and all still closed (private network namespace, NK_SIM=1; 10-19 and 10-20: the visuals are unchanged and passed the browser check; 10-11, 10-16, 10-17, 10-21, 10-23 read). 10-27 to 10-31 are records of earlier rounds. Nothing ran on the bench Pi in this check; button, LEDs, TMP102 and cable untested."
+    "course-checker, t_0a31e15e, at 3a76e89 (main b85c584 merged; no commit that exists only on course/m10-exception is in). Reviewed the writer's changes: the two sentences of lesson 4 and the lab paragraph hold (ask_again serve, ask and numbered receive stopped and continued six times each: all kept running, no EINTR; module 09's node on 0.0.0.0 warns; finder, node and hub of the lab run with module 09 as published). New 100-device test against wrong finders of my own: 2, 5 and 50 ms per answer and 5 ms per new device pass the old test and fail the new one; 600 ms per device takes 72 s with the old test and 8 s with the new; solution 3 of 3 under UBSan + Memcheck at load about 5. gate.py 10 PASSED. Old findings 10-01 to 10-26 repeated on this text and all still closed (private network namespace, NK_SIM=1; 10-19 and 10-20: the visuals are unchanged and passed the browser check; 10-11, 10-16, 10-17, 10-21, 10-23 read). 10-27 to 10-31 are records of earlier rounds. Nothing ran on the bench Pi in this check; button, LEDs, TMP102 and cable untested.",
+    "course-checker, t_0a31e15e, second run: trial.py before grading (both count), box.py grade 10 once. Repeated the experiments behind quiz questions 3, 4, 5, 6 and 12, the five that luna missed: the demos built from the branch and driven over loopback, and two SO_REUSEADDR sockets in one group. All five keys hold (4 never arrived; 1 and 2 datagrams; gave up after 4 tries; highest number 2, missing 0; 7 lines). The students' text about the hidden task is withheld from qa/students/; full records are kept outside git."
   ],
   "findings": [
     {
@@ -424,6 +425,19 @@
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 10 at 3a76e89: blind, luna and haiku are stale, made from 2d65655fe5; what students get has changed since.",
       "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "response": "",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (e96e6a018cb9, revision 3a76e89), one card each for blind, luna and haiku. trial.py 10: both reader trials count. box.py grade 10, once: blind 4/12, luna 7/12, haiku 12/12; evidence.py 10 shows all three current. The missed result of luna is not part of this finding: it is what the ready gate reports."
+    },
+    {
+      "id": "10-35",
+      "severity": "minor",
+      "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, comment of TODO 5",
+      "claim": "'Before that, check the name' can be read as 'for every message', which would go against requirement 6 of lab.md (name and port of a Question are not looked at).",
+      "evidence": "A reader of this round reported it as a contradiction. Read the comment, lab.md requirement 6 and the solution: the sentence stands inside 'If it is not a question', and the solution checks the name only then. So the two agree, but the wording invites the other reading.",
+      "suggestion": "'If it is not a question, first check the name with valid_name() ..., then add service port, name length and name.' Not changed in this round: a change to the starter makes the students' results stale.",
       "from": "checker",
       "status": "open",
       "response": ""
