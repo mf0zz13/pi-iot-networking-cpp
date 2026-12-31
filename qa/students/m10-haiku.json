@@ -1,6 +1,16 @@
 {
  "student": "haiku",
  "module": "10",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T15:29:11-05:00",
+  "session": "local-f626e0a9d1a4e82c293f85d590648a338beb0de44b4d096acc09bae513b349db",
+  "started": "2026-12-31T15:18:08-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "10",
   "score": 12,
@@ -25,52 +35,53 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "28/28",
-  "test_runs": 1,
+  "tests_passed": "15/15, 2/2, 11/11",
+  "test_runs": 3,
+  "explain_back": [
+   "UDP sends each message as its own datagram with no connection: one sendto gives one message, and one recvfrom returns exactly one, so a receive buffer that is too small silently loses the end, and a success only means the kernel took it, not that anybody got it.",
+   "Datagrams can be lost, doubled or overtaken, so a receiver has to notice: sequence numbers show gaps and repeats but never a lost last message. A question needs an id, a deadline and a limited number of tries, and it is only safe to repeat requests whose effect does not change when repeated.",
+   "Multicast and broadcast let you find devices without knowing their address: a receiver binds to 0.0.0.0 and joins the group on the right interface, and discovery sends a question to the group, gets answers at the sender's address, and counts answers by id over a few rounds and a deadline."
+  ],
+  "task_notes": "withheld: about the hidden task",
   "learned": [
-   "UDP keeps message boundaries: one sendto is one datagram, and one recvfrom returns exactly one datagram, cut short if my buffer is too small and never joined with the next one.",
-   "A UDP receive buffer that fills up drops the newest datagrams silently, and the sender still gets success back, so loss has to be detected or tolerated by the program itself.",
-   "Discovery works by asking a multicast group (bind to 0.0.0.0, then join the group), answering only to the sender's address, repeating the question over several rounds with one id, and de-duplicating the answers."
+   "A UDP receiver binds to a port and gets one whole datagram per recvfrom, including the sender's address, which is the only way to know whom to answer.",
+   "To receive a multicast group the socket must bind to 0.0.0.0 and join the group with IP_ADD_MEMBERSHIP on the right interface; a socket bound to one address only hears datagrams sent to that address.",
+   "Discovery is a question to a group, answers sent back to the sender's address, an id to match answers, several rounds and one deadline for each round."
   ],
   "confusing": [
    {
-    "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, TODO 5 comment in encode_discovery() (cross-checked with lab.md, section Requirements, rule 6)",
-    "what": "The TODO says to check the name with valid_name() before writing, but lab.md rule 6 says that for a Question the name and port are not looked at. I could not tell which applies to a Question. I followed rule 6 and only validate the name for non-Question kinds."
+    "where": "read/05-who-is-there.md, 'One box, two owners'",
+    "what": "The prose says that of two sockets on one port the one bound first still hears the first kind (own address), but the table in the same section says that for the Pi's own address only the socket bound last gets the datagrams. I could not tell which is right without running it, so I followed the table."
    },
    {
-    "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, TODO 8 in find_devices() (lab.md, Hints, 'TODO 8: how do the loops fit together?')",
-    "what": "The hint says to give udp_receive the time that is left, but it does not say what to do when the time has already passed while datagrams are still queued. I chose to break out of the round as soon as the time left is <= 0 instead of draining the queue. The lessons do not discuss this case."
+    "where": "read/04-ask-again.md, 'What the demo leaves out'",
+    "what": "The loop that goes back to 'time left' after EINTR or EAGAIN was hard to pin down, especially how the deadline, the zero-timeout case and the ceil rounding fit together. The arrow diagram helped but I still had to reason out why a zero timeout must still call poll once."
    },
    {
-    "where": "read/01-one-call-one-message.md, 'Postcards from your laptop' (the paragraph about connect() and a later ECONNREFUSED)",
-    "what": "The paragraph mixes what happens to a connected UDP socket with what happens to the nc test, and the sentence about sockets that do not call connect() is hard to follow. I did not need any of it for the lab, so I skipped it and could not tell which parts matter for module 10."
+    "where": "quiz_questions.json, question 12 (not a lesson)",
+    "what": "The question does not say how many rings each bell gives or what number each ring carries. I assumed each bell rings once first, and that the second ring of bell A is number 2, so the answer is 7 lines. This is an assumption, not something I could check."
    }
   ],
   "undefined_terms": [
-   "EWOULDBLOCK (only EAGAIN is explained in lesson 03 and in lab.md; I took EWOULDBLOCK to be the same value on Linux, which I knew before)",
-   "std::set::contains (a C++20 member function used in lab/finder.cpp; not explained in the lessons)"
+   "ip_mreq and its fields imr_multiaddr and imr_interface: used in the lessons' code before any text explains the struct.",
+   "MSG_NOSIGNAL: named in a lab hint and in the given udp.hpp, but not explained in the lessons.",
+   "/proc/sys/net/core/rmem_default: used in lesson 3 without an explanation of what the buffer size means in the kernel."
   ],
   "needed_but_not_taught": [
-   "Whether a restarted sensor's numbers can ever exceed the 'few thousand readings' limit, and what to do with an absurd number such as 4 billion (task.md does not say whether to cap it or ignore it)",
-   "Whether number 0 is a legal reading; task.md says numbers count from 1, so I ignore 0, but no rule says so explicitly"
+   "withheld: about the hidden task"
   ],
   "errors_found": [
-   "lab/starter/discovery.hpp, TODO 5 vs lab.md rule 6: the TODO asks for name validation on every message, while rule 6 says a Question carries no name. Following the TODO literally would reject every Question with an empty or missing name, so I followed rule 6 (the lab tests pass that way)."
+   "read/05-who-is-there.md, 'One box, two owners': the prose sentence about the socket bound first contradicts the table in the same section (see confusing).",
+   "My own process error, not the course: my first check.sh run did not set BUILD_ROOT, so it built in code/build; I then set BUILD_ROOT=build-lab for the later runs. One earlier invocation returned exit 255 with no output and I did not find out why; the next run was normal."
   ],
-  "hardest_step": "TODO 3, udp_receive(): keeping one end time, recomputing the remaining time on each loop, and deciding which errors (EINTR, EAGAIN, others) go back to the top of the loop and which throw. The poll-then-recvfrom-with-MSG_DONTWAIT pattern in lesson 04 made it possible, but I had to re-read it twice.",
-  "explain_back": {
-   "idea_1": "UDP sends whole messages with no connection, so each datagram arrives complete or not at all, and nothing tells the sender when a datagram was dropped. A receive buffer that is full throws away the new datagrams, and the sender still sees success.",
-   "idea_2": "The program has to deal with loss, duplicates and reordering itself: sequence numbers show gaps but never a lost last message, so a question needs a timeout, a limited number of retries, and an id so that a late answer is not taken for a newer one.",
-   "idea_3": "A device is found by asking a multicast group that the finder and devices know, with the device bound to 0.0.0.0 and joined to the group; answers go back only to the question's sender address, and the finder collects them over a few rounds, counting each device once."
-  },
-  "task_notes": "Helpful lessons: 03 (the Counter's missing set and the restart/session idea, which I used to decide that a boot value seen before is ignored), 01 (recvfrom returns one datagram, and a buffer one byte bigger shows a longer datagram), and 04 (the single end time, and recalculating the time left on every round). The missed item: I could not find an explicit lesson on how to handle an absurd sequence number from a restarted sensor, so I left it uncapped and ignored only 0. Also I used std::set::contains (C++20) without a lesson on it. My own scratch check with a restart case in build-lab/ matched the expected output (480/1, 480/0, 320/1, 1/0)."
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "2c66c023a0424973b8957f7779ba3518",
-  "pack": "sha256:26ef6095116d1b50670bdbb864fa357f308f935f80f53c1d8f3b8ad710a79cea",
-  "source": "sha256:d17c47c977a1fb6fc9cc229bbc4af81257f1395e444778f4f8c16444e6c34131",
-  "revision": "35e4aad175d0f800edfc839bef0b3ba804c8d47a",
-  "graded": "2026-12-28T11:52:10-05:00",
+  "pack_id": "42186a0b38554bde9e0c03e982845cbe",
+  "pack": "sha256:88ee44ed6cb5ce1e0e7e87bc235b3256be553e80e3a5af014e90cb277836ee19",
+  "source": "sha256:7e04f85eb0409d99ff014d49a0f9d9762f6748167776d0bc93617f48fe03bc77",
+  "revision": "b86b9d7e745bd5c98e27dda57a937ab4e222d1d6",
+  "graded": "2026-12-31T15:31:34-05:00",
   "handed_in": [
    "quiz",
    "task",

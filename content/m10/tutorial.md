@@ -161,9 +161,7 @@ ignored a datagram: message ends too early
 ignored a datagram: not a bell
 ```
 
-**Why.** This is lesson 5: bind to `0.0.0.0`, then join. The inner `try` sits inside the loop. One bad datagram gets one line of text, and the listener goes on. In module 09 a `ParseError` ended the connection. Here there is none to end.
-
-The port 7040 is an agreement between bell and listener, like the 7009 of SNP. It appears in no message.
+**Why.** This is lesson 5: bind to `0.0.0.0`, then join. The inner `try` sits inside the loop. One bad datagram gets one line of text, and the listener goes on.
 
 ## Step 3: Ring
 
@@ -236,7 +234,7 @@ If you have a second Linux machine, start a listener there. It reports the rings
 
 **Why.** The bell does not join the group. A sender does not have to. The number of rings goes into `main` as `TIMES`; without it, `times` is 0 and the loop ends at once. That case belongs to the button.
 
-Read the usage line with its brackets: `ring [ADDRESS PORT [TIMES]]`. Address and port come together or not at all. So `argc` may be 2 (`ring` alone, to the group), 4 (with address and port) or 5 (with `TIMES` too). 3 would be an address without a port, and you get the usage line.
+In the usage line, brackets mean "may be left out". Address and port come together or not at all. So `argc` may be 2 (`ring` alone, to the group), 4 (with address and port) or 5 (with `TIMES` too).
 
 `std::random_device{}()` makes the session number. The braces create the object from lesson 3, and the round brackets ask it for one number.
 
@@ -292,7 +290,7 @@ ring 1 failed: send to 239.255.42.42:7040: Network is unreachable
 [yellow] off
 ```
 
-**Why.** `poll` with -1 waits for the button without a limit, as in module 03. A failed send throws, and we catch it inside the loop. A bell that ends because somebody restarted the router would be a bad bell.
+**Why.** `poll` with -1 waits for the button without a limit, as in module 03. A failed send throws, and we catch it inside the loop.
 
 > **Pi 4B limit:** If you reach the Pi over the cable that you unplug, your SSH window freezes. The LEDs still tell you what happens. If the Pi has both a cable and Wi-Fi, the kernel changes to the other interface after a moment, and red goes off again at the next press. If Wi-Fi is your only connection, skip this test.
 
@@ -349,7 +347,28 @@ void send_ring(int fd, const nk::SocketAddress& to, const Ring& ring) {
 }
 ```
 
-Now the listener would report each ring up to three times. So it has to remember. Put this class above `listen`:
+Now the listener would report each ring up to three times. So it has to remember the last ring it reported: one session and one number. Every datagram goes through three rules, in this order:
+
+1. **Another session than the remembered one, or none yet?** Print `a bell has started`, and remember this session with number 0. Then go on.
+2. **Is the number not higher than the remembered one?** Print nothing and stop. It is a copy, or an older ring.
+3. **Otherwise** print `missed` if numbers were skipped, then `ring`, and remember this ring.
+
+An example with two sessions, S and T, one datagram per line:
+
+| Arrives | The listener prints | Then remembers |
+|---|---|---|
+| S, 1 | `a bell has started`, `ring 1` | S, 1 |
+| S, 1 | nothing: a copy | S, 1 |
+| S, 3 | `missed 1`, `ring 3` | S, 3 |
+| S, 2 | nothing: older than 3 | S, 3 |
+| T, 1 | `a bell has started`, `ring 1` | T, 1 |
+| S, 1 | `a bell has started`, `ring 1` | S, 1 |
+
+- **Line 4:** ring 2 was only late, but stays reported as missed. Unlike the `Counter` of lesson 3, this class keeps no list of missing numbers.
+- **Line 5:** the bell was started again. Without the session, its ring 1 would look like an old one, and the listener would stay silent.
+- **Line 6:** a copy from before the restart. You may expect silence, because S, 1 was reported before. But the listener now remembers only T, so rule 1 applies, and S starts again from 0.
+
+Put this class above `listen`:
 
 ```cpp
 class RingLog {
@@ -359,7 +378,7 @@ class RingLog {
       std::cout << "a bell has started" << std::endl;
       last_ = Ring{ring.session, 0};
     }
-    if (ring.number <= last_->number) return;   // another copy of a ring we know
+    if (ring.number <= last_->number) return;   // a copy, or an older ring
     const std::uint32_t missed = ring.number - last_->number - 1;
     if (missed > 0) std::cout << "missed " << missed << std::endl;
     std::cout << "ring " << ring.number << std::endl;
@@ -402,11 +421,11 @@ ring 8
 
 **Why.**
 
-- The relay rolls its dice for each datagram alone, with a chance of 50 % to drop it. All three copies are therefore lost in 0.5 × 0.5 × 0.5 = 12.5 % of the cases. So we expect about one missed ring in eight, instead of four. This run had two, number 5 and number 7: all three copies of each were dropped. Chance does not deal in averages, and eight rings are few.
-- The copies are 60 ms apart, because real losses are not like dice. They often come in bursts: a full queue, or a disturbance on the Wi-Fi. Three copies within the same millisecond could be lost together.
+- The relay rolls its dice for each datagram alone, with a chance of 50 % to drop it. All three copies are therefore lost in 0.5 × 0.5 × 0.5 = 12.5 % of the cases. So we expect about one missed ring in eight, instead of four. This run had two, number 5 and number 7: all three copies of each were dropped.
+- The copies are 60 ms apart, because real losses are not like dice. They often come in bursts: a full queue, or a disturbance on the Wi-Fi.
 - `missed` tells the truth about what is left. A bell that hides its losses is worse than one that has some.
-- The session deals with a restart. The bell begins again at 1, and without the session the listener would think "I have had 1, 2 and 3 already" and stay silent. The number is random and not the time, since the Pi has no battery for its clock and can start twice with the same time.
-- `RingLog` is small because it trusts two things: there is one bell, and its numbers rise. It remembers one session and one number. A ring that arrives after a newer one stays silent, and was already reported as missed. If copies from before and after a restart are mixed, or if two bells ring in turn, every change of the session looks like a new start, and a ring can be reported twice. At home the copies arrive within milliseconds and in order, so this is enough for a doorbell. A stricter receiver keeps a list of the sessions and numbers it has seen, with a limit on its length.
+- The session is a random number and not the time, since the Pi has no battery for its clock and can start twice with the same time.
+- `RingLog` is small because it trusts two things: there is one bell, and its numbers rise. If two bells ring in turn, every change of the session looks like a new start. At home the copies arrive within milliseconds and in order, so this is enough for a doorbell.
 
 Stop all three, go back to the breadboard, and run `./doorbell listen` and `./doorbell ring` once more without the relay. One press, one ring. Then stop both: the lab needs the breadboard.
 

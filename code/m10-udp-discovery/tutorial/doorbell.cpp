@@ -62,7 +62,7 @@ class RingLog {
       std::cout << "a bell has started" << std::endl;
       last_ = Ring{ring.session, 0};
     }
-    if (ring.number <= last_->number) return;   // another copy of a ring we know
+    if (ring.number <= last_->number) return;   // a copy, or an older ring
     const std::uint32_t missed = ring.number - last_->number - 1;
     if (missed > 0) std::cout << "missed " << missed << std::endl;
     std::cout << "ring " << ring.number << std::endl;

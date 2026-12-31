@@ -1,6 +1,6 @@
 # How big may a datagram be?
 
-**Where we are.** Lesson 1 showed that a datagram arrives whole or not at all. In module 06 you learned that everything travels in frames, and that a frame has a limited size. Those two facts collide as soon as your message is bigger than a frame.
+**Where we are.** Lesson 1 showed that a datagram arrives whole or not at all. In module 06 you learned that everything travels in frames. A frame has a limited size. Those two facts collide as soon as your message is bigger than a frame.
 
 ## Moving a wardrobe by post
 

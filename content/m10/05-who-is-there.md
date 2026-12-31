@@ -47,7 +47,7 @@ A receiver has to do two things, and forgetting one is the classic multicast bug
 ```visual
 file: who-hears.html
 caption: One datagram, three kinds of address. Who hears it?
-text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address.
+text: Three machines are on one network: sentinel and laptop are members of the group, the printer is not. A sender, which need not be a member, sends one datagram. You choose the kind of address. First the datagram travels to the network cards: a unicast datagram only to that of sentinel, the other two kinds to all three. Then each machine decides.
   Unicast, to 192.168.1.50: only sentinel hears it, because that is its address. It is not for the laptop or the printer, member or not.
   Broadcast, to 192.168.1.255: sentinel and laptop hear it. The printer has to take it out of its network card and look at it, although no program there wants it.
   Multicast, to 239.255.42.42: sentinel and laptop hear it, because they are members. The printer can skip it early.
@@ -55,7 +55,15 @@ text: Three machines are on one network: sentinel and laptop are members of the 
   The picture is a simulation and not a recording.
 ```
 
-One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason: if two sockets on a port set `SO_REUSEADDR`, bind to `0.0.0.0` and join, each gets its own copy of what is sent to the **group**. The same goes for a **broadcast** datagram, and there without joining. But a datagram to the Pi's own address still reaches only the newer one. Our devices will accept questions both ways, so we stay with the rule and give each kind of listener its own port.
+One socket per port is our rule since lesson 1. With groups, other programs break it for a good reason. Suppose two sockets on the Pi both set `SO_REUSEADDR`, bind to the same port on `0.0.0.0` and join the group. Who gets a datagram then depends on the address that it was sent to:
+
+| Sent to | Who gets it |
+|---|---|
+| the Pi's own address | only the socket that was bound last, as in lesson 1 |
+| the broadcast address | both, each its own copy |
+| the group | both, each its own copy |
+
+Our devices will accept questions to the group and to their own address. With two listeners on one port, the one bound first would still hear the first kind, but never the second. So we stay with the rule and give each kind of listener its own port.
 
 > **Pi 4B limit:** The Pi has two network interfaces, a cable and Wi-Fi. A membership belongs to **one** of them, and so does sending: a datagram to a group leaves through one interface only. If you do not choose, the kernel takes the one its routes prefer, normally the cable if both are connected. That is why the join takes a second address, *our own* address on the interface that we want. If a Pi with two connections "cannot be found", look here first.
 

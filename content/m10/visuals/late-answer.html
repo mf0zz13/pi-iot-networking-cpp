@@ -1,87 +1,814 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>A late answer, without and with an id</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Late answer</title>
 <style>
 :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{max-width:500px;margin:auto;padding:8px 6px 10px}
-svg{display:block;width:100%;height:auto}
-svg text{font-size:15px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
-.name{font-weight:700}
-.life{stroke:var(--line);stroke-width:3}
-.wire{fill:none;stroke:var(--soft);stroke-width:2}
-.answer{stroke:var(--blue)} svg text.answer{fill:var(--blue);stroke:var(--bg);font-weight:700}
-svg .sim{fill:var(--soft)}
-svg .bad{fill:var(--red);font-weight:700} svg .good{fill:var(--green);font-weight:700}
-[hidden]{display:none}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}
-button{min-height:46px;font:600 16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--soft);border-radius:8px;cursor:pointer}
-button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
-button[aria-pressed=true]::before{content:"✓ "}
-button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-#say{margin:0;min-height:7em}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:13px;line-height:1.3}
+.wrap{width:100%;max-width:760px;margin:0 auto;padding:6px 2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;padding:0 2px}
+.title-group{display:flex;align-items:baseline;gap:6px;min-width:0}
+.title{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap}
+.sim-tag{font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap;border:1px solid var(--line);background:var(--field);border-radius:4px;padding:0 5px;line-height:1.25}
+.step-badge{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.choice-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:6px 8px;border:1.5px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+.choice-btn[aria-pressed="true"]{border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700}
+.choice-mark{display:inline-flex;align-items:center;justify-content:center;width:14px;flex:0 0 14px;font-size:14px;line-height:1}
+@media (hover:hover){.choice-btn[aria-pressed="false"]:hover{background:var(--field)}}
+.choice-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1.38fr) 10px minmax(0,1fr);align-items:stretch}
+.zone{display:flex;flex-direction:column;border-radius:6px;padding:5px 4px;min-width:0}
+.zone-you{background:var(--bg);border:2px solid var(--ink)}
+.zone-truth{background:var(--field);border:1px solid var(--line)}
+.zone-head{margin:0 0 4px;font-size:13px;font-weight:700;line-height:1.15;min-height:30px;display:flex;align-items:flex-end}
+.zone-you .zone-head{color:var(--ink)}
+.zone-truth .zone-head{color:var(--soft)}
+.zone-divider{position:relative;display:flex;align-items:center;justify-content:center}
+.zone-divider::before{content:"";position:absolute;top:2px;bottom:2px;left:50%;transform:translateX(-50%);border-left:2px dashed var(--soft)}
+.bridge-arrow{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;width:14px;height:18px;background:var(--bg);color:var(--soft)}
+.place-head{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--soft);line-height:1.2}
+.you-stack{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.stat-row{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:26px;min-width:0}
+.field-label{font-size:13px;font-weight:600;color:var(--soft);line-height:1.2;white-space:nowrap}
+.field-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;color:var(--ink);white-space:nowrap}
+.field-val.is-muted{color:var(--soft);font-weight:600}
+.asked-anchor{display:inline-flex;align-items:center;justify-content:flex-end;min-width:22px;height:20px}
+.arrives-box{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:4px 5px;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:57px;min-width:0}
+.arrives-slot{display:flex;align-items:center;justify-content:center;min-height:28px}
+.decide-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.decide-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 5px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);min-height:44px;text-align:center;min-width:0}
+.decide-box.is-muted{color:var(--soft)}
+.decide-main{font-size:13px;font-weight:700;line-height:1.15;white-space:nowrap}
+.decide-box.is-muted .decide-main{font-weight:600}
+.status-line.is-wrong{border:1.5px dashed var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.status-line.is-right{border:1.5px solid var(--green);background:color-mix(in srgb,var(--green) 14%,var(--bg))}
+.verdict{font-weight:700;white-space:nowrap}
+.verdict .ico{display:inline-block;vertical-align:-1px;margin-right:3px}
+.is-wrong .verdict{color:var(--red)}
+.is-right .verdict{color:var(--green)}
+.truth-stack{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.thermo-box,.way-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:5px;background:var(--bg);padding:5px 3px;flex:1 1 auto;min-width:0}
+.thermo-box{border:1px solid var(--line);min-height:79px}
+.way-box{border:1.5px dashed var(--line);min-height:80px}
+.way-box.is-occupied{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,var(--bg))}
+.place-tag{font-size:13px;font-weight:600;color:var(--soft);line-height:1.2;text-align:center;white-space:nowrap}
+.thermo-action,.slot-status{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;line-height:1.15;min-height:18px;color:var(--soft);text-align:center;white-space:nowrap}
+.way-box.is-occupied .slot-status{color:var(--yellow)}
+.slot-anchor{display:flex;align-items:center;justify-content:center;min-height:30px;min-width:80px}
+.slot-note{font-size:13px;font-weight:600;line-height:1.15;color:var(--soft);text-align:center}
+.thermo-slot{width:40px;min-width:40px;height:28px;border:1px dashed var(--line);border-radius:4px;background:var(--field);color:var(--soft)}
+.thermo-ico{width:14px;height:14px;display:block}
+.card{display:inline-flex;align-items:center;justify-content:center;height:28px;min-width:68px;padding:0 7px;border-radius:4px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);white-space:nowrap;user-select:none}
+.card-slow{border-style:dashed;border-width:2px;border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,var(--bg))}
+.is-departing{visibility:hidden}
+.is-hidden{display:none}
+.flying-card{position:absolute;left:0;top:0;z-index:12;margin:0;pointer-events:none;will-change:transform,opacity}
+.flight-layer{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:visible}
+.status-line{margin:6px 0 0;padding:6px 8px;min-height:82px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-size:13px;line-height:1.32;display:flex;align-items:center}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.controls button{appearance:none;min-height:44px;padding:6px 4px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation}
+@media (hover:hover){.controls button:hover:not(:disabled){background:var(--field)}}
+.controls button:active:not(:disabled){background:var(--line)}
+.controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls button:disabled{opacity:0.45;cursor:default}
+.ico{width:12px;height:12px;flex:0 0 auto;display:block}
+@media (min-width:520px){
+  .wrap{padding:12px 14px}
+  .top{margin-bottom:8px}
+  .title-group{gap:8px}
+  .title{font-size:17px}
+  .sim-tag,.step-badge{font-size:14px}
+  .choices{max-width:440px;margin:0 auto 10px;gap:10px}
+  .stage{grid-template-columns:minmax(0,1.25fr) 28px minmax(0,1fr)}
+  .zone{padding:10px 12px}
+  .zone-head{font-size:14px;min-height:22px;margin-bottom:8px;align-items:center}
+  .place-head{font-size:14px;margin-bottom:6px}
+  .bridge-arrow{width:22px;height:22px}
+  .bridge-arrow .ico{width:14px;height:14px}
+  .you-stack{gap:8px}
+  .field-label,.field-val,.place-tag,.thermo-action,.slot-status,.slot-note{font-size:14px}
+  .stat-row{padding:5px 10px;min-height:36px}
+  .asked-anchor{min-width:26px;height:24px}
+  .arrives-box{flex-direction:row;align-items:center;justify-content:space-between;padding:6px 10px;min-height:48px;gap:8px}
+  .arrives-slot{min-height:32px;min-width:116px;justify-content:flex-end}
+  .decide-wrap{gap:4px}
+  .decide-box{flex-direction:row;align-items:center;justify-content:flex-start;padding:6px 8px;min-height:42px;gap:6px;text-align:left}
+  .decide-main{font-size:14px}
+  .truth-stack{gap:10px}
+  .thermo-box,.way-box{padding:10px 8px;gap:5px;min-height:108px}
+  .slot-anchor{min-height:32px;min-width:96px}
+  .thermo-slot{width:48px;min-width:48px;height:32px}
+  .thermo-ico{width:16px;height:16px}
+  .card{height:32px;min-width:80px;padding:0 10px;font-size:14px}
+  .status-line{margin-top:10px;padding:10px 12px;min-height:80px;font-size:14px}
+  .controls{max-width:440px;margin:10px auto 0;gap:10px}
+}
+@media (min-width:640px){
+  .status-line{min-height:64px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
 </style>
 </head>
 <body>
-<main>
-<svg viewBox="0 0 360 266" role="img" aria-label="Time runs downwards. On the left you, on the right the thermometer. The text below says what happens.">
-<text x="2" y="16" class="sim">Simulation</text>
-<text x="136" y="16" class="name" text-anchor="middle">you</text>
-<text x="352" y="16" class="name" text-anchor="end">thermometer</text>
-<path class="life" d="M136 24V262M326 24V262"/>
+<main class="wrap">
+  <header class="top">
+    <div class="title-group">
+      <h1 class="title">Late answer</h1>
+      <span class="sim-tag">Simulation</span>
+    </div>
+    <span class="step-badge" id="step-badge">Ready</span>
+  </header>
 
-<text x="124" y="45" text-anchor="end">ask 1</text>
-<path class="wire" d="M138 40L322 48M314 43l9 5l-9 4"/>
-<text x="124" y="125" text-anchor="end">give up on 1</text>
-<path class="wire answer" d="M324 52L140 166M145 158l-6 9l11 -1"/>
-<text x="320" y="122" class="answer" text-anchor="end">answer 1</text>
+  <div class="choices" role="group" aria-label="What the datagrams carry">
+    <button type="button" class="choice-btn" id="btn-without" data-case="without" aria-pressed="true"><span class="choice-mark" id="mark-without" aria-hidden="true">✓</span><span>Without id</span></button>
+    <button type="button" class="choice-btn" id="btn-with" data-case="with" aria-pressed="false"><span class="choice-mark" id="mark-with" aria-hidden="true"></span><span>With id</span></button>
+  </div>
 
-<text x="124" y="146" text-anchor="end">ask 2</text>
-<path class="wire" d="M138 140L322 148M314 143l9 5l-9 4"/>
+  <section class="stage" id="stage" data-step="0" data-case="without" role="region" aria-label="Question and answer datagrams between you and the thermometer">
+    <div class="zone zone-you">
+      <p class="zone-head">What you can know</p>
+      <p class="place-head">you</p>
+      <div class="you-stack">
+        <div class="stat-row">
+          <span class="field-label">asked</span>
+          <span class="asked-anchor" id="asked-anchor"><span class="field-val is-muted" id="asked-val">-</span></span>
+        </div>
+        <div class="stat-row">
+          <span class="field-label">waiting for</span>
+          <span class="field-val is-muted" id="waiting-val">-</span>
+        </div>
+        <div class="arrives-box" id="arrives-box">
+          <span class="field-label">arrives</span>
+          <div class="arrives-slot" id="arrives-slot" aria-label="nothing arrived">
+            <span class="field-val is-muted" id="arrives-empty">-</span>
+            <div class="card card-arrived is-hidden" id="arrives-card"></div>
+          </div>
+        </div>
+        <div class="decide-wrap">
+          <span class="field-label">you decide</span>
+          <div class="decide-box is-muted" id="decide-box">
+            <span class="decide-main" id="decide-main">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<g id="open"><text x="124" y="171" text-anchor="end" class="name">what is this?</text></g>
+    <div class="zone-divider" id="divider" aria-hidden="true">
+      <span class="bridge-arrow">
+        <svg class="ico" viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 3.6h8.6M7.7 1.5l2.4 2.1-2.4 2.1M10.5 8.4H1.9M4.3 6.3L1.9 8.4l2.4 2.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
 
-<g id="without" hidden>
-<text x="124" y="171" text-anchor="end" class="bad">✗ taken for 2</text>
-<text x="124" y="196" text-anchor="end">ask 3</text>
-<path class="wire answer" d="M324 152L140 213M147 206l-8 7l11 3"/>
-<path class="wire" d="M138 192L322 200M314 195l9 5l-9 4"/>
-<text x="320" y="191" class="answer" text-anchor="end">answer 2</text>
-<text x="124" y="219" text-anchor="end" class="bad">✗ taken for 3</text>
-</g>
+    <div class="zone zone-truth">
+      <p class="zone-head">What really happened</p>
+      <div class="truth-stack">
+        <div class="thermo-box" id="thermo-box">
+          <span class="place-tag">thermometer</span>
+          <span class="thermo-action" id="thermo-action"></span>
+          <div class="slot-anchor thermo-slot" id="thermo-anchor" aria-hidden="true">
+            <svg class="ico thermo-ico" viewBox="0 0 12 12" width="12" height="12"><path d="M4.8 7.1V2.6a1.2 1.2 0 1 1 2.4 0v4.5a2.3 2.3 0 1 1-2.4 0Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="6" cy="9.1" r="0.9" fill="currentColor"/><path d="M6 4.6v4.1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="way-box" id="held-box">
+          <span class="place-tag">on the way</span>
+          <div class="slot-anchor" id="way-2"><span class="slot-note is-hidden">answer 2 arrived</span><div class="card is-hidden">answer 2</div></div>
+          <div class="slot-anchor" id="way-1"><span class="slot-note is-hidden">answer 1 arrived</span><div class="card card-slow is-hidden">answer 1</div></div>
+          <span class="slot-status" id="held-status"></span>
+        </div>
+      </div>
+    </div>
 
-<g id="with" hidden>
-<text x="124" y="171" text-anchor="end" class="name">id 1: ignored</text>
-<text x="124" y="195" text-anchor="end">keep waiting</text>
-<path class="wire answer" d="M324 152L140 213M147 206l-8 7l11 3"/>
-<text x="320" y="191" class="answer" text-anchor="end">answer 2</text>
-<text x="124" y="219" text-anchor="end" class="good">✓ id 2: taken</text>
-<text x="124" y="246" text-anchor="end">ask 3</text>
-<path class="wire" d="M138 240L322 248M314 243l9 5l-9 4"/>
-</g>
-</svg>
-<div class="keys">
-<button type="button" aria-pressed="false" data-shows="without">Without id</button>
-<button type="button" aria-pressed="false" data-shows="with">With id</button>
-</div>
-<p id="say" aria-live="polite">You wait for the answer to 2, and a temperature arrives. It is the late answer to 1. Can you tell? Choose what the datagrams carry.</p>
+    <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  </section>
+
+  <p class="status-line" id="status-line" aria-live="polite" aria-atomic="true"><span>Choose what the datagrams carry, then press Step or Play.</span></p>
+
+  <div class="controls" role="group" aria-label="Animation controls">
+    <button type="button" data-control="play" id="btn-play">Play</button>
+    <button type="button" data-control="pause" id="btn-pause" disabled>Pause</button>
+    <button type="button" data-control="step" id="btn-step">Step</button>
+    <button type="button" data-control="reset" id="btn-reset">Reset</button>
+  </div>
 </main>
 <script>
-const say = {
-  without: 'Nothing says that it is late, so you take it for answer 2. Answer 2 then counts for question 3, and so on: every answer belongs to the question before.',
-  with: 'The datagram carries id 1, and you wait for id 2. So it is not for you: ignore it and wait for the time that is left. The answer with id 2 comes before the time is up.',
-};
-const keys = document.querySelectorAll('button');
-for (const key of keys) key.addEventListener('click', () => {
-  const chosen = key.dataset.shows;
-  for (const k of keys) k.setAttribute('aria-pressed', k === key);
-  document.getElementById('open').setAttribute('hidden', '');
-  for (const id of Object.keys(say)) document.getElementById(id).toggleAttribute('hidden', id !== chosen);
-  document.getElementById('say').textContent = say[chosen];
-});
+(function () {
+  const INITIAL_TEXT = 'Choose what the datagrams carry, then press Step or Play.';
+  const DURATION_QUESTION = 1250;
+  const DURATION_HOLD = 1350;
+  const DURATION_ANSWER = 1500;
+
+  const COMMON_STEPS = [
+    {
+      step: 1,
+      kind: 'question',
+      num: 1,
+      thermoLabel: 'got question 1',
+      asked: '1',
+      waitingFor: 'answer 1',
+      arrives: null,
+      decide: null,
+      text: 'You ask question 1 and wait.'
+    },
+    {
+      step: 2,
+      kind: 'hold',
+      num: 1,
+      thermoLabel: 'sent answer 1',
+      asked: '1',
+      waitingFor: 'answer 1',
+      arrives: null,
+      decide: null,
+      text: 'The thermometer has answered, but answer 1 is slow. You see only silence.'
+    },
+    {
+      step: 3,
+      kind: 'none',
+      thermoLabel: '',
+      asked: '1',
+      waitingFor: '-',
+      arrives: null,
+      decide: { label: 'gave up on 1', tone: 'neutral' },
+      text: 'Your time is up, so you give up on question 1.'
+    },
+    {
+      step: 4,
+      kind: 'question',
+      num: 2,
+      gotLabel: 'got question 2',
+      thermoLabel: 'sent answer 2',
+      sends: 2,
+      asked: '2',
+      waitingFor: 'answer 2',
+      arrives: null,
+      decide: null,
+      text: 'You ask question 2 and wait for its answer.'
+    }
+  ];
+
+  const CASE_STEPS = {
+    without: COMMON_STEPS.concat([
+      {
+        step: 5,
+        kind: 'answer-from-way',
+        answerId: 1,
+        thermoLabel: '',
+        asked: '2',
+        waitingFor: '-',
+        arrives: 'answer, no id',
+        decide: { label: 'taken for answer 2', tone: 'wrong' },
+        text: 'An answer arrives. Nothing says that it is late, so you take it for answer 2.'
+      },
+      {
+        step: 6,
+        kind: 'question',
+        num: 3,
+        thermoLabel: 'got question 3',
+        asked: '3',
+        waitingFor: 'answer 3',
+        arrives: null,
+        decide: null,
+        text: 'You ask question 3 and wait for its answer.'
+      },
+      {
+        step: 7,
+        kind: 'answer-from-way',
+        answerId: 2,
+        thermoLabel: '',
+        asked: '3',
+        waitingFor: '-',
+        arrives: 'answer, no id',
+        decide: { label: 'taken for answer 3', tone: 'wrong' },
+        text: 'Answer 2 arrives, and you take it for answer 3. From now on every answer belongs to the question before.'
+      }
+    ]),
+    with: COMMON_STEPS.concat([
+      {
+        step: 5,
+        kind: 'answer-from-way',
+        answerId: 1,
+        thermoLabel: '',
+        asked: '2',
+        waitingFor: 'answer 2',
+        arrives: 'answer, id 1',
+        decide: { label: 'ignored', tone: 'neutral' },
+        text: 'An answer arrives. It carries id 1, and you wait for id 2. So you ignore it.'
+      },
+      {
+        step: 6,
+        kind: 'none',
+        lasts: DURATION_QUESTION,   // as long as question 3 travels without an id, so that answer 2 arrives at the same time
+        thermoLabel: '',
+        asked: '2',
+        waitingFor: 'answer 2',
+        arrives: null,
+        decide: { label: 'keep waiting', tone: 'neutral' },
+        text: 'You keep waiting, but only for the time that is left.'
+      },
+      {
+        step: 7,
+        kind: 'answer-from-way',
+        answerId: 2,
+        thermoLabel: '',
+        asked: '2',
+        waitingFor: '-',
+        arrives: 'answer, id 2',
+        decide: { label: 'taken for answer 2', tone: 'right' },
+        text: 'The answer with id 2 arrives before the time is up, and you take it.'
+      },
+      {
+        step: 8,
+        kind: 'question',
+        num: 3,
+        thermoLabel: 'got question 3',
+        asked: '3',
+        waitingFor: 'answer 3',
+        arrives: null,
+        decide: null,
+        text: 'Only now do you ask question 3. The answers took the same time as without an id. Only what you can read in them is different.'
+      }
+    ])
+  };
+
+  const ICONS = {
+    hold: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    wrong: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    right: '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 6.4l2.7 2.8L10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+
+  const withoutBtn = document.getElementById('btn-without');
+  const withBtn = document.getElementById('btn-with');
+  const withoutMark = document.getElementById('mark-without');
+  const withMark = document.getElementById('mark-with');
+  const stepBadge = document.getElementById('step-badge');
+  const stageEl = document.getElementById('stage');
+  const dividerEl = document.getElementById('divider');
+  const flightLayer = document.getElementById('flight-layer');
+  const askedAnchorEl = document.getElementById('asked-anchor');
+  const askedValEl = document.getElementById('asked-val');
+  const waitingValEl = document.getElementById('waiting-val');
+  const arrivesSlotEl = document.getElementById('arrives-slot');
+  const arrivesEmptyEl = document.getElementById('arrives-empty');
+  const arrivesCardEl = document.getElementById('arrives-card');
+  const decideBoxEl = document.getElementById('decide-box');
+  const decideMainEl = document.getElementById('decide-main');
+  const thermoActionEl = document.getElementById('thermo-action');
+  const thermoAnchorEl = document.getElementById('thermo-anchor');
+  const heldBoxEl = document.getElementById('held-box');
+  const heldStatusEl = document.getElementById('held-status');
+  const wayEls = { 1: document.getElementById('way-1'), 2: document.getElementById('way-2') };
+  const statusEl = document.getElementById('status-line');
+  const playBtn = document.getElementById('btn-play');
+  const pauseBtn = document.getElementById('btn-pause');
+  const stepBtn = document.getElementById('btn-step');
+  const resetBtn = document.getElementById('btn-reset');
+
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  let mode = 'without';
+  let committedStep = 0;
+  let playing = false;
+  let playTimer = null;
+  let activeFlight = null;
+  let activeAnims = [];
+  let lastStageWidth = stageEl.clientWidth;
+
+  function prefersReduced() {
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  }
+
+  function canAnimate() {
+    return !prefersReduced() && typeof stageEl.animate === 'function';
+  }
+
+  function maxStep() {
+    return CASE_STEPS[mode].length;
+  }
+
+  function stopTimer() {
+    if (playTimer !== null) {
+      window.clearTimeout(playTimer);
+      playTimer = null;
+    }
+  }
+
+  function cancelAnims() {
+    for (let i = 0; i < activeAnims.length; i += 1) {
+      const anim = activeAnims[i];
+      anim.onfinish = null;
+      anim.cancel();
+    }
+    activeAnims = [];
+    flightLayer.innerHTML = '';
+    thermoActionEl.style.opacity = '';
+  }
+
+  function setThermoAction(label) {
+    thermoActionEl.style.opacity = '';
+    thermoActionEl.textContent = label || '';
+  }
+
+  function updateButtons() {
+    const atEnd = committedStep >= maxStep() && !activeFlight;
+    playBtn.disabled = playing || atEnd;
+    pauseBtn.disabled = !playing;
+    stepBtn.disabled = atEnd;
+  }
+
+  function wayCard(num) {
+    return wayEls[num].querySelector('.card');
+  }
+
+  function showOnWay(num, there, arrived) {
+    wayCard(num).classList.remove('is-departing');
+    wayCard(num).classList.toggle('is-hidden', !there);
+    wayEls[num].querySelector('.slot-note').classList.toggle('is-hidden', !arrived);
+  }
+
+  function renderCommitted(step, currentMode) {
+    const steps = CASE_STEPS[currentMode];
+    const total = steps.length;
+    const ev = step > 0 ? steps[step - 1] : null;
+
+    stageEl.setAttribute('data-step', String(step));
+    stageEl.setAttribute('data-case', currentMode);
+    withoutBtn.setAttribute('aria-pressed', currentMode === 'without' ? 'true' : 'false');
+    withBtn.setAttribute('aria-pressed', currentMode === 'with' ? 'true' : 'false');
+    withoutMark.textContent = currentMode === 'without' ? '✓' : '';
+    withMark.textContent = currentMode === 'with' ? '✓' : '';
+
+    stepBadge.textContent = step === 0 ? 'Ready' : 'Step ' + step + ' of ' + total;
+
+    askedValEl.textContent = ev ? ev.asked : '-';
+    askedValEl.classList.toggle('is-muted', !ev);
+
+    waitingValEl.textContent = ev ? ev.waitingFor : '-';
+    waitingValEl.classList.toggle('is-muted', !ev || ev.waitingFor === '-');
+
+    if (ev && ev.arrives !== null) {
+      arrivesEmptyEl.classList.add('is-hidden');
+      arrivesCardEl.textContent = ev.arrives;
+      arrivesCardEl.classList.remove('is-hidden');
+      arrivesSlotEl.setAttribute('aria-label', ev.arrives);
+    } else {
+      arrivesEmptyEl.classList.remove('is-hidden');
+      arrivesCardEl.textContent = '';
+      arrivesCardEl.classList.add('is-hidden');
+      arrivesSlotEl.setAttribute('aria-label', 'nothing arrived');
+    }
+
+    decideBoxEl.className = 'decide-box';
+    if (!ev || !ev.decide) {
+      decideBoxEl.classList.add('is-muted');
+      decideMainEl.textContent = '-';
+    } else {
+      decideMainEl.textContent = ev.decide.label;
+    }
+
+    setThermoAction(ev ? ev.thermoLabel : '');
+
+    // Each answer has its own place on the way: 1 from step 2 to 4, 2 behind it from step 4 to 6, in both cases.
+    const isHeld = step >= 2 && step <= 4;
+    heldBoxEl.classList.toggle('is-occupied', isHeld);
+    heldStatusEl.innerHTML = isHeld ? ICONS.hold + '<span>slow</span>' : '';
+    showOnWay(1, isHeld, step === 5);
+    showOnWay(2, step >= 4 && step <= 6, step === 7);
+
+    // The verdict comes from outside: in your zone a wrong answer looks perfectly normal.
+    const tone = ev && ev.decide ? ev.decide.tone : 'neutral';
+    statusEl.className = 'status-line' + (tone === 'neutral' ? '' : ' is-' + tone);
+    statusEl.innerHTML = '<span>' + (tone === 'neutral' ? '' : '<span class="verdict">' + ICONS[tone] + tone + ':</span> ') + (ev ? ev.text : INITIAL_TEXT) + '</span>';
+  }
+
+  function flushActive() {
+    if (!activeFlight) return;
+    const target = activeFlight.targetStep;
+    const flightMode = activeFlight.mode;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep, flightMode);
+  }
+
+  function relCenter(el) {
+    const sr = stageEl.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    return {
+      x: er.left - sr.left + er.width / 2,
+      y: er.top - sr.top + er.height / 2
+    };
+  }
+
+  function ptTransform(pt, scale) {
+    const s = scale === undefined ? 1 : scale;
+    return 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0) translate(-50%,-50%) scale(' + s + ')';
+  }
+
+  function makeFlyingCard(text, variantClass) {
+    const el = document.createElement('div');
+    el.className = 'card flying-card ' + variantClass;
+    el.textContent = text;
+    flightLayer.appendChild(el);
+    return el;
+  }
+
+  function animateQuestion(ev) {
+    const fromPt = relCenter(askedAnchorEl);
+    const toPt = relCenter(thermoAnchorEl);
+
+    setThermoAction(ev.gotLabel || ev.thermoLabel);
+    const card = makeFlyingCard('question ' + ev.num, 'card-question');
+
+    const moveAnim = card.animate([
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0 },
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0.08 },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: 0.82 },
+      { transform: ptTransform(toPt, 0.84), opacity: 0.2, offset: 1 }
+    ], { duration: DURATION_QUESTION, easing: 'ease-in-out', fill: 'forwards' });
+
+    const labelAnim = thermoActionEl.animate([
+      { opacity: 0, offset: 0 },
+      { opacity: 0, offset: 0.62 },
+      { opacity: 1, offset: 0.84 },
+      { opacity: 1, offset: 1 }
+    ], { duration: DURATION_QUESTION, fill: 'forwards' });
+
+    activeAnims.push(moveAnim, labelAnim);
+    return moveAnim;
+  }
+
+  function animateHold(ev) {
+    const fromPt = relCenter(thermoAnchorEl);
+    const toPt = relCenter(wayEls[1]);
+    const swapAt = 0.68;
+
+    setThermoAction(ev.thermoLabel);
+    const plainCard = makeFlyingCard('answer ' + ev.num, 'card-answer');
+    const slowCard = makeFlyingCard('answer ' + ev.num, 'card-slow');
+
+    const moveAnim = plainCard.animate([
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0 },
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0.08 },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: swapAt },
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: swapAt },
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: 1 }
+    ], { duration: DURATION_HOLD, easing: 'ease-in-out', fill: 'forwards' });
+
+    const settleAnim = slowCard.animate([
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: 0 },
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: swapAt },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: swapAt },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: 1 }
+    ], { duration: DURATION_HOLD, easing: 'ease-in-out', fill: 'forwards' });
+
+    const labelAnim = thermoActionEl.animate([
+      { opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.2 },
+      { opacity: 1, offset: 1 }
+    ], { duration: DURATION_HOLD, fill: 'forwards' });
+
+    activeAnims.push(moveAnim, settleAnim, labelAnim);
+    return moveAnim;
+  }
+
+  // Step 4, second half: question 2 has arrived, so your side already shows it. The thermometer answers at once.
+  function animateReply(ev) {
+    const fromPt = relCenter(thermoAnchorEl);
+    const toPt = relCenter(wayEls[ev.sends]);
+
+    wayCard(ev.sends).classList.add('is-departing');
+    const card = makeFlyingCard('answer ' + ev.sends, 'card-answer');
+    const moveAnim = card.animate([
+      { transform: ptTransform(fromPt, 1), offset: 0 },
+      { transform: ptTransform(fromPt, 1), offset: 0.08 },
+      { transform: ptTransform(toPt, 1), offset: 0.9 },
+      { transform: ptTransform(toPt, 1), offset: 1 }
+    ], { duration: DURATION_HOLD, easing: 'ease-in-out', fill: 'forwards' });
+    const labelAnim = thermoActionEl.animate([
+      { opacity: 0, offset: 0 },
+      { opacity: 1, offset: 0.2 },
+      { opacity: 1, offset: 1 }
+    ], { duration: DURATION_HOLD, fill: 'forwards' });
+
+    activeAnims.push(moveAnim, labelAnim);
+    return moveAnim;
+  }
+
+  // Both cases use the exact same flight path, easing and duration for steps 5 and 7.
+  // Only the label on the card after crossing the divider differs.
+  function animateAnswerToYou(ev) {
+    const fromPt = relCenter(wayEls[ev.answerId]);
+    const toPt = relCenter(arrivesSlotEl);
+    const sr = stageEl.getBoundingClientRect();
+    const dr = dividerEl.getBoundingClientRect();
+    const dividerX = dr.left - sr.left + dr.width / 2;
+    const dx = fromPt.x - toPt.x;
+    const ratio = Math.max(0.05, Math.min(0.95, dx > 0 ? (fromPt.x - dividerX) / dx : 0.5));
+    const crossPt = {
+      x: dividerX,
+      y: fromPt.y + (toPt.y - fromPt.y) * ratio
+    };
+    const moveStart = 0.08;
+    const moveEnd = 0.9;
+    const crossOffset = moveStart + (moveEnd - moveStart) * ratio;
+
+    wayCard(ev.answerId).classList.add('is-departing');
+    if (ev.answerId === 1) {   // "slow" leaves with answer 1: answer 2 is not slow
+      heldBoxEl.classList.remove('is-occupied');
+      heldStatusEl.innerHTML = '';
+    }
+
+    const rightVariant = ev.answerId === 1 ? 'card-slow' : 'card-answer';
+    const rightCard = makeFlyingCard('answer ' + ev.answerId, rightVariant);
+    const leftCard = makeFlyingCard(ev.arrives, 'card-arrived');
+
+    const rightAnim = rightCard.animate([
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: 0 },
+      { transform: ptTransform(fromPt, 1), opacity: 1, offset: moveStart },
+      { transform: ptTransform(crossPt, 1), opacity: 1, offset: crossOffset },
+      { transform: ptTransform(crossPt, 1), opacity: 0, offset: crossOffset },
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: moveEnd },
+      { transform: ptTransform(toPt, 1), opacity: 0, offset: 1 }
+    ], { duration: DURATION_ANSWER, easing: 'ease-in-out', fill: 'forwards' });
+
+    const leftAnim = leftCard.animate([
+      { transform: ptTransform(fromPt, 1), opacity: 0, offset: 0 },
+      { transform: ptTransform(fromPt, 1), opacity: 0, offset: moveStart },
+      { transform: ptTransform(crossPt, 1), opacity: 0, offset: crossOffset },
+      { transform: ptTransform(crossPt, 1), opacity: 1, offset: crossOffset },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: moveEnd },
+      { transform: ptTransform(toPt, 1), opacity: 1, offset: 1 }
+    ], { duration: DURATION_ANSWER, easing: 'ease-in-out', fill: 'forwards' });
+
+    activeAnims.push(rightAnim, leftAnim);
+    return leftAnim;
+  }
+
+  function scheduleNext() {
+    stopTimer();
+    if (!playing) return;
+    if (committedStep >= maxStep()) {
+      playing = false;
+      updateButtons();
+      return;
+    }
+    const pause = (committedStep === 3 || committedStep === 5 || committedStep === 7) ? 3500 : 2500;
+    const lasts = canAnimate() ? CASE_STEPS[mode][committedStep - 1].lasts || 0 : 0;
+    playTimer = window.setTimeout(function () {
+      playTimer = null;
+      if (!playing) return;
+      startEvent(committedStep + 1);
+    }, pause + lasts);
+  }
+
+  function finishFlight(token) {
+    if (activeFlight !== token) return;
+    const target = token.targetStep;
+    const flightMode = token.mode;
+    activeFlight = null;
+    cancelAnims();
+    committedStep = target;
+    renderCommitted(committedStep, flightMode);
+    if (committedStep >= maxStep()) {
+      playing = false;
+    }
+    updateButtons();
+    if (playing) {
+      scheduleNext();
+    }
+  }
+
+  function startEvent(targetStep) {
+    const steps = CASE_STEPS[mode];
+    if (targetStep < 1 || targetStep > steps.length) return;
+    const ev = steps[targetStep - 1];
+
+    if (!canAnimate() || ev.kind === 'none') {
+      committedStep = targetStep;
+      renderCommitted(committedStep, mode);
+      if (committedStep >= steps.length) {
+        playing = false;
+      }
+      updateButtons();
+      if (playing) {
+        scheduleNext();
+      }
+      return;
+    }
+
+    const token = { targetStep: targetStep, mode: mode };
+    activeFlight = token;
+
+    let primaryAnim = null;
+    if (ev.kind === 'question') {
+      primaryAnim = animateQuestion(ev);
+    } else if (ev.kind === 'hold') {
+      primaryAnim = animateHold(ev);
+    } else {
+      primaryAnim = animateAnswerToYou(ev);
+    }
+
+    primaryAnim.onfinish = function () {
+      if (!ev.sends) {
+        finishFlight(token);
+        return;
+      }
+      cancelAnims();
+      renderCommitted(targetStep, token.mode);
+      animateReply(ev).onfinish = function () {
+        finishFlight(token);
+      };
+    };
+    updateButtons();
+  }
+
+  function switchCase(nextMode) {
+    if (nextMode !== 'without' && nextMode !== 'with') return;
+    if (nextMode === mode) return;
+    stopTimer();
+    playing = false;
+    let nextStep = committedStep;
+    if (activeFlight) {
+      nextStep = activeFlight.targetStep;
+      activeFlight = null;
+      cancelAnims();
+    }
+    mode = nextMode;
+    const max = maxStep();
+    committedStep = nextStep > max ? max : nextStep;
+    renderCommitted(committedStep, mode);
+    updateButtons();
+  }
+
+  withoutBtn.addEventListener('click', function () {
+    switchCase('without');
+  });
+
+  withBtn.addEventListener('click', function () {
+    switchCase('with');
+  });
+
+  playBtn.addEventListener('click', function () {
+    if (playing) return;
+    if (committedStep >= maxStep()) return;
+    playing = true;
+    updateButtons();
+    if (!activeFlight) {
+      startEvent(committedStep + 1);
+    }
+  });
+
+  pauseBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    flushActive();
+    updateButtons();
+  });
+
+  stepBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    if (activeFlight) {
+      flushActive();
+    }
+    if (committedStep < maxStep()) {
+      startEvent(committedStep + 1);
+    }
+    updateButtons();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    stopTimer();
+    playing = false;
+    activeFlight = null;
+    cancelAnims();
+    mode = 'without';
+    committedStep = 0;
+    renderCommitted(0, 'without');
+    updateButtons();
+  });
+
+  window.addEventListener('resize', function () {
+    const w = stageEl.clientWidth;
+    if (Math.abs(w - lastStageWidth) < 2) return;
+    lastStageWidth = w;
+    if (activeFlight) {
+      flushActive();
+      scheduleNext();
+      updateButtons();
+    }
+  });
+
+  renderCommitted(0, 'without');
+  updateButtons();
+}());
 </script>
 </body>
 </html>

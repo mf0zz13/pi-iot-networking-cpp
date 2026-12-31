@@ -176,7 +176,7 @@ with SO_REUSEADDR
   10 datagrams sent. first: 0, second: 10
 ```
 
-The socket that was bound last gets all of them. The first one gets nothing, and no call tells it so. It waits as if nobody had written. Two separate programs behave the same way.
+The socket that was bound last gets all of them. The first one gets nothing, and no call tells it so. It waits as if nobody had written. Two separate programs behave the same way. This is the rule for a datagram to one machine's own address, as here. Groups and broadcast, in lesson 5, follow another one.
 
 Suppose an old copy of your program still runs in a forgotten session, and you start a new one. Without the option, the second start fails at once and names the reason. With it, both run, and one of them is deaf. So for UDP we leave `SO_REUSEADDR` out. A port that is taken should be an error.
 

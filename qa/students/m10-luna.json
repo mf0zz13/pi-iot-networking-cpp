@@ -1,9 +1,19 @@
 {
  "student": "luna",
  "module": "10",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T15:29:10-05:00",
+  "session": "local-4bb83a32d7106e3a539c3232663a661f35f7484f14a0d7dfaaa8a9c136f60771",
+  "started": "2026-12-31T15:20:10-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "10",
-  "score": 12,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,7 +21,7 @@
     4
    ],
    "applied": [
-    4,
+    3,
     4
    ],
    "course": [
@@ -19,54 +29,60 @@
     4
    ]
   },
-  "wrong": []
+  "wrong": [
+   6
+  ]
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "28/28",
+  "tests_passed": "15/15; test_responder 2/2; test_udp 11/11",
   "test_runs": 3,
   "learned": [
-   "UDP keeps each message separate, but it does not promise that a message arrives. If the receive buffer is too small, the extra bytes are thrown away rather than saved for another read.",
-   "Sequence numbers let a receiver notice gaps, repeats, and late arrivals, but a gap might still be late rather than lost. A missing final message cannot be noticed from numbering alone, so a protocol has to choose a reasonable response for its purpose.",
-   "Discovery can use multicast to ask the local network who is available, then each device can reply directly to the asker. The receiver must bind to all local addresses and join the multicast group on the right interface."
+   "A UDP call handles one complete message at a time, but a short receive buffer throws away the part that does not fit. Empty messages count as messages too, so zero does not mean a client hung up.",
+   "UDP can lose, repeat, or reorder datagrams, and a send succeeding does not prove delivery. A counter helps show missing numbers, while retries need a timeout and matching id so a late reply is not mistaken for a new one.",
+   "Broadcast reaches the local network and multicast reaches members of a joined group. A listener must bind broadly and join on the proper interface; discovery uses group questions and direct replies."
   ],
   "explain_back": [
-   "UDP puts one message in each datagram, so the receiver gets one message per receive call. It can lose messages without telling the sender, and a too-small buffer discards the remainder.",
-   "A counter in each message shows when numbers arrive out of order or more than once. It cannot prove a gap is permanent or detect a vanished last message unless more messages or a timeout provide evidence.",
-   "Multicast lets a device ask everyone who joined a local group, and replies can go back to the sender's address. To hear group traffic, the socket needs both a wildcard bind and a membership on the intended network interface."
+   "With UDP, each send is its own envelope and each receive opens one envelope. If the receiver did not leave enough room, the extra bytes are just gone.",
+   "Envelopes can disappear or show up twice or in a different order, with no reliable warning to the sender. Numbering lets you notice some gaps, and request ids plus a deadline help keep retries from confusing old replies with new ones.",
+   "A broadcast shouts to the whole local network, while multicast is delivered to machines that joined a group. For finding devices, ask the group and let each device answer straight back to you."
   ],
-  "task_notes": "Lesson 3's counter and lesson 4's retry/deadline discussion helped me reason about a current boot, highest reading, gaps, and draining without waiting. I initially was not sure how the sensor's boot values let me distinguish a restart from a delayed packet from an older start; I used a set of previously seen boot values, which the lessons did not teach as a data-structure choice. The task says a start sends only a few thousand readings, so I did not add a gap-size cap.",
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/03-lost-doubled-overtaken.md — Number every message",
-    "what": "I had to trace the expected number and missing set step by step to see why a late packet closes a gap but a repeat does not."
+    "where": "read/02-how-big.md \u2014 Why cutting is a bad idea",
+    "what": "I had to connect the fragment-loss probability with the fact that a whole datagram fails when any piece is missing."
    },
    {
-    "where": "read/04-ask-again.md — What the demo leaves out",
-    "what": "The poll/read race was not intuitive: readiness is only a hint, so recvfrom still needs nonblocking mode and a retry after EAGAIN."
+    "where": "read/03-lost-doubled-overtaken.md \u2014 Number every message",
+    "what": "It took me a while to keep the highest expected number separate from the set of still-missing older numbers."
    },
    {
-    "where": "read/05-who-is-there.md — The two halves of a membership",
-    "what": "I initially mixed up joining the multicast group with binding the socket; one controls group membership and the other address/port delivery."
+    "where": "read/04-ask-again.md \u2014 What the demo leaves out",
+    "what": "I did not immediately see why poll is only a hint and why recvfrom still needs MSG_DONTWAIT."
    }
   ],
-  "undefined_terms": [],
+  "undefined_terms": [
+   "IP_PMTUDISC_PROBE",
+   "ip_mreq",
+   "MSG_DONTWAIT"
+  ],
   "needed_but_not_taught": [
-   "Using a set of previously seen boot identifiers to distinguish previously observed starts from packets belonging to an earlier start."
+   "I used chrono::ceil<milliseconds> in the wait loop so the remaining time would not be rounded down and end early; I knew about rounding, but the lessons did not explicitly tell me to round up there."
   ],
   "errors_found": [
-   "My first udp_receive implementation rounded the remaining wait down to whole milliseconds, so the lab's minimum-wait checks failed. I changed it to round the remaining duration up; the regular lab run then passed."
+   "My first udp_receive implementation used duration_cast, and test_udp showed that silence returned too early; changing to ceil fixed both timeout timing checks."
   ],
-  "hardest_step": "Keeping the receive deadline fixed while handling interruptions, and tracking missing sequence numbers without letting later readings replace the newest level."
+  "hardest_step": "Getting udp_receive's deadline loop right while handling EINTR and EAGAIN without extending the original wait."
  },
  "evidence": {
-  "pack_id": "2c66c023a0424973b8957f7779ba3518",
-  "pack": "sha256:26ef6095116d1b50670bdbb864fa357f308f935f80f53c1d8f3b8ad710a79cea",
-  "source": "sha256:d17c47c977a1fb6fc9cc229bbc4af81257f1395e444778f4f8c16444e6c34131",
-  "revision": "35e4aad175d0f800edfc839bef0b3ba804c8d47a",
-  "graded": "2026-12-28T11:50:48-05:00",
+  "pack_id": "42186a0b38554bde9e0c03e982845cbe",
+  "pack": "sha256:88ee44ed6cb5ce1e0e7e87bc235b3256be553e80e3a5af014e90cb277836ee19",
+  "source": "sha256:7e04f85eb0409d99ff014d49a0f9d9762f6748167776d0bc93617f48fe03bc77",
+  "revision": "b86b9d7e745bd5c98e27dda57a937ab4e222d1d6",
+  "graded": "2026-12-31T15:30:33-05:00",
   "handed_in": [
    "quiz",
    "task",

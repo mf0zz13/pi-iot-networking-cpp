@@ -1,5 +1,9 @@
 // Tests for discovery.hpp (TODO 5 to 8). The finder is tested against made-up answers.
+#include <unistd.h>
+
+#include <algorithm>
 #include <chrono>
+#include <iostream>
 #include <stop_token>
 #include <string>
 #include <thread>
@@ -11,6 +15,8 @@
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 using Kind = DiscoveryKind;
+
+static constexpr unsigned time_limit = 25;   // seconds for one test, see watchdog.hpp
 
 // Raw bytes, written by hand, so that these tests do not depend on your encoder.
 static const nk::Bytes question_bytes{0x4E, 0x44, 1, 1, 0x00, 0x00, 0x01, 0x02};
@@ -179,28 +185,70 @@ TEST_CASE("TODO 8: the same service counts once, another port counts as another 
   CHECK_EQ(found[0].name, "robot");           // the first answer counts
 }
 
+// How long does this machine need right now for the work that 120 answers make? Nearly all of it is
+// comparing each answer with the devices found so far, as known() does. On a quiet Pi 4B that
+// is about 30 ms, but on a busy one with a memory checker it takes many seconds. None of your code
+// runs here, so a slow find_devices gets no extra time.
+static std::chrono::milliseconds time_for_120_answers() {
+  const nk::SocketAddress service = nk::resolve("127.0.0.2", 7009, SOCK_DGRAM).front();
+  const auto start = Clock::now();
+  std::size_t compared = 0;
+  for (std::size_t answer = 0; answer < 120; ++answer) {
+    for (std::size_t device = 0; device < std::min(answer, max_devices); ++device) {
+      if (service.to_string() == service.to_string()) ++compared;
+    }
+  }
+  CHECK_EQ(compared, std::size_t{6950});
+  return std::chrono::ceil<std::chrono::milliseconds>(Clock::now() - start);
+}
+
 TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
-  std::vector<FoundDevice> found;
-  // A slow machine, or a memory checker, may not get through 120 answers in 200 ms. That is no
-  // mistake of yours, so there is a second try with more time.
-  for (const auto wait : {200ms, 5000ms}) {
+  // The answers wait in the finder's socket before it starts, so none comes too late. If some are
+  // still unread when the round is over, the machine may have become busier in the meantime. So
+  // there are two more tries, each with a new measurement.
+  for (const int times : {2, 4, 4}) {
+    ::alarm(0);   // measuring cannot hang
+    const auto needed = time_for_120_answers();
+    const auto wait = std::max(200ms, times * needed);
+    ::alarm(time_limit + static_cast<unsigned>(wait / 1s));
     Lan lan;
     for (std::uint8_t i = 0; i < 120; ++i) lan.deliver(with(answer_bytes, 9, i));
-    found = lan.find(1, wait);
-    if (found.size() >= 100) break;
+    const auto start = Clock::now();
+    const auto found = lan.find(1, wait);
+    const bool used_the_time = Clock::now() - start >= wait;
+    if (found.size() >= 100 || !used_the_time || !nk::udp_receive(lan.finder.get(), 0ms)) {
+      expect_count(found, 100);
+      return;
+    }
+    std::cout << "        (100 devices: " << found.size() << " found in " << wait.count()
+              << " ms, and answers left unread. The comparing alone takes " << needed.count() << " ms here)\n";
   }
-  expect_count(found, 100);
+  throw nktest::Failure{"120 answers were waiting, but find_devices did not read them all in time. "
+                        "What makes it wait or work so long for each answer?"};
+}
+
+// For the helper threads below. An exception that leaves a thread ends the whole program, and you
+// would see no results at all. A TODO that is not written yet throws one.
+template <class Work>
+static void in_thread(Work work) {
+  try {
+    work();
+  } catch (const std::exception&) {
+    // The test itself fails, too, and says why.
+  }
 }
 
 // A jthread stops and joins by itself at the end of the test, also when the test fails.
 TEST_CASE("TODO 8: two lost questions do no harm") {
   Lan lan;
   const std::jthread device([&lan](std::stop_token stop) {
-    int number = 0;
-    while (!stop.stop_requested()) {
-      const auto question = nk::udp_receive(lan.network.get(), 20ms);
-      if (question && ++number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
-    }
+    in_thread([&] {
+      int number = 0;
+      while (!stop.stop_requested()) {
+        const auto question = nk::udp_receive(lan.network.get(), 20ms);
+        if (question && ++number == 3) nk::udp_send(lan.network.get(), question->from, answer_bytes);
+      }
+    });
   });
   expect_count(lan.find(3, 400ms), 1);
 }
@@ -208,11 +256,13 @@ TEST_CASE("TODO 8: two lost questions do no harm") {
 TEST_CASE("TODO 8: a flood of datagrams cannot hold the finder") {
   Lan lan;
   const std::jthread flood([&lan](std::stop_token stop) {
-    const auto give_up = Clock::now() + 5s;
-    while (!stop.stop_requested() && Clock::now() < give_up) {
-      lan.deliver(nk::as_bytes("rubbish"));
-      std::this_thread::sleep_for(1ms);
-    }
+    in_thread([&] {
+      const auto give_up = Clock::now() + 5s;
+      while (!stop.stop_requested() && Clock::now() < give_up) {
+        lan.deliver(nk::as_bytes("rubbish"));
+        std::this_thread::sleep_for(1ms);
+      }
+    });
   });
   const auto start = Clock::now();
   lan.find(2, 100ms);
@@ -226,7 +276,7 @@ TEST_CASE("TODO 8: one late datagram does not make the round longer") {
   Lan lan;
   const std::jthread stranger([&lan] {
     std::this_thread::sleep_for(800ms);
-    lan.deliver(nk::as_bytes("rubbish"));
+    in_thread([&] { lan.deliver(nk::as_bytes("rubbish")); });
   });
   const auto start = Clock::now();
   lan.find(1, 1000ms);
@@ -238,4 +288,4 @@ TEST_CASE("TODO 8: one late datagram does not make the round longer") {
   }
 }
 
-int main() { return run_with_time_limit(25); }
+int main() { return run_with_time_limit(time_limit); }

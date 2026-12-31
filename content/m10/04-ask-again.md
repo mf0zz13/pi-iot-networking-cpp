@@ -40,7 +40,7 @@ Without an id, case 3 is dangerous. You ask question 1, give up, and ask questio
 ```visual
 file: late-answer.html
 caption: The same late answer, without and with an id. Choose what the datagrams carry.
-text: Time runs downwards, with you on the left and the thermometer on the right. You ask question 1, give up on it, and ask question 2. While you wait for answer 2, a datagram arrives. It is the late answer 1.
+text: On the left stands what you can know, on the right what really happened. You ask question 1. The thermometer answers, but answer 1 is slow, and you see only silence. You give up on it, and ask question 2. While you wait for answer 2, a datagram arrives. It is the late answer 1.
   Without an id, nothing says that it is late, so you take it for answer 2. You ask question 3. Now answer 2 arrives, and you take it for answer 3. From then on every answer belongs to the question before.
   With an id, the datagram carries id 1, and you wait for id 2. You ignore it and keep waiting, but only for the time that is left. The answer with id 2 arrives before that time is up, and you take it. Only now do you ask question 3.
   The first two questions and answers travel at exactly the same times in both cases. Only what you can read in the datagram is different.
@@ -184,7 +184,7 @@ The client is where the thinking is:
 - `ask` sends the same id on every try. A slow answer to the first try is then still welcome during the second.
 - `deadline` is calculated once per try, with the `steady_clock`, which only runs forwards. `wait_for_answer` works out `left` in every round of its loop.
 - `std::chrono::ceil<milliseconds>` rounds up. `poll` counts in whole milliseconds. Rounded down, a rest of 0.4 ms would become 0, and `wait_for_answer` would give up before the deadline.
-- A datagram with the wrong size is ignored with `continue`. So is one with the wrong id. Both leave the deadline as it is.
+- A datagram with the wrong size is ignored with `continue`. So is one with the wrong id, and only that one prints a line. Both leave the deadline as it is. For `ask`, an ignored datagram is therefore the same as silence.
 - Both buffers have room for one byte more than we expect. `recvfrom` cuts off what does not fit and does not say so (lesson 1). With exactly 8 bytes of room, an answer of 9 bytes would look like a correct one.
 - The id is 4 bytes, and the value is the i32 in thousandths from the SNP telemetry in module 09.
 
@@ -199,7 +199,7 @@ The server is short, because it keeps no list of clients. It reads a question, a
 | a signal interrupts `poll` or `recvfrom` (`EINTR`, module 07) | throws | go back to the top of the loop |
 | `poll` said "readable", but the datagram is gone | waits in `recvfrom`, perhaps for ever | go back to the top of the loop |
 
-The first one can only happen in a program that has asked for signals. The demo has not, but your toolbox cannot know who will use it.
+The first one can only happen here in a program that has asked for signals, and the demo has not. (In module 07, Ctrl-Z and `fg` were enough to interrupt `recv`. That socket had a time limit. This one has none: the limit stands in `poll`, and Linux starts that call again by itself.) But your toolbox cannot know who will use it.
 
 The second one sounds impossible. How can a datagram be there, and then not? `poll` only gives you a hint about this moment. It does not reserve anything. The kernel may find afterwards that the datagram was damaged on the way, and throw it away. Or a second program that shares the socket was faster. The manual page `man 2 select` warns of this under BUGS.
 
@@ -269,7 +269,7 @@ It takes 0.8 seconds and tells you nothing about the reason. No server, a cable 
 
 > **Pi 4B limit:** Your Pi has no clock that keeps running without power, so after a start its time can be wrong, and can jump when the network corrects it. A deadline from the ordinary clock could then lie an hour in the future. That is why all waiting in this course uses `steady_clock`, which never jumps.
 
-> **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the client gives up.
+> **On the bench:** Warm the TMP102 as in module 05: breathe on it, or touch the top of the small black chip with a clean, dry finger, and no pins or wires. Ask ten questions through the relay meanwhile. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the client gives up.
 
 When you are done, stop the relay **and the server** with Ctrl-C. The relay keeps its port, and the server keeps the breadboard: no other program can open it until the server ends.
 

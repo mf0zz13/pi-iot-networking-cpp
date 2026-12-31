@@ -11,7 +11,10 @@
     "python3 hermes/scripts/visuals.py check 10 passed all four; opened each 360 px light/dark start and all step screenshots, including both id choices, all address choices, the printer toggle and the paused replay. Read HTML/JS/SVG and compared to the text alternatives. Restored qa/visuals. seven-datagrams.html matches the actual seeded run and lesson 3:296-318 in all nine steps: 0, hold 1, 2, 2 again, 1 late crossing both copies, 3, 4, drop 5, 6. The gaps open on 2 and 6, not on hold/drop; expected ends at 7 with only 5 missing. This and the 221-slot queue are replays of measured examples, not invented output.",
     "to_everyone: both hosts received broadcast and multicast; without SO_BROADCAST 'Permission denied'. tcpdump showed ff:ff:ff:ff:ff:ff vs 01:00:5e:7f:2a:2a; ip maddr show eth0 gained and lost 239.255.42.42. Compiled and ran tutorial edits in scratch. Two listeners received rings 1–3. Link down gave 'Network is unreachable' on send and 'No such device' on join. Seed 5 gave rings 3,4,6,7 before repeats and 1,2,3,4,6,8 after.",
     "Ran lab_responder, lab_finder locally, across the veth and through the relay. Announcement, 'sentinel  192.168.1.50:7009', '1 found', then m09 lab_snp_node and lab_snp_hub returned 'Hello from sentinel', '[green] ON', 'Ack'. Ten-second strace -c of simulated responder: 194 ppoll, 297 total calls. Checked ND sizes, 1b 61 = 7009, ports 7011/7012, and bench.hpp GPIO 17/27/22/23 and sensor fallback. NK_SIM=1; no physical Pi bench, button, TMP102, cable, Wi-Fi range, macOS or Windows verification.",
-    "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final."
+    "course-checker, round 1, at c2ea11b: repeated the evidence of 10-01 to 10-24 in private namespaces with builds of 49353ca and HEAD; NK_SIM=1; nothing ran on the bench Pi, so the button, LEDs, TMP102 and pulled cable are untested. gate.py 10 passed with UBSan + Valgrind. Intermediate lab counts (3/11, 9/11, 11/11, 5/15, 7/15, 15/15, 2/2) and both wrong versions of TODO 3 with their printed lines reproduce. Student results are stale (made from 49353ca); students are not run again until the text is final.",
+    "course-checker, t_0a31e15e, at 3a76e89 (main b85c584 merged; no commit that exists only on course/m10-exception is in). Reviewed the writer's changes: the two sentences of lesson 4 and the lab paragraph hold (ask_again serve, ask and numbered receive stopped and continued six times each: all kept running, no EINTR; module 09's node on 0.0.0.0 warns; finder, node and hub of the lab run with module 09 as published). New 100-device test against wrong finders of my own: 2, 5 and 50 ms per answer and 5 ms per new device pass the old test and fail the new one; 600 ms per device takes 72 s with the old test and 8 s with the new; solution 3 of 3 under UBSan + Memcheck at load about 5. gate.py 10 PASSED. Old findings 10-01 to 10-26 repeated on this text and all still closed (private network namespace, NK_SIM=1; 10-19 and 10-20: the visuals are unchanged and passed the browser check; 10-11, 10-16, 10-17, 10-21, 10-23 read). 10-27 to 10-31 are records of earlier rounds. Nothing ran on the bench Pi in this check; button, LEDs, TMP102 and cable untested.",
+    "course-checker, t_0a31e15e, second run: trial.py before grading (both count), box.py grade 10 once. Repeated the experiments behind quiz questions 3, 4, 5, 6 and 12, the five that luna missed: the demos built from the branch and driven over loopback, and two SO_REUSEADDR sockets in one group. All five keys hold (4 never arrived; 1 and 2 datagrams; gave up after 4 tries; highest number 2, missing 0; 7 lines). The students' text about the hidden task is withheld from qa/students/; full records are kept outside git.",
+    "t_eb05ee3b, checker round 1 at bd5a7ee: read lesson 3 and tutorial step 6 (the writer's handoff was already on screen from kanban_show). Built numbered, lossy_relay and doorbell myself and ran in a private network: the lesson 3 table state after each arrival, the first seven, the seeded runs of lesson 3 and step 6, the six rows of the step 6 table, and quiz 12's scenario; all printed text agrees with the programs. Compared expects per step in seven-datagrams.html with the trace. gate.py 10 with Valgrind passed. Not checked: screenshots at 360 px, bench Pi, hardware."
   ],
   "findings": [
     {
@@ -357,6 +360,142 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "New hidden task, box.py pack 10 (pack 2c66c023a042, revision 35e4aad), three new student cards t_b767e68c, t_fa0ecccd, t_d826f226, box.py grade 10 once: blind quiz 5/12, task passed; luna quiz 12/12, task passed, lab passed; haiku quiz 12/12, task passed, lab passed. No trial or grade was repeated. The three sessions' tool calls named no path outside the student's own room, and none used a memory or session search tool. Limits: the blind student passed the new task as well, so no transfer gain is measured. Neither reader is new to the module: the 'Recent work' on their cards lists their earlier m10 summaries, cut off at about 200 characters (for blind and Luna these include that they solved the earlier hidden task and what it did; for Haiku that it passed the lab). Blind and Luna are the same model and profile; the blind card ran first."
+    },
+    {
+      "id": "10-29",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "At 8f20633 three visuals and their descriptions in lessons 3 to 5 differ from what the students had read; evidence.py 10 reported blind, luna and haiku stale, made from 35e4aad175.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (pack 290e956601e3, revision 33c9365), three new student cards t_8e6c0615, t_45ed7485, t_05c479a9, box.py grade 10 once: blind quiz 7/12, new task failed; luna quiz 11/12, new task failed, lab failed; haiku quiz 11/12, new task passed, lab passed. evidence.py 10: all three current. Closed means only that the results belong to this version. Two required results are MISSED (blind quiz above 6, Luna's lab not passed), and no trial or grade was repeated. Luna handed in an unfinished lab (udp.hpp written, discovery.hpp unchanged, one test run); it counts as handed in, so it was not reopened. The three sessions' tool calls named no path of the course or of another room (the blind student wrote one object file to /tmp), and the Luna and Haiku profiles hold no memory entry about module 10. Neither reader is new to the module, and the 'Recent work' on the cards lists older summaries about module 10. Students' notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
+    },
+    {
+      "id": "10-30",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "At a198227 quiz.json, lab.md and two files under lab/tests differ from what the students had read; evidence.py 10 reported blind, luna and haiku stale, made from 33c936531d.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (pack f35aa1dc14bf, revision a198227), three new student cards t_fb46c8bc, t_fbc91a9c, t_15d394a3, box.py grade 10 once: blind quiz 0/12, new task failed; luna quiz 9/12, new task failed, lab passed; haiku quiz 11/12, new task passed, lab passed. Closed means only that the results belong to this version. One required result is MISSED (Luna's quiz, 9, below 10), and no trial or grade was repeated. The blind 0/12 meets 'at most 6' but is no good measurement: all twelve are marked by the student as guesses, pure chance gives 0 of 12 about 3 times in 100, and the course-blind skill calls a low score a good result. The session did open quiz_questions.json before answering; it stores no reasoning, so it cannot be told whether it chose against its own judgement. Luna and Haiku both missed question 2 (blind too). Haiku's report calls its options faulty; its argument overlooks the missing frame that the question shows. The three sessions named no path of the course or of another room (the two Luna sessions wrote scratch builds under /tmp), and the Luna and Haiku profiles hold no memory entry about module 10. Neither reader is new to the module, and the 'Recent work' on their cards lists older summaries about module 10 (Haiku's include that it passed the lab). Notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
+    },
+    {
+      "id": "10-31",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "At 2d65655 quiz.json and lessons 1, 3 and 5 differ from what the students had read; evidence.py 10 reported blind, luna and haiku stale, made from a1982271a3.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (pack 6bebd2e2c30d, revision 2d65655), three new student cards t_befe4fc5, t_e81b832d, t_3f451848, box.py grade 10 once: blind quiz 2/12, new task passed; luna quiz 9/12 (wrong 3, 11, 12), new task passed, lab passed; haiku quiz 12/12, new task passed, lab passed. evidence.py 10: all three current. Closed means only that the results belong to this version. One required result is MISSED (Luna's quiz, 9, below 10), and no trial or grade was repeated. The blind student passed the new task too, so no transfer gain is shown. The first message of the blind session holds the whole body of the course-blind skill verbatim, and that file is the same in this branch and in the main checkout the students load from (sha256 256a7c9c264c). The blind student gave a reason for all 12 answers and marked 8 as guesses. Tool calls of the three sessions: none named another room or a path of the course; the blind student wrote a scratch program to /tmp, which the other students share, and neither reader's calls named it. Luna read all lessons untruncated. Neither reader is new to the module, and the 'Recent work' on the cards listed only 'Student files submitted'. Earlier rounds stay on record with their misses: 650d6fa (t_56a11c47: blind 7/12, Luna's lab) and 74b4281 (t_8a457ebe: Luna 9/12), findings 10-29 and 10-30. Notes that describe the hidden task were withheld from the records before the commit; scores and evidence fields are as graded."
+    },
+    {
+      "id": "10-32",
+      "severity": "minor",
+      "where": "content/m10/02-how-big.md, 'Where we are'",
+      "claim": "The lesson says module 06 taught that a frame has a limited size. Module 06 does not say so.",
+      "evidence": "grep -rn -i -E 'MTU|maximum transmission|largest frame|1518|1514|1500' content/m06 (all .md and .json) finds nothing about a size limit of a frame; module 06's 'introduces' has none. The writer found the same.",
+      "suggestion": "'In module 06 you learned that everything travels in frames. A frame has a limited size.' Lesson 2 explains the MTU itself, so no reader is stuck. Not changed in this round: it is outside this card, and a change would cost a new round of students.",
+      "from": "checker",
+      "status": "closed",
+      "response": "Lesson 2 now says: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Only the first sentence is credited to module 06.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the diff eb8f1d4..bd5a7ee of content/m10/02-how-big.md: 'In module 06 you learned that everything travels in frames. A frame has a limited size.' Module 06 is now credited with the first sentence only."
+    },
+    {
+      "id": "10-33",
+      "severity": "minor",
+      "where": "qa/wired/m10.json, 10-W04",
+      "claim": "The register entry still says to hold the TMP102 between two fingers. Lesson 4 now gives module 05's safe way (breathe on it, or touch the top of the black chip; no pins or wires).",
+      "evidence": "Read the 'what' of 10-W04 against content/m10/04-ask-again.md, 'On the bench'. The place is unchanged, so wired.py scan --write does not renew the text, and wired.py has no command that does.",
+      "suggestion": "Whoever makes this check at the wired bench follows the lesson. Fixing the text needs a way in wired.py to renew an entry.",
+      "from": "checker",
+      "status": "open",
+      "response": "Not changed. The text of lesson 4 is right. Only the copy in qa/wired/m10.json is old, wired.py has no command that renews an entry, and that file is not the writer's to edit by hand. Until then lesson 4 applies at the wired bench."
+    },
+    {
+      "id": "10-34",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 10 at 3a76e89: blind, luna and haiku are stale, made from 2d65655fe5; what students get has changed since.",
+      "suggestion": "Set a new hidden task, box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "response": "",
+      "closed_by": "course-checker",
+      "closure_evidence": "New hidden task, box.py pack 10 (e96e6a018cb9, revision 3a76e89), one card each for blind, luna and haiku. trial.py 10: both reader trials count. box.py grade 10, once: blind 4/12, luna 7/12, haiku 12/12; evidence.py 10 shows all three current. The missed result of luna is not part of this finding: it is what the ready gate reports."
+    },
+    {
+      "id": "10-35",
+      "severity": "minor",
+      "where": "code/m10-udp-discovery/lab/starter/discovery.hpp, comment of TODO 5",
+      "claim": "'Before that, check the name' can be read as 'for every message', which would go against requirement 6 of lab.md (name and port of a Question are not looked at).",
+      "evidence": "A reader of this round reported it as a contradiction. Read the comment, lab.md requirement 6 and the solution: the sentence stands inside 'If it is not a question', and the solution checks the name only then. So the two agree, but the wording invites the other reading.",
+      "suggestion": "'If it is not a question, first check the name with valid_name() ..., then add service port, name length and name.' Not changed in this round: a change to the starter makes the students' results stale.",
+      "from": "checker",
+      "status": "closed",
+      "response": "The starter's comment of TODO 5 now follows the order of the work: the 8 bytes, a question ends there and nobody looks at its name or port, for the other kinds first check the name, then add port, name length and name. No code changed.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the new comment of TODO 5 against lab.md requirement 6 and lab/solution/discovery.hpp: the solution writes magic, version, kind, id, returns a Question as it is, and otherwise checks valid_name() before port, length and name. The comment gives the same order. gate.py 10 passed."
+    },
+    {
+      "id": "10-36",
+      "severity": "major",
+      "where": "content/m10/tutorial.md, step 6: line 6 of the table with its bullet, and 'as in line 6' under 'Why'",
+      "claim": "The new worked case is the case that quiz question 12 asks about, against point 5 of card t_eb05ee3b ('no worked case may be the case that a quiz question asks about'). Rows 1, 5 and 6 are bell A, bell B, bell A again, with the lines printed for each, and the sentence about two bells points to line 6.",
+      "evidence": "Fed the built doorbell (NK_SIM=1, private network) Q12's scenario A1, B1, A2: 2, 2 and 3 lines, 7 in all, which is the key. The table rows S1, T1, S3 print 2, 2 and 3 lines: the third one is 'a bell has started', 'missed 2', 'ring 3' against 'a bell has started', 'missed 1', 'ring 2'. A reader can count the answer off the table without applying the three rules.",
+      "suggestion": "No row in which an earlier bell comes back and prints 'missed'. For example let line 6 be the copy 'S, 1' (it still shows the surprise: ring 1 is reported a second time; it prints two lines, so copying the table gives a wrong count), or drop line 6 and say in one sentence that a copy from before a restart can be reported again. Take 'as in line 6' out of the sentence about two bells. Keep the quiz as it is. Do not add words.",
+      "from": "checker",
+      "status": "closed",
+      "response": "Reproduced: the real doorbell prints 2, 2 and 3 lines for S1, T1, S3, as for quiz 12's A1, B1, A2. Line 6 of the table is now the copy 'S, 1': 'a bell has started', 'ring 1', remembers S, 1. Its bullet says S, 1 too, and 'as in line 6' is gone from the sentence about two bells. Fed all six rows to the doorbell again: every row agrees. No row has an earlier bell come back with 'missed'. Quiz unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Own build of the doorbell from d7c0741, private network, NK_SIM=1: the six rows S1, S1, S3, S2, T1, S1 print 2, 0, 2, 0, 2, 2 lines, each as in the table. Quiz 12's A1, B1, A2 still print 7 lines; no table row prints 'missed' for a bell that comes back, so copying the rows of the three rings gives 6, not the key. grep over content/ and code/: 'as in line 6' and 'S, 3 was reported' are gone."
+    },
+    {
+      "id": "10-37",
+      "severity": "minor",
+      "where": "content/m10/03-lost-doubled-overtaken.md, 'One limit', last but one sentence",
+      "claim": "'If 12 comes next, it skips only the 11' is a step without the state after it (point 1 of the card: the state after each datagram visible).",
+      "evidence": "Read the paragraph; ran the real numbered with 0 1 2 3 4 5 8 6 8 10 2000 12: the receiver then expects 13 and misses 7, 9, 11. The paragraph gives neither value after the 12.",
+      "suggestion": "Delete the sentence (shorter, and it leads towards question 6), or give both values.",
+      "from": "checker",
+      "status": "closed",
+      "response": "Sentence deleted. Fed 0 1 2 3 4 5 8 6 8 10 2000 to the real numbered: 2000 is ignored, highest number 10, missing 7 and 9, as the paragraph says.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read 'One limit': the sentence about 12 is gone. Own build of numbered fed 0 1 2 3 4 5 8 6 8 10 2000: '2000 (ignored)', highest 10, missing 7 9, as the paragraph says. grep: 'If 12 comes next' is in no other place."
+    },
+    {
+      "id": "10-38",
+      "severity": "major",
+      "where": "qa/students/m10-blind.json, m10-luna.json, m10-haiku.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 10 at d7c0741: blind, luna and haiku are stale, made from 3a76e89bd9; what students get has changed since.",
+      "suggestion": "box.py pack 10, run the three students again, box.py grade 10.",
+      "from": "checker",
+      "status": "closed",
+      "response": "The three students worked again on pack 42186a0b3855 (t_f79dd852, t_da33043b, t_e3bf7372).",
+      "closed_by": "course-checker",
+      "closure_evidence": "trial.py 10: both reader trials count. box.py grade 10, once: blind 2/12, task failed; luna 11/12, task and lab passed; haiku 12/12, task and lab passed. evidence.py 10 at b86b9d7: blind, luna and haiku current."
+    },
+    {
+      "id": "10-39",
+      "severity": "minor",
+      "where": "content/m10/05-who-is-there.md, the sentence below the table of the two SO_REUSEADDR sockets",
+      "claim": "'the one bound first would still hear the first kind, but never the second' can be read the wrong way round. 'First kind' means the questions to the group, named first in the sentence before; the table just above begins with the Pi's own address.",
+      "evidence": "Haiku's report on pack 42186a0b3855 reads 'first kind' as the own address and finds a contradiction with the table (it followed the table and had quiz 4 right). The fact itself holds: two SO_REUSEADDR sockets in one group on loopback, the one bound first got only the group datagram, the one bound last got both.",
+      "suggestion": "At the next change of lesson 5 name the two kinds: 'would still hear the questions to the group, but never those to the own address'. Not changed now: a lesson change would make the students' round stale.",
+      "from": "checker",
+      "status": "open",
+      "response": ""
     }
   ]
 }

@@ -213,6 +213,7 @@ SHARE = """async src => { const i = new Image(); i.src = src; await i.decode(); 
 # The browser does not draw the same picture twice to the last bit, so two pictures differ only if a few points differ visibly
 DIFFER = """async ([a, b]) => { const read = async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height) };
  const x = await read(a), y = await read(b); if (x.width !== y.width || x.height !== y.height) return true; let n = 0; for (let i = 0; i < x.data.length; i += 4) if ([0, 1, 2].some(k => Math.abs(x.data[i + k] - y.data[i + k]) > 16) && ++n > 3) return true; return false }"""
+RUNNING = "() => document.getAnimations().filter(a => a.playState === 'running').length"
 CONTROLS = "button, input:not([type=hidden]), select, summary, [role=button]"
 
 class View:
@@ -246,6 +247,15 @@ class View:
         if self.keys: control.focus(); control.press("Enter" if what != "input" else "Space")
         else: control.tap()
         self.page.wait_for_timeout(250)
+    def settle(self, seconds=6):
+        """Wait until nothing moves any more, so that a picture shows how a step ended and not the way there. A finished animation that keeps its last state does not count."""
+        quiet = 0      # twice in a row, because one movement may start the next
+        for _ in range(seconds * 10):
+            quiet = 0 if self.frame.evaluate(RUNNING) else quiet + 1
+            if quiet == 2: return
+            self.page.wait_for_timeout(100)
+        note = f"still moves {seconds} seconds after a press, so its pictures may show it on the way"
+        if note not in self.notes: self.notes.append(note)
     def named(self, name): return self.frame.locator(f"[data-control={name}]").first
     def moves(self, before, seconds):
         for _ in range(int(seconds * 5)):
@@ -256,7 +266,7 @@ class View:
         last = start
         for i in range(24 if self.film else 1):      # the film shows every event until nothing changes any more
             if self.named("step").is_disabled(): break
-            self.press(self.named("step"), "button"); self.page.wait_for_timeout(700); new = self.picture()
+            self.press(self.named("step"), "button"); self.page.wait_for_timeout(700); self.settle(); new = self.picture()
             if not self.differ(new, last): self.bad("step changes nothing") if i == 0 else None; break
             last = new; self.width("after step")
             if self.film: self.keep(new, "step")
@@ -264,7 +274,7 @@ class View:
         if self.differ(self.picture(), start): self.bad("reset does not bring back the first picture")
         self.press(self.named("play"), "button")
         if not self.moves(start, 5): self.bad("play changes nothing within five seconds")
-        if self.name.endswith("reduced") and self.frame.evaluate("() => document.getAnimations().filter(a => a.playState === 'running').length"): self.bad("moves although reduced motion is asked for")
+        if self.name.endswith("reduced") and self.frame.evaluate(RUNNING): self.bad("moves although reduced motion is asked for")
         if not self.named("pause").is_disabled():
             self.press(self.named("pause"), "button"); self.page.wait_for_timeout(700)      # a movement that has begun may end
             if self.moves(self.picture("paused"), 2.5): self.bad("goes on after pause")
@@ -284,6 +294,7 @@ class View:
                 c.focus(); c.press("ArrowLeft"); c.press("End"); self.page.wait_for_timeout(250)
             elif kind in ("text", "number", "search"): c.focus(); c.press("ArrowUp") if kind == "number" else c.press_sequentially("7"); self.page.wait_for_timeout(250)
             else: self.press(c, tag)
+            self.settle()
             changed = self.differ(self.picture(name if self.film else None), before) or changed; self.width(f"after '{name[:30]}'")
         if count == 0: self.bad("an .html without a control: a picture that only stands there is an .svg")
         elif not changed: self.bad("no control changes the picture")

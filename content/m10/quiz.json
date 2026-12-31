@@ -15,54 +15,54 @@
  {
   "id": 2,
   "kind": "concept",
-  "q": "tcpdump records with the filter \"port 7050\" while one datagram with 4000 bytes of data goes to port 7050 of another machine on your Ethernet. How many of its frames does the recording show?",
+  "q": "You record on the Pi with \"sudo tcpdump -n -i eth0 port 7050\". Then a program on the Pi sends one datagram with 4000 bytes of data to port 7050 of your laptop. The MTU is 1500, and nothing gets lost. How many lines does tcpdump print for this datagram?",
   "options": [
-   "One",
-   "Two",
-   "Three",
-   "None"
+   "0",
+   "1",
+   "2",
+   "3"
   ],
-  "answer": 0,
-  "explain": "The datagram travels in three pieces, but only the first one carries the port numbers. The filter hides the other two. Filter by protocol or by address (lesson 2)."
+  "answer": 1,
+  "explain": "4000 bytes need three frames, but only the first one carries the port numbers. The filter \"port 7050\" cannot recognise the other two and hides them, although they are on the wire. \"ip proto 17\" shows all three (lesson 2, \"Run it\" and the common mistake below it)."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "A program looks into its UDP socket only once an hour. A neighbour sends it a numbered reading 100 times a second. What does the program find, and what did the neighbour's sendto report?",
+  "q": "\"numbered send\" sends 20 datagrams through the lossy relay. \"numbered receive\" ends with this line:\n\n```text\nhighest number 17, late 3, repeated 0, missing 2: 6 13\n```\n\nHow many of the 20 datagrams never arrived?",
   "options": [
-   "The newest readings; sendto reported success every time",
-   "The oldest readings; sendto reported errors once the buffer was full",
-   "The newest readings; sendto reported errors for the ones pushed out",
-   "The oldest readings; sendto reported success every time"
+   "2",
+   "3",
+   "4",
+   "5"
   ],
-  "answer": 3,
-  "explain": "A full receive buffer refuses what comes later, so the old data stays and the new data is lost. The sender is never told (the overflow demo in lesson 3)."
+  "answer": 2,
+  "explain": "The sender counts from 0 to 19. Numbers 6 and 13 left a gap. 18 and 19 were lost too, but nothing came after them, so the receiver cannot know. The three late ones did arrive (lesson 3, \"The loss that nobody sees\")."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "Two UDP programs on one Pi both set SO_REUSEADDR and bind the same port on 127.0.0.1. Neither bind fails. Ten datagrams are sent to that port. Who receives them?",
+  "q": "Two programs run on a Pi with the address 192.168.1.50. Both set SO_REUSEADDR, bind port 7060 on 0.0.0.0 and join 239.255.42.42. Now one datagram is sent to 239.255.42.42 and one to 192.168.1.50, both to port 7060. How many does each program receive?",
   "options": [
-   "Both programs get a copy of all ten",
-   "One program gets all ten, the other none",
-   "Each program gets about half of them",
-   "Nobody, until one of the two has ended"
+   "2 for the one started first, 2 for the other",
+   "2 for the one started first, 1 for the other",
+   "0 for the one started first, 2 for the other",
+   "1 for the one started first, 2 for the other"
   ],
-  "answer": 1,
-  "explain": "On Linux the socket that was bound last gets everything sent to that address, and the first one is not told (same_port in lesson 1). Only group and broadcast datagrams are copied to several sockets, and a socket bound to 127.0.0.1 hears neither (lesson 5). That is why udp_bind does not set the option: a port that is taken should be an error."
+  "answer": 3,
+  "explain": "Every member gets its own copy of what is sent to the group. A datagram to the Pi's own address reaches only the socket that was bound last (lesson 5, after \"The two halves of a membership\"; same_port in lesson 1 shows the second half)."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "A socket has received three datagrams: \"yellow on\", an empty one, and \"ok\". What does this print?\n\nwhile (const auto d = nk::udp_receive(fd, 0ms, 4)) {\n  std::cout << d->data.size() << \" \";\n}",
+  "q": "A thermometer has a fault: it adds one zero byte to the end of every answer. Nothing gets lost. What does ask_again print for question 1?",
   "options": [
-   "4 4 1 0 2",
-   "4",
-   "4 0 2",
-   "9 0 2"
+   "question 1: gave up after 4 tries",
+   "question 1: gave up after 1 try",
+   "question 1: 21 C after 1 try",
+   "ask_again: recvfrom: Message too long"
   ],
-  "answer": 2,
-  "explain": "Each call returns one datagram. The first is cut to 4 bytes and its rest is lost. The empty one is a Datagram of size 0 and not nullopt, so the loop goes on."
+  "answer": 0,
+  "explain": "An answer has 8 bytes, and ask_again has room for 9. So it sees that 9 came, ignores the datagram without a word and keeps waiting, in all four tries (lesson 4). With room for 8, recvfrom would cut off the ninth byte and report no error (lesson 1), and the faulty answer would look correct."
  },
  {
   "id": 6,
@@ -75,7 +75,7 @@
    "highest number 2, missing 1"
   ],
   "answer": 0,
-  "explain": "5000 is more than max_gap = 1000 beyond the expected number 2, so it is ignored like a stranger's datagram. Then 2 arrives in order. Without the limit, 4997 numbers would be missing."
+  "explain": "5000 is more than max_gap = 1000 beyond the expected number 2, so it is ignored like a stranger's datagram (lesson 3, \"See it in C++\"). Then 2 arrives in order. Without the limit, 4997 numbers would be missing."
  },
  {
   "id": 7,
@@ -88,7 +88,7 @@
    "gave up after 4 tries"
   ],
   "answer": 1,
-  "explain": "The tries go out at 0, 200 and 400 ms. The answer to the first one comes at 450 ms, during the third try. All tries carry the same id, so it is accepted."
+  "explain": "The tries go out at 0, 200 and 400 ms. The answer to the first one comes at 450 ms, during the third try. All tries carry the same id, so it is accepted (lesson 4; question 1 of its \"Check yourself\" is the same case with 250 ms)."
  },
  {
   "id": 8,
@@ -101,20 +101,20 @@
    "std::nullopt, so nothing is sent"
   ],
   "answer": 3,
-  "explain": "A Question has exactly 8 bytes, and here one follows. parse_discovery throws ParseError, and answer_to catches it and returns nullopt. A stranger's datagram must not stop the device."
+  "explain": "A Question has exactly 8 bytes, and here one follows (the lab, \"The discovery protocol\"). parse_discovery throws ParseError, and answer_to catches it and returns nullopt. A stranger's datagram must not stop the device: drop it and go on, as in lesson 3 (requirement 8 in the lab)."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "lab_finder asks the group. An Answer with the right id comes from 192.168.1.50, with the name robot and the service port 0. What does find_devices do with it?",
+  "q": "lab_responder runs on your Pi. You start lab_finder once on the laptop, and nothing gets lost. How many \"answered\" lines does the responder print, and why?",
   "options": [
-   "It skips it, because there is no service to connect to",
-   "It lists robot with the address 192.168.1.50:0",
-   "It lists robot with the port the Answer was sent from",
-   "It treats it as malformed, like a name of length 0"
+   "One: the finder stops when a device has answered",
+   "Three: the finder always plays all its rounds",
+   "Three: every round has a new id and needs its own answer",
+   "One: the responder knows the id and ignores the repeats"
   ],
   "answer": 1,
-  "explain": "Port 0 means \"offers no service\", and rule 6 of the protocol says that such a device is listed like any other. You want to know that it exists."
+  "explain": "The finder cannot know how many devices there are, so it always plays its three rounds, with the same id (requirement 9 and \"rounds = 3\" in discovery.hpp; \"Collect until the time is up\" in lesson 5). The responder remembers nothing and answers each time, like the thermometer in lesson 4. The finder still lists the device once."
  },
  {
   "id": 10,
@@ -127,32 +127,32 @@
    "To 239.255.42.42, port 7040"
   ],
   "answer": 2,
-  "explain": "Questions go to port 7011 and Announcements to 7012. The ports are separate so that a listener can run on the same Pi as a device. 7009 is the SNP service, 7040 the doorbell."
+  "explain": "The press of the button is the \"Here I am!\" from lesson 5. Announcements go to port 7012, and Questions to 7011 (the lab, rules 1 and 3 of the protocol). 7009 is the SNP service, 7040 the doorbell."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "find_devices gets three Answers with the right id, in this order: sentinel from 192.168.1.50 with port 7009, sentinel from 192.168.1.51 with port 7009, garden from 192.168.1.50 with port 7009. What does it return?",
+  "q": "Suppose the discovery protocol used one port for Questions and Announcements. lab_responder runs on your Pi, and you start \"lab_finder listen\" on the same Pi. What happens?",
   "options": [
-   "sentinel at .50 and sentinel at .51",
-   "sentinel at .50 and garden at .50",
-   "garden at .50 and sentinel at .51",
-   "all three, in the order they came"
+   "The finder ends with \"Address already in use\"",
+   "The finder takes the port, and the responder hears nothing",
+   "Both run, and each gets a copy of what the group gets",
+   "Both run, and the finder lists Questions as devices"
   ],
   "answer": 0,
-  "explain": "Service address and port decide what one device is, and the first Answer counts. The name plays no part, so garden at .50 is dropped and the second sentinel is kept."
+  "explain": "udp_bind does not set SO_REUSEADDR, so a port belongs to one program, and the second bind fails (lesson 1, \"One box, two owners\"). That is why the protocol gives each kind of listener its own port (lesson 5 and the rules in the lab)."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "The finished doorbell listener has reported rings 1 and 2. The bell is restarted. All copies of its first ring are lost, but its second ring arrives. What does the listener print now?",
+  "q": "The finished doorbell listener is running. Two bells have just been started in your house, A and B. A rings, a minute later B, a minute later A again. Nothing gets lost. How many lines does the listener print for these three rings?",
   "options": [
-   "\"a bell has started\" and \"ring 2\"",
-   "nothing, because ring 2 is already known",
-   "\"missed 1\" and \"ring 2\"",
-   "\"a bell has started\", \"missed 1\" and \"ring 2\""
+   "3",
+   "5",
+   "6",
+   "7"
   ],
   "answer": 3,
-  "explain": "The new session number shows the restart, and RingLog then counts from 0 again. Ring 2 is therefore new, and ring 1 is reported as missed."
+  "explain": "RingLog remembers one session only, so every change of the bell looks like a new start. A: \"a bell has started\", \"ring 1\". B: the same two lines. A again: \"a bell has started\", \"missed 1\", \"ring 2\", although nothing was missed (tutorial, step 6)."
  }
 ]
