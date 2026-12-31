@@ -196,4 +196,4 @@ Each call by hand lost a descriptor, and nobody was told. With the guard the num
 - RAII: take the resource in the constructor, give it back in the destructor.
 - A small object that owns something elsewhere is the pattern behind `std::vector`, and now behind your descriptors.
 
-`first_byte_with_guard` still answers only "true" or "false". When it fails, nobody learns why. In module 01 the function that failed printed the reason itself, and its caller got only a `false` or a `CopyResult`. In the next lesson the reason itself travels up, to the place that can act on it.
+`first_byte_with_guard` still answers only "true" or "false". When it fails, nobody learns why. In module 01 you handed `errno` to `complain` by hand, in the function where the call failed or, for `write_all`, in its caller. Everyone above got only a `false` or a `CopyResult`. In the next lesson the reason itself travels up, to the place that can act on it.
