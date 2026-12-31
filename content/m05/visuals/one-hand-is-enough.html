@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One hand is enough</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fff, #0f1420);
+    --ink: light-dark(#11161f, #e8ecf4);
+    --soft: light-dark(#55606f, #a3aec0);
+    --line: light-dark(#d7dce4, #2b3447);
+    --field: light-dark(#f1f3f6, #182032);
+    --blue: light-dark(#1d44c8, #8fabff);
+    --red: light-dark(#cf2318, #ff8478);
+    --yellow: light-dark(#8a5a00, #ffd166);
+    --green: light-dark(#0b6b57, #7fdcc0);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .widget {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .sim {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .stage {
+    width: 100%;
+    height: 210px;
+    overflow: hidden;
+  }
+
+  .stage svg {
+    display: block;
+    font-family: system-ui, sans-serif;
+  }
+
+  .readout {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .readout h2 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .field {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .field-label {
+    color: var(--soft);
+    font-weight: 600;
+  }
+
+  .field-value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .field-value.is-high {
+    color: var(--red);
+  }
+
+  .field-value.is-low {
+    color: var(--blue);
+  }
+
+  .status {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    min-height: calc(3 * 1.35em + 14px);
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .choice-label {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .choice-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .choice-btn {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .choice-btn:not([aria-pressed="true"]):hover {
+      background: var(--field);
+    }
+  }
+
+  .choice-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .choice-btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .check {
+    display: inline-block;
+    width: 1em;
+    text-align: center;
+    visibility: hidden;
+    flex-shrink: 0;
+  }
+
+  .choice-btn[aria-pressed="true"] .check {
+    visibility: visible;
+  }
+
+  @media (min-width: 520px) {
+    body {
+      padding: 12px 8px;
+    }
+
+    .widget {
+      gap: 10px;
+    }
+
+    h1 {
+      font-size: 17px;
+    }
+
+    .stage {
+      height: 240px;
+    }
+
+    .readout {
+      padding: 10px 12px;
+    }
+
+    .readout h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    .fields {
+      grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) minmax(max-content, 1.85fr);
+      gap: 8px;
+    }
+
+    .field {
+      padding: 5px 8px;
+      font-size: 14px;
+    }
+
+    .status {
+      padding: 8px 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: calc(2 * 1.4em + 18px);
+    }
+
+    .choices {
+      gap: 8px;
+    }
+
+    .choice-row {
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+    }
+
+    .choice-label {
+      font-size: 14px;
+    }
+
+    .choice-buttons {
+      gap: 8px;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="widget">
+  <header class="head">
+    <h1>One hand is enough</h1>
+    <span class="sim">Simulation</span>
+  </header>
+
+  <div class="stage" id="stage"></div>
+
+  <section class="readout" aria-labelledby="readout-heading">
+    <h2 id="readout-heading">What follows</h2>
+    <div class="fields">
+      <div class="field">
+        <span class="field-label">the wire</span>
+        <span class="field-value is-high" id="val-wire">high</span>
+      </div>
+      <div class="field">
+        <span class="field-label">it reads as</span>
+        <span class="field-value" id="val-bit">1</span>
+      </div>
+      <div class="field">
+        <span class="field-label">through the pull-up</span>
+        <span class="field-value" id="val-current">0.0 mA</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="choices">
+    <div class="choice-row" role="group" aria-labelledby="label-pi">
+      <span class="choice-label" id="label-pi">The Pi</span>
+      <div class="choice-buttons">
+        <button type="button" class="choice-btn" data-actor="pi" data-action="release" aria-pressed="true"><span class="check" aria-hidden="true">✓</span>lets go</button>
+        <button type="button" class="choice-btn" data-actor="pi" data-action="pull" aria-pressed="false"><span class="check" aria-hidden="true">✓</span>pulls low</button>
+      </div>
+    </div>
+    <div class="choice-row" role="group" aria-labelledby="label-tmp">
+      <span class="choice-label" id="label-tmp">TMP102</span>
+      <div class="choice-buttons">
+        <button type="button" class="choice-btn" data-actor="tmp" data-action="release" aria-pressed="true"><span class="check" aria-hidden="true">✓</span>lets go</button>
+        <button type="button" class="choice-btn" data-actor="tmp" data-action="pull" aria-pressed="false"><span class="check" aria-hidden="true">✓</span>pulls low</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const VOLTS = 3.3;
+  const OHMS = 1800;
+  const OPEN_ANGLE = 35 * Math.PI / 180;
+  const WIDE_MQ = window.matchMedia("(min-width: 520px)");
+
+  const STATUS_TEXT = {
+    none: "Nobody pulls. The pull-up lifts the wire, and it reads as 1.",
+    pi: "The Pi pulls. One hand is enough to hold the wire down, and it reads as 0.",
+    tmp: "The TMP102 pulls. One hand is enough to hold the wire down, and it reads as 0.",
+    both: "Both pull, and it does no harm. The current is still 1.8 mA, because all of it comes through the one resistor."
+  };
+
+  const state = {
+    piPulls: false,
+    tmpPulls: false
+  };
+
+  const stage = document.getElementById("stage");
+  const valWire = document.getElementById("val-wire");
+  const valBit = document.getElementById("val-bit");
+  const valCurrent = document.getElementById("val-current");
+  const statusEl = document.getElementById("status");
+  const buttons = Array.from(document.querySelectorAll(".choice-btn"));
+
+  let lastWidth = 0;
+  let lastWide = null;
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        node.setAttribute(key, String(value));
+      }
+    }
+    if (text !== undefined) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function arrowPoints(cx, cy, dir) {
+    if (dir === "down") {
+      return `${cx - 4.5},${cy - 4} ${cx + 4.5},${cy - 4} ${cx},${cy + 4}`;
+    }
+    return `${cx - 4},${cy - 4.5} ${cx - 4},${cy + 4.5} ${cx + 4},${cy}`;
+  }
+
+  function getStatusKey() {
+    if (state.piPulls && state.tmpPulls) return "both";
+    if (state.piPulls) return "pi";
+    if (state.tmpPulls) return "tmp";
+    return "none";
+  }
+
+  function getAriaLabel() {
+    if (state.piPulls && state.tmpPulls) {
+      return "Circuit diagram of SDA shared by the Pi and TMP102. Both switches pull low. Current flows from 3.3 V through the 1.8 kΩ pull-up and splits through both closed switches to GND, holding SDA low at 0 V.";
+    }
+    if (state.piPulls) {
+      return "Circuit diagram of SDA shared by the Pi and TMP102. The Pi pulls low and TMP102 lets go. Current flows from 3.3 V through the 1.8 kΩ pull-up and the Pi switch to GND, holding SDA low at 0 V.";
+    }
+    if (state.tmpPulls) {
+      return "Circuit diagram of SDA shared by the Pi and TMP102. The Pi lets go and TMP102 pulls low. Current flows from 3.3 V through the 1.8 kΩ pull-up, along SDA, and through the TMP102 switch to GND, holding SDA low at 0 V.";
+    }
+    return "Circuit diagram of SDA shared by the Pi and TMP102. Both switches let go, no current flows, and the 1.8 kΩ pull-up holds SDA high at 3.3 V.";
+  }
+
+  function drawSwitch(svg, x, wireY, g, closed, wireColor, labelSide) {
+    const lineColor = closed ? "var(--blue)" : "var(--ink)";
+    const lineWidth = closed ? 4 : 1.6;
+    const contactStroke = closed ? 2.2 : 1.8;
+    const barLen = g.yBot - g.yTop;
+    const tipDx = barLen * Math.sin(OPEN_ANGLE);
+    const tipDy = barLen * Math.cos(OPEN_ANGLE);
+
+    svg.appendChild(el("line", {
+      x1: x,
+      y1: wireY,
+      x2: x,
+      y2: g.yTop,
+      stroke: lineColor,
+      "stroke-width": lineWidth
+    }));
+
+    svg.appendChild(el("line", {
+      x1: x,
+      y1: g.yBot,
+      x2: x,
+      y2: g.gndY,
+      stroke: lineColor,
+      "stroke-width": lineWidth
+    }));
+
+    if (closed) {
+      svg.appendChild(el("line", {
+        x1: x,
+        y1: g.yTop,
+        x2: x,
+        y2: g.yBot,
+        stroke: "var(--blue)",
+        "stroke-width": 4,
+        "stroke-linecap": "round"
+      }));
+    } else {
+      svg.appendChild(el("line", {
+        x1: x,
+        y1: g.yBot,
+        x2: x + tipDx,
+        y2: g.yBot - tipDy,
+        stroke: "var(--ink)",
+        "stroke-width": 1.8,
+        "stroke-linecap": "round"
+      }));
+    }
+
+    const gndWidth = closed ? 2.2 : 1.8;
+    const gndBars = g.isWide ? [12, 7.5, 3.5] : [10, 6.5, 3];
+    const gndStep = g.isWide ? 6 : 5;
+    gndBars.forEach(function (half, i) {
+      const y = g.gndY + i * gndStep;
+      svg.appendChild(el("line", {
+        x1: x - half,
+        y1: y,
+        x2: x + half,
+        y2: y,
+        stroke: lineColor,
+        "stroke-width": gndWidth,
+        "stroke-linecap": "round"
+      }));
+    });
+
+    svg.appendChild(el("circle", {
+      cx: x,
+      cy: wireY,
+      r: closed ? 4 : 3,
+      fill: wireColor
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: x,
+      cy: g.yTop,
+      r: 3.5,
+      fill: "var(--bg)",
+      stroke: lineColor,
+      "stroke-width": contactStroke
+    }));
+
+    svg.appendChild(el("circle", {
+      cx: x,
+      cy: g.yBot,
+      r: 3.5,
+      fill: "var(--bg)",
+      stroke: lineColor,
+      "stroke-width": contactStroke
+    }));
+
+    if (closed) {
+      const arrowY = (g.yBot + 3.5 + contactStroke / 2 + g.gndY) / 2;
+      svg.appendChild(el("polygon", {
+        points: arrowPoints(x, arrowY, "down"),
+        fill: "var(--blue)"
+      }));
+    }
+
+    svg.appendChild(el("text", {
+      x: x,
+      y: g.gndTextY,
+      "text-anchor": "middle",
+      "font-size": g.fs,
+      "font-weight": 600,
+      fill: "var(--ink)"
+    }, "GND"));
+
+    // Both open bars tilt right, so the right label clears the swung tip.
+    const labelX = labelSide === "left"
+      ? x - (g.isWide ? 14 : 11)
+      : x + Math.ceil(tipDx) + (g.isWide ? 9 : 8);
+
+    svg.appendChild(el("text", {
+      x: labelX,
+      y: Math.round((g.yTop + g.yBot) / 2 + g.fs * 0.35),
+      "text-anchor": labelSide === "left" ? "end" : "start",
+      "font-size": g.fs,
+      "font-weight": closed ? 700 : 400,
+      fill: closed ? "var(--ink)" : "var(--soft)"
+    }, closed ? "pulls low" : "lets go"));
+  }
+
+  function buildGeometry(width, isWide) {
+    const h = isWide ? 240 : 210;
+    const fs = isWide ? 14 : 13;
+    const pad = 1;
+    const gapW = isWide ? 40 : 24;
+    const zoneTop = 2;
+    const zoneBot = h - 2;
+    const zoneH = zoneBot - zoneTop;
+    const leftX = pad;
+    const zoneW = (width - 2 * pad - gapW) / 2;
+    const rightX = leftX + zoneW + gapW;
+    const gapMid = leftX + zoneW + gapW / 2;
+    const wireY = isWide ? 116 : 104;
+    const pullX = leftX + Math.round(zoneW * (isWide ? 0.22 : 0.2));
+    const swGapOffset = Math.round(zoneW * (isWide ? 0.25 : 0.23));
+    const piSwX = leftX + zoneW - swGapOffset;
+    const tmpSwX = rightX + swGapOffset;
+    const wireEndX = rightX + zoneW - (isWide ? 20 : 14);
+    const resW = 14;
+    const resH = 34;
+    const resY = isWide ? 64 : 53;
+
+    return {
+      w: width,
+      h: h,
+      fs: fs,
+      isWide: isWide,
+      zoneTop: zoneTop,
+      zoneBot: zoneBot,
+      zoneH: zoneH,
+      leftX: leftX,
+      rightX: rightX,
+      zoneW: zoneW,
+      gapMid: gapMid,
+      headingY: isWide ? 22 : 19,
+      supplyY: isWide ? 45 : 38,
+      barY: isWide ? 50 : 43,
+      barHalf: isWide ? 14 : 12,
+      resW: resW,
+      resH: resH,
+      resY: resY,
+      resBot: resY + resH,
+      resLabelX: pullX + resW / 2 + (isWide ? 8 : 6),
+      resLabel1Y: resY + 13,
+      resLabel2Y: resY + (isWide ? 31 : 29),
+      pullX: pullX,
+      piSwX: piSwX,
+      tmpSwX: tmpSwX,
+      wireY: wireY,
+      wireEndX: wireEndX,
+      sdaW: isWide ? 50 : 44,
+      sdaH: isWide ? 24 : 22,
+      sdaY: wireY - 10 - (isWide ? 24 : 22),
+      levelX: rightX + zoneW - (isWide ? 14 : 10),
+      levelY: wireY - 13,
+      yTop: isWide ? 136 : 121,
+      yBot: isWide ? 174 : 155,
+      gndY: isWide ? 199 : 177,
+      gndTextY: isWide ? 228 : 201
+    };
+  }
+
+  function renderCircuit(width, isWide) {
+    const g = buildGeometry(width, isWide);
+    const isLow = state.piPulls || state.tmpPulls;
+    const wireColor = isLow ? "var(--blue)" : "var(--red)";
+    const pullColor = isLow ? "var(--blue)" : "var(--ink)";
+
+    const svg = el("svg", {
+      width: g.w,
+      height: g.h,
+      viewBox: `0 0 ${g.w} ${g.h}`,
+      role: "img",
+      "aria-label": getAriaLabel()
+    });
+
+    svg.appendChild(el("rect", {
+      x: g.leftX,
+      y: g.zoneTop,
+      width: g.zoneW,
+      height: g.zoneH,
+      rx: 6,
+      fill: "var(--field)",
+      stroke: "var(--line)",
+      "stroke-width": 1
+    }));
+
+    svg.appendChild(el("rect", {
+      x: g.rightX,
+      y: g.zoneTop,
+      width: g.zoneW,
+      height: g.zoneH,
+      rx: 6,
+      fill: "var(--field)",
+      stroke: "var(--line)",
+      "stroke-width": 1
+    }));
+
+    svg.appendChild(el("line", {
+      x1: g.gapMid,
+      y1: g.zoneTop,
+      x2: g.gapMid,
+      y2: g.zoneBot,
+      stroke: "var(--soft)",
+      "stroke-width": 1,
+      "stroke-dasharray": "4 4"
+    }));
+
+    svg.appendChild(el("text", {
+      x: g.leftX + (isWide ? 12 : 8),
+      y: g.headingY,
+      "font-size": g.fs,
+      "font-weight": 700,
+      fill: "var(--ink)"
+    }, "The Pi"));
+
+    svg.appendChild(el("text", {
+      x: g.rightX + (isWide ? 12 : 8),
+      y: g.headingY,
+      "font-size": g.fs,
+      "font-weight": 700,
+      fill: "var(--ink)"
+    }, "TMP102"));
+
+    svg.appendChild(el("text", {
+      x: g.pullX,
+      y: g.supplyY,
+      "text-anchor": "middle",
+      "font-size": g.fs,
+      "font-weight": 600,
+      fill: "var(--ink)"
+    }, "3.3 V"));
+
+    svg.appendChild(el("line", {
+      x1: g.pullX - g.barHalf,
+      y1: g.barY,
+      x2: g.pullX + g.barHalf,
+      y2: g.barY,
+      stroke: pullColor,
+      "stroke-width": isLow ? 3 : 2,
+      "stroke-linecap": "round"
+    }));
+
+    svg.appendChild(el("line", {
+      x1: g.pullX,
+      y1: g.barY,
+      x2: g.pullX,
+      y2: g.resY,
+      stroke: pullColor,
+      "stroke-width": isLow ? 4 : 1.6
+    }));
+
+    if (isLow) {
+      svg.appendChild(el("path", {
+        d: `M ${g.pullX} ${g.resBot} L ${g.pullX} ${g.wireY} L ${g.piSwX} ${g.wireY}`,
+        fill: "none",
+        stroke: "var(--blue)",
+        "stroke-width": 4,
+        "stroke-linejoin": "round"
+      }));
+    } else {
+      svg.appendChild(el("line", {
+        x1: g.pullX,
+        y1: g.resBot,
+        x2: g.pullX,
+        y2: g.wireY,
+        stroke: "var(--ink)",
+        "stroke-width": 1.6
+      }));
+      svg.appendChild(el("line", {
+        x1: g.pullX,
+        y1: g.wireY,
+        x2: g.piSwX,
+        y2: g.wireY,
+        stroke: "var(--red)",
+        "stroke-width": 2,
+        "stroke-linecap": "round"
+      }));
+    }
+
+    svg.appendChild(el("line", {
+      x1: g.piSwX,
+      y1: g.wireY,
+      x2: g.tmpSwX,
+      y2: g.wireY,
+      stroke: wireColor,
+      "stroke-width": state.tmpPulls ? 4 : 2
+    }));
+
+    svg.appendChild(el("line", {
+      x1: g.tmpSwX,
+      y1: g.wireY,
+      x2: g.wireEndX,
+      y2: g.wireY,
+      stroke: wireColor,
+      "stroke-width": 2,
+      "stroke-linecap": "butt"
+    }));
+
+    svg.appendChild(el("rect", {
+      x: g.pullX - g.resW / 2,
+      y: g.resY,
+      width: g.resW,
+      height: g.resH,
+      rx: 1,
+      fill: "var(--bg)",
+      stroke: pullColor,
+      "stroke-width": isLow ? 2.5 : 1.6
+    }));
+
+    svg.appendChild(el("text", {
+      x: g.resLabelX,
+      y: g.resLabel1Y,
+      "font-size": g.fs,
+      fill: "var(--soft)"
+    }, "pull-up"));
+
+    svg.appendChild(el("text", {
+      x: g.resLabelX,
+      y: g.resLabel2Y,
+      "font-size": g.fs,
+      fill: "var(--soft)"
+    }, "1.8 kΩ"));
+
+    if (isLow) {
+      const pullArrowY = (g.resBot + g.wireY - 2) / 2;
+      svg.appendChild(el("polygon", {
+        points: arrowPoints(g.pullX, pullArrowY, "down"),
+        fill: "var(--blue)"
+      }));
+      svg.appendChild(el("polygon", {
+        points: arrowPoints((g.pullX + g.piSwX) / 2, g.wireY, "right"),
+        fill: "var(--blue)"
+      }));
+    }
+
+    if (state.tmpPulls) {
+      svg.appendChild(el("polygon", {
+        points: arrowPoints(g.gapMid, g.wireY, "right"),
+        fill: "var(--blue)"
+      }));
+    }
+
+    drawSwitch(svg, g.piSwX, g.wireY, g, state.piPulls, wireColor, "left");
+    drawSwitch(svg, g.tmpSwX, g.wireY, g, state.tmpPulls, wireColor, "right");
+
+    svg.appendChild(el("rect", {
+      x: g.gapMid - g.sdaW / 2,
+      y: g.sdaY,
+      width: g.sdaW,
+      height: g.sdaH,
+      rx: 4,
+      fill: "var(--bg)",
+      stroke: "var(--line)",
+      "stroke-width": 1
+    }));
+
+    svg.appendChild(el("text", {
+      x: g.gapMid,
+      y: g.sdaY + g.sdaH / 2 + g.fs * 0.35,
+      "text-anchor": "middle",
+      "font-size": g.fs,
+      "font-weight": 600,
+      fill: "var(--ink)"
+    }, "SDA"));
+
+    svg.appendChild(el("text", {
+      x: g.levelX,
+      y: g.levelY,
+      "text-anchor": "end",
+      "font-size": g.fs,
+      "font-weight": 700,
+      fill: wireColor
+    }, isLow ? "low, 0 V" : "high, 3.3 V"));
+
+    stage.replaceChildren(svg);
+  }
+
+  function render(force) {
+    const measured = Math.floor(stage.clientWidth || 312);
+    const width = Math.max(280, Math.min(760, measured));
+    const isWide = WIDE_MQ.matches;
+
+    if (!force && width === lastWidth && isWide === lastWide) {
+      return;
+    }
+
+    lastWidth = width;
+    lastWide = isWide;
+
+    const isLow = state.piPulls || state.tmpPulls;
+    const milliamps = isLow ? (VOLTS / OHMS * 1000).toFixed(1) + " mA" : "0.0 mA";
+
+    valWire.textContent = isLow ? "low" : "high";
+    valWire.classList.toggle("is-low", isLow);
+    valWire.classList.toggle("is-high", !isLow);
+    valBit.textContent = isLow ? "0" : "1";
+    valCurrent.textContent = milliamps;
+    statusEl.textContent = STATUS_TEXT[getStatusKey()];
+
+    buttons.forEach(function (btn) {
+      const actorPulls = btn.dataset.actor === "pi" ? state.piPulls : state.tmpPulls;
+      const pressed = btn.dataset.action === "pull" ? actorPulls : !actorPulls;
+      btn.setAttribute("aria-pressed", pressed ? "true" : "false");
+    });
+
+    renderCircuit(width, isWide);
+  }
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const pulls = btn.dataset.action === "pull";
+      if (btn.dataset.actor === "pi") {
+        state.piPulls = pulls;
+      } else {
+        state.tmpPulls = pulls;
+      }
+      render(true);
+    });
+  });
+
+  render(true);
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(function () {
+      render(false);
+    });
+    ro.observe(stage);
+  } else {
+    window.addEventListener("resize", function () {
+      render(false);
+    });
+  }
+})();
+</script>
+</body>
+</html>

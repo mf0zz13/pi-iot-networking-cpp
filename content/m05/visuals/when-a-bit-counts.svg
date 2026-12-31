@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 284" role="img" aria-labelledby="t" style="max-width:520px;margin:auto;background:var(--bg)">
+<title id="t">SCL and SDA during four ticks: SDA counts while SCL is high, and changes only while SCL is low</title>
+<style>
+:root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+text{font:14.5px system-ui,sans-serif;fill:var(--ink)}.m{text-anchor:middle}.b{font-weight:700}.t{font-size:16px}.big{font-size:18px}
+.band{fill:color-mix(in srgb,var(--green) 16%,var(--bg));stroke:var(--green)}
+.scl,.sda{fill:none;stroke-width:3;stroke-linejoin:round}.scl{stroke:var(--ink)}.sda{stroke:var(--blue)}
+.mark{fill:none;stroke:var(--yellow);stroke-width:2;stroke-dasharray:4 2.5}
+</style>
+<text x="4" y="18" class="b t">When a bit counts</text>
+<rect class="band" x="89.5" y="42" width="37.5" height="176" rx="3"/>
+<text x="108.25" y="209" class="m b big">1</text>
+<rect class="band" x="164.5" y="42" width="37.5" height="176" rx="3"/>
+<text x="183.25" y="209" class="m b big">0</text>
+<rect class="band" x="239.5" y="42" width="37.5" height="176" rx="3"/>
+<text x="258.25" y="209" class="m b big">0</text>
+<rect class="band" x="314.5" y="42" width="37.5" height="176" rx="3"/>
+<text x="333.25" y="209" class="m b big">1</text>
+<text x="4" y="84" class="b">SCL</text>
+<text x="4" y="162" class="b">SDA</text>
+<text x="4" y="208" class="b">read</text>
+<path class="scl" d="M52 98H89.5V62H127V98H164.5V62H202V98H239.5V62H277V98H314.5V62H352V98"/>
+<path class="sda" d="M52 140H142.75L148.75 176H292.75L298.75 140H352"/>
+<circle class="mark" cx="145.75" cy="158.0" r="9"/>
+<circle class="mark" cx="295.75" cy="158.0" r="9"/>
+<rect class="band" x="4" y="234" width="20" height="18" rx="3"/>
+<text x="34" y="248">SCL is high: now SDA counts</text>
+<circle class="mark" cx="14" cy="270" r="8"/>
+<text x="34" y="275">SDA changes, only while SCL is low</text>
+</svg>

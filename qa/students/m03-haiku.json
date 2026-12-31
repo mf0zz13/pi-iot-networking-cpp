@@ -1,0 +1,81 @@
+{
+ "student": "haiku",
+ "module": "03",
+ "quiz": {
+  "module": "03",
+  "score": 12,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    4,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": []
+ },
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "16/16 (./check.sh 03, not sanitized; SAN=1 could not run)",
+  "test_runs": 1,
+  "learned": [
+   "An LED needs a series resistor because it does not limit its own current; with a 330 ohm resistor a red LED on a 3.3 V pin takes about 4 mA, and the Pi 4B allows 8 mA per pin and 50 mA for all pins together.",
+   "On a breadboard, holes in the same row (a to e or f to j) are one strip of metal, so a part must sit across two strips, and the header pin number (11) is a different thing from the GPIO number (17).",
+   "Programs talk to the kernel through /dev/gpiochip0 with open and ioctl, a line gets its own descriptor, a button needs a pull-up and ACTIVE_LOW so that pressed reads 1, and edges come out of a queue that poll can wait on."
+  ],
+  "confusing": [
+   {
+    "where": "read/02-strips-and-pins.md, 'Check yourself', question 3",
+    "what": "The question asks which header pin goes to 3.3 V when GPIO27 is switched on, but the answer gives pin 13, which is the place of GPIO27 and not a 3.3 V pin. The question and the answer do not match, so I could not tell what was meant."
+   },
+   {
+    "where": "read/lab.md, 'Test it' (the SAN=1 command)",
+    "what": "SAN=1 needs Valgrind and libc6-dbg, but the lab does not say how a student installs them on this Pi. Valgrind is not installed here, and I could not get the sanitizer run to start."
+   },
+   {
+    "where": "read/07-one-press-many-edges.md, 'Let the kernel do it'",
+    "what": "The lesson says the kernel's time stamp for a debounced event is left open, and that nothing should be built on it. I could not tell from the lab whether 'held for N ms' is measured from the change or from the end of the quiet time."
+   }
+  ],
+  "undefined_terms": [
+   "ssize_t (used in casts of read's result, never explained)"
+  ],
+  "needed_but_not_taught": [
+   "How a student gets Valgrind and libc6-dbg on the Pi when the check needs them (check.sh names them, nothing says how to install them)."
+  ],
+  "errors_found": [
+   "read/02-strips-and-pins.md, 'Check yourself' question 3: the question asks about 3.3 V but the answer names GPIO27's header pin 13, which is not a 3.3 V pin.",
+   "SAN=1 ./check.sh 03 fails at configure on this Pi with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. Valgrind is absent here, so the sanitizer part of the lab could not be done.",
+   "I did not run the bench check (lab_bench_check) because I have no access to the breadboard from this session; the 16/16 result is from the fakes and the pipe tests only."
+  ],
+  "hardest_step": "withheld: about the hidden task",
+  "explain_back": [
+   "A resistor in line with an LED is needed because the LED does not limit its own current. With the voltage left over after the LED's drop divided by the resistance, a 330 ohm resistor gives about 4 mA for a red LED, and the Pi lets one pin give 8 mA and all pins 50 mA together.",
+   "On a breadboard, the holes of one row in a to e are one metal strip, so a part only works if its two legs stand on two different strips. The header pin number and the GPIO number are two different names for a pin, and software uses the GPIO number.",
+   "A program asks /dev/gpiochip0 with an ioctl for a line and gets its own descriptor back, and a button needs a pull-up with ACTIVE_LOW so that a press reads as 1. Edges come out of a kernel queue that poll waits on, and the fake button uses a pipe so that the same poll-based code can be tested without hardware."
+  ],
+  "task_notes": "withheld: about the hidden task"
+ },
+ "evidence": {
+  "pack_id": "af660ac0e09943a5bf22fdcadf836bb3",
+  "pack": "sha256:70c20fafecc4c1eb31a7a24cdb25ce01debabab1dc5ceea0e800e7c71fe2ca30",
+  "source": "sha256:d665fabc95a9a3beafb9f718238f68fd7ae42136a309b79f613db0cf63251c85",
+  "revision": "93540000db436aa5973500fd45ec84837acaee96",
+  "graded": "2026-12-30T12:24:37-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

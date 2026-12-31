@@ -1,14 +1,158 @@
 [
-{"id": 1, "kind": "concept", "q": "nc -l 5000 was paused with Ctrl-Z before anybody called it. Now your program calls connect() on that port. What happens?", "options": ["connect() waits until nc is continued with fg", "connect() fails with Connection refused", "connect() succeeds at once", "connect() fails with EAGAIN"], "answer": 2, "explain": "The kernel answers calls, not the program. A paused nc still owns the port, so the connection is made, and up to a certain amount the kernel even stores data for it (lesson 5, big_send)."},
-{"id": 2, "kind": "concept", "q": "The program at the other end has just ended normally. Your program does not know that yet and calls send() with MSG_NOSIGNAL for a 20-byte line. What does this first send() return?", "options": ["20", "0", "-1 with EPIPE", "-1 with ECONNRESET"], "answer": 0, "explain": "Your kernel accepts the bytes and sends them off. Only the answer from the other machine tells it that nobody is there, so the error comes with a later send. That is why line 4 of gone.cpp was \"sent\" to nobody."},
-{"id": 3, "kind": "concept", "q": "A signal interrupts connect(), which returns -1 with EINTR. What is the state of the connection attempt?", "options": ["It was cancelled, and the socket is as good as new", "It is on hold until you call connect() again", "It has failed, and getaddrinfo() must run again", "It goes on in the background"], "answer": 3, "explain": "The kernel keeps connecting. That is why the right reaction differs from recv and send: wait with poll() for POLLOUT, then ask for the result with SO_ERROR."},
-{"id": 4, "kind": "concept", "q": "You set SO_RCVTIMEO to 2 seconds on a new socket and then call connect(). A firewall on the way drops every packet. When does connect() give up?", "options": ["After about 2 seconds", "After about 2 minutes", "After about 20 seconds", "Never"], "answer": 1, "explain": "SO_RCVTIMEO limits recv, not connect. Without any answer, the kernel repeats the call for about two minutes and then reports \"Connection timed out\"."},
-{"id": 5, "kind": "applied", "q": "The peer has sent led=on\\n and then led=off\\n, and all of it is waiting in your kernel. You call recv() twice with a 4-byte buffer. What does the second call deliver?", "options": ["on\\n", "led=", "on\\nl", "on"], "answer": 2, "explain": "The stream is led=on\\nled=off\\n, 15 bytes without marks. The first call takes led=, the second the next four bytes: o, n, the newline and the l of the next line. recv does not know what a line is."},
-{"id": 6, "kind": "applied", "q": "The kernel has room for 300,000 more bytes, and the peer does not read. SO_SNDTIMEO is 2 seconds. You call send() once with 1,000,000 bytes. What do you get?", "options": ["-1 with EAGAIN, after 2 seconds", "300000, after 2 seconds", "300000, at once", "-1 with EAGAIN, at once"], "answer": 1, "explain": "A plain send wants to hand over everything. It fills the free space, waits for more, and when the time is over it returns what it had. In lesson 5, send #1 and #2 of big_send did exactly that. EAGAIN comes only if not one byte was accepted, as in send #3."},
-{"id": 7, "kind": "applied", "q": "Somebody wants a limit of 1500 ms and writes:\n\ntimeval tv{};\ntv.tv_usec = 1500 * 1000;\nint r = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);\n\nWhat happens?", "options": ["The limit is 1.5 seconds", "The limit is 0.5 seconds", "The limit is 1 second", "No limit is set, and r is -1"], "answer": 3, "explain": "tv_usec must stay below one million. The kernel refuses the value with \"Numerical argument out of domain\". Correct is tv_sec = 1 and tv_usec = 500000."},
-{"id": 8, "kind": "applied", "q": "The demo patience runs with a limit of 1000 ms. One line arrives 2.5 seconds after the start, and then nothing more. How long after the start does patience give up?", "options": ["About 5.5 seconds", "About 4.5 seconds", "About 3.5 seconds", "About 3 seconds"], "answer": 0, "explain": "patience gives up after three silences in a row. Silences at 1 and 2 seconds, then the line at 2.5 resets the count, then silences at 3.5, 4.5 and 5.5 seconds."},
-{"id": 9, "kind": "course", "q": "You press Ctrl-C in nc on the laptop, and the finished tempsend sees the end of the stream. What do the LEDs on the Pi do?", "options": ["Green goes off, and yellow comes on", "Green goes off, and red comes on", "Green stays on until the next reading fails", "Green goes off, and no other LED comes on"], "answer": 3, "explain": "recv returned 0: the laptop has finished. That is not a fault, so red stays off. tempsend says \"the laptop hung up\" and ends. It does not call again, so yellow stays off too."},
-{"id": 10, "kind": "course", "q": "tempsend has just sent a reading. Half a second later you type hello and Enter on the laptop. What does the Pi do?", "options": ["It prints the bytes as text, and the next reading goes out on schedule", "It prints a hexdump, and the next reading goes out at once", "It prints a hexdump, and the next reading goes out on schedule", "It prints the bytes as text, and the next reading goes out at once"], "answer": 1, "explain": "The pause between two readings is a recv with a timeout of 2 seconds, and data ends it early. The bytes are shown as a hexdump and not compared with a command, because one recv is not one message."},
-{"id": 11, "kind": "course", "q": "What does nk::SocketAddress{}.to_string() return, for an address that was never filled in?", "options": ["(unknown address)", "0.0.0.0:0", "An empty string", "Nothing: it throws an exception"], "answer": 0, "explain": "getnameinfo fails for an empty address, and requirement 2 of the lab says what happens then. A function for log lines should not be the reason why a program stops."},
-{"id": 12, "kind": "course", "q": "What does nk::recv_some do when you give it a buffer with room for 0 bytes?", "options": ["It returns 0", "It waits until data arrives", "It throws std::invalid_argument", "It throws std::system_error with EINVAL"], "answer": 2, "explain": "In our library 0 means one thing only: the peer has finished. A recv into an empty buffer would return 0 as well, so recv_some refuses it before it calls recv."}
+ {
+  "id": 1,
+  "kind": "concept",
+  "q": "Two programs wait in `recv`. Neither of them deals with signals in any way. The socket of program A has a time limit (`SO_RCVTIMEO`), the socket of B has none. You press Ctrl-Z and `fg` in both windows. What happens to the two calls?",
+  "options": [
+   "Both get `EINTR`",
+   "Both go on waiting",
+   "B gets `EINTR`, and A goes on waiting",
+   "A gets `EINTR`, and B goes on waiting"
+  ],
+  "answer": 3,
+  "explain": "Without a time limit Linux starts the call again by itself. With one it doesn't, and the program sees EINTR. So the mistake of not expecting it wakes up on the day when somebody adds a timeout (lesson 9)."
+ },
+ {
+  "id": 2,
+  "kind": "concept",
+  "q": "A program at the other end has sent you half a sentence and has read all that you sent. Then somebody ends it with `kill -9`. What does your next `recv` report, after the half sentence?",
+  "options": [
+   "0, as after a normal end",
+   "-1 with `ECONNRESET`",
+   "-1 with `EPIPE`",
+   "Nothing: it waits"
+  ],
+  "answer": 0,
+  "explain": "The kernel closes the sockets of every program that ends, and says goodbye for it. So 0 means that no more will come, and not that the message was complete. ECONNRESET comes if the dead program had unread bytes (lesson 7)."
+ },
+ {
+  "id": 3,
+  "kind": "concept",
+  "q": "On the Pi, `/etc/hosts` lists 127.0.0.1 and ::1 for `localhost`. You call `getaddrinfo(\"localhost\", \"9000\", &hints, &list)`. In `hints`, `ai_family` is `AF_UNSPEC` and `ai_flags` is `AI_NUMERICSERV`, and everything else is 0. How many entries does the list have?",
+  "options": [
+   "2",
+   "3",
+   "6",
+   "4"
+  ],
+  "answer": 2,
+  "explain": "Two addresses, and each of them once for TCP, once for UDP and once for direct access to IP packets. With ai_socktype = SOCK_STREAM there are two (lesson 3)."
+ },
+ {
+  "id": 4,
+  "kind": "concept",
+  "q": "`gone` sends a short line to the laptop every second, with `MSG_NOSIGNAL`. After line 3 somebody pulls the laptop's network cable. What do the calls of `send` report during the next 25 seconds?",
+  "options": [
+   "First success, then `EPIPE`",
+   "Success, every time",
+   "First success, then `ETIMEDOUT`",
+   "First success, then `EAGAIN`"
+  ],
+  "answer": 1,
+  "explain": "A pulled cable says no goodbye. The kernel takes each line into its buffer and goes on trying to deliver it, for many minutes. We measured it: all 30 lines were \"sent\" (lessons 8, 10 and 11)."
+ },
+ {
+  "id": 5,
+  "kind": "applied",
+  "q": "You start `patience 127.0.0.1 9000 1000`. One line arrives 2.5 seconds after the start, and then nothing more. How long after the start does the program end?",
+  "options": [
+   "About 3.5 seconds",
+   "About 4.5 seconds",
+   "About 5.5 seconds",
+   "About 2 seconds"
+  ],
+  "answer": 2,
+  "explain": "patience gives up after three silences in a row. They come at 1 and 2 seconds, then the line sets the count back to 0, and then come three more: at 3.5, 4.5 and 5.5 seconds (lesson 8)."
+ },
+ {
+  "id": 6,
+  "kind": "applied",
+  "q": "The kernel has room for exactly 300,000 more bytes, and that doesn't change, because the peer doesn't read. The time limit of the socket is 2 seconds. You call `nk::send_all` with 1,000,000 bytes. What does it do?",
+  "options": [
+   "It throws after about 4 seconds",
+   "It throws after about 2 seconds",
+   "It returns after about 2 seconds",
+   "It waits until the peer reads"
+  ],
+  "answer": 0,
+  "explain": "The first send takes 300,000 bytes, waits 2 seconds for more room, and returns 300,000. That is a success, so send_all calls again. The second send can't take a single byte: EAGAIN after 2 more seconds, and send_all throws it (lesson 10, lab requirement 7)."
+ },
+ {
+  "id": 7,
+  "kind": "applied",
+  "q": "`interrupted` calls an address in your network that nobody has. Such a call takes 3 seconds. After 1 second you press Ctrl-Z, wait for 5 seconds, and type `fg`. When does the result appear?",
+  "options": [
+   "About 2 seconds after `fg`",
+   "About 3 seconds after `fg`",
+   "Not at all: it ends with `EINTR`",
+   "At once after `fg`"
+  ],
+  "answer": 3,
+  "explain": "The kernel went on calling while the program was stopped, and had the answer long ago. poll reports it immediately, and SO_ERROR says \"No route to host\" (lesson 9)."
+ },
+ {
+  "id": 8,
+  "kind": "applied",
+  "q": "A program puts port 8995 into a `sockaddr_in` and forgets `htons`. (8995 is 0x2323.) Somebody listens at port 8995 of the address. What does `connect` report?",
+  "options": [
+   "\"Connection refused\"",
+   "Success",
+   "\"Invalid argument\"",
+   "\"Connection timed out\""
+  ],
+  "answer": 1,
+  "explain": "The two bytes of 0x2323 are equal, so turning them round changes nothing. The mistake is there and can't be seen. Test with a port whose bytes differ (lesson 2)."
+ },
+ {
+  "id": 9,
+  "kind": "course",
+  "q": "In step 3 of the tutorial `tempsend` runs on the breadboard, with green on. You press Ctrl-C in `nc` on the laptop. Which LEDs does the program still switch before it is gone?",
+  "options": [
+   "Green off, red on",
+   "Green off, red stays off",
+   "All three off",
+   "None at all"
+  ],
+  "answer": 3,
+  "explain": "A send after the hang-up brings SIGPIPE, and the signal ends the program before any `catch` or clean-up runs. So nobody switches anything. Whether green then stays lit depends on the kernel version (module 03). That is why step 4 adds MSG_NOSIGNAL."
+ },
+ {
+  "id": 10,
+  "kind": "course",
+  "q": "The finished `tempsend` has just sent a reading. Half a second later you type `hello` and Enter on the laptop. What does the Pi do?",
+  "options": [
+   "It shows a hexdump, and sends the next reading at once",
+   "It shows a hexdump, and sends the next reading on time",
+   "It shows the text, and sends the next reading at once",
+   "It shows the text, and sends the next reading on time"
+  ],
+  "answer": 0,
+  "explain": "The pause between two readings is a recv with a limit of 2 seconds, and data ends it early. The bytes are shown and not obeyed, because one recv is not one message (tutorial, step 5)."
+ },
+ {
+  "id": 11,
+  "kind": "course",
+  "q": "A name has two addresses. For the first one, `socket()` fails, because this Pi has no IPv6. The second one refuses the connection. `nk::tcp_connect` throws. Which reason does the message end with?",
+  "options": [
+   "Address family not supported by protocol",
+   "Connection refused",
+   "Name or service not known",
+   "Network is unreachable"
+  ],
+  "answer": 1,
+  "explain": "A socket that can't be made is a failed attempt like any other, and the next address is tried. If none works, the error is that of the last attempt (lab, requirement 5)."
+ },
+ {
+  "id": 12,
+  "kind": "course",
+  "q": "What does `nk::SocketAddress{}.to_string()` give for an address that was never filled in?",
+  "options": [
+   "`0.0.0.0:0`",
+   "an empty text",
+   "`(unknown address)`",
+   "a `std::runtime_error`"
+  ],
+  "answer": 2,
+  "explain": "getnameinfo fails for an empty address, and requirement 2 of the lab says what happens then. A line for a log should not be the reason why a program stops."
+ }
 ]

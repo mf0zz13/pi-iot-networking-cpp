@@ -18,6 +18,7 @@ namespace nk {
 inline UniqueFd tcp_listen(std::uint16_t port, const std::string& bind_address = "127.0.0.1",
                            int backlog = 64) {
   const SocketAddress address = resolve(bind_address, port, SOCK_STREAM).front();
+  const std::string what = "bind " + address.to_string();   // before the call: it may change errno
   UniqueFd fd(::socket(address.family(), SOCK_STREAM | SOCK_CLOEXEC, 0));
   if (!fd) throw_errno("socket");
 
@@ -25,7 +26,7 @@ inline UniqueFd tcp_listen(std::uint16_t port, const std::string& bind_address =
   // option, bind() would refuse the port for that minute and a restart would fail.
   const int on = 1;
   if (::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEADDR, &on, sizeof on) < 0) throw_errno("SO_REUSEADDR");
-  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno("bind " + address.to_string());
+  if (::bind(fd.get(), address.data(), address.length) < 0) throw_errno(what);
   if (::listen(fd.get(), backlog) < 0) throw_errno("listen");
   return fd;
 }

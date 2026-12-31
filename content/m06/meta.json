@@ -3,87 +3,67 @@
  "slug": "how-networks-work",
  "title": "How networks work: from cable to conversation",
  "part": "Part 2 — Talking: sockets and protocols",
- "hours": 3.5,
- "summary": "Follow one temperature reading from the Pi to a server far away and meet each layer on the road. Then write a header that treats IPv4 addresses and subnets as plain numbers.",
+ "hours": 4.5,
+ "summary": "Follow one temperature reading from the Pi to a server far away, and look at each thing that it meets on the road: the link, the local network, the router, the right program, and the way back. Then write a header that treats addresses and subnets as plain numbers.",
  "outcomes": [
   "you can explain what a frame, a packet and a segment are, and which device reads which header",
-  "you can decide with one mask whether an address is in your own network",
-  "you can explain what the default gateway, DHCP and NAT do, and why a device at home must connect outwards",
-  "you can choose between TCP and UDP and say what each one promises",
-  "you can check a broken connection step by step with ip, ping, ss, nc and tcpdump",
-  "you can read link state, routes and open ports in C++ from /sys and /proc"
+  "you can check a broken connection from the bottom up, with one command for each question",
+  "you can decide with one mask whether an address is in your own network, also for prefixes that end in the middle of a byte",
+  "you can read an address from a text strictly, and name the four ways to do it carelessly",
+  "you can say what happens in the Pi, and when, after somebody pulls the cable",
+  "you can choose between TCP and UDP, and say what each costs and what neither promises",
+  "you can explain why a device at home has to make the first call"
  ],
  "assumes": [
-  "reading files from /sys, from_chars, sudo and apt (module 01)",
-  "std::string_view, std::optional (module 02)",
-  "LEDs, button and poll() on one descriptor (module 03)",
-  "masks, shifts, endianness, ByteReader (module 04)",
-  "open_bench() (module 05)"
+  "reading a file from /sys, std::from_chars, undefined behaviour, sudo and apt, SAN=1 and check.sh (module 01)",
+  "std::string_view, std::optional, destructors as guards (module 02)",
+  "the circuit with three LEDs and a button, poll() on one descriptor, NK_SIM (module 03)",
+  "hex, masks, shifts, integer promotion, byte order, ByteReader, ParseError (module 04)",
+  "open_bench(), std::map and find (module 05)"
  ],
  "introduces": [
   "layers and headers",
-  "frames, packets and segments",
-  "network interfaces and loopback",
-  "MAC addresses",
-  "switches",
+  "frames, packets and segments, hops",
+  "network interfaces, carrier and loopback",
+  "MAC addresses, switches, broadcast frames",
   "ARP and the neighbour table",
-  "IPv4 addresses, prefix length, CIDR, subnets, masks",
-  "broadcast address",
-  "private address ranges",
-  "routers, hops and the default gateway",
-  "DHCP (concept)",
-  "NAT (concept)",
+  "IPv4 addresses as numbers, host order",
+  "strict parsing of text",
+  "prefix length, CIDR, subnets, masks",
+  "the broadcast address of a subnet, /31, /32 and /0",
+  "shifts by the full width of a type",
+  "routers, the default gateway and the routing table",
+  "DHCP (concept), leases, NetworkManager",
+  "metrics, and what happens after a pulled cable",
   "ports and listening",
-  "TCP and UDP (concept), three-way handshake",
-  "ip, ping, nc, ss, tcpdump, Wireshark",
-  "/sys/class/net, /proc/net/route, /proc/net/tcp, /proc/net/arp",
-  "std::filesystem::directory_iterator, std::istringstream for columns",
+  "Connection refused, No route to host, timed out",
+  "TCP and UDP (concept), the three-way handshake",
+  "private addresses and NAT (concept)",
+  "ip, ping, nc, ss, tcpdump, Wireshark, xargs",
+  "/sys/class/net, /proc/net/arp, /proc/net/route, /proc/net/tcp",
+  "std::ifstream, std::getline, std::istringstream for columns",
+  "std::filesystem::path and directory_iterator",
+  "std::bitset for printing",
   "structured bindings"
  ],
  "builds": [
   "nk/ipv4.hpp"
  ],
  "lessons": [
-  {
-   "file": "01-one-reading-four-layers.md",
-   "title": "One reading, four layers",
-   "minutes": 20,
-   "demo": "code/m06-how-networks-work/demos/peel_frame.cpp"
-  },
-  {
-   "file": "02-the-link.md",
-   "title": "The link: MAC addresses, switches and the first hop",
-   "minutes": 20,
-   "demo": "code/m06-how-networks-work/demos/link_info.cpp"
-  },
-  {
-   "file": "03-addresses-and-subnets.md",
-   "title": "IP addresses and subnets: near or far?",
-   "minutes": 20,
-   "demo": "code/m06-how-networks-work/demos/same_network.cpp"
-  },
-  {
-   "file": "04-leaving-home.md",
-   "title": "Leaving home: routers, DHCP and NAT",
-   "minutes": 20,
-   "demo": "code/m06-how-networks-work/demos/default_route.cpp"
-  },
-  {
-   "file": "05-ports-tcp-udp.md",
-   "title": "Ports, TCP and UDP: the right program, and did it arrive?",
-   "minutes": 25,
-   "demo": "code/m06-how-networks-work/demos/listening_ports.cpp"
-  }
+  {"file": "01-four-envelopes.md", "title": "One reading, four envelopes", "minutes": 15, "demo": "code/m06-how-networks-work/demos/peel_frame.cpp"},
+  {"file": "02-is-there-a-link.md", "title": "Is there a link?", "minutes": 13, "demo": "code/m06-how-networks-work/demos/link_info.cpp"},
+  {"file": "03-who-has-this-address.md", "title": "Who has 192.168.1.23?", "minutes": 16, "demo": "code/m06-how-networks-work/demos/neighbours.cpp"},
+  {"file": "04-one-number.md", "title": "An address is one number", "minutes": 11, "demo": "code/m06-how-networks-work/demos/one_number.cpp"},
+  {"file": "05-read-it-strictly.md", "title": "Read it strictly", "minutes": 12, "demo": "code/m06-how-networks-work/demos/careless.cpp"},
+  {"file": "06-near-or-far.md", "title": "Near or far?", "minutes": 13, "demo": "code/m06-how-networks-work/demos/same_network.cpp"},
+  {"file": "07-edges-of-a-subnet.md", "title": "The edges of a subnet", "minutes": 14, "demo": "code/m06-how-networks-work/demos/edge_of_the_shift.cpp"},
+  {"file": "08-the-next-hop.md", "title": "The next hop", "minutes": 13, "demo": "code/m06-how-networks-work/demos/default_route.cpp"},
+  {"file": "09-a-borrowed-address.md", "title": "A borrowed address", "minutes": 14},
+  {"file": "10-which-program.md", "title": "Which program?", "minutes": 14, "demo": "code/m06-how-networks-work/demos/listening_ports.cpp"},
+  {"file": "11-two-ways-to-send.md", "title": "Two ways to send", "minutes": 19, "demo": "code/m06-how-networks-work/demos/envelope_cost.cpp"},
+  {"file": "12-the-way-back.md", "title": "The way back", "minutes": 13, "demo": "code/m06-how-networks-work/demos/nat_story.cpp"}
  ],
- "tutorial": {
-  "title": "link_lights, a network check you can see",
-  "minutes": 35
- },
- "lab": {
-  "title": "ipv4.hpp, addresses and subnets as numbers",
-  "minutes": 55
- },
- "review": {
-  "minutes": 15
- }
+ "tutorial": {"title": "link_lights, a network check that you can see", "minutes": 35},
+ "lab": {"title": "nk/ipv4.hpp, addresses and subnets as numbers", "minutes": 55},
+ "review": {"minutes": 15}
 }

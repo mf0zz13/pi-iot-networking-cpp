@@ -26,7 +26,7 @@ int main() {
     nk::ByteReader frame(captured);
     std::cout << "frame on the cable: " << frame.remaining() << " bytes\n";
 
-    frame.bytes(14);   // an Ethernet header is always 14 bytes
+    frame.bytes(14);   // the Ethernet header of our frame has 14 bytes
     show("link", 14, frame.remaining());
 
     // The header states its own length: the low 4 bits of its first byte, counted in 4-byte units.
@@ -42,7 +42,7 @@ int main() {
 
     std::cout << "application: " << nk::to_text(frame.bytes(frame.remaining()));
   } catch (const nk::ParseError& error) {
-    std::cerr << "damaged frame: " << error.what() << "\n";
+    std::cerr << "the frame ends too early: " << error.what() << "\n";
     return 1;
   }
 }

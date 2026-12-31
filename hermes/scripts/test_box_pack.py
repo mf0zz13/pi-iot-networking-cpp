@@ -23,6 +23,7 @@ COURSE = {
     "qa/STUDENT.md": "How to work. LESSON\n",
     "content/m01/meta.json": json.dumps({"number": "01", "title": "Start", "introduces": ["int"]}),
     f"content/m{NN}/01-idea.md": "LESSON one\n",
+    f"content/m{NN}/02-next.md": "LESSON two\n", f"content/m{NN}/lab.md": "LESSON lab\n", f"content/m{NN}/tutorial.md": "LESSON tutorial\n",
     f"content/m{NN}/lab-review.md": "PRIVATE walkthrough\n",
     f"content/m{NN}/quiz.json": json.dumps([{"id": 1, "q": "2 + 2?", "options": ["3", "4"], "answer": 1, "why": "PRIVATE"}]),
     "CONTRACT.md": f"M01 nk/base.hpp\nM{NN} nk/late.hpp\n",
@@ -46,7 +47,7 @@ EXAM = {
 }
 TASK = {"task/task.md", "task/answer.hpp", "task/include/nk/base.hpp", "task/testing/nktest.hpp", "task/testing/deep/er/helper.hpp"}
 BLIND = TASK | {"quiz_questions.json"}
-FULL = BLIND | {"STUDENT.md", "already_know.md", "read/01-idea.md", "code/check.sh", "code/cmake/Course.cmake", "code/tools/tool.sh",
+FULL = BLIND | {"STUDENT.md", "already_know.md", "read/01-idea.md", "read/02-next.md", "read/lab.md", "read/tutorial.md", "code/check.sh", "code/cmake/Course.cmake", "code/tools/tool.sh",
                 "code/netkit/include/nk/base.hpp", "code/testing/nktest.hpp", "code/testing/deep/er/helper.hpp",
                 f"code/m{NN}-demo/demos/demo.cpp", f"code/m{NN}-demo/lab/starter/deep/er/lab.hpp"}
 
@@ -165,6 +166,12 @@ class Contents(PackedOnce):
         files = [p for p in self.s.output() if p.is_file()]; blind = [p for p in files if p.is_relative_to(self.s.room / "blind")]
         self.assertAll(files, lambda p: b"PRIVATE" in p.read_bytes(), lambda p: False)
         self.assertAll(blind, lambda p: b"LESSON" in p.read_bytes(), lambda p: False)
+
+    def test_the_instructions_name_the_files_to_read_in_order(self):
+        for who in ROOMS[1:]:
+            with self.subTest(room=who):
+                text = (self.s.room / who / "STUDENT.md").read_text(); self.assertTrue(text.startswith(COURSE["qa/STUDENT.md"])); names = [l for l in text.splitlines() if l.startswith("/")]
+                self.assertEqual(names, [str(self.s.room / who / n) for n in ("already_know.md", "read/01-idea.md", "read/02-next.md", "read/tutorial.md", "read/lab.md")])
 
     def test_the_task_is_the_starter(self):
         for who in ROOMS:

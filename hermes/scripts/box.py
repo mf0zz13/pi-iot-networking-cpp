@@ -2,11 +2,13 @@
 """The student's sealed room.
   box.py exam-check NN   is the hidden task fair? (reference passes, starter fails)
   box.py pack NN         fill the rooms: blind (quiz + task, no lessons), luna and haiku (lessons, lab, quiz, task)
-  box.py grade NN        run each student's own code against the real tests; writes qa/students/mNN-<who>.json
+  box.py pack NN WHO     fill only the room of one reader (luna or haiku) again, from the same pack: after a void trial, once
+  box.py grade NN [WHO]  first the verdict of trial.py on each reader, then run each student's own code against the real tests; writes qa/students/mNN-<who>.json
                          and the blind student's answers with the reasons to $COURSE_WORK/grading/mNN-blind-reasons.json.
                          That file is private: nothing from it goes on a card or into git, where a later student could see it
-Exit code 1: the task or the pack is not good. Exit code 2: a checking tool is missing or broken, so there is no verdict,
-or the rooms cannot be opened to the student account, so they are not ready.
+                         With WHO only that room; the records of the others stay as they are, byte for byte
+Exit code 1: the task or the pack is not good, or a rerun is not allowed. Exit code 2: a checking tool is missing or broken, so there is no verdict,
+the rooms cannot be opened to the student account, so they are not ready, or nobody can say whether a reader read the module.
 exam-check and grade need g++ with ASan + UBSan. Where ASan cannot start (39-bit Raspberry Pi kernel) they need Valgrind and
 matching libc6-dbg: installed, on PATH as in code/check.sh, or unpacked in $COURSE_TMP/vg (root/ and extra/)."""
 import functools, grp, json, os, pathlib, re, shutil, stat, sys, tempfile
@@ -119,22 +121,48 @@ def share(*paths):
             finally: os.close(fd)
     except (KeyError, OSError) as e: raise ToolError(f"cannot open {p} to the student account (group coursebox): {e}")
 
+def make(nn, who):
+    r = run([sys.executable, ROOT / "qa/make_pack.py", nn, TMP / f"pack-{nn}-{who}/pack"])
+    if r.returncode: sys.exit(r.stderr)
+
+def reading_list(room):
+    """For the end of the reader's STUDENT.md: every file to read, in order, so that nobody has to list a folder first. In module 03 a reader stopped because that command was refused."""
+    last = {"tutorial.md": 1, "lab.md": 2}; files = sorted((room / "read").iterdir(), key=lambda p: (last.get(p.name, 0), p.name))
+    return "\n## The files to read, in this order\n\nThis list is complete, so you don't have to list the folder.\n\n" + "".join(f"{p}\n" for p in (room / "already_know.md", *files))
+
+def fill(nn, who):
+    dst = BOX / f"m{nn}" / who; exam = EXAM / f"m{nn}"; shutil.rmtree(dst, ignore_errors=True); dst.mkdir(parents=True)
+    src = TMP / f"pack-{nn}-{STUDENTS[0] if who == 'blind' else who}/pack"
+    if who == "blind": shutil.copy(src / "quiz_questions.json", dst)
+    else: shutil.copytree(src, dst, dirs_exist_ok=True); (dst / "STUDENT.md").write_text((ROOT / "qa/STUDENT.md").read_text(encoding="utf-8") + reading_list(dst), encoding="utf-8")
+    (dst / "task").mkdir(); shutil.copy(exam / "task.md", dst / "task"); shutil.copy(exam / "starter/answer.hpp", dst / "task")
+    for part, to in (("netkit/include", "task/include"), ("testing", "task/testing")): shutil.copytree(src / "code" / part, dst / to)
+    share(dst, *dst.rglob("*"))
+
 def pack(nn):
-    import evidence; exam_check(nn); evidence.unseal(nn); room = BOX / f"m{nn}"; exam = EXAM / f"m{nn}"
-    for who in STUDENTS:
-        r = run([sys.executable, ROOT / "qa/make_pack.py", nn, TMP / f"pack-{nn}-{who}/pack"])
-        if r.returncode: sys.exit(r.stderr)
+    import evidence; exam_check(nn); evidence.unseal(nn); room = BOX / f"m{nn}"
+    for who in STUDENTS: make(nn, who)
     room.mkdir(parents=True, exist_ok=True); share(room)
-    for who in ("blind", *STUDENTS):
-        dst = room / who; shutil.rmtree(dst, ignore_errors=True); dst.mkdir(parents=True)
-        src = TMP / f"pack-{nn}-{STUDENTS[0] if who == 'blind' else who}/pack"
-        if who == "blind": shutil.copy(src / "quiz_questions.json", dst)
-        else: shutil.copytree(src, dst, dirs_exist_ok=True); shutil.copy(ROOT / "qa/STUDENT.md", dst)
-        (dst / "task").mkdir(); shutil.copy(exam / "task.md", dst / "task"); shutil.copy(exam / "starter/answer.hpp", dst / "task")
-        for part, to in (("netkit/include", "task/include"), ("testing", "task/testing")): shutil.copytree(src / "code" / part, dst / to)
-        share(dst, *dst.rglob("*"))
+    for who in ("blind", *STUDENTS): fill(nn, who)
     print(f"module {nn}: rooms ready in {room}")
     evidence.seal(nn, room)   # from here on a result can say which version it belongs to
+
+def one_more(nn, who, session=None):
+    """Why this reader may not have another trial with this pack, or None. session: a trial that is over, which may be the one in the record."""
+    import evidence; r, void = evidence.trials(nn, who); t = (r or {}).get("trial"); t = t if isinstance(t, dict) else {}
+    if session and session == t.get("session"): return None                # the same trial, graded again
+    if t.get("verdict") == evidence.COUNTS: return f"{who} has a trial with this pack that counts. It is never repeated, its score stands"
+    if len(void) >= 2: return f"both trials of {who} with this pack are void: block the card for Mike"
+
+def pack_one(nn, who):
+    """The second trial of one reader. Same pack, same name of the pack, and nothing in the other rooms or in the records changes."""
+    import evidence, trial; evidence.check_rooms(nn, but=who); t = trial.judge(nn, who); r, _ = evidence.trials(nn, who); known = (r or {}).get("trial")
+    if t["state"] in ("running", "unreadable") and evidence.manifest(nn)["rooms"][who]: raise ToolError(f"room {who} stays as it is: {t['why']}")
+    if why := one_more(nn, who): sys.exit(f"room {who} stays as it is: {why}")
+    if t["state"] == "finished" and not (isinstance(known, dict) and known.get("session") == t["session"]):
+        sys.exit(f"room {who} stays as it is: its trial is over and not on record yet. First: box.py grade {nn} {who}")
+    make(nn, who); evidence.unseal_one(nn, who); fill(nn, who); evidence.seal_one(nn, who, BOX / f"m{nn}" / who)
+    print(f"module {nn}: room {who} filled again from pack {evidence.manifest(nn)['pack_id'][:12]}; the other rooms and all records are as they were")
 
 def lab(nn, folder):
     """Put the student's starter into a clean copy of the course and run the real tests."""
@@ -177,13 +205,31 @@ def reasons(folder, pack_id):
     n = sum(isinstance(a, dict) and isinstance(a.get("reason"), str) and bool(a["reason"].strip()) for a in (given.get(q) for q in chosen)) if given else 0
     return json.dumps({"pack_id": pack_id, "chosen": chosen, "report": report}, indent=1) + "\n", n
 
-def grade(nn):
+def verdicts(nn, readers):
+    """{reader: trial} for those that can be graded. Printed before anybody opens a quiz. The second value: did every reader get a verdict?"""
+    import evidence, trial; found = {}
+    for who in readers:
+        t = trial.judge(nn, who); print(f"{nn} {who:6} trial {t['verdict']}: {trial.in_words(t)}", flush=True)
+        if t["verdict"] == evidence.NO_VERDICT: continue
+        if why := one_more(nn, who, t["session"]): print(f"{nn} {who:6} not graded: {why}", flush=True)
+        else: found[who] = t
+    return found, len(found) == len(readers)
+
+def with_void(nn, who, out):
+    """Void trials stay on record: the one that this record replaces moves into it, without the reader's report, which git has."""
+    import evidence; old = evidence.record(nn, who); old = old if isinstance(old, dict) else {}; t = old.get("trial"); void = old.get("void_trials"); void = void if isinstance(void, list) else []
+    if isinstance(t, dict) and t.get("verdict") == evidence.VOID and t.get("session") != out["trial"]["session"]: void = [*void, {k: v for k, v in old.items() if k not in ("report", "void_trials")}]
+    if void: out["void_trials"] = void
+
+def grade(nn, only=None):
     from grade import grade as quiz
     checkers(); gone = [t for t in ("bash", "cmake", "ctest", "make") if not shutil.which(t)]
     if gone: raise ToolError(f"the lab check needs {', '.join(gone)}")
-    for who in ("blind", *STUDENTS):
-        import evidence; evidence.check_rooms(nn)   # stops, without a verdict, if the rooms hold another version
-        folder = BOX / f"m{nn}" / who; out = {"student": who, "module": nn}; ans = folder / "answers.json"
+    import evidence; evidence.check_rooms(nn)   # stops, without a verdict, if the rooms hold another version
+    everyone = (only,) if only else ("blind", *STUDENTS); trials, all_clear = verdicts(nn, [w for w in everyone if w != "blind"])
+    for who in everyone:
+        if who != "blind" and who not in trials: continue
+        folder = BOX / f"m{nn}" / who; out = {"student": who, "module": nn, **({"trial": trials[who]} if who in trials else {})}; ans = folder / "answers.json"
         try: out["quiz"] = quiz(nn, ans)
         except Exception as e: out["quiz"] = None; out["quiz_problem"] = str(e)
         broken = None
@@ -196,10 +242,16 @@ def grade(nn):
         evidence.stamp(nn, who, out); keep_private(nn, who, why if "transfer_output" in out else None)   # stamp drops the field if no task was handed in
         why, n = reasons(folder, out["evidence"]["pack_id"]) if who == "blind" else (None, 0)
         if who == "blind": keep_private(nn, who, why, "the reasons", "-reasons.json")
+        if who in trials: with_void(nn, who, out)
         save(ROOT / f"qa/students/m{nn}-{who}.json", out); word = lambda v: "not handed in" if v is None else "passed" if v else "failed"
         print(f"{nn} {who:6} quiz {(out['quiz'] or {}).get('score', 'none')}/12  new task {word(out['transfer_passed'])}" + (f"  lab {word(out['lab_verified'])}" if who != "blind" else f"  reasons {n}/12" if why else ""))
+        if (trials.get(who) or {}).get("verdict") == evidence.VOID: print(f"{nn} {who:6} the trial is void, this score says nothing. " + (one_more(nn, who) or f"Once more, with the same pack: box.py pack {nn} {who}, then a new card for {who}"))
+    if not all_clear: raise ToolError("not every reader has a verdict on the trial, so not every reader was graded: see above")
 
-if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("exam-check", "pack", "grade"): sys.exit(__doc__)
-    try: {"exam-check": exam_check, "pack": pack, "grade": grade}[sys.argv[1]](sys.argv[2])
+def main(args):
+    cmd, *a = args or [""]; jobs = {("exam-check", 1): exam_check, ("pack", 1): pack, ("grade", 1): grade, ("pack", 2): pack_one, ("grade", 2): grade}
+    if (cmd, len(a)) not in jobs or a[1:] and a[1] not in (STUDENTS if cmd == "pack" else ("blind", *STUDENTS)): sys.exit(__doc__)
+    try: jobs[cmd, len(a)](*a)
     except ToolError as e: print(f"infrastructure error, no verdict: {e}", file=sys.stderr); sys.exit(2)
+
+if __name__ == "__main__": main(sys.argv[1:])

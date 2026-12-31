@@ -1,0 +1,91 @@
+{
+ "student": "haiku",
+ "module": "07",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T04:33:14-05:00",
+  "session": "local-9ed3a1c729fda18c49a2c942ce2bc57d866ecc4e0d0dafe370a5fce212f405a6",
+  "started": "2026-12-31T04:24:01-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
+ "quiz": {
+  "module": "07",
+  "score": 11,
+  "of": 12,
+  "kinds": {
+   "concept": [
+    4,
+    4
+   ],
+   "applied": [
+    3,
+    4
+   ],
+   "course": [
+    4,
+    4
+   ]
+  },
+  "wrong": [
+   6
+  ]
+ },
+ "transfer_passed": true,
+ "lab_verified": true,
+ "report": {
+  "lab_passed": true,
+  "tests_passed": "11/11 (test_address), 25/25 (test_tcp)",
+  "test_runs": 2,
+  "learned": [
+   "A call that the kernel cannot finish yet is not an error to hide: a timeout gives EAGAIN and the connection stays good, a signal gives EINTR and the call should simply be repeated, and connect is the special case where the kernel keeps dialling after EINTR, so you wait with poll for POLLOUT and then ask SO_ERROR how it ended.",
+   "TCP is a byte stream with no message edges: one recv can return any part of what was sent, 0 means the peer will send nothing more (not that the message was complete), and send returning a number only means the kernel accepted those bytes, so send_all has to loop over partial sends and copy errno before any destructor closes the socket.",
+   "Name lookup and addresses: getaddrinfo returns a linked list that must be freed, its errors come through gai_strerror (except EAI_SYSTEM, which uses errno), and the list's pointers die with it, so each address has to be copied into a sockaddr_storage together with its length, and the port is in network byte order until ntohs."
+  ],
+  "confusing": [
+   {
+    "where": "read/09-interrupted.md, heading 'For connect: don't ask again'",
+    "what": "I understood the steps, but the sentence 'poll ... -1 means wait without a limit' and why POLLOUT is set even when the attempt failed took a second reading; I needed the strace example to be sure."
+   },
+   {
+    "where": "read/06-one-recv-is-not-one-message.md, heading 'What is going on'",
+    "what": "The text after the tape picture is a run of short unlabelled sentences ('Call recv before each send, with room for 4096...', 'Both lines first...'). It is unclear which lines are the picture and which are the explanation of experiments 1 to 3."
+   },
+   {
+    "where": "read/10-accepted-is-not-delivered.md, heading 'Picture, described in words'",
+    "what": "The steps for the 'reads' variant (step 3 and step 4) were hard to follow; I could only tell from the numbers that send #1 returns 10 at that point."
+   }
+  ],
+  "undefined_terms": [
+   "MSG_NOSIGNAL is used in the demo code of read/10-accepted-is-not-delivered.md before read/11-the-peer-that-left.md explains it (forward reference).",
+   "SO_ERROR and getsockopt are used in read/09-interrupted.md before they are explained as a socket option read.",
+   "ai_socktype = 0 (the 'every kind of socket' wish) is used in read/03 before its effect is shown; I only understood it from the getent output.",
+   "remove_prefix on std::string_view (used in the tutorial send loop) is not explained anywhere in the pack."
+  ],
+  "needed_but_not_taught": [
+   "How to keep bytes that arrived but do not yet form a complete line across calls (a pending buffer): I wrote one for task/answer.hpp from my own reasoning; module 09 is named as the place where message edges are taught, but the pattern itself is not shown in m07.",
+   "What to do when a send to a peer that does not read blocks: no SO_SNDTIMEO is set by the caller in the task, and the lessons only say that a limit is the caller's decision (lesson 10), so I was unsure whether a blocking send can hang the program. I chose to stop sending receipts after a failed send, and accepted that a stalled peer can still block.",
+   "Whether a receipt that is only partly sent before a timeout should be finished later or dropped: lesson 10 says to start again on a new connection, which does not fit a line-based receipt on a conversation that continues."
+  ],
+  "errors_found": [
+   "check.sh 07 (first run, from the starter state) returned exit code 255 with no output and did not reach the test step; the build log stopped partway. Running cmake --build by hand in the same build folder finished normally (about 87 seconds) and ctest passed. I did not find the cause.",
+   "read/06 'What is going on': the 'picture' is a list of sentences without any diagram lines, so the text says 'Above are two buttons' and 'In the middle lies the tape' but the rows that follow are not in that layout."
+  ],
+  "hardest_step": "task/answer.hpp: deciding what a receipt does when the machine stops reading. The task gives only a receive limit and says the machine cannot hang the program, but a blocking send with no send limit can wait forever, and a partly sent receipt would break 'each receipt whole'. I chose MSG_NOSIGNAL with an EINTR loop and stop sending receipts after any send error, which is not fully tested.",
+  "explain_back": "Each call either finishes or tells you why not: a timeout returns EAGAIN and the socket is still fine, a signal returns EINTR and you should just call again, and connect is the exception because the kernel keeps dialling and you must wait for the answer instead of calling again. TCP is a stream, so one recv can give part of a message or several messages, and only 0 (the other side finished) or an error tells you the stream's state. Names and addresses come out of getaddrinfo as a list that must be freed, and each address must be copied out with its length, because its pointers die with the list."
+ },
+ "evidence": {
+  "pack_id": "9d2d054ca49a4a2eb178c671300d99a7",
+  "pack": "sha256:b307442a81af96686f375bc3b87f4faf8806b3de4de9345dcb93e8c261eea1ec",
+  "source": "sha256:ea588daee89d73fb095a984373ef921052e0825b4c92234295dc2a69909027d5",
+  "revision": "38462e88b272eabc86bec7ab1e3ddcdebfaeac02",
+  "graded": "2026-12-31T04:34:37-05:00",
+  "handed_in": [
+   "quiz",
+   "task",
+   "lab"
+  ]
+ }
+}

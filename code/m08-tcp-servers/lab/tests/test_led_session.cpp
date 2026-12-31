@@ -22,10 +22,10 @@ TEST_CASE("TODO 5: led switches the right pin and says so") {
   CHECK_EQ(bench.green->get(), false);
 }
 
-TEST_CASE("TODO 5: status shows all three LEDs") {
+TEST_CASE("TODO 5: status shows all three LEDs as they are") {
   nk::Bench bench = nk::open_bench();
   CHECK_EQ(run_command("status", bench), "OK red=off yellow=off green=off");
-  bench.yellow->set(true);
+  bench.yellow->set(true);   // not by a command
   CHECK_EQ(run_command("status", bench), "OK red=off yellow=on green=off");
 }
 
@@ -50,14 +50,19 @@ TEST_CASE("TODO 5: temp has one decimal, and a broken sensor gives an ERR") {
 
 TEST_CASE("TODO 5: mistakes get an ERR and change nothing") {
   nk::Bench bench = nk::open_bench();
+  bench.red->set(true);
   CHECK_EQ(run_command("led blue on", bench), "ERR no such led");
+  CHECK_EQ(run_command("led Red off", bench), "ERR no such led");
   CHECK_EQ(run_command("led blue maybe", bench), "ERR no such led");
   CHECK_EQ(run_command("led red maybe", bench), "ERR say on or off");
-  for (const char* line : {"", "LED red on", "led red", "led red on now", "status please", "hello"}) {
-    CHECK_EQ(run_command(line, bench), "ERR unknown command");
+  for (const char* line : {"", "LED red off", "led red", "led red off now", "status please", "temp now", "quit now", "hello"}) {
+    const std::string reply = run_command(line, bench);
+    if (reply != "ERR unknown command") {
+      throw nktest::Failure{"the line \"" + std::string(line) + "\" got \"" + reply + "\", expected \"ERR unknown command\""};
+    }
   }
   CHECK_EQ(run_command("quit", bench), "OK bye");
-  CHECK_EQ(run_command("status", bench), "OK red=off yellow=off green=off");
+  CHECK_EQ(run_command("status", bench), "OK red=on yellow=off green=off");
 }
 
 // The client says everything at once, then the server gets its turn, then we read the answers.
@@ -76,8 +81,12 @@ std::string conversation(const std::string& client_says) {
   nk::set_io_timeout(client.get(), 5s);
   std::string answer;
   std::uint8_t buffer[256];
-  while (const std::size_t count = nk::recv_some(client.get(), buffer)) {
-    answer.append(buffer, buffer + count);
+  try {
+    while (const std::size_t count = nk::recv_some(client.get(), buffer)) {
+      answer.append(buffer, buffer + count);
+    }
+  } catch (const std::system_error&) {
+    answer += "(broken off)";   // the server left without reading everything, as after a quit
   }
   return answer;
 }
@@ -89,6 +98,12 @@ TEST_CASE("TODO 6: every line gets exactly one reply line, in order") {
 
 TEST_CASE("TODO 6: quit is answered and ends the conversation") {
   CHECK_EQ(conversation("status\nquit\n"), "OK red=off yellow=off green=off\nOK bye\n");
+  // Whatever follows quit is not read any more, so the kernel breaks the connection off.
+  const std::string answer = conversation("quit\nstatus\n");
+  if (answer != "OK bye\n" && answer != "OK bye\n(broken off)") {
+    throw nktest::Failure{"the client sent quit and then status, and got\n" + answer +
+                          "        After \"OK bye\", serve_client must return"};
+  }
 }
 
 TEST_CASE("TODO 6: a half line at the end is not a command") {
@@ -105,13 +120,15 @@ TEST_CASE("TODO 6: a silent client makes serve_client throw after the idle time"
   const auto start = std::chrono::steady_clock::now();
   CHECK_THROWS(serve_client(server.fd.get(), bench, 100ms), std::system_error);
   if (std::chrono::steady_clock::now() - start > 2s) {
-    throw nktest::Failure{NKT_AT "serve_client must call nk::set_io_timeout(fd, idle)"};
+    throw nktest::Failure{"serve_client must call nk::set_io_timeout(fd, idle) before it reads"};
   }
 }
 
-TEST_CASE("a line may have 128 bytes, not more") {
+TEST_CASE("TODO 6: 128 bytes may stand before the \\n. For one more, the ParseError passes through") {
   CHECK_EQ(conversation(std::string(128, 'a') + "\n"), "ERR unknown command\n");
   CHECK_THROWS(conversation(std::string(129, 'a') + "\n"), nk::ParseError);
+  CHECK_EQ(conversation(std::string(127, 'a') + "\r\n"), "ERR unknown command\n");   // the \r counts
+  CHECK_THROWS(conversation(std::string(128, 'a') + "\r\n"), nk::ParseError);
 }
 
 TEST_MAIN()

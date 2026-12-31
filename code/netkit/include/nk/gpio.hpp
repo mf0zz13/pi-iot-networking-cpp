@@ -1,4 +1,4 @@
-// M03 — LEDs and buttons through the Linux GPIO character device (linux/gpio.h, uAPI v2).
+// M03 — LEDs and buttons through /dev/gpiochip0 (linux/gpio.h, version 2 of the interface).
 #pragma once
 #include <fcntl.h>
 #include <linux/gpio.h>
@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -45,8 +46,9 @@ namespace detail {
 // Asks the kernel for one GPIO line. We get a new descriptor that stands for this line only,
 // and the line stays ours (nobody else can use it) until that descriptor is closed.
 inline UniqueFd request_line(const std::string& chip, unsigned line, const gpio_v2_line_config& config) {
+  const std::string open_text = "open " + chip;   // before the call: making a text may change errno
   const UniqueFd chip_fd(::open(chip.c_str(), O_RDWR | O_CLOEXEC));
-  if (!chip_fd) throw_errno("open " + chip);
+  if (!chip_fd) throw_errno(open_text);
 
   gpio_v2_line_request request{};   // {} sets every field to zero; the kernel insists on that
   request.offsets[0] = line;
@@ -54,9 +56,8 @@ inline UniqueFd request_line(const std::string& chip, unsigned line, const gpio_
   request.config = config;
   constexpr std::string_view name = "netkit";   // `gpioinfo` shows this as the line's user
   name.copy(request.consumer, sizeof request.consumer - 1);
-  if (::ioctl(chip_fd.get(), GPIO_V2_GET_LINE_IOCTL, &request) < 0) {
-    throw_errno("request GPIO" + std::to_string(line) + " on " + chip);
-  }
+  const std::string request_text = "request GPIO" + std::to_string(line) + " on " + chip;
+  if (::ioctl(chip_fd.get(), GPIO_V2_GET_LINE_IOCTL, &request) < 0) throw_errno(request_text);
   return UniqueFd(request.fd);
 }
 
@@ -67,9 +68,16 @@ inline bool read_line(int line_fd) {
   return (values.bits & 1) != 0;
 }
 
+// Can something be read right now? This only looks, and never waits.
 inline bool has_input(int fd) {
   pollfd waiter{fd, POLLIN, 0};
-  return ::poll(&waiter, 1, 0) > 0;   // timeout 0: only look, do not wait
+  while (::poll(&waiter, 1, 0) < 0) {   // timeout 0: only look
+    if (errno != EINTR) throw_errno("poll");
+  }
+  if ((waiter.revents & POLLIN) != 0) return true;
+  // Any other news is bad news: the other end is gone, or this is no open descriptor.
+  if (waiter.revents != 0) throw std::runtime_error("poll: nothing can be read here any more");
+  return false;
 }
 
 }  // namespace detail
@@ -107,6 +115,11 @@ class GpioInput : public InputPin {
   // reports a change only after the level has been stable for the `debounce` time.
   explicit GpioInput(unsigned line, std::chrono::microseconds debounce = std::chrono::milliseconds(5),
                      const std::string& chip = "/dev/gpiochip0") {
+    // The kernel's field has 32 bits. A cast alone would turn -1 into 71 minutes.
+    // std::in_range<T>(n), from <utility>, asks: does the number n fit into the type T?
+    if (!std::in_range<std::uint32_t>(debounce.count())) {
+      throw std::invalid_argument("debounce time out of range: " + std::to_string(debounce.count()) + " us");
+    }
     gpio_v2_line_config config{};
     config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_BIAS_PULL_UP |
                    GPIO_V2_LINE_FLAG_ACTIVE_LOW | GPIO_V2_LINE_FLAG_EDGE_RISING |
@@ -125,9 +138,10 @@ class GpioInput : public InputPin {
     // Look first: read() on this descriptor would block until the next press.
     if (!detail::has_input(line_.get())) return std::nullopt;
     gpio_v2_line_event event{};
-    while (::read(line_.get(), &event, sizeof event) < 0) {
-      if (errno != EINTR) throw_errno("read GPIO event");
-    }
+    ssize_t got = ::read(line_.get(), &event, sizeof event);
+    while (got < 0 && errno == EINTR) got = ::read(line_.get(), &event, sizeof event);
+    if (got < 0) throw_errno("read GPIO event");
+    if (got != sizeof event) throw std::runtime_error("read GPIO event: not a whole event");
     return EdgeEvent{event.id == GPIO_V2_LINE_EVENT_RISING_EDGE, event.timestamp_ns};
   }
 
@@ -178,8 +192,11 @@ class FakeInput : public InputPin {
   std::optional<EdgeEvent> read_event() override {
     if (!detail::has_input(read_end_.get())) return std::nullopt;
     EdgeEvent event{};
-    // A pipe transfers small writes in one piece, so we always get a whole event.
-    if (::read(read_end_.get(), &event, sizeof event) != sizeof event) return std::nullopt;
+    ssize_t got = ::read(read_end_.get(), &event, sizeof event);
+    while (got < 0 && errno == EINTR) got = ::read(read_end_.get(), &event, sizeof event);
+    if (got < 0) throw_errno("read");
+    // One writer, one reader, and both use whole events. Anything else is a bug: say so.
+    if (got != sizeof event) throw std::runtime_error("read: not a whole event");
     return event;
   }
 
@@ -192,8 +209,8 @@ class FakeInput : public InputPin {
     event.pressed = pressed;
     event.timestamp_ns = static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
-    // EAGAIN means thousands of events are waiting unread. Drop this one; the kernel's event
-    // queue for real pins also has a limit.
+    // EAGAIN: the pipe is full of events that nobody has read. Drop this one; the kernel's
+    // event queue for real pins also has a limit.
     if (::write(write_end_.get(), &event, sizeof event) < 0 && errno != EAGAIN) throw_errno("write");
   }
 

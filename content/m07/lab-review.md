@@ -1,109 +1,107 @@
-# Lab walkthrough: nk/address.hpp and nk/tcp.hpp
+# Lab walkthrough: `nk/address.hpp` and `nk/tcp.hpp`
 
-Compare your version with this one, TODO by TODO. Different code that passes the tests is fine. What counts is the reasoning. The complete files are in `m07-tcp-clients/lab/solution/include/nk/`.
+Keep your own version open beside this text. If your tests pass and your code looks different, compare the reasons and not the letters. The complete solution is in `m07-tcp-clients/lab/solution/include/nk/`. The failure messages below are real: each wrong version was built and tested on a Pi 4B.
 
-## TODO 1 and 2: an address that can describe itself
+## The idea behind it
 
-```cpp
-struct SocketAddress {
-  sockaddr_storage storage{};
-  socklen_t length = 0;
+Each function promises one thing, and says in its name how much. `send_all` promises *all*. `recv_some` promises only *some*. A caller who reads the names carefully makes no mistake.
 
-  const sockaddr* data() const { return reinterpret_cast<const sockaddr*>(&storage); }
-  int family() const { return storage.ss_family; }
-
-  // ntohs: the port sits in the struct in network byte order.
-  std::uint16_t port() const {
-    if (family() == AF_INET) return ntohs(reinterpret_cast<const sockaddr_in*>(&storage)->sin_port);
-    if (family() == AF_INET6) return ntohs(reinterpret_cast<const sockaddr_in6*>(&storage)->sin6_port);
-    return 0;
-  }
-
-  // "192.168.1.10:8080" or "[fe80::1%eth0]:8080". The brackets keep the port apart from the
-  // colons of the IPv6 address.
-  std::string to_string() const {
-    char host[NI_MAXHOST];
-    // NI_NUMERICHOST: print the number, do not go and ask DNS for a name.
-    if (::getnameinfo(data(), length, host, sizeof host, nullptr, 0, NI_NUMERICHOST) != 0) {
-      return "(unknown address)";
-    }
-    const std::string text = family() == AF_INET6 ? '[' + std::string(host) + ']' : host;
-    return text + ':' + std::to_string(port());
-  }
-};
-```
-
-The struct is `sockaddr_storage` plus a length, the pair from lesson 2. `data()` gives the general `sockaddr*` that every socket call wants, so the cast exists in one place only.
-
-`port()` checks the family before it looks at the memory. In both structs the port sits at the same position, so reading an IPv6 address as `sockaddr_in` would even work, by luck. Code that is right by luck breaks when somebody copies the idea to the address field, which is *not* at the same position.
-
-**A common wrong version** leaves out `ntohs`. The test says it directly:
-
-```text
-FAIL  TODO 1: port() of an IPv4 address (34835 instead of 5000 means: byte order)
-      test_address.cpp:29: ipv4("192.168.1.20", 5000).port() was 34835, expected 5000
-```
-
-`to_string` leaves the work to `getnameinfo`, which knows both families. `NI_NUMERICHOST` matters more than it seems. Without it, printing an address in a log line could ask a DNS server for the name and block your device for seconds.
-
-## TODO 3 and 4: resolve
+## TODO 1: port
 
 ```cpp
-// Looks up `host` (a name or a numeric address). One name can have several addresses, for
-// example an IPv6 and an IPv4 one: try them in order. `socktype` is SOCK_STREAM or SOCK_DGRAM.
-// This call can block for several seconds while it waits for a DNS server.
-inline std::vector<SocketAddress> resolve(const std::string& host, std::uint16_t port, int socktype) {
-  addrinfo hints{};
-  hints.ai_family = AF_UNSPEC;       // IPv4 and IPv6 are both welcome
-  hints.ai_socktype = socktype;
-  hints.ai_flags = AI_NUMERICSERV;   // the port is already a number
-
-  addrinfo* raw = nullptr;
-  const int code = ::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &raw);
-  if (code == EAI_SYSTEM) throw_errno("resolve " + host);
-  // getaddrinfo has its own error codes and does not use errno for them.
-  if (code != 0) throw std::runtime_error("resolve " + host + ": " + ::gai_strerror(code));
-  const std::unique_ptr<addrinfo, void (*)(addrinfo*)> list(raw, ::freeaddrinfo);
-
-  std::vector<SocketAddress> result;
-  for (const addrinfo* entry = list.get(); entry != nullptr; entry = entry->ai_next) {
-    SocketAddress address;
-    std::memcpy(&address.storage, entry->ai_addr, entry->ai_addrlen);
-    address.length = entry->ai_addrlen;
-    result.push_back(address);
-  }
-  return result;
+std::uint16_t port() const {
+  if (family() == AF_INET) return ntohs(reinterpret_cast<const sockaddr_in*>(&storage)->sin_port);
+  if (family() == AF_INET6) return ntohs(reinterpret_cast<const sockaddr_in6*>(&storage)->sin6_port);
+  return 0;
 }
 ```
 
-Three decisions are worth a look.
+First the family, then the form that belongs to it, then the bytes the right way round.
 
-**The order of the two checks.** `EAI_SYSTEM` means "look at `errno`", so it must be handled before any other call can overwrite `errno`. All other codes go through `gai_strerror`. A common wrong version uses `strerror(errno)` for everything. In our run the test then reported this:
+| Wrong version | What the test says |
+|---|---|
+| without `ntohs` | `ipv4("192.168.1.23", 9000).port() was 10275, expected 9000` |
+| only `AF_INET` | `ipv6("::1", 9000).port() was 0, expected 9000` |
+| everything that isn't `AF_INET` is read as IPv6 | `other.port() was 9000, expected 0` |
 
-```text
-FAIL  TODO 3: a name that cannot exist: "resolve NAME: REASON", REASON from gai_strerror
-      the message ends in " Message too long", expected "resolve NAME: Name or service not known"
+The last one is interesting. In both forms the port stands at the same place, so you could leave out the question altogether, and IPv4 and IPv6 would still work. But then an address of a third kind gets a port that it doesn't have.
+
+## TODO 2: to_string
+
+```cpp
+std::string to_string() const {
+  char host[NI_MAXHOST];
+  // NI_NUMERICHOST: print the number, do not go and ask DNS for a name.
+  if (::getnameinfo(data(), length, host, sizeof host, nullptr, 0, NI_NUMERICHOST) != 0) {
+    return "(unknown address)";
+  }
+  const std::string text = family() == AF_INET6 ? '[' + std::string(host) + ']' : host;
+  return text + ':' + std::to_string(port());
+}
 ```
 
-"Message too long" was left behind by some call inside the lookup. Imagine searching for *that* in a log file.
+`NI_NUMERICHOST` is more than a matter of taste. Without it, a line for your log would ask a server on the network for the name, and that can take seconds.
 
-**The guard comes directly after the check.** From the line with `list` on, the addresses are freed on every way out, also if `push_back` throws because memory is short. You used the same idea for descriptors in module 02. `UniqueFd` guards a number, this `unique_ptr` guards a C list.
+If you ignore the result of `getnameinfo`, nobody has written anything into `host`. Our wrong version had at least a zero in it: `was :0, expected (unknown address)`. Without that zero you print whatever lay there.
 
-**Copy bytes, not pointers.** `memcpy` takes the size from `ai_addrlen`. People who write `sizeof(sockaddr)` instead copy 16 bytes, which is right for IPv4 and cuts IPv6 in the middle:
+## TODO 3: ask the phone book
 
-```text
-FAIL  TODO 3+4: resolve() of a numeric IPv6 address (is ai_family AF_UNSPEC?)
-      test_address.cpp:63: found[0].to_string() was [2001:db8::]:443, expected [2001:db8::7]:443
+```cpp
+addrinfo hints{};
+hints.ai_family = AF_UNSPEC;       // IPv4 and IPv6 are both welcome
+hints.ai_socktype = socktype;
+hints.ai_flags = AI_NUMERICSERV;   // the port is already a number
+
+const std::string what = "resolve " + host;   // before the call: making a text may change errno
+addrinfo* raw = nullptr;
+const int code = ::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &raw);
+if (code == EAI_SYSTEM) throw_errno(what);
+// getaddrinfo has its own error codes and does not use errno for them.
+if (code != 0) throw std::runtime_error(what + ": " + ::gai_strerror(code));
 ```
 
-The last part of the address is gone. The connection would go to a different machine.
+`EAI_SYSTEM` comes first, because only then `errno` counts, and nothing may come in between. The text is ready by then.
 
-If you forgot `ai_socktype`, `resolve("127.0.0.1", …)` returned 3 entries where 1 was expected: one each for TCP, UDP and raw access.
+**A wrong version people write:** `throw_errno(what)` for every code, or `strerror(errno)`, which is the same mistake. The test asks for a name that can't exist:
+
+```text
+  FAIL  TODO 3: a name that cannot exist: "resolve NAME: REASON", REASON from gai_strerror
+        the message ends in " Message too long", expected "resolve NAME: Name or service not known"
+```
+
+"Message too long" was left behind by some call deep inside the lookup.
+
+**Another one:** no `ai_socktype`. Then `found.size() was 3, expected 1`: once for TCP, once for UDP, once for direct access.
+
+## TODO 4: copy the forms
+
+```cpp
+const std::unique_ptr<addrinfo, void (*)(addrinfo*)> list(raw, ::freeaddrinfo);
+
+std::vector<SocketAddress> result;
+for (const addrinfo* entry = list.get(); entry != nullptr; entry = entry->ai_next) {
+  SocketAddress address;
+  std::memcpy(&address.storage, entry->ai_addr, entry->ai_addrlen);
+  address.length = entry->ai_addrlen;
+  result.push_back(address);
+}
+return result;
+```
+
+The first line was given. It is the guard from module 02, for a list in place of a descriptor. It says which type it guards, and which function frees it.
+
+| Wrong version | What the test says |
+|---|---|
+| `sizeof(sockaddr)` bytes copied | `was [2001:db8::]:443, expected [2001:db8::7]:443` |
+| `length` forgotten | `found[0].length was 0, expected 16` |
+| the pointer copied, `&entry->ai_addr` | `found[0].family() was 40608, expected 2` |
+| only the first entry | `found was 127.0.0.2:9000 , expected 127.0.0.2:9000 [2001:db8::7]:9000 127.0.0.1:9000` |
+
+The first one is the worst. The connection goes to another machine, and the program believes that all is well. In the third one, 40608 is a piece of a memory address, read as a family.
 
 ## TODO 5: tcp_connect
 
 ```cpp
-// Connects to the first address of `host` that answers.
 inline UniqueFd tcp_connect(const std::string& host, std::uint16_t port) {
   int last_error = 0;
   for (const SocketAddress& address : resolve(host, port, SOCK_STREAM)) {
@@ -116,33 +114,41 @@ inline UniqueFd tcp_connect(const std::string& host, std::uint16_t port) {
     last_error = detail::connect_socket(fd.get(), address);
     if (last_error == 0) return fd;
   }
-  errno = last_error;
-  throw_errno("connect to " + host + ':' + std::to_string(port));
+  const std::string what = "connect to " + host + ':' + std::to_string(port);
+  errno = last_error;   // only now: making the text may change errno, and so may ~UniqueFd
+  throw_errno(what);
 }
 ```
 
-Read the loop as a sentence: for each address, make a matching socket, try it, return the first that works, otherwise remember why it failed.
+Read it as a sentence: for each address make a socket, call, return the first that gets through, and otherwise note why.
 
-`UniqueFd` does the quiet part. Each failed attempt goes out of scope at the end of its round and is closed. With a plain `int` you would need a `close` on two paths, and most people forget one. The test makes 20 failing calls and counts the open descriptors. A leak shows up as `open_descriptors() was 28, expected 8`. On a device that retries every few seconds, such a leak uses up the limit of about a thousand descriptors within hours, and then *nothing* can be opened any more.
+The closing brace of the loop does the quiet work. `fd` ends there, and a socket that didn't get through is closed. If you wrote it with a plain `int`, you had to think of `close` on every way out. The test counts: `after 20 failed calls, 20 more descriptors are open than before`. A device that calls every few seconds has used up its thousand descriptors within hours. After that it can't open anything at all.
 
-**A common wrong version** throws inside the loop as soon as one address fails. It works with every numeric address and with most names. The test uses the invented name "two-doors", whose first address refuses:
+**A wrong version people write:** give up at the first failure. Every numeric address works, and nearly every name:
 
 ```text
-FAIL  TODO 5: when the first address refuses, the next one is tried
-      test_tcp.cpp:139: problem.message was connect to two-doors:47983: Connection refused, expected 
+  FAIL  TODO 5: when the first address refuses, the next one is tried
+        the name has two addresses. The first refuses, and somebody listens at the second,
+        but tcp_connect gave up: "connect to two-doors:59815: Connection refused"
 ```
 
-On your Pi, `localhost` is such a name: IPv6 first, then IPv4.
+**Another one:** `throw_errno("socket")` when there is no socket. It looks right, because that is what we do everywhere else. Here it means that a Pi without IPv6 can't call anybody who has an IPv6 address *as well*.
 
-**The subtle part** is `last_error`. Why not use `errno` at the end? Because between the failed `connect` and the `throw`, the destructor of `UniqueFd` calls `close()`. A successful call is allowed to change `errno`. On Linux it rarely does, so the shortcut seems to work. Our test plays an unfriendly kernel that sets it to 0, and the shortcut reports error 0. You saw the principle in module 01: save `errno` immediately, or don't rely on it.
+**The hidden one:** no `last_error`, and at the end you trust `errno`. The test plays an unfriendly kernel:
 
-`detail::connect_socket` was given. If a signal interrupts `connect`, the kernel continues to connect in the background. By the standard, a second `connect` during that time fails with `EALREADY`, which is what the comment in the header refers to. Linux is more patient with a socket like ours and waits again, but code should not depend on that. So the function waits with `poll`, as lesson 4 described, until the attempt is over, and then asks the socket for the result with `SO_ERROR`.
+```text
+  FAIL  TODO 5: the errno of the failed connect survives the clean-up
+        expected "Connection refused", but got "connect to two-doors:54677: Success".
+        close() has changed errno in between, and it may do that
+```
+
+On your Pi this version works, today. You would meet the message "Success" for a failure once in a year, in a log from somebody else's cellar.
+
+`detail::connect_socket` was given. It is `finish_connect` from lesson 9, with the `connect` in front.
 
 ## TODO 6: set_io_timeout
 
 ```cpp
-// After this, a send or receive that makes no progress for `timeout` fails with EAGAIN.
-// Without it a silent peer can block the program for ever. Zero switches the timeout off.
 inline void set_io_timeout(int fd, std::chrono::milliseconds timeout) {
   timeval tv{};
   tv.tv_sec = static_cast<time_t>(timeout.count() / 1000);
@@ -152,22 +158,17 @@ inline void set_io_timeout(int fd, std::chrono::milliseconds timeout) {
 }
 ```
 
-The arithmetic is where it goes wrong. Two wrong versions, two different reactions:
+| Wrong version | What the test says |
+|---|---|
+| `tv_usec = count % 1000` | `SO_RCVTIMEO is 1004000 microseconds, expected 1500000` |
+| everything in `tv_usec` | `SO_RCVTIMEO: Numerical argument out of domain` |
+| only the receiving side | `SO_SNDTIMEO is 0 microseconds, expected 1500000` |
 
-| Written | For 1500 ms | Test says |
-|---|---|---|
-| `tv_usec = count % 1000` | 1 s + 500 **µs** | `SO_RCVTIMEO is 1004000 microseconds, expected 1500000` |
-| everything in `tv_usec` | 1,500,000 µs | `SO_RCVTIMEO: Numerical argument out of domain` |
-
-The second one is refused by the kernel: the microsecond part must be below one million. The first is worse, because it works, only shorter than you think. (It says 1004000 and not 1000500 because the kernel rounds up to its own clock ticks, 4 ms on this machine.)
-
-Setting only `SO_RCVTIMEO` is the other common slip. Then a peer that stops reading can still freeze your device inside `send`.
+The second one is refused by the kernel, so you notice it at once. The first one works, only for a shorter time than you think. (Why 1004000, and not 1000500? The kernel counts in steps of 4 ms here, and rounds up.) With the third one, a peer that doesn't read can still freeze your device, inside `send`.
 
 ## TODO 7: send_all
 
 ```cpp
-// send() may accept only a part of the data, so keep going until everything is handed over.
-// "Handed over" means the kernel has it, not that the peer has read it.
 inline void send_all(int fd, ByteView data) {
   while (!data.empty()) {
     // MSG_NOSIGNAL: if the peer has gone we want the error EPIPE. The default is the signal
@@ -182,38 +183,26 @@ inline void send_all(int fd, ByteView data) {
 }
 ```
 
-`data` is a parameter, passed by value. A `ByteView` is only a pointer and a size, so the function can shrink its own copy, and the caller's data stays untouched.
+`data` comes by value. It is only a pointer and a size, so the function can shorten its own copy, and the caller doesn't notice.
 
-Each line answers one question:
-
-| Line | Question |
+| Wrong version | What the test says |
 |---|---|
-| `while (!data.empty())` | is anything left? (also correct for empty input) |
-| `MSG_NOSIGNAL` | what if the peer has gone? |
-| `if (errno == EINTR) continue;` | what if a signal came? |
-| `throw_errno("send")` | what about everything else, timeouts included? |
-| `data = data.subspan(…)` | what did the kernel take? |
+| one `send`, and no loop | `the peer got 1000 bytes, but you sent 20500` |
+| always from the beginning | `the right number of bytes, but they differ from byte 1000 on` |
+| `0` in place of `MSG_NOSIGNAL` | `send() raised SIGPIPE, which normally kills the program` |
+| `EINTR` thrown | `send_all threw "send: Interrupted system call" instead of calling send() again` |
 
-**The classic wrong version** calls `send` once and ignores the result. On a good day all tests on a desk pass. Our bad-day kernel accepts 1000 bytes per call:
-
-```text
-FAIL  TODO 7: the kernel accepts only 1000 bytes per send: everything still arrives
-      the peer got 1000 bytes, but you sent 20500
-```
-
-**The well-meant wrong version** also repeats after `EAGAIN`. "The data must go out!" But the caller has set a timeout in order to be released. With this loop the timeout never has an effect, and the watchdog of the test ends the program:
+**The one that means well** repeats after `EAGAIN`, too, because "the data has to go out". But the caller has set a limit in order to be released. In this loop the limit never has an effect:
 
 ```text
-FAIL  still not finished after 10 seconds. Does send_all repeat the call after EAGAIN? Only EINTR deserves that.
+  FAIL  still not finished after 10 seconds. Does send_all repeat the call after EAGAIN? Only EINTR deserves that.
 ```
 
-One limit of `send_all` you should know. If it throws in the middle of a message, you cannot tell how much was accepted. The stream now contains half a message, and there is no way to take it back. After a failed `send_all`, close the connection and start a new one. Never send the message again on the same socket.
+If `send_all` throws, nobody can say how much went out. So the rule of lesson 10 holds for every caller: close the connection, and begin again on a new one.
 
 ## TODO 8: recv_some
 
 ```cpp
-// Waits for data and returns how many bytes arrived: anything from 1 to buffer.size(),
-// because TCP is a stream and does not keep message boundaries. 0 = the peer closed.
 inline std::size_t recv_some(int fd, std::span<std::uint8_t> buffer) {
   // recv() with an empty buffer returns 0, which would look like "the peer closed".
   if (buffer.empty()) throw std::invalid_argument("recv_some: empty buffer");
@@ -225,29 +214,30 @@ inline std::size_t recv_some(int fd, std::span<std::uint8_t> buffer) {
 }
 ```
 
-The loop runs a second time only after `EINTR`. Every successful `recv` returns at once, also with 0.
+The loop goes round a second time only after `EINTR`. Every success returns at once, and so does 0.
 
-**A common wrong version** collects until the buffer is full. It feels thorough, and it brings back the idea of messages through the back door. The test sends 7 bytes, offers a buffer of 64, and the function waits for 57 bytes that never come. The other side is waiting too, for an answer. Both are silent until a timeout ends it.
+**A wrong version people write:** collect until the buffer is full. It feels thorough. The test sends 7 bytes and offers room for 64. The function waits for 57 more. The peer has said what it wanted and waits for an answer, and both are silent:
 
-The name was chosen as a warning. `send_all` can promise *all*, because the sender knows how much there is. The receiver does not know, so the honest name is *some*.
+```text
+  FAIL  still not finished after 10 seconds. Does recv_some wait until the buffer is full? One recv() is enough.
+```
 
-The empty-buffer check protects the meaning of 0. In this library, 0 means one thing only: the peer has finished.
+**Another one:** `return received > 0 ? received : 0;`. It turns every error into "the peer has finished". A timeout and a broken line then look like a proper end, and half a message counts as a whole one.
 
-## What the tests do not prove
+If you return -1 without a check, the test shows why the result has no sign: `count was 18446744073709551615, expected 3`.
 
-They run on one machine, where packets are never lost and answers take microseconds. They cannot show you a slow Wi-Fi or a cut cable. This is why every module has a part "On the bench".
+## What the tests can't show
 
-> **Pi 4B limit:** The Pi's Wi-Fi shares the air with your neighbours. Pauses of a second are not rare. The timeout belongs in the caller's hands for this reason: `tcp.hpp` contains no number of its own, and `ask.cpp` chose ten seconds because a *person* types the answer.
+They run inside one machine. There, nothing gets lost, and an answer takes microseconds. Slow Wi-Fi, a closed laptop and a pulled cable you find on the bench only.
 
 ## Where these headers go next
 
-| Module | Uses |
+| Module | Uses them for |
 |---|---|
-| 08 | `SocketAddress` tells a server who is calling. `recv_some` and `send_all` work the same on both ends |
-| 09 | feeds the result of `recv_some`, whatever its size, into a decoder that finds the messages |
-| 10 | `resolve(…, SOCK_DGRAM)` for UDP |
-| 13 | replaces waiting with "tell me when something is there" |
-| 14 | a `connect` with a timeout, on top of `resolve` |
-| 16 | encryption underneath the same two operations: read some, write all |
+| 08 | your server: `SocketAddress` says who is calling, `recv_some` and `send_all` work the same on that side |
+| 09 | whatever `recv_some` brings goes into a decoder that finds the messages |
+| 10 | `resolve` with `SOCK_DGRAM`, for UDP |
+| 14 | a call with a time limit of its own, on top of `resolve` |
+| 16 | encryption, below the same two operations: read some, write all |
 
-Keep one sentence from this module: **the stream keeps the bytes and forgets the boundaries.** In module 08 you take the other chair, and answer the calls yourself.
+Keep one sentence from this module: **the stream keeps the bytes and forgets the boundaries.** In module 08 you change sides, and answer the calls yourself.

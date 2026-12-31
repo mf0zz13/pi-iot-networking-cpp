@@ -24,8 +24,8 @@ inline UniqueFd tcp_listen(std::uint16_t port, const std::string& bind_address =
   //         Then switch SO_REUSEADDR on, so that a restart does not have to wait for old
   //         connections in TIME_WAIT.
   // TODO 2: bind it to `address`, listen with `backlog`, and return it.
-  // Every call can fail. throw_errno() with a text that names the step; for bind, include
-  // address.to_string(), because "which port?" is the first thing you will want to know.
+  // Every call can fail: throw_errno() with "socket", "SO_REUSEADDR", "bind ADDRESS:PORT" or
+  // "listen". ADDRESS:PORT is address.to_string(). When do you have to make that text?
   (void)backlog;   // delete this line
   throw std::logic_error("TODO 1 and 2: tcp_listen on " + address.to_string());
 }

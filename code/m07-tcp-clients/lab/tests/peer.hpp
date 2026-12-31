@@ -111,4 +111,17 @@ inline Problem problem_of(const std::function<void()>& action) {
   return {};
 }
 
+inline void expect(bool good, const std::string& otherwise) {
+  if (!good) throw nktest::Failure{otherwise};
+}
+
+// The action must throw a std::system_error with this errno value and this text in front.
+inline void expect_error(int code, const std::string& what, const std::function<void()>& action) {
+  const Problem problem = problem_of(action);
+  const std::string wanted = what + ": " + std::strerror(code);
+  if (problem.code == code && problem.message == wanted) return;
+  throw nktest::Failure{"expected a system_error \"" + wanted + "\", but got " +
+                        (problem.message.empty() ? "none" : "\"" + problem.message + "\"")};
+}
+
 }  // namespace testpeer

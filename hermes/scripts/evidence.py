@@ -14,8 +14,9 @@ the gate cannot know whether the task changed and refuses the results until atte
 import datetime, functools, hashlib, json, pathlib, re, sys, tempfile, uuid
 from common import BOX, EXAM, ROOT, STUDENTS, TMP, WORK, load, module_dir, run, save
 ROOMS = ("blind", *STUDENTS)
+VERDICTS = COUNTS, VOID, NO_VERDICT = "counts", "void", "no verdict"   # on the trial of a reader, from trial.py
 
-def now(): return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+def now(to="seconds"): return datetime.datetime.now().astimezone().isoformat(timespec=to)
 # The checking tool could not start: installed wrongly or not at all. That says nothing about the course's code.
 # CMake's message() breaks lines where it likes, so \s+ stands wherever it may do that. The second text is an echo in check.sh and stays on one line.
 # The third is the failed check in quotes, then the address: only that address, not one somewhere later in the output.
@@ -74,6 +75,7 @@ def look_at_exam(nn):
     return seen, before
 def manifest_file(nn): return WORK / f"packs/m{nn}.json"
 def manifest(nn): return load(manifest_file(nn)) or {}
+def filled(m, who): return m.get("filled", {}).get(who) or m["packed"]   # when this room was filled: later than the others after a rerun
 
 # --- used by box.py
 
@@ -85,8 +87,13 @@ def unseal(nn):
 def seal(nn, room):
     old, pack, (exam, state) = manifest(nn), lesson_pack(nn), look_at_exam(nn); same = (old.get("pack"), old.get("exam")) == (pack, exam)
     save(manifest_file(nn), {"module": nn, "pack_id": old["pack_id"] if same else uuid.uuid4().hex, "pack": pack, "exam": exam, "exam_state": state, "revision": git("rev-parse", "HEAD").strip(),
-                             "source": fingerprint(nn), "packed": now(), "rooms": {w: tree(room / w) for w in ROOMS}})
+                             "source": fingerprint(nn), "packed": now(), "filled": {w: now("microseconds") for w in ROOMS}, "rooms": {w: tree(room / w) for w in ROOMS}})
     print(f"module {nn}: pack {manifest(nn)['pack_id'][:12]} sealed")
+
+def unseal_one(nn, who): m = manifest(nn); save(manifest_file(nn), {**m, "rooms": {**m["rooms"], who: None}})
+def seal_one(nn, who, folder):
+    """One room was filled again from the same pack. Everything else in the list stays, the name of the pack too."""
+    m = manifest(nn); save(manifest_file(nn), {**m, "filled": {**{w: filled(m, w) for w in ROOMS}, who: now("microseconds")}, "rooms": {**m["rooms"], who: tree(folder)}})
 
 def attest(nn):
     """The checker's statement after the task's files were touched. It says yes or no, and nothing about the task."""
@@ -99,26 +106,43 @@ def attest(nn):
 def no_verdict(why): print(f"no verdict: {why}", file=sys.stderr); sys.exit(2)
 
 @functools.cache
-def check_rooms(nn):
-    """Before grading: do the rooms hold the current version, and are the questions still the ones we put there?"""
+def check_rooms(nn, but=None):
+    """Before grading: do the rooms hold the current version, and are the questions still the ones we put there? but: a room that is about to be filled again."""
     m = manifest(nn)
     if not m.get("rooms"): no_verdict(f"nobody knows which version is in the rooms of module {nn}: run box.py pack {nn}, then let the students work again")
     if m["pack"] != lesson_pack(nn): no_verdict(f"module {nn} changed since its rooms were filled: pack again and let the students work again")
     if m["exam"] != exam_print(nn): no_verdict(f"the hidden task of module {nn} changed since its rooms were filled: pack again")
     for who, files in m["rooms"].items():
+        if who == but: continue
+        if not files: no_verdict(f"room {who} was not filled to the end: run box.py pack {nn} {who}")
         here = tree(BOX / f"m{nn}" / who); fixed = [p for p in files if p in ("quiz_questions.json", "task/task.md", "STUDENT.md") or p.startswith("read/")]
         changed = [p for p in fixed if here.get(p, "")[1:] != files[p][1:]]
         if changed: no_verdict(f"room {who}: {', '.join(changed[:4])} is not what box.py put there")
 
+def handed_in(nn, who):
+    """Which parts the student handed in: what is new or different in the room since it was filled."""
+    first = manifest(nn)["rooms"][who]; here = tree(BOX / f"m{nn}" / who); lab = f"code/{module_dir(nn).name}/lab/starter/"
+    part = lambda files: {p: h[1:] for p, h in files.items() if p.startswith(lab)}
+    task = here.get("task/answer.hpp", "")[1:] != first["task/answer.hpp"][1:]
+    return [n for n, yes in (("quiz", "answers.json" in here), ("task", task), ("lab", part(here) != part(first))) if yes]
+
 def stamp(nn, who, out):
     """Add to one student's record what it belongs to, and whether the student handed in anything at all."""
-    m = manifest(nn); first = m["rooms"][who]; here = tree(BOX / f"m{nn}" / who); lab = f"code/{module_dir(nn).name}/lab/starter/"
-    part = lambda files: {p: h[1:] for p, h in files.items() if p.startswith(lab)}
-    task = here.get("task/answer.hpp", "")[1:] != first["task/answer.hpp"][1:]; did_lab = part(here) != part(first); answers = "answers.json" in here
-    out["evidence"] = {"pack_id": m["pack_id"], "pack": m["pack"], "source": m["source"], "revision": m["revision"], "graded": now(), "handed_in": [n for n, yes in (("quiz", answers), ("task", task), ("lab", did_lab)) if yes]}
-    if not answers: out["quiz"] = None                                    # None: there is no result. That is not a wrong answer
-    if not task: out["transfer_passed"] = None; out.pop("transfer_output", None)
-    if who != "blind" and not did_lab: out["lab_verified"] = None
+    m = manifest(nn); handed = handed_in(nn, who)
+    out["evidence"] = {"pack_id": m["pack_id"], "pack": m["pack"], "source": m["source"], "revision": m["revision"], "graded": now(), "handed_in": handed}
+    if "quiz" not in handed: out["quiz"] = None                           # None: there is no result. That is not a wrong answer
+    if "task" not in handed: out["transfer_passed"] = None; out.pop("transfer_output", None)
+    if who != "blind" and "lab" not in handed: out["lab_verified"] = None
+
+def trials(nn, who):
+    """(record, void) of the trials of this reader with the pack that is in the rooms. record: the newest graded one, or None. void: every void one, that one included."""
+    try: r = record(nn, who)
+    except OSError: r = None
+    mine = lambda t: isinstance(t, dict) and isinstance(t.get("evidence"), dict) and t["evidence"].get("pack_id") == manifest(nn).get("pack_id")
+    verdict = lambda t: t["trial"].get("verdict") if isinstance(t.get("trial"), dict) else None
+    if not isinstance(r, dict): return None, []
+    old = r.get("void_trials"); old = old if isinstance(old, list) else []
+    return r if mine(r) else None, [t for t in [*old, r] if mine(t) and verdict(t) == VOID]
 
 # --- used by gate.py
 
@@ -155,6 +179,28 @@ def misshapen(e):
     if wrong: return f"{', '.join(wrong)} in 'evidence' must be text"
     if not isinstance(handed, list) or any(h not in known for h in handed) or len(handed) != len(set(handed)): return f"'handed_in' must be a list that names each of {', '.join(known)} at most once"
 
+TRIAL = "hermes/scripts/trial.py"
+def before_the_rule(nn, who):
+    """Is this the record of a module that was published before a reader had to have read it? Git answers, and there is no list that could grow: the first
+    step of main that brought trial.py brought the rule, and the state of main before it is the last one without (as long as main has no trial.py: main as it is).
+    The record must stand there byte for byte, beside a ready gate that passed. A new trial makes a new record, and that needs a verdict like all others."""
+    added = git("log", "--first-parent", "--diff-merges=first-parent", "--no-patch", "--diff-filter=A", "--format=%H", "main", "--", TRIAL).split(); before = f"{added[-1]}^" if added else "main"; name = f"qa/students/m{nn}-{who}.json"
+    def then(f): r = run(["git", "-C", ROOT, "show", f"{before}:{f}"], text=False); return r.stdout if r.returncode == 0 else None
+    if then(name) is None or then(name) != (ROOT / name).read_bytes(): return False
+    try: gate = json.loads(then(f"qa/gates/m{nn}.json") or b"{}")
+    except ValueError: return False
+    return isinstance(gate, dict) and gate.get("gate") == "ready" and gate.get("passed") is True
+
+def not_counted(nn, who, record):
+    """(state, why) if the trial of this reader does not count, else None. Only the word "counts" lets a result through."""
+    if "trial" not in record: return None if before_the_rule(nn, who) else ("missing", f"the record doesn't say whether {who} read the module: box.py grade {nn} {who}")
+    t = record["trial"]; verdict = t.get("verdict") if isinstance(t, dict) else None
+    if verdict not in VERDICTS: return "malformed", f"'trial' must have a verdict, one of {', '.join(VERDICTS)}"
+    if verdict == COUNTS and (t.get("not_opened") or t.get("opened_in_part") or t.get("lab_handed_in") is not True or "lab" not in record["evidence"]["handed_in"]):
+        return "malformed", "the trial is said to count, but the same record names something that was not read or not handed in"
+    if verdict == VOID: return "no verdict", f"the trial is void, whatever its score: {who} did not read everything or handed in no lab. See 'trial' in the record, then box.py pack {nn} {who}"
+    if verdict == NO_VERDICT: return "no verdict", f"nobody knows whether {who} read the module"
+
 def problem(nn, who, record):
     """None if this is the record of this student in this module, for the current version; otherwise (state, why)."""
     if record is None or record == {}: return "missing", "no result"
@@ -167,6 +213,7 @@ def problem(nn, who, record):
     if not m: return "missing", f"{manifest_file(nn)} is gone, so the pack cannot be confirmed"
     if e["pack_id"] != m.get("pack_id"): return "stale", "the hidden task or the pack was replaced after this result"
     if not m.get("exam_state") or m["exam_state"] != exam_state(nn): return "stale", f"the hidden task may have changed since the rooms were filled. A checker looks: evidence.py attest {nn}"
+    if who in STUDENTS: return not_counted(nn, who, record)
 
 if __name__ == "__main__":
     if not re.fullmatch(r"(attest )?\d\d", " ".join(sys.argv[1:])): sys.exit(__doc__)

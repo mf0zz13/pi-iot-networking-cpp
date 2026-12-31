@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The paper tape</title>
+<style>
+  :root{--bg:light-dark(#fff,#0f1420);--ink:light-dark(#11161f,#e8ecf4);--soft:light-dark(#55606f,#a3aec0);--line:light-dark(#d7dce4,#2b3447);--field:light-dark(#f1f3f6,#182032);--blue:light-dark(#1d44c8,#8fabff);--red:light-dark(#cf2318,#ff8478);--yellow:light-dark(#8a5a00,#ffd166);--green:light-dark(#0b6b57,#7fdcc0)}
+  :root {
+    color-scheme: light dark;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 6px 4px;
+  }
+
+  .title-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .title-bar h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+
+  .sim-word {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--soft);
+    white-space: nowrap;
+  }
+
+  .zone {
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+
+  /* Matching horizontal insets (border + padding = 5px on phone, 12px from 520px) keep all 15 columns vertically aligned across zones. */
+  .zone-real {
+    background: var(--field);
+    border: 1px solid var(--line);
+    padding: 5px 4px;
+  }
+
+  .zone-known {
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    padding: 5px 3px;
+  }
+
+  .zone-title {
+    margin: 0 0 5px;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .zone-known .zone-title {
+    margin-bottom: 4px;
+    min-height: 32px;
+  }
+
+  .send-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+  }
+
+  .row-tape,
+  .row-pieces {
+    height: 32px;
+  }
+
+  .empty-cell {
+    min-width: 0;
+    height: 100%;
+    border: 1px dashed var(--soft);
+    border-radius: 3px;
+    margin: 0 1px;
+  }
+
+  .empty-cell.edge-start {
+    margin-left: 0;
+  }
+
+  .empty-cell.edge-end {
+    margin-right: 0;
+  }
+
+  .tape-strip {
+    display: grid;
+    min-width: 0;
+    height: 100%;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .tcell,
+  .pcell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .tcell + .tcell {
+    border-left: 1px solid var(--line);
+  }
+
+  .nl-n {
+    margin-left: -0.1em;
+  }
+
+  .row-nums-top {
+    height: 17px;
+    margin-bottom: 2px;
+  }
+
+  .row-nums-bottom {
+    height: 17px;
+    margin-top: 2px;
+  }
+
+  .num-label {
+    min-width: 0;
+    text-align: center;
+    font-size: 13px;
+    line-height: 17px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .num-top {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .num-bottom {
+    font-weight: 600;
+    color: var(--soft);
+  }
+
+  .piece {
+    display: grid;
+    min-width: 0;
+    height: 100%;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  .piece.is-newest {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, var(--bg));
+  }
+
+  .waits-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    border: 1.5px dashed var(--yellow);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--yellow) 10%, var(--bg));
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 4px 3px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--soft);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .field-value {
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    min-height: 63px;
+    margin-bottom: 6px;
+    padding: 5px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .btn-send {
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: -0.05em;
+  }
+
+  .btn-send .btn-label {
+    padding-right: 0.05em;
+  }
+
+  .btn-choice[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .btn-main {
+    font-family: ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--bg);
+  }
+
+  .btn-again {
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .chk {
+    display: inline-block;
+    width: 11px;
+    flex: 0 0 11px;
+    margin-right: 2px;
+    text-align: center;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 16px;
+    letter-spacing: 0;
+  }
+
+  @media (hover:hover) {
+    .btn:not(:disabled):not(.btn-main):not([aria-pressed="true"]):hover {
+      background: var(--field);
+    }
+
+    .btn-main:not(:disabled):hover {
+      filter: brightness(0.92);
+    }
+  }
+
+  @media (min-width: 520px) {
+    .app {
+      padding: 14px 12px;
+    }
+
+    .title-bar {
+      margin-bottom: 10px;
+    }
+
+    .title-bar h1 {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .sim-word {
+      line-height: 22px;
+    }
+
+    .zone {
+      margin-bottom: 10px;
+    }
+
+    .zone-real {
+      padding: 10px 11px;
+    }
+
+    .zone-known {
+      padding: 10px 10px;
+    }
+
+    .zone-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .zone-known .zone-title {
+      margin-bottom: 8px;
+      min-height: 20px;
+    }
+
+    .send-row,
+    .choice-row,
+    .action-row {
+      gap: 10px;
+    }
+
+    .row-tape,
+    .row-pieces {
+      height: 44px;
+    }
+
+    .tcell,
+    .pcell {
+      font-size: 15px;
+      line-height: 20px;
+    }
+
+    .nl-n {
+      margin-left: 0;
+    }
+
+    .row-nums-top {
+      height: 20px;
+      margin-bottom: 3px;
+    }
+
+    .row-nums-bottom {
+      height: 20px;
+      margin-top: 3px;
+    }
+
+    .num-label {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .waits-box {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .fields {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 8px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      line-height: 20px;
+      letter-spacing: 0;
+    }
+
+    .field-value {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .status {
+      min-height: 58px;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .choice-row {
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      padding: 0 12px;
+    }
+
+    .btn-send {
+      font-size: 14px;
+      line-height: 18px;
+      letter-spacing: 0;
+    }
+
+    .btn-send .btn-label {
+      padding-right: 0;
+    }
+
+    .btn-again {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .chk {
+      width: 12px;
+      flex: 0 0 12px;
+      margin-right: 3px;
+      font-size: 14px;
+      line-height: 18px;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <div class="title-bar">
+      <h1>The paper tape</h1>
+      <span class="sim-word">Simulation</span>
+    </div>
+
+    <section class="zone zone-real" aria-label="The laptop sends">
+      <h2 class="zone-title">The laptop sends</h2>
+      <div class="send-row">
+        <button type="button" class="btn btn-send" data-action="send1"><span class="chk" aria-hidden="true"></span><span class="btn-label">send("led=on\n")</span></button>
+        <button type="button" class="btn btn-send" data-action="send2" disabled><span class="chk" aria-hidden="true"></span><span class="btn-label">send("led=off\n")</span></button>
+      </div>
+    </section>
+
+    <section class="zone zone-real" aria-label="The tape in the Pi's kernel">
+      <h2 class="zone-title">The tape in the Pi's kernel</h2>
+      <div class="cols row-tape" id="tape-row"></div>
+    </section>
+
+    <section class="zone zone-known" aria-label="What your program gets, one piece for each recv">
+      <h2 class="zone-title">What your program gets, one piece for each recv</h2>
+      <div class="cols row-nums-top" id="nums-top"></div>
+      <div class="cols row-pieces" id="pieces-row"></div>
+      <div class="cols row-nums-bottom" id="nums-bottom"></div>
+    </section>
+
+    <div class="fields">
+      <div class="field">
+        <span class="field-label">calls of send</span>
+        <span class="field-value" id="calls-send">0</span>
+      </div>
+      <div class="field">
+        <span class="field-label">calls of recv</span>
+        <span class="field-value" id="calls-recv">0</span>
+      </div>
+      <div class="field">
+        <span class="field-label">total</span>
+        <span class="field-value" id="total-bytes">0 bytes</span>
+      </div>
+    </div>
+
+    <div class="status" id="status" aria-live="polite">Nothing has been sent yet. You decide when the program looks, and how much room it offers.</div>
+
+    <div class="choice-row">
+      <button type="button" class="btn btn-choice" data-choice="4096" aria-pressed="true"><span class="chk" aria-hidden="true">✓</span><span class="btn-label">room for 4096</span></button>
+      <button type="button" class="btn btn-choice" data-choice="5" aria-pressed="false"><span class="chk" aria-hidden="true"></span><span class="btn-label">room for 5</span></button>
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="btn btn-main" data-action="recv">recv</button>
+      <button type="button" class="btn btn-again" data-action="again">Start again</button>
+    </div>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  const BYTES = ['l', 'e', 'd', '=', 'o', 'n', '\\n', 'l', 'e', 'd', '=', 'o', 'f', 'f', '\\n'];
+  const INITIAL_STATUS = 'Nothing has been sent yet. You decide when the program looks, and how much room it offers.';
+
+  let sent = 0;
+  let pieces = [];
+  let waiting = false;
+  let offered = 0;   // the room of the recv that waits: fixed at the call
+  let room = 4096;
+  let statusText = INITIAL_STATUS;
+
+  const send1Btn = document.querySelector('[data-action="send1"]');
+  const send2Btn = document.querySelector('[data-action="send2"]');
+  const recvBtn = document.querySelector('[data-action="recv"]');
+  const againBtn = document.querySelector('[data-action="again"]');
+  const choiceBtns = Array.from(document.querySelectorAll('[data-choice]'));
+
+  const tapeRowEl = document.getElementById('tape-row');
+  const numsTopEl = document.getElementById('nums-top');
+  const piecesRowEl = document.getElementById('pieces-row');
+  const numsBottomEl = document.getElementById('nums-bottom');
+  const callsSendEl = document.getElementById('calls-send');
+  const callsRecvEl = document.getElementById('calls-recv');
+  const totalBytesEl = document.getElementById('total-bytes');
+  const statusEl = document.getElementById('status');
+
+  function getTotal() {
+    let sum = 0;
+    for (let i = 0; i < pieces.length; i += 1) {
+      sum += pieces[i];
+    }
+    return sum;
+  }
+
+  function appendExtras(text, start, end, newTotal, k) {
+    if (start < 7 && end > 7) {
+      text += ' It holds bytes of both sends.';
+    }
+    if (newTotal === BYTES.length) {
+      const countText = k === 1 ? 'one recv' : k + ' recvs';
+      text += ' Two sends, ' + countText + '. Only the total is certain.';
+    }
+    return text;
+  }
+
+  function fillByteCell(cell, value) {
+    if (value === '\\n') {
+      const pair = document.createElement('span');
+      pair.append('\\');
+      const n = document.createElement('span');
+      n.className = 'nl-n';
+      n.textContent = 'n';
+      pair.append(n);
+      cell.append(pair);
+    } else {
+      cell.textContent = value;
+    }
+  }
+
+  function makeEmptyCell(index) {
+    const cell = document.createElement('div');
+    cell.className = 'empty-cell';
+    if (index === 0) cell.classList.add('edge-start');
+    if (index === BYTES.length - 1) cell.classList.add('edge-end');
+    cell.style.gridColumn = String(index + 1);
+    cell.setAttribute('aria-hidden', 'true');
+    return cell;
+  }
+
+  function setCheck(btn, checked) {
+    const mark = btn.querySelector('.chk');
+    mark.textContent = checked ? '\u2713' : '';
+  }
+
+  function applySeamMargins(el, start, end) {
+    // Only internal boundaries get 1.5px so neighbouring boxes sit 3px apart while outer edges stay flush.
+    if (start > 0) el.style.marginLeft = '1.5px';
+    if (end < BYTES.length) el.style.marginRight = '1.5px';
+  }
+
+  function renderTape(total) {
+    tapeRowEl.textContent = '';
+
+    for (let i = 0; i < total; i += 1) {
+      tapeRowEl.append(makeEmptyCell(i));
+    }
+
+    const onTape = sent - total;
+    if (onTape > 0) {
+      const strip = document.createElement('div');
+      strip.className = 'tape-strip';
+      strip.style.gridColumn = (total + 1) + ' / ' + (sent + 1);
+      strip.style.gridTemplateColumns = 'repeat(' + onTape + ', minmax(0, 1fr))';
+      for (let i = total; i < sent; i += 1) {
+        const cell = document.createElement('span');
+        cell.className = 'tcell';
+        fillByteCell(cell, BYTES[i]);
+        strip.append(cell);
+      }
+      tapeRowEl.append(strip);
+    }
+
+    for (let i = sent; i < BYTES.length; i += 1) {
+      tapeRowEl.append(makeEmptyCell(i));
+    }
+  }
+
+  function renderPieces() {
+    numsTopEl.textContent = '';
+    piecesRowEl.textContent = '';
+    numsBottomEl.textContent = '';
+
+    let pos = 0;
+    for (let i = 0; i < pieces.length; i += 1) {
+      const len = pieces[i];
+      const start = pos;
+      const end = pos + len;
+      const colSpan = (start + 1) + ' / ' + (end + 1);
+
+      const topLabel = document.createElement('div');
+      topLabel.className = 'num-label num-top';
+      topLabel.style.gridColumn = colSpan;
+      applySeamMargins(topLabel, start, end);
+      topLabel.textContent = '#' + (i + 1);
+      numsTopEl.append(topLabel);
+
+      const card = document.createElement('div');
+      card.className = i === pieces.length - 1 ? 'piece is-newest' : 'piece';
+      card.style.gridColumn = colSpan;
+      card.style.gridTemplateColumns = 'repeat(' + len + ', minmax(0, 1fr))';
+      applySeamMargins(card, start, end);
+      for (let j = start; j < end; j += 1) {
+        const cell = document.createElement('span');
+        cell.className = 'pcell';
+        fillByteCell(cell, BYTES[j]);
+        card.append(cell);
+      }
+      piecesRowEl.append(card);
+
+      const bottomLabel = document.createElement('div');
+      bottomLabel.className = 'num-label num-bottom';
+      bottomLabel.style.gridColumn = colSpan;
+      applySeamMargins(bottomLabel, start, end);
+      bottomLabel.textContent = String(len);
+      numsBottomEl.append(bottomLabel);
+
+      pos = end;
+    }
+
+    if (waiting) {
+      const start = pos;
+      const end = pos + 5;
+      const colSpan = (start + 1) + ' / ' + (end + 1);
+
+      const waitLabel = document.createElement('div');
+      waitLabel.className = 'num-label num-top';
+      waitLabel.style.gridColumn = colSpan;
+      applySeamMargins(waitLabel, start, end);
+      waitLabel.textContent = '#' + (pieces.length + 1);
+      numsTopEl.append(waitLabel);
+
+      const waitBox = document.createElement('div');
+      waitBox.className = 'waits-box';
+      waitBox.style.gridColumn = colSpan;
+      applySeamMargins(waitBox, start, end);
+      waitBox.textContent = 'waits';
+      piecesRowEl.append(waitBox);
+
+      pos = end;
+    }
+
+    for (let i = pos; i < BYTES.length; i += 1) {
+      piecesRowEl.append(makeEmptyCell(i));
+    }
+  }
+
+  function render() {
+    const total = getTotal();
+    const callsSend = sent === 0 ? 0 : (sent === 7 ? 1 : 2);
+    const callsRecv = pieces.length + (waiting ? 1 : 0);
+
+    send1Btn.disabled = sent !== 0;
+    setCheck(send1Btn, sent >= 7);
+
+    send2Btn.disabled = sent !== 7;
+    setCheck(send2Btn, sent === 15);
+
+    recvBtn.disabled = waiting || total === BYTES.length;
+
+    for (let i = 0; i < choiceBtns.length; i += 1) {
+      const btn = choiceBtns[i];
+      const selected = Number(btn.dataset.choice) === room;
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.disabled = waiting;   // the waiting recv has made its offer already
+      setCheck(btn, selected);
+    }
+
+    renderTape(total);
+    renderPieces();
+
+    callsSendEl.textContent = String(callsSend);
+    callsRecvEl.textContent = String(callsRecv);
+    totalBytesEl.textContent = total + ' bytes';
+
+    // Avoid re-announcing the status line when only the room choice changed.
+    if (statusEl.textContent !== statusText) {
+      statusEl.textContent = statusText;
+    }
+  }
+
+  function sendBytes(added) {
+    if (!waiting) {
+      statusText = 'This send put ' + added + ' bytes on the tape. There is no mark where it ended.';
+      render();
+      return;
+    }
+
+    // A waiting recv wakes at once and takes no more than the room it offered when it was called.
+    waiting = false;
+    const start = getTotal();
+    const available = sent - start;
+    const taken = Math.min(available, offered);
+    const left = available - taken;
+    pieces.push(taken);
+    const k = pieces.length;
+
+    let text = 'Something is there, so recv #' + k + ' returns at once, with ' + taken + ' bytes.';
+    if (left > 0) {
+      text += ' There was room for no more, and ' + left + ' are still on the tape.';
+    }
+    statusText = appendExtras(text, start, start + taken, start + taken, k);
+    render();
+  }
+
+  function takeBytes() {
+    const start = getTotal();
+    if (waiting || start === BYTES.length) return;
+
+    const available = sent - start;
+    if (available === 0) {
+      waiting = true;
+      offered = room;
+      const k = pieces.length + 1;
+      statusText = 'The tape is empty. recv #' + k + ' has room for ' + offered + ', and waits for at least one byte.';
+      render();
+      return;
+    }
+
+    const taken = Math.min(available, room);
+    const left = available - taken;
+    pieces.push(taken);
+    const k = pieces.length;
+
+    let text;
+    if (left === 0) {
+      text = 'recv #' + k + ' brought ' + taken + ' bytes: all that was there.';
+    } else {
+      text = 'recv #' + k + ' brought ' + taken + ' bytes, because there was room for no more. ' + left + ' are still on the tape.';
+    }
+    statusText = appendExtras(text, start, start + taken, start + taken, k);
+    render();
+  }
+
+  function chooseRoom(value) {
+    if (waiting) return;
+    room = value;
+    render();
+  }
+
+  function startAgain() {
+    sent = 0;
+    pieces = [];
+    waiting = false;
+    room = 4096;
+    statusText = INITIAL_STATUS;
+    render();
+  }
+
+  send1Btn.addEventListener('click', function () {
+    if (sent !== 0) return;
+    sent = 7;
+    sendBytes(7);
+  });
+
+  send2Btn.addEventListener('click', function () {
+    if (sent !== 7) return;
+    sent = 15;
+    sendBytes(8);
+  });
+
+  recvBtn.addEventListener('click', takeBytes);
+  againBtn.addEventListener('click', startAgain);
+
+  for (let i = 0; i < choiceBtns.length; i += 1) {
+    choiceBtns[i].addEventListener('click', function () {
+      chooseRoom(Number(this.dataset.choice));
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
