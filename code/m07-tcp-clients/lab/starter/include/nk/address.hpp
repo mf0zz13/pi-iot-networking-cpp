@@ -46,18 +46,19 @@ struct SocketAddress {
 // example an IPv6 and an IPv4 one: try them in order. `socktype` is SOCK_STREAM or SOCK_DGRAM.
 // This call can block for several seconds while it waits for a DNS server.
 inline std::vector<SocketAddress> resolve(const std::string& host, std::uint16_t port, int socktype) {
+  const std::string what = "resolve " + host;   // before the call: making a text may change errno
   addrinfo* raw = nullptr;
   // TODO 3: fill in an addrinfo with hints (both families welcome, this socktype, and
   //         ai_flags = AI_NUMERICSERV because the port is already a number), then call
   //         getaddrinfo() so that `raw` points to the list.
-  //         It fails with EAI_SYSTEM: throw_errno("resolve " + host).
+  //         It fails with EAI_SYSTEM: throw_errno(what).
   //         It fails with another code: throw std::runtime_error("resolve HOST: REASON"),
   //         where REASON comes from gai_strerror().
   //         The three lines below (two with (void), one with throw) only keep the compiler
   //         quiet: replace them with your code.
   (void)port;
   (void)socktype;
-  if (raw == nullptr) throw std::logic_error("TODO 3: resolve " + host);
+  if (raw == nullptr) throw std::logic_error("TODO 3: " + what);
 
   // Given: a unique_ptr that calls freeaddrinfo() instead of delete. From here on the list is
   // freed on every way out of this function, exceptions included.

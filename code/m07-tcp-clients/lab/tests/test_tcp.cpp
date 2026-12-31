@@ -1,9 +1,7 @@
 // Tests for lab/…/include/nk/tcp.hpp (TODO 5 to 8). Everything stays inside this machine.
 #include "nk/tcp.hpp"
 
-#include <dlfcn.h>
 #include <fcntl.h>
-#include <sys/syscall.h>
 
 #include <algorithm>
 #include <array>
@@ -11,61 +9,15 @@
 #include <exception>
 #include <thread>
 
+#include "bad_day.hpp"
 #include "peer.hpp"
 
 using namespace std::chrono_literals;
+using testpeer::expect;
+using testpeer::expect_error;
 using testpeer::Listener;
 using testpeer::Pair;
 using testpeer::Watchdog;
-
-// ---- the kernel on a bad day -----------------------------------------------------------------
-// This program has its own send(), recv(), close() and getaddrinfo(), and your header ends up
-// calling them. They pass the work on to the real ones, but can first play tricks that real
-// life plays rarely: accept only part of the data, get interrupted by a signal (EINTR), change
-// errno although nothing went wrong, or find a name with two addresses.
-static struct BadDay {
-  std::size_t max_send = 0;   // not 0: one send() accepts at most this many bytes
-  int interruptions = 0;      // this many calls fail with EINTR before anything happens
-  int sends = 0;
-  bool close_changes_errno = false;   // allowed: errno means something only after a failure
-} bad_day;
-
-extern "C" ssize_t send(int fd, const void* data, std::size_t size, int flags) {
-  ++bad_day.sends;
-  if (bad_day.interruptions > 0) {
-    --bad_day.interruptions;
-    errno = EINTR;
-    return -1;
-  }
-  if (bad_day.max_send > 0) size = std::min(size, bad_day.max_send);
-  return ::syscall(SYS_sendto, fd, data, size, flags, nullptr, 0);
-}
-
-extern "C" ssize_t recv(int fd, void* data, std::size_t size, int flags) {
-  if (bad_day.interruptions > 0) {
-    --bad_day.interruptions;
-    errno = EINTR;
-    return -1;
-  }
-  return ::syscall(SYS_recvfrom, fd, data, size, flags, nullptr, nullptr);
-}
-
-extern "C" int close(int fd) {
-  const long result = ::syscall(SYS_close, fd);
-  if (result == 0 && bad_day.close_changes_errno) errno = 0;
-  return static_cast<int>(result);
-}
-
-// The name "two-doors" has two addresses: first 127.0.0.2, then 127.0.0.1. Both are this machine.
-extern "C" int getaddrinfo(const char* name, const char* service, const addrinfo* hints, addrinfo** list) {
-  static const auto real = reinterpret_cast<decltype(&getaddrinfo)>(::dlsym(RTLD_NEXT, "getaddrinfo"));
-  if (name == nullptr || std::string_view(name) != "two-doors") return real(name, service, hints, list);
-  const int code = real("127.0.0.2", service, hints, list);
-  if (code != 0) return code;
-  addrinfo* last = *list;
-  while (last->ai_next != nullptr) last = last->ai_next;
-  return real("127.0.0.1", service, hints, &last->ai_next);
-}
 
 // ---- helpers ---------------------------------------------------------------------------------
 
@@ -127,26 +79,59 @@ TEST_CASE("TODO 5: nobody listening: system_error ECONNREFUSED, \"connect to HOS
   const Watchdog watchdog("tcp_connect hangs.");
   std::uint16_t port = 0;
   { port = Listener().port(); }   // closed again, so nobody is there
-  const auto problem = testpeer::problem_of([&] { nk::tcp_connect("127.0.0.1", port); });
-  CHECK_EQ(problem.code, ECONNREFUSED);
-  CHECK_EQ(problem.message, "connect to 127.0.0.1:" + std::to_string(port) + ": Connection refused");
+  expect_error(ECONNREFUSED, "connect to 127.0.0.1:" + std::to_string(port), [&] { nk::tcp_connect("127.0.0.1", port); });
 }
 
 TEST_CASE("TODO 5: when the first address refuses, the next one is tried") {
   const Watchdog watchdog("tcp_connect hangs.");
   const Listener listener;   // only on 127.0.0.1, which is the second address of "two-doors"
   const auto problem = testpeer::problem_of([&] { nk::tcp_connect("two-doors", listener.port()); });
-  CHECK_EQ(problem.message, "");
+  expect(problem.message.empty(), "the name has two addresses. The first refuses, and somebody listens at the second,\n"
+                                  "        but tcp_connect gave up: \"" + problem.message + "\"");
+}
+
+TEST_CASE("TODO 5: each socket gets the family of its address") {
+  const Watchdog watchdog("tcp_connect hangs.");
+  const Today today({.bad_sockets = 1});   // so that nobody is really called
+  testpeer::problem_of([] { nk::tcp_connect("::1", 9000); });
+  expect(bad_day.family == AF_INET6, "for the address ::1, socket() must be called with AF_INET6, the family of that address");
+}
+
+TEST_CASE("TODO 5: a socket() that fails is a failed attempt too: the next address is tried") {
+  const Watchdog watchdog("tcp_connect hangs.");
+  const Listener listener;
+  const Today today({.bad_sockets = 1});
+  const auto problem = testpeer::problem_of([&] { nk::tcp_connect("two-doors", listener.port()); });
+  expect(problem.message.empty(), "socket() failed for the first address, and somebody listens at the second,\n"
+                                  "        but tcp_connect gave up: \"" + problem.message + "\"");
+}
+
+TEST_CASE("TODO 5: when all fail, the error is that of the LAST attempt") {
+  const Watchdog watchdog("tcp_connect hangs.");
+  std::uint16_t port = 0;
+  { port = Listener().port(); }
+  const std::string what = "connect to two-doors:" + std::to_string(port);
+  const auto attempt = [&](int bad_sockets) {
+    const Today today({.bad_sockets = bad_sockets});
+    return testpeer::problem_of([&] { nk::tcp_connect("two-doors", port); });
+  };
+  const auto refused = attempt(1);   // first address: no socket; second address: refused
+  expect(refused.code == ECONNREFUSED, "no socket for the first address, the second refuses: expected\n        \"" + what +
+                                           ": Connection refused\", but got\n        \"" + refused.message + "\"");
+  const auto no_socket = attempt(2);   // no socket for either
+  expect(no_socket.code == EAFNOSUPPORT, "socket() fails for both addresses: expected\n        \"" + what +
+                                             ": Address family not supported by protocol\", but got\n        \"" +
+                                             no_socket.message + "\"");
 }
 
 TEST_CASE("TODO 5: the errno of the failed connect survives the clean-up") {
   const Watchdog watchdog("tcp_connect hangs.");
   std::uint16_t port = 0;
   { port = Listener().port(); }
-  bad_day = {.close_changes_errno = true};
+  const Today today({.close_changes_errno = true});
   const auto problem = testpeer::problem_of([&] { nk::tcp_connect("two-doors", port); });
-  bad_day = {};
-  CHECK_EQ(problem.code, ECONNREFUSED);
+  expect(problem.code == ECONNREFUSED, "expected \"Connection refused\", but got \"" + problem.message +
+                                           "\".\n        close() has changed errno in between, and it may do that");
 }
 
 TEST_CASE("TODO 5: failed attempts do not leave descriptors open") {
@@ -157,7 +142,8 @@ TEST_CASE("TODO 5: failed attempts do not leave descriptors open") {
   for (int i = 0; i < 20; ++i) {
     CHECK_EQ(testpeer::problem_of([&] { nk::tcp_connect("127.0.0.1", port); }).code, ECONNREFUSED);
   }
-  CHECK_EQ(testpeer::open_descriptors(), before);
+  const std::size_t after = testpeer::open_descriptors();
+  expect(after == before, "after 20 failed calls, " + std::to_string(after - before) + " more descriptors are open than before");
 }
 
 // ---- set_io_timeout --------------------------------------------------------------------------
@@ -208,7 +194,7 @@ TEST_CASE("TODO 7: send_all delivers a short message") {
 TEST_CASE("TODO 7: nothing to send means no send() at all") {
   const Watchdog watchdog("Does send_all loop for ever on empty data?");
   const Pair pair;
-  bad_day = {};
+  const Today today({});
   nk::send_all(pair.mine.get(), {});
   CHECK_EQ(bad_day.sends, 0);
 }
@@ -217,9 +203,10 @@ TEST_CASE("TODO 7: the kernel accepts only 1000 bytes per send: everything still
   const Watchdog watchdog("Does send_all step over the bytes that were accepted?");
   Pair pair;
   const nk::Bytes data = pattern(20'500);
-  bad_day = {.max_send = 1000};
-  nk::send_all(pair.mine.get(), data);
-  bad_day = {};
+  {
+    const Today today({.max_send = 1000});
+    nk::send_all(pair.mine.get(), data);
+  }
   pair.mine.reset();
   expect_same(read_everything(pair.theirs.get()), data);
 }
@@ -248,23 +235,23 @@ TEST_CASE("TODO 7: 8 MiB arrive complete and in order at a peer that reads late"
 TEST_CASE("TODO 7: an interrupted send (EINTR) is repeated") {
   const Watchdog watchdog("send_all hangs after EINTR.");
   Pair pair;
-  bad_day = {.interruptions = 3};
+  const Today today({.interruptions = 3});
   const auto problem = testpeer::problem_of([&] { nk::send_all(pair.mine.get(), nk::as_bytes("abc")); });
-  bad_day = {};
-  CHECK_EQ(problem.message, "");
+  expect(problem.message.empty(), "a signal came in between, and send_all threw \"" + problem.message + "\" instead of calling send() again");
   pair.mine.reset();
   CHECK_EQ(nk::to_text(read_everything(pair.theirs.get())), "abc");
 }
 
 static volatile std::sig_atomic_t sigpipe_arrived = 0;
 
-TEST_CASE("TODO 7: the peer has gone: system_error EPIPE, and no SIGPIPE") {
+TEST_CASE("TODO 7: the peer has read everything and closed: system_error EPIPE, and no SIGPIPE") {
   const Watchdog watchdog("send_all hangs although the peer has gone.");
   std::signal(SIGPIPE, [](int) { sigpipe_arrived = 1; });   // note it instead of dying
   sigpipe_arrived = 0;
   Pair pair;
   pair.theirs.reset();
-  // The first send still succeeds. Its answer tells our kernel that nobody is there any more.
+  // Nothing was left unread, so our kernel has a goodbye and no reset. The first send still succeeds.
+  // Its answer tells our kernel that nobody is there any more, and from then on it is EPIPE.
   const auto problem = testpeer::problem_of([&] {
     for (int i = 0; i < 100; ++i) {
       nk::send_all(pair.mine.get(), nk::as_bytes("x"));
@@ -274,8 +261,7 @@ TEST_CASE("TODO 7: the peer has gone: system_error EPIPE, and no SIGPIPE") {
   if (sigpipe_arrived) {
     throw nktest::Failure{"send() raised SIGPIPE, which normally kills the program. Which flag prevents that?"};
   }
-  CHECK_EQ(problem.code, EPIPE);
-  CHECK_EQ(problem.message, "send: Broken pipe");
+  expect(problem.message == "send: Broken pipe", "expected \"send: Broken pipe\", but got \"" + problem.message + "\"");
 }
 
 TEST_CASE("TODO 7: a peer that never reads: EAGAIN when the timeout is over") {
@@ -284,7 +270,7 @@ TEST_CASE("TODO 7: a peer that never reads: EAGAIN when the timeout is over") {
   const timeval limit{0, 100'000};
   ::setsockopt(pair.mine.get(), SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit);
   const nk::Bytes data(64 * 1024 * 1024);   // far more than the kernel will keep for us
-  CHECK_EQ(testpeer::problem_of([&] { nk::send_all(pair.mine.get(), data); }).code, EAGAIN);
+  expect_error(EAGAIN, "send", [&] { nk::send_all(pair.mine.get(), data); });
 }
 
 // ---- recv_some -------------------------------------------------------------------------------
@@ -326,11 +312,10 @@ TEST_CASE("TODO 8: an interrupted recv (EINTR) is repeated") {
   const Pair pair;
   peer_says(pair.theirs.get(), "abc");
   std::array<std::uint8_t, 8> buffer{};
-  bad_day = {.interruptions = 3};
+  const Today today({.interruptions = 3});
   std::size_t count = 0;
   const auto problem = testpeer::problem_of([&] { count = nk::recv_some(pair.mine.get(), buffer); });
-  bad_day = {};
-  CHECK_EQ(problem.message, "");
+  expect(problem.message.empty(), "a signal came in between, and recv_some threw \"" + problem.message + "\" instead of calling recv() again");
   CHECK_EQ(count, 3u);
 }
 
@@ -341,8 +326,7 @@ TEST_CASE("TODO 8: a silent peer: EAGAIN when the timeout is over") {
   ::setsockopt(pair.mine.get(), SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
   std::array<std::uint8_t, 8> buffer{};
   const auto start = std::chrono::steady_clock::now();
-  const auto problem = testpeer::problem_of([&] { nk::recv_some(pair.mine.get(), buffer); });
-  CHECK_EQ(problem.code, EAGAIN);
+  expect_error(EAGAIN, "recv", [&] { nk::recv_some(pair.mine.get(), buffer); });
   CHECK(std::chrono::steady_clock::now() - start >= 90ms);
 }
 

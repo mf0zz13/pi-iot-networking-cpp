@@ -1,67 +1,74 @@
-# Guided build: the Pi reports its temperature to your laptop
+# Tutorial: the Pi reports its temperature to your laptop
 
-You build `tempsend`, a program that reads the sensor every two seconds and sends the value to your laptop over TCP. The three LEDs tell the story of the connection:
+You are going to build `tempsend`. Every two seconds it reads the sensor and sends one line to your laptop. The three LEDs tell you how the conversation is going:
 
-| LED | Meaning |
+| LED | Means |
 |---|---|
-| yellow | connecting |
-| green | connected, all is well |
+| yellow | calling, nobody has answered yet |
+| green | connected |
 | red | something broke |
 
-These are the same meanings as in every later module, up to the finished device.
+Your finished device uses the same three meanings.
 
-We make two decisions before the first line of code.
+Two decisions come before the first line of code.
 
-**The Pi is the client, the laptop is the server.** The laptop runs `nc -l`, which is a complete server for our purposes. The Pi calls. This is also how real IoT devices work: they call out, and nobody has to be able to call in.
+**The Pi calls, and the laptop waits.** `nc -l` on the laptop is all the server we need. Here, inside one network, it would also work the other way round. We let the Pi call because your finished device will have to. Its server is on the internet, and from there nobody gets through to a device at home (module 06, lesson 12).
 
-**The line contains no clock time.** A line will look like this: `n=1 up=0s temperature=21.4C button=up`. The part `up=` is seconds since the program started.
+**The line carries no clock time.** It looks like this: `n=1 up=0s temperature=21.4C button=up`. The part `up=` counts the seconds since the connection was made.
 
-> **Pi 4B limit:** The Pi has no battery-backed clock. After a power cut its date is wrong until it has asked a time server. A wrong timestamp is worse than none, because it looks right. So we send the uptime from `steady_clock`, which only counts forward, and the receiver can add its own clock time.
+> **Pi 4B limit:** The Pi has no clock that keeps running without power. After a power cut its date is wrong until it has asked the network. A wrong time looks exactly like a right one, and so it is worse than none. We send a time from `steady_clock`, which only counts forward. The laptop knows what time it is, if somebody needs that.
 
-## What you need
+You need:
 
-- The breadboard as you left it in module 05. No wiring changes.
-- Your laptop on the same network as the Pi, with `nc`. macOS and Linux have it, or offer it as a package. On Windows, install Nmap and use its `ncat -l 5050`.
-- The laptop's IPv4 address. On the laptop: `ip -4 addr` (Linux), `ipconfig getifaddr en0` (macOS) or `ipconfig` (Windows). A shortcut on the Pi: `echo $SSH_CLIENT` prints the address you logged in from, if that connection uses IPv4.
+- The breadboard from module 05, with nothing new to wire, and no `sudo`.
+- A laptop in the same network, with `nc`. Linux and macOS have it. For Windows there is `ncat`, a part of the free program Nmap: use `ncat -l 9000`.
+- The laptop's IPv4 address: `ip -br addr` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows. We write 192.168.1.23.
 
-We use port 5050 here, because macOS uses 5000 for itself. If the laptop asks whether `nc` may accept connections, allow it for your private network.
+If the laptop asks whether `nc` may accept connections, allow it for your private network. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.
 
-No laptop at hand? Run `nc -l 5050` in a second SSH session on the Pi and use the address `127.0.0.1`.
+**One `nc` for each run.** `nc -l 9000` takes a single call, and ends with it. So start it again before **every** run of `tempsend`. If you forget it, you get "Connection refused" and a red LED.
 
-> **On the bench:** Your user `pi` belongs to the groups `gpio` and `i2c`, so nothing here needs `sudo`. Stop other programs that use the LEDs. Only one program at a time can own a pin.
+> **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, button on GPIO23 (pin 16), ground rail on pin 14. The sensor on pins 1, 3, 5 and 9. If you have to move a wire, `sudo poweroff` and unplug first.
 
-Without a breadboard, put `NK_SIM=1` in front of the command. The LEDs then appear as text, such as `[yellow] ON`. The outputs below come from such a run. On the real board the lines in square brackets are missing, because you have the real LEDs, and your temperatures are different.
+**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./tempsend 192.168.1.23 9000`. The LEDs then become lines such as `[yellow] ON`. The outputs below were made that way, in the practice network. On your board you don't get those lines, because you have the LEDs, and your temperatures are real.
 
-Create the file `~/tempsend.cpp`. Build and start it like this in every step, with your laptop's address in place of 192.168.1.20:
+Work in your own file:
 
 ```text
-pi@sentinel:~ $ cd ~/course/code
-pi@sentinel:~/course/code $ g++ -std=c++20 -Wall -Wextra -Inetkit/include ~/tempsend.cpp -o /tmp/tempsend
-pi@sentinel:~/course/code $ /tmp/tempsend 192.168.1.20 5050
+pi@sentinel:~ $ mkdir -p ~/bench
+pi@sentinel:~ $ cd ~/bench
+pi@sentinel:~/bench $ nano tempsend.cpp
 ```
 
-## Step 1: arguments, LEDs, and a place for errors
+After **every** change, save and compile with this command. It should print nothing:
 
-**Goal:** a frame that checks its input and shows every error on the red LED.
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -g -I ~/course/code/netkit/include tempsend.cpp -o tempsend
+```
 
-**Code.** The file starts with the includes and a function that refuses bad input:
+The finished version is `~/course/code/m07-tcp-clients/tutorial/tempsend.cpp`, in case you get lost.
+
+## Step 1: A frame, and one place for errors
+
+**Goal.** Check the arguments, switch the LEDs, and show every error in red. The includes are right for all steps:
 
 ```cpp
-// Sends the temperature to a listening laptop over TCP, and shows the state on the LEDs.
-//   tempsend IP PORT           first, on the laptop: nc -l 5050
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 
 #include <cerrno>
+#include <charconv>
 #include <chrono>
-#include <cstdlib>
+#include <cstdint>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "nk/bench.hpp"
@@ -70,54 +77,57 @@ pi@sentinel:~/course/code $ /tmp/tempsend 192.168.1.20 5050
 #include "nk/ipv4.hpp"
 #include "nk/unique_fd.hpp"
 
+using namespace std::chrono_literals;
+
 struct Target {
   nk::Ipv4Addr ip;
   std::uint16_t port;
 };
 
-std::optional<Target> parse_target(int argc, char** argv) {
-  if (argc != 3) return std::nullopt;
-  const auto ip = nk::Ipv4Addr::parse(argv[1]);
-  const int port = std::atoi(argv[2]);  // gives 0 if the text is not a number
-  if (!ip || port < 1 || port > 65535) return std::nullopt;
-  return Target{*ip, static_cast<std::uint16_t>(port)};
+std::optional<Target> parse_target(std::string_view ip_text, std::string_view port_text) {
+  const auto ip = nk::Ipv4Addr::parse(ip_text);
+  std::uint16_t port = 0;   // from_chars refuses what does not fit, such as 70000
+  const char* const end = port_text.data() + port_text.size();
+  const auto [stopped_at, error] = std::from_chars(port_text.data(), end, port);
+  if (!ip || error != std::errc{} || stopped_at != end || port == 0) return std::nullopt;
+  return Target{*ip, port};
+}
+
+void show(nk::Bench& bench, bool red, bool yellow, bool green) {
+  bench.red->set(red);
+  bench.yellow->set(yellow);
+  bench.green->set(green);
 }
 ```
 
-`Ipv4Addr::parse` is your work from module 06. It accepts only complete, correct addresses. So this program takes numbers, not names. That keeps the tutorial short. In the lab you write the version that handles names.
-
-Below it goes the function that will grow, and the frame around it:
+Below that comes the function that will grow, and `main`, which stays as it is until the end:
 
 ```cpp
 void run(nk::Bench& bench, const Target& target) {
-  bench.yellow->set(true);
-  std::cout << "would call " << target.ip.to_string() << " port " << target.port << "\n";
-  std::this_thread::sleep_for(std::chrono::seconds(1));
-}
-
-int run_and_show_errors(nk::Bench& bench, const Target& target) {
-  try {
-    run(bench, target);
-    return 0;
-  } catch (const std::exception& problem) {
-    std::cerr << problem.what() << "\n";
-    bench.yellow->set(false);
-    bench.green->set(false);
-    bench.red->set(true);
-    std::this_thread::sleep_for(std::chrono::seconds(3));  // time to see the red LED
-    return 1;
-  }
+  show(bench, false, true, false);
+  std::cout << "would call " << target.ip.to_string() << " port " << target.port << std::endl;
+  std::this_thread::sleep_for(1s);
 }
 
 int main(int argc, char** argv) {
-  const auto target = parse_target(argc, argv);
+  const auto target = argc == 3 ? parse_target(argv[1], argv[2]) : std::nullopt;
   if (!target) {
     std::cerr << "usage: tempsend IP PORT\n";
     return 2;
   }
   try {
     nk::Bench bench = nk::open_bench();
-    return run_and_show_errors(bench, *target);
+    int exit_code = 0;
+    try {
+      run(bench, *target);
+    } catch (const std::exception& problem) {
+      std::cerr << "tempsend: " << problem.what() << "\n";
+      show(bench, true, false, false);
+      std::this_thread::sleep_for(3s);   // time to look at the red LED
+      exit_code = 1;
+    }
+    show(bench, false, false, false);
+    return exit_code;
   } catch (const std::exception& problem) {
     std::cerr << "breadboard: " << problem.what() << "\n";
     return 1;
@@ -125,24 +135,24 @@ int main(int argc, char** argv) {
 }
 ```
 
-**Run it** without arguments, then with your laptop's address:
+**Run it.** Once with a port that doesn't exist, and once properly:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 70000
 usage: tempsend IP PORT
-```
-
-```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
 [yellow] ON
-would call 192.168.1.20 port 5050
+would call 192.168.1.23 port 9000
+[yellow] off
 ```
 
-**Why:** `run` may throw from anywhere. There is one place that turns an exception into a red LED, and nothing else in the program has to think about it. The three seconds of sleep are for you: when the program ends, it gives up the pins, and the LED may go off before you have looked.
+**Why.** `run` may throw from anywhere. The inner `catch` turns every exception into a red LED, and nothing else in the program has to think about it. The outer `catch` is for a breadboard that can't be opened. Then there are no LEDs to switch.
 
-## Step 2: call the laptop
+This program takes a number and no name. Names come in the lab, where you build that part properly.
 
-**Goal:** yellow while connecting, green when connected, red when refused.
+## Step 2: Call the laptop
 
-**Code.** Add `call` above `run`:
+**Goal.** Yellow while calling, green when connected, red if it fails. Add `call` above `run`:
 
 ```cpp
 nk::UniqueFd call(const Target& target) {
@@ -153,53 +163,62 @@ nk::UniqueFd call(const Target& target) {
 
   nk::UniqueFd fd(::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
   if (!fd) nk::throw_errno("socket");
+  const std::string what = "connect to " + target.ip.to_string();
   if (::connect(fd.get(), reinterpret_cast<const sockaddr*>(&peer), sizeof peer) != 0) {
-    nk::throw_errno("connect to " + target.ip.to_string());
+    nk::throw_errno(what);
   }
   return fd;
 }
 ```
 
-And replace `run`:
+And this is the new `run`:
 
 ```cpp
 void run(nk::Bench& bench, const Target& target) {
-  bench.yellow->set(true);
+  show(bench, false, true, false);
   const nk::UniqueFd fd = call(target);
-  bench.yellow->set(false);
-  bench.green->set(true);
-  std::cout << "connected\n";
-  std::this_thread::sleep_for(std::chrono::seconds(3));
+  show(bench, false, false, true);
+  std::cout << "connected" << std::endl;
+  std::this_thread::sleep_for(3s);
 }
 ```
 
-**Run it** first without `nc` on the laptop:
+**Run it.** First without `nc` on the laptop:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
 [yellow] ON
-connect to 192.168.1.20: Connection refused
-[yellow] off
+tempsend: connect to 192.168.1.23: Connection refused
 [red] ON
+[yellow] off
+[red] off
 ```
 
-Then start `nc -l 5050` on the laptop and run it again:
+Then start `nc -l 9000` on the laptop, and run it again:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
 [yellow] ON
 [yellow] off
 [green] ON
 connected
+[green] off
 ```
 
-**What you should see:** yellow only flashes, because a local connection is ready in milliseconds. If yellow stays on for about three seconds and then red comes with "No route to host", the address is wrong or the laptop is asleep. If yellow stays on much longer, the laptop's firewall is probably dropping the call silently. Press Ctrl-C and check, or wait about two minutes for "Connection timed out".
+**Why.** On your board, yellow is only a flash here: the answer comes within milliseconds. If yellow stays on, you learn something as well:
 
-**Why:** this is lesson 1, using `Ipv4Addr`. `call` returns a `UniqueFd` by value. The connection moves out to `run`, which then owns it. If `connect` throws, the half-finished socket is closed on the way out.
+| Yellow stays | Then | Look at |
+|---|---|---|
+| about 3 seconds | red, "No route to host" | the laptop's address; is it asleep? |
+| more than 2 minutes | red, "Connection timed out" | no answer at all. Don't wait: Ctrl-C. Check the address, then the laptop's firewall |
 
-## Step 3: send readings, and lose the program
+`call` returns the `UniqueFd`, and `run` owns the connection from then on. If `connect` fails, the socket is closed on the way out.
 
-**Goal:** one line every two seconds. We also build in the mistake from lesson 5 on purpose, to see it on real LEDs.
+Ctrl-C ends the program where it stands, and nobody switches the LEDs off. The next start puts that right.
 
-**Code.** Two functions above `run`:
+## Step 3: Send readings, and lose the program
+
+**Goal.** One line every two seconds. We build in the mistake from lesson 11 on purpose, to see it on real LEDs. Add these two functions above `run`:
 
 ```cpp
 // For example: "n=1 up=0s temperature=21.4C button=up\n"
@@ -212,15 +231,14 @@ std::string make_line(nk::Bench& bench, int number, std::chrono::seconds uptime)
   return line.str();
 }
 
-void send_text(int fd, const std::string& text) {
-  std::size_t done = 0;  // how many bytes the kernel has accepted so far
-  while (done < text.size()) {
-    const ssize_t sent = ::send(fd, text.data() + done, text.size() - done, 0);
+void send_text(int fd, std::string_view rest) {
+  while (!rest.empty()) {
+    const ssize_t sent = ::send(fd, rest.data(), rest.size(), 0);
     if (sent < 0) {
       if (errno == EINTR) continue;
       nk::throw_errno("send");
     }
-    done += static_cast<std::size_t>(sent);
+    rest.remove_prefix(static_cast<std::size_t>(sent));
   }
 }
 ```
@@ -229,28 +247,26 @@ And the new `run`:
 
 ```cpp
 void run(nk::Bench& bench, const Target& target) {
-  using Clock = std::chrono::steady_clock;
-  const auto start = Clock::now();
-
-  bench.yellow->set(true);
+  show(bench, false, true, false);
   const nk::UniqueFd fd = call(target);
-  bench.yellow->set(false);
-  bench.green->set(true);
+  show(bench, false, false, true);
   std::cout << "connected" << std::endl;
 
+  const auto start = std::chrono::steady_clock::now();
   for (int number = 1;; ++number) {
-    const auto uptime = std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start);
+    const auto uptime = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start);
     const std::string line = make_line(bench, number, uptime);
     send_text(fd.get(), line);
     std::cout << "sent: " << line << std::flush;
-    std::this_thread::sleep_for(std::chrono::seconds(2));
+    std::this_thread::sleep_for(2s);
   }
 }
 ```
 
-**Run it.** On the laptop, start `nc -l 5050`, then start `tempsend`:
+**Run it.** Start `nc -l 9000` on the laptop, then `tempsend`. The lines appear on both sides. Breathe on the sensor, and the value climbs. Hold the button until the next line comes, and it says `button=down`. After the third line, press Ctrl-C on the **laptop**:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
 [yellow] ON
 [yellow] off
 [green] ON
@@ -258,146 +274,142 @@ connected
 sent: n=1 up=0s temperature=21.0C button=up
 sent: n=2 up=2s temperature=21.2C button=up
 sent: n=3 up=4s temperature=21.4C button=up
-```
-
-The laptop shows the same lines. Breathe on the sensor and watch the value climb. Hold the button until the next line comes, and it says `button=down`.
-
-Now press Ctrl-C on the **laptop**. One more line is "sent", and then:
-
-```text
 sent: n=4 up=6s temperature=21.6C button=up
-pi@sentinel:~/course/code $ echo $?
+pi@sentinel:~/bench $ echo $?
 141
 ```
 
-**What you should see:** the red LED never came on. The program that was supposed to report the error is dead.
+**Why.** One more line was "sent", and then the program was gone, without a word. 141 is 128 + 13, and signal 13 is `SIGPIPE` (lesson 11). Red never came on, because a signal doesn't throw, and no `catch` sees it.
 
-**Why:** 141 is 128 + 13, and signal 13 is `SIGPIPE`. The line with the red LED is in a `catch` block, and a signal does not throw.
+Now look at the breadboard. Expected on the Pi: red is dark, and **green may still be on.** Nobody has switched it off, and what a pin does without its program depends on the kernel version (module 03). If it is on, your device says "connected, all is well", and there is no program any more. This is the worst kind of failure: one that looks like success. If it is dark, the device says nothing at all. In neither case does it show the fault.
 
-> **Common mistake:** "I catch every exception in `main`, so I am safe." Some ways to die are not exceptions. This one has its own switch, and you have to know it.
+## Step 4: Survive the hang-up
 
-## Step 4: survive the hang-up
-
-**Goal:** the same event ends in a red LED.
-
-**Code.** In `send_text`, replace the last argument of `send`, the `0`, with `MSG_NOSIGNAL`:
+**Goal.** The same event ends in a red LED. In `send_text`, give `send` the flag from lesson 11 in place of the `0`:
 
 ```cpp
-void send_text(int fd, const std::string& text) {
-  std::size_t done = 0;  // how many bytes the kernel has accepted so far
-  while (done < text.size()) {
-    const ssize_t sent = ::send(fd, text.data() + done, text.size() - done, MSG_NOSIGNAL);
-    if (sent < 0) {
-      if (errno == EINTR) continue;
-      nk::throw_errno("send");
-    }
-    done += static_cast<std::size_t>(sent);
-  }
-}
+    const ssize_t sent = ::send(fd, rest.data(), rest.size(), MSG_NOSIGNAL);
 ```
 
-**Run it** the same way, and press Ctrl-C on the laptop after the third line:
+**Run it** the same way: start `nc -l 9000` on the laptop again, then `tempsend`, and press Ctrl-C on the laptop after the third line:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
+[yellow] ON
+[yellow] off
+[green] ON
+connected
+sent: n=1 up=0s temperature=21.0C button=up
+sent: n=2 up=2s temperature=21.2C button=up
 sent: n=3 up=4s temperature=21.4C button=up
 sent: n=4 up=6s temperature=21.6C button=up
-send: Broken pipe
-[green] off
+tempsend: send: Broken pipe
 [red] ON
+[green] off
+[red] off
+pi@sentinel:~/bench $ echo $?
+1
 ```
 
-**What you should see:** green goes off, red comes on for three seconds, and the exit code is 1.
+**Why.** Now it is an ordinary error. `send` returns -1, `throw_errno` throws, and `main` shows red.
 
-**Why:** the error is now an ordinary one: `send` returns -1, `throw_errno` throws, `run_and_show_errors` catches. Line 4 still looks like a success, though it went to nobody. We notice the hang-up only at the send after that, up to four seconds late.
+One thing is still not good. Line 4 went to nobody and looks like a success. The program noticed the hang-up only at the send after that, two to four seconds late in this run. On a slow network it can take longer (lesson 11).
 
-## Step 5: listen while you wait
+## Step 5: Listen while you wait
 
-**Goal:** notice the hang-up at once, and let the laptop talk back.
+**Goal.** Notice the hang-up at once, and let the laptop talk back.
 
-The program sleeps two seconds between readings. While it sleeps, it is deaf. But we know a call that waits for up to two seconds *and* hears everything: `recv` with a timeout. So we replace the sleep by a `recv`.
-
-**Code.** Add above `run`:
+Between two readings the program sleeps, and while it sleeps it is deaf. But you know a call that waits for two seconds *and* hears everything: `recv` with a time limit (lesson 8). It takes the place of the sleep. Add this above `run`:
 
 ```cpp
-// Waits until something arrives or the socket's time limit is over.
-// Returns false when the laptop has ended the conversation.
+void limit_waiting(int fd, std::chrono::seconds limit) {
+  timeval tv{};
+  tv.tv_sec = limit.count();
+  if (::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv) != 0) nk::throw_errno("SO_RCVTIMEO");
+}
+
+// Waits until something arrives, or until the socket's time limit is over.
+// Returns false when the laptop has finished.
 bool wait_for_reply(int fd) {
   nk::Bytes buffer(256);
-  const ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  ssize_t received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  while (received < 0 && errno == EINTR) {   // only a knock at the door: go on waiting
+    received = ::recv(fd, buffer.data(), buffer.size(), 0);
+  }
   if (received == 0) return false;
   if (received > 0) {
     const auto count = static_cast<std::size_t>(received);
     std::cout << "got " << count << " bytes:\n" << nk::hexdump(nk::ByteView(buffer).first(count));
     return true;
   }
-  if (errno == EAGAIN || errno == EINTR) return true;  // silence is fine: nobody has to answer
+  if (errno == EAGAIN) return true;   // silence is fine: nobody has to answer
   nk::throw_errno("recv");
 }
 ```
 
-And the final `run`. New are the `setsockopt`, the `wait_for_reply` in place of the sleep, and the friendly ending:
+And three changes in `run`. Set the limit right after `call`:
 
 ```cpp
-void run(nk::Bench& bench, const Target& target) {
-  using Clock = std::chrono::steady_clock;
-  const auto start = Clock::now();
-
-  bench.yellow->set(true);
-  const nk::UniqueFd fd = call(target);
-  bench.yellow->set(false);
-  bench.green->set(true);
-  std::cout << "connected" << std::endl;
-
-  const timeval two_seconds{2, 0};
-  if (::setsockopt(fd.get(), SOL_SOCKET, SO_RCVTIMEO, &two_seconds, sizeof two_seconds) != 0) {
-    nk::throw_errno("setsockopt");
-  }
-
-  for (int number = 1;; ++number) {
-    const auto uptime = std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start);
-    const std::string line = make_line(bench, number, uptime);
-    send_text(fd.get(), line);
-    std::cout << "sent: " << line << std::flush;
-    if (!wait_for_reply(fd.get())) break;
-  }
-  bench.green->set(false);
-  std::cout << "the laptop hung up\n";
-}
+  limit_waiting(fd.get(), 2s);
 ```
 
-**Run it.** After the second line, type `hello` and Enter on the laptop. Later, press Ctrl-C there:
+Put this line in place of the sleep at the end of the loop:
+
+```cpp
+    if (!wait_for_reply(fd.get())) break;
+```
+
+And say goodbye behind the loop:
+
+```cpp
+  std::cout << "the laptop hung up" << std::endl;
+```
+
+**Run it.** Start `nc -l 9000` on the laptop again, and then `tempsend`. After the second line, type `hello` and Enter on the laptop. Four seconds later, press Ctrl-C there:
 
 ```text
+pi@sentinel:~/bench $ NK_SIM=1 ./tempsend 192.168.1.23 9000
+[yellow] ON
+[yellow] off
+[green] ON
+connected
 sent: n=1 up=0s temperature=21.0C button=up
 sent: n=2 up=2s temperature=21.2C button=up
 got 6 bytes:
 0000  68 65 6c 6c 6f 0a                                 |hello.|
-sent: n=3 up=2s temperature=21.4C button=up
+sent: n=3 up=3s temperature=21.4C button=up
 sent: n=4 up=5s temperature=21.6C button=up
-[green] off
 the laptop hung up
+[green] off
+pi@sentinel:~/bench $ echo $?
+0
 ```
 
-**What you should see:** after `hello` the next reading comes at once. Look at `up=2s` twice. And after Ctrl-C the green LED goes off immediately, not seconds later.
+**Why.** Each result of `recv` has its own meaning here:
 
-**Why:** three results, three meanings.
+- `EAGAIN` is the normal case: two seconds of silence, and time for the next reading.
+- `EINTR` is no silence. Somebody has only knocked (lesson 9), so the function goes on waiting, and no reading goes out early.
+- Data ends the wait early, and the next reading goes out at once. Look at `up=`: the third one came with `hello`, and not two seconds after the second. The program reacts to each `recv` that brings something. It doesn't count lines. Two lines that arrive together bring one reading, and a line of 300 characters brings two, because the buffer has room for 256.
+- 0 means that the laptop has finished. All LEDs go off at once, and red stays dark: hanging up is no fault. (If `nc` is ended before it has read everything, you get "Connection reset by peer" and a red LED. That is the second case of lesson 7.)
 
-- `EAGAIN` is the normal case. Two seconds of silence, time for the next reading.
-- Data ends the wait early, so any key press followed by Enter asks for a fresh reading.
-- 0 means that the laptop has finished. That is not a fault, so red stays off. If the laptop cuts the connection off without a goodbye, `recv` reports "Connection reset by peer" instead, and that does turn red on.
+`wait_for_reply` shows the bytes as a hexdump, and doesn't compare them with a command. That is on purpose. Lesson 6 showed that one `recv` is not one message. Commands have to wait for module 09, where you learn to find their edges.
 
-`wait_for_reply` prints the bytes as a hexdump and does not compare them with a command. That is a decision, not laziness. After lesson 3 you know that one `recv` is not one message. Commands have to wait until module 09, when you can find their edges.
+## Step 6: Three experiments without new code
 
-## Step 6: three experiments, no new code
+Start `nc -l 9000` on the laptop again whenever `tempsend` has ended.
 
-1. **Pause the laptop.** While `tempsend` runs, press Ctrl-Z on the laptop. `nc` is frozen. The Pi goes on: green stays on, and "sent" lines keep appearing. Wait for five of them, then type `fg` on the laptop. All five arrive in one go. They were waiting in the receive buffer of the laptop's kernel. (On Windows, do this with `nc` in a second SSH session on the Pi.)
-2. **Type quickly.** Type a line and Enter, twice, as fast as you can. Usually you get two hexdumps. Now and then both lines are in one. You have seen both results in lesson 3.
-3. **Ask the green LED a hard question.** In the first experiment the LED said "all is well" while nobody was reading. What exactly does green promise?
+1. **Pause the laptop.** While `tempsend` runs, press Ctrl-Z on the laptop. The Pi goes on: green stays on, and `sent:` keeps appearing. After five lines type `fg` on the laptop. They all arrive in one go. They were waiting in the laptop's kernel. (Windows has no Ctrl-Z like this. Use `nc` in a second SSH window.)
+2. **Type quickly.** Send two short lines from the laptop as fast as you can. Do you get two hexdumps or one? Both are right. And count the readings that follow: one for each hexdump, not one for each line.
+3. **Ask the green LED a hard question.** In the first experiment it said "connected" while nobody was reading. What exactly does it promise?
 
-Answer to the third: green means that the connection was fine the last time the kernel heard something. It does not mean that the readings are being used. If somebody cut the laptop's cable, green would also stay on, for many minutes. Making the LED honest takes heartbeats, which are part of module 14.
+It promises that nobody has hung up *as far as the Pi knows*. If somebody pulled the laptop's cable, green would stay on as well, for many minutes, because a cable says no goodbye (lesson 8). An honest LED needs a regular sign of life from the other side. That is a heartbeat, and you build it in module 14.
 
-## The finished program
+## What you built
 
-It is in `m07-tcp-clients/tutorial/tempsend.cpp`. Compare it with yours.
+A client that calls, reports, listens, and tells you on three LEDs when something goes wrong. It contains almost every call of this module.
 
-You have now used almost every call that the lab needs, in a program that does everything itself. Only names are missing, and those you met in lesson 2. In the lab you turn those calls into a small library, so that no later program has to think about byte order, partial sends or `SIGPIPE` again.
+It also contains all their traps, by hand: byte order, partial sends, `SIGPIPE`, the four results of `recv`. In the lab you put them into two headers, so that no later program has to think of them again. It starts in the course folder:
+
+```sh
+cd ~/course/code
+```

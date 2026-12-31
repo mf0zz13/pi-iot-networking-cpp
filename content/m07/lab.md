@@ -1,144 +1,183 @@
-# Lab: nk/address.hpp and nk/tcp.hpp
+# Lab: `nk/address.hpp` and `nk/tcp.hpp`
 
 ## Goal
 
-You write two headers of your `netkit` library: one for addresses, one for the client side of TCP. Every networked program from here to the finished device uses them.
+Write two headers for your library: one for addresses, and one for the client side of TCP. They put the traps of this module in one place, so that no later program has to think of them. Everything that talks over TCP from here to the finished device uses them. The tests need no network.
 
 ## What you already have
 
-In `m07-tcp-clients/lab/starter/`:
+- The programs of lessons 2 to 5 for the addresses, and those of lessons 8 to 11 for the rest. `call.hpp` and `tempsend.cpp` do most of this already, but only for IPv4.
+- `ByteView`, `as_bytes` and `to_text` from module 04, `open_bench()` from module 05.
+- The starter, in `m07-tcp-clients/lab/starter`:
 
-| File | State |
+| File | What to do |
 |---|---|
-| `include/nk/address.hpp` | declarations and comments are finished, TODO 1 to 4 are yours |
-| `include/nk/tcp.hpp` | the same, TODO 5 to 8 are yours |
-| `ask.cpp` | finished. A small program that uses your headers on the breadboard |
+| `include/nk/address.hpp` | TODO 1 to 4 |
+| `include/nk/tcp.hpp` | TODO 5 to 8 |
+| `ask.cpp` | nothing; it works as soon as your headers do |
 
-Three things are given:
+These parts of the headers are done:
 
-- `detail::connect_socket(fd, address)` in `tcp.hpp` calls `connect` and also copes with a signal in the middle, in the way lesson 4 describes (`poll`, then `SO_ERROR`). It returns 0, or the `errno` value of the failure.
-- The line with `std::unique_ptr<addrinfo, …>` in `resolve`. It is a `unique_ptr` that calls `freeaddrinfo` instead of `delete`, so the list is freed on every way out.
-- The check for an empty buffer in `recv_some`. A `recv` with room for 0 bytes returns 0, which would look like "the peer has finished". So the function throws `std::invalid_argument` before it calls `recv`.
+| Given | What it does |
+|---|---|
+| `struct SocketAddress` | the storage and the length from lesson 4, always together. `data()` gives the pointer that `connect` wants, and `family()` the family |
+| the line with `std::unique_ptr<addrinfo, …>` in `resolve` | a `unique_ptr` that calls `freeaddrinfo` in place of `delete`. So the list is given back on every way out |
+| `detail::connect_socket(fd, address)` | calls `connect`, and finishes the call if a signal interrupts it (lesson 9). It returns 0, or the `errno` value of the failure |
+| the first line of `recv_some` | refuses an empty buffer with `std::invalid_argument`, because `recv` would return 0 for it, and that would look like the end |
 
-`ByteView`, `as_bytes` and `to_text` come from your `bytes.hpp` (module 04), and `open_bench()` from module 05.
+All commands start in `~/course/code`:
+
+```text
+pi@sentinel:~ $ cd ~/course/code
+pi@sentinel:~/course/code $ nano m07-tcp-clients/lab/starter/include/nk/address.hpp
+```
+
+Please leave `address.hpp` and `tcp.hpp` in `netkit/include/nk` closed until you are finished. They are the solution.
 
 ## Requirements
 
-**`nk/address.hpp`**
+**The address**
 
-1. `SocketAddress::port()` returns the port as a normal number, for `AF_INET` and `AF_INET6`. For any other family, also for an empty `SocketAddress`, it returns 0.
-2. `SocketAddress::to_string()` returns `192.168.1.20:5000` for IPv4 and `[2001:db8::7]:443` for IPv6. It never asks for a name. If `getnameinfo` fails, as it does for an empty `SocketAddress`, the result is `(unknown address)`.
-3. `resolve(host, port, socktype)` asks `getaddrinfo` for both families, with the given `socktype` and `AI_NUMERICSERV`. If the lookup fails, it throws a `std::runtime_error` with the message `resolve HOST: REASON`, with the reason from `gai_strerror`. For `EAI_SYSTEM` it uses `throw_errno("resolve " + host)`.
-4. `resolve` returns every address of the list, in the same order. Each `SocketAddress` holds a copy of the bytes in `storage` and the size in `length`.
+1. **`SocketAddress::port()`** returns the port as an ordinary number, for `AF_INET` and for `AF_INET6`. For any other family it returns 0, and so also for an empty `SocketAddress`.
+2. **`SocketAddress::to_string()`** returns `192.168.1.23:9000` for IPv4 and `[2001:db8::7]:443` for IPv6. It writes numbers, and never looks up a name. If `getnameinfo` fails, as it does for an empty `SocketAddress`, the result is `(unknown address)`.
+3. **`resolve(host, port, socktype)`** asks `getaddrinfo` for both families, for the given `socktype`, and with the flag `AI_NUMERICSERV`.
+   - If the code is `EAI_SYSTEM`, it throws with `throw_errno`. The text is `resolve HOST`.
+   - For any other code it throws a `std::runtime_error` with the text `resolve HOST: REASON`. The reason comes from `gai_strerror`.
+   - `resolve` looks up a **host**, as in lesson 3. It takes every spelling that `getaddrinfo` takes, also `127.1`. Don't add a check of your own.
+4. It returns **every** address of the list, in the same order. Each `SocketAddress` has its own copy of the bytes, and the right `length`. (A lookup that succeeds gives at least one address. You needn't provide for an empty list.)
 
-**`nk/tcp.hpp`**
+**The conversation**
 
-5. `tcp_connect(host, port)` tries the addresses from `resolve` in order and returns the first socket that connects.
-   - Each socket has the family of its address and is created with `SOCK_CLOEXEC`.
-   - Failed attempts leave no descriptor open.
-   - If no address works, it throws a `std::system_error` with the `errno` value of the **last** attempt and the text `connect to HOST:PORT`. Keep that value in a variable of your own (lesson 2, the line about `return errno;`). The tests let a successful `close()` change `errno`, which it is allowed to do.
-6. `set_io_timeout(fd, timeout)` sets `SO_RCVTIMEO` **and** `SO_SNDTIMEO`. 1500 ms means 1 second and 500,000 microseconds. 0 ms switches the timeouts off. If `setsockopt` fails, it throws with `throw_errno`.
-7. `send_all(fd, data)` returns when the kernel has accepted every byte.
-   - It continues after a partial send and repeats the call after `EINTR`.
-   - Empty data means no `send` at all.
-   - Any other error, including `EAGAIN` from a timeout, is thrown with `throw_errno("send")`.
-   - A peer that has left leads to `EPIPE`, never to `SIGPIPE`.
-8. `recv_some(fd, buffer)` makes one successful `recv` and returns its count, even if the buffer is not full. 0 means that the peer has finished. It repeats the call after `EINTR`. Any other error, including `EAGAIN`, is thrown with `throw_errno("recv")`.
+5. **`tcp_connect(host, port)`** calls the addresses from `resolve` in their order, and returns the first socket that gets through.
+   - Each address gets a new socket, of the family of that address, with `SOCK_CLOEXEC`.
+   - If `socket()` fails, that is a failed attempt, and the next address is tried.
+   - A failed attempt leaves no descriptor open.
+   - If no address works, it throws a `std::system_error`, with the `errno` value of the **last** attempt and the text `connect to HOST:PORT`. In the tests, `close()` changes `errno` also when it succeeds. It is allowed to.
+6. **`set_io_timeout(fd, timeout)`** sets the limit for both directions, `SO_RCVTIMEO` and `SO_SNDTIMEO`. 1500 ms are 1 second and 500,000 microseconds. 0 ms switches the limits off. If `setsockopt` fails, it throws with `throw_errno`.
+7. **`send_all(fd, data)`** returns when the kernel has taken every byte.
+   - After a partial send it goes on with the rest. After `EINTR` it calls again.
+   - If `data` is empty, it doesn't call `send` at all.
+   - Any other error is thrown, with `throw_errno("send")`. That includes `EAGAIN`: whoever has set a limit wants to be released.
+   - If the peer is gone, you get an ordinary error, and never the signal `SIGPIPE`. Throw whatever `errno` says, `EPIPE` or `ECONNRESET` (lesson 11). How many sends succeed before that is not your concern. In the test the peer has read everything and closed, and there it ends with `send: Broken pipe`.
+8. **`recv_some(fd, buffer)`** returns what **one** successful `recv` brings, also if the buffer isn't full. 0 means that the peer has finished. After `EINTR` it calls again. Any other error is thrown, with `throw_errno("recv")`, and that includes `EAGAIN`.
 
 ## Suggested path
 
-Go in the order of the numbers, and test after every TODO. The name of each test starts with the TODO it belongs to. After TODO 4, `test_address` passes completely.
+Follow the numbers, and run `./check.sh 07` after each one. There are two test programs, `test_address` for TODO 1 to 4 and `test_tcp` for TODO 5 to 8.
 
-| Step | Lesson to look at |
-|---|---|
-| TODO 1, 2 | lesson 2, "Keeping an address"; `describe` in `lookup.cpp` |
-| TODO 3, 4 | lesson 2, the table of `addrinfo` fields and `main` in `lookup.cpp` |
-| TODO 5 | lesson 2, `try_address` |
-| TODO 6 | lesson 4, `limit_waiting` |
-| TODO 7 | lesson 5, `big_send.cpp` and the table of errors |
-| TODO 8 | lesson 4, the four results of `recv` |
+| After | Function | Look at | `test_address` | `test_tcp` |
+|---|---|---|---|---|
+| the start | – | – | 0/11 | 1/25 |
+| TODO 1 | `port` | lesson 4 | 2/11 | 1/25 |
+| TODO 2 | `to_string` | lessons 3 and 4 | 5/11 | 1/25 |
+| TODO 3 | `resolve`, the question | lesson 3 | 7/11 | 1/25 |
+| TODO 4 | `resolve`, the copies | lesson 4 | 11/11 | 1/25 |
+| TODO 5 | `tcp_connect` | lesson 5 | 11/11 | 10/25 |
+| TODO 6 | `set_io_timeout` | lesson 8 | 11/11 | 13/25 |
+| TODO 7 | `send_all` | lessons 9 to 11 | 11/11 | 20/25 |
+| TODO 8 | `recv_some` | lessons 6 to 9 | 11/11 | 25/25 |
+
+The one test of `test_tcp` that passes from the start is the empty buffer, which was given to you.
+
+When you fill in a function, delete its `throw`, and the `(void)` lines if there are any. If `check.sh` ends with `BUILD FAILED`, no test has run yet. Read the first error: it names a file and a line.
 
 ## Hints
 
-<details><summary>TODO 2: which arguments does getnameinfo want?</summary>
-
-`data()` and `length`, then your char array (`NI_MAXHOST` bytes) and its size, then `nullptr, 0` because the port as text is not needed, then `NI_NUMERICHOST`. It returns 0 on success.
+<details><summary>TODO 1: how do I look at the storage as a sockaddr_in?</summary>
+<code>reinterpret_cast&lt;const sockaddr_in*&gt;(&amp;storage)</code> gives a pointer to it. Then <code>-&gt;sin_port</code>, and turn the bytes round. The function in <code>keep_address.cpp</code> does it.
 </details>
 
-<details><summary>TODO 3: the port must be text</summary>
+<details><summary>TODO 2: what does getnameinfo want?</summary>
+<code>data()</code> and <code>length</code>, then your <code>char</code> array of <code>NI_MAXHOST</code> bytes and its size. Then <code>nullptr, 0</code>, because we write the port ourselves, and at the end <code>NI_NUMERICHOST</code>. It returns 0 if all went well.
+</details>
 
-`getaddrinfo` takes two C strings: `host.c_str()` and `std::to_string(port).c_str()`.
+<details><summary>TODO 3: getaddrinfo doesn't take my port</summary>
+It wants text: <code>host.c_str()</code> and <code>std::to_string(port).c_str()</code>.
+</details>
+
+<details><summary>TODO 4: IPv4 works, and IPv6 loses its end</summary>
+How many bytes do you copy? The size stands in the list, beside the pointer. It isn't <code>sizeof(sockaddr)</code>.
 </details>
 
 <details><summary>TODO 5: the shape of the loop</summary>
-
-Start with `int last_error = 0;`. In the loop there are two places where something can fail: `socket()` (then `errno` holds the reason) and `connect_socket()` (then the return value is the reason). Both store into `last_error` and go on with the next address.
+Begin with <code>int last_error = 0;</code>. In the loop two things can fail. For <code>socket()</code> the reason is in <code>errno</code>. For <code>connect_socket()</code> it is the return value. Both go into <code>last_error</code>, and then comes the next address. If it worked, <code>return fd;</code>.
 </details>
 
-<details><summary>TODO 5: how to throw the right error at the end</summary>
-
-`throw_errno` reads `errno`. So assign first: `errno = last_error;`, and call it on the next line.
+<details><summary>TODO 5: how do I throw the right error at the end?</summary>
+<code>throw_errno</code> reads <code>errno</code>. So make the text first, then write <code>errno = last_error;</code>, and call it in the line after that.
 </details>
 
-<details><summary>TODO 7: how to move forward</summary>
-
-`data` is your own copy of the view. `data = data.subspan(n)` drops the first `n` bytes. The loop condition is `!data.empty()`.
+<details><summary>TODO 7: how do I move on after a partial send?</summary>
+<code>data</code> is your own copy of the view. <code>data = data.subspan(n)</code> drops the first <code>n</code> bytes. The loop goes on while <code>data</code> isn't empty.
 </details>
 
 <details><summary>TODO 8: it hangs</summary>
-
-You are probably collecting until the buffer is full. The word "some" in the name is meant seriously. One `recv` that succeeds is enough. The loop is only there for `EINTR`.
+You are probably collecting until the buffer is full. Take the word "some" in the name seriously. One <code>recv</code> that succeeds is enough, and the loop is there for <code>EINTR</code> only.
 </details>
 
 ## Test it
 
 ```text
 pi@sentinel:~/course/code $ ./check.sh 07
+pi@sentinel:~/course/code $ SAN=1 ./check.sh 07
 ```
 
-There are two test programs. `test_address` has 10 checks for TODO 1 to 4, `test_tcp` has 22 for TODO 5 to 8. At the start they report `0/10 passed` and `1/22 passed`; the one that passes is the empty-buffer check that you were given. Every failure names its TODO:
+At the start each failure names the TODO that it waits for:
 
 ```text
-  FAIL  TODO 1: port() of an IPv4 address (34835 instead of 5000 means: byte order)
+  FAIL  TODO 1: port() of an IPv4 address (10275 instead of 9000 means: byte order)
         unexpected exception: TODO 1: SocketAddress::port
 ```
 
-At the end:
+Later it says what your code did:
 
 ```text
-100% tests passed, 0 tests failed out of 2
-
-Total Test time (real) =   0.85 sec
-10/10 passed
-22/22 passed
+  FAIL  TODO 7: the kernel accepts only 1000 bytes per send: everything still arrives
+        the peer got 1000 bytes, but you sent 20500
 ```
 
-The tests need no network. They contain a small server, and versions of `send` and `recv` that can have a bad day: accept only 1000 bytes, or report `EINTR` three times. If a call of yours never returns, the test stops after ten seconds and says what to look at.
+How can a test make the kernel take only 1000 bytes? The test program has its own `send`, `recv`, `socket`, `close` and `getaddrinfo`, and your header ends up calling those. They pass everything on to the real ones. But they can have a bad day.
 
-Then run it with the memory checkers on: `SAN=1 ./check.sh 07`.
+If `tcp_connect`, `send_all` or `recv_some` never returns, the test ends after ten seconds and says what to look at. The other functions have no such guard, because nothing in them waits for a peer. If one of them hangs all the same, `check.sh` stops the whole test program after 60 seconds, or up to 180 with `SAN=1`.
+
+The lab is finished when both commands end with `11/11 passed` and `25/25 passed`.
 
 ## On the bench
 
-`check.sh` has also built `lab_ask`, in a folder of its own under `~/course/code/build`. (If you set the variable `BUILD_ROOT`, look there instead of in `build`.) It connects, sends a question, and prints what comes back. Yellow means connecting or waiting, green means data has arrived, red means trouble.
-
-On the laptop, run `nc -l 5050`. On the Pi, with your laptop's address:
+`ask.cpp` is a small client that uses your headers. It connects, sends a question, and prints the answer until the other side has finished. Yellow means calling or waiting, green means that something has arrived, and red means trouble. `check.sh` builds in a folder of its own, so bring `build/m07` up to date first:
 
 ```text
-pi@sentinel:~/course/code $ build/m07-tcp-clients-starter-OFF/lab_ask 192.168.1.20 5050 "how warm is it?"
+pi@sentinel:~/course/code $ cmake --build build/m07 -j2
 ```
 
-Type an answer on the laptop within ten seconds, then press Ctrl-C there. Try it again and don't answer: after ten seconds `recv_some` gives up and red comes on.
-
-Now leave your home network. NIST, the American standards institute, runs public time servers with a very simple protocol: you connect, you get one line, the server closes.
+On the laptop, run `nc -l 9000`. On the Pi, with the laptop's address:
 
 ```text
-pi@sentinel:~/course/code $ build/m07-tcp-clients-starter-OFF/lab_ask time.nist.gov 13
+$ ./build/m07/lab_ask 192.168.1.23 9000 "how warm is it?"
+connected to 192.168.1.23
+21 degrees
+the other side has finished
 ```
 
-Expected on the Pi: one line with a day number, the date as year-month-day, the time in UTC, some status numbers, and `UTC(NIST) *`. Compare it with `date -u`. Wait at least four seconds between two calls; that is the server's rule. If nothing answers, your provider may block the port, and the lab is still complete.
+Type the answer on the laptop within ten seconds, and then press Ctrl-C there. Two seconds later all LEDs are off again.
+
+Do it once more, and don't answer. `nc` has ended with your Ctrl-C, so start `nc -l 9000` again first. After ten seconds `recv_some` gives up, red comes on for two seconds, and you read `recv: Resource temporarily unavailable`.
+
+Now leave the house. `example.com` is a web server for examples. In module 15 you learn its language. For today it is enough that it answers this question, and then hangs up:
+
+```text
+$ ./build/m07/lab_ask example.com 80 $'GET / HTTP/1.0\r\nHost: example.com\r\n\r'
+connected to example.com
+HTTP/1.1 200 OK
+...
+```
+
+(The `$'…'` makes the shell turn `\r` and `\n` into the real characters.) A name, several addresses, a stream of unknown length, and an end: your two headers have spoken to the internet. `ask.cpp` shows only plain characters and puts a dot for every other byte. What a stranger sends could otherwise be a command for your terminal. Once or twice is enough; the server isn't there for load tests.
+
+> **Pi 4B limit:** The time limits are in the hands of the caller, and there is no number in `tcp.hpp`. `ask.cpp` takes ten seconds, because a person has to type the answer. A device on weak Wi-Fi needs another number than one on a cable, and a library can't know that.
 
 ## Stretch goals
 
-1. Extend `ask.cpp`: let the program wait until the button is pressed, and only then connect.
-2. Print which address the connection really uses. `getpeername(fd, …)` fills a `sockaddr_storage`, and your `to_string` does the rest. See `man getpeername`.
-3. Write `recv_exactly(fd, buffer)`, which fills the whole buffer, or throws if the peer finishes too early.
+- Let `ask.cpp` wait until the button on the breadboard is pressed, and only then call.
+- Print the address that the connection really uses. `getpeername(fd, …)` fills in a `sockaddr_storage` and a length, and your `to_string` does the rest. See `man getpeername`.
+- Write `recv_exactly(fd, buffer)`. It fills the whole buffer, or throws if the peer finishes too early. Why can such a function hang if you ask for one byte too many?
