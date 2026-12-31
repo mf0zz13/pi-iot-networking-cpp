@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T22:46:38-05:00",
-  "session": "local-bac24f8136bd0bfccb2f329ab0588f599a1fe00d5608818b57207c347ebb3da7",
-  "started": "2026-12-30T22:39:48-05:00",
+  "judged": "2026-12-30T23:30:48-05:00",
+  "session": "local-064c0a0f06257ed85245c5f14316399180c35ec22f8630217d0afa6e1cd329d4",
+  "started": "2026-12-30T23:22:59-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -36,54 +36,52 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "22/22",
-  "test_runs": 2,
+  "test_runs": 1,
   "learned": [
-   "A TMP102-style chip is a table of numbered registers with one pointer; you name the register and read it in the same transaction, using a repeated start, so nobody else can move the pointer between the two steps.",
-   "The 12-bit temperature sits in the top bits of two bytes: join them, shift out the four empty bits, treat bit 11 as the sign, then divide by 16. The sign has to be found before the shift or the cast loses it.",
-   "A sensor sits behind one small interface and never invents a number; if it cannot read it throws, and a repeated average needs new measurements spaced more than 250 ms apart."
+   "On I2C a chip can only pull a shared wire low or let go; the pull-up resistor lifts an unpulled wire to high, so two chips can't short 3.3 V to ground, and a wire nobody pulls reads as 1.",
+   "A call starts with a start condition, then a 7-bit address and a direction bit, and the chip with that address pulls the ninth bit low to say it is there; registers are then read by naming a register number and reading in one repeated-start transaction, so nobody else can move the chip's pointer in between.",
+   "The TMP102 sends a 12-bit signed count of 1/16 degree in the top bits of two bytes, so you drop the four empty bits, sign-extend the 12-bit number and divide by 16; behind a Sensor interface, a failed read throws instead of returning an invented number."
   ],
   "explain_back": [
-   "The Pi talks to a chip on a shared wire by writing the register number and then reading the answer in one go, so no other program can change the pointer in between. If the chip does not answer, the Linux call returns an error and the program must say so instead of making up a number.",
-   "The chip's 12-bit reading is spread over two bytes, and you have to join them, throw away the four empty low bits, and treat bit 11 as a minus sign, because a normal 16-bit cast would miss it. Dividing by 16 then turns the steps into degrees.",
-   "Each sensor is hidden behind the same reading interface, so the rest of the program does not care whether a number came from a chip or from a wave. Averaging only helps when each sample is a fresh measurement, so you need pauses longer than the chip's update time."
+   "Two chips can share one I2C wire because each may only pull it down or let go, and a resistor pulls it up when nobody does, so a high wire means nobody is pulling it low. A high wire doesn't prove a chip is there; the address byte's ninth bit is how a chip says so.",
+   "The Pi begins a message with a start, sends a 7-bit address and a direction bit, and the chip with that address answers in the ninth tick by pulling low. To read a register you name the register and read the bytes in one transaction with a repeated start, because a stop in between lets someone else move the chip's pointer.",
+   "The sensor keeps a 12-bit number of sixteenths of a degree in the top bits of two bytes, so you shift out the four empty bits, treat the 12 bits as signed and divide by 16. Every sensor is used through the same read function that returns a value with its name, unit and time, and throws when it can't read."
   ],
   "confusing": [
    {
-    "where": "read/10-how-good-is-the-number.md, '## Many samples, one answer'",
-    "what": "The rule 'different measurements = updates between your first and last question, plus one' and the 250 ms condition were hard to read; I had to work out the counting myself from the diagram."
+    "where": "withheld: about the hidden task",
+    "what": "withheld: about the hidden task"
    },
    {
-    "where": "read/06-nobody-in-between.md, '## Keep the bus until you are done' (the table of ninth ticks)",
-    "what": "It is not obvious why a high ninth tick after the last data byte of a read is fine, while a high ninth tick after a write byte is an error; the rule of whose tick it is is stated but I had to reason it out."
+    "where": "read/07-two-bytes-to-degrees.md, heading 'Why the first byte alone is nearly enough'",
+    "what": "The paragraph about rounding down towards the cold and the table of -8 versus -7 went back and forth; I only understood it after working f8 a0 on paper myself. The 'Picture, described in words' blocks around it were hard to follow."
    },
    {
-    "where": "read/05-numbered-drawers.md, '## What `60 a0` tells you'",
-    "what": "The bit diagram and the 'alarm' field, and the sentence about 60 80 at 80 \u00b0C, were not clear to me on first read; I could not tell which bit changes and when."
+    "where": "read/06-nobody-in-between.md, heading 'How to say it to Linux'",
+    "what": "The meaning of the return value of I2C_RDWR (the number of messages carried out, 2 for success, a short count, and a negative value with errno) was spread over several sentences, and the buf-lifetime warning sits in a separate block. I needed the lab hint for TODO 6 to see how the three cases map to errno."
    }
   ],
   "undefined_terms": [
-   "withheld: about the hidden task",
-   "withheld: about the hidden task"
+   "std::chrono literals such as 250ms and 1s, and 'using namespace std::chrono_literals' (used in tutorial and sample before any explanation)",
+   "NTP (named in lesson 8 as a service, explained only as a later module)"
   ],
   "needed_but_not_taught": [
+   "That std::from_chars accepts a leading minus sign and stops at a trailing newline without an error: used in CpuTempSensor::read, but the lessons only show from_chars for unsigned hex.",
    "withheld: about the hidden task",
-   "How to run SAN=1 on this Pi: the check needs valgrind and matching libc6-dbg packages, which the lessons never mention.",
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "lab.md says 'The lab is finished when both commands end with 22/22 passed', but SAN=1 ./check.sh 05 stops at configure on this Pi: 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. Valgrind is not installed here, and the lab does not say so.",
-   "read/01 (already_know.md) says ASan cannot start on the Pi 4B, yet lab.md asks for SAN=1 to pass; the two statements contradict each other.",
-   "STUDENT.md step 2 tells you to build in $COURSE_TMP/build-student-NN, while the course skill says to build in build-lab/ inside the pack; I followed the skill."
+   "None that I could confirm. I could not run the 'Expected on the Pi' outputs (no I2C device here), so I did not check them against real hardware.",
+   "Lab check passed on the first run; no discrepancy between lab.md's expected output and check.sh."
   ],
-  "hardest_step": "withheld: about the hidden task",
-  "task_notes": "withheld: about the hidden task"
+  "hardest_step": "The lab TODO 6 (LinuxI2cBus::transfer): knowing that errno must be read right after the ioctl, mapping EREMOTEIO to ENXIO, and setting EIO myself for a short count, without any other call in between."
  },
  "evidence": {
-  "pack_id": "8ebc244aa3384e87b38e95ab680668a0",
-  "pack": "sha256:9559815c52de6db3c16dc934bfb2920b7496d73f66b27693e82536f5ffd184d1",
-  "source": "sha256:f3d315b862ffa4d5452e8ad64e0dc752c5b2420cc2c44914f3265e2112c2aa9b",
-  "revision": "8b03053c312a3706d978ff1dabae071ae4be4926",
-  "graded": "2026-12-30T22:47:36-05:00",
+  "pack_id": "8ad110adc1164a6d82466f4bfe0feeca",
+  "pack": "sha256:0464457b79add5ad592faf3c28952cea9366dad9088123093346fbc96b769640",
+  "source": "sha256:88eab5ecd457eb9ac2d94bb605af6abe7b809360a5be1e4f92a62e7bcb7de86e",
+  "revision": "e26a95da262ddbc7370c2430aac5be587692a1b9",
+  "graded": "2026-12-30T23:31:55-05:00",
   "handed_in": [
    "quiz",
    "task",

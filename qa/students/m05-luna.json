@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T22:46:37-05:00",
-  "session": "local-e7d9d33cf1232d05bd5e8c09202ac41d87965dc6ee36d1f7a806d06d3f66f8ee",
-  "started": "2026-12-30T22:41:49-05:00",
+  "judged": "2026-12-30T23:30:48-05:00",
+  "session": "local-4e5eccf5586d1fe3578fc1fb667db5de51f379518ec95fc6cde4f27a4e735f84",
+  "started": "2026-12-30T23:25:00-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,7 +13,7 @@
  },
  "quiz": {
   "module": "05",
-  "score": 8,
+  "score": 11,
   "of": 12,
   "kinds": {
    "concept": [
@@ -21,50 +21,46 @@
     4
    ],
    "applied": [
-    1,
+    3,
     4
    ],
    "course": [
-    3,
+    4,
     4
    ]
   },
   "wrong": [
-   5,
-   6,
-   8,
-   11
+   8
   ]
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "22/22 passed",
-  "test_runs": 2,
+  "tests_passed": "22/22",
+  "test_runs": 3,
   "learned": [
-   "On I2C nobody pushes a wire high: pulling low or letting go makes sharing safe, and an answer bit tells whether a chip responded.",
-   "A register read must name the register and fetch its bytes in one transaction, or another program can change the chip's pointer in between.",
-   "A sensor reading needs units and time, while its displayed digits don't guarantee accuracy; spaced samples can steady it but cannot fix a wrong measurement."
+   "On I2C, chips never drive a wire high: they pull it low or let go, and the pull-up makes it high when everyone lets go.",
+   "A register is like a numbered drawer, and the chip remembers which drawer you named. Naming and reading should stay in one transaction so nobody else can move that pointer between steps.",
+   "A sensor number needs context and limits: a small resolution step does not mean accuracy, and averaging only helps when fresh measurements arrive."
   ],
   "explain_back": [
-   "An I2C wire is shared safely because each device either pulls it low or releases it; a pull-up makes it high when nobody pulls. The address and ninth acknowledgment let the Pi check whether the intended chip is listening.",
-   "A sensor keeps values in numbered registers, so you name a register and read it as one uninterrupted transaction. Otherwise another program could change the selected register and give you a believable but incorrect answer.",
-   "Bytes from the TMP102 encode signed temperature steps, which must be shifted and decoded before converting to degrees. More decimal places or averaging don't make a measurement accurate, and repeated samples should allow time for new measurements."
+   "I2C chips share the wires safely by pulling low or letting go; the pull-up makes an untouched wire high. The Pi calls one chip by its address and checks its answer before trusting data.",
+   "A register is like a numbered drawer, and the chip remembers which drawer you named. Naming and reading should stay in one transaction so nobody else can move that pointer between steps.",
+   "Two TMP102 bytes encode a signed temperature, so you have to join, shift, handle the sign, and scale them. The number's tiny steps are resolution, not proof it is accurate, and averaging needs new samples."
   ],
-  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/01-wire-nobody-pushes.md \u2014 Two talkers, one wire",
-    "what": "I had to keep straight that a high line means everyone let go, rather than a device actively sending a high bit."
+    "where": "read/06-nobody-in-between.md — How to say it to Linux",
+    "what": "I initially found it hard to track which side owns the ACK after the data direction changes."
    },
    {
-    "where": "read/06-nobody-in-between.md \u2014 How to say it to Linux",
-    "what": "The different meanings of the ninth tick depend on which side received the byte, especially the final NACK during a successful read."
+    "where": "read/07-two-bytes-to-degrees.md — The cast that comes too late",
+    "what": "I had to slow down to see why the sign bit moves out of the usual 16-bit sign position after shifting."
    },
    {
-    "where": "read/10-how-good-is-the-number.md \u2014 Many samples, one answer",
-    "what": "I needed to reason through how sensor update timing, rather than just the number of calls, determines whether samples are actually new."
+    "where": "read/10-how-good-is-the-number.md — Many samples, one answer",
+    "what": "The update timeline made it tricky to distinguish repeated reads of one stored measurement from new sensor measurements."
    }
   ],
   "undefined_terms": [],
@@ -72,16 +68,17 @@
    "withheld: about the hidden task"
   ],
   "errors_found": [
-   "My first lab build failed because I used a nonexistent ByteWriter::data(); the provided header exposes take(), which fixed the build."
+   "My first lab build failed because I tried to call ByteWriter::bytes() with no argument; the header provides take() to retrieve owned bytes. After changing that, all tests passed."
   ],
-  "hardest_step": "withheld: about the hidden task"
+  "hardest_step": "Implementing LinuxI2cBus::write_register: the register byte and all data must remain together in one live message buffer, in one transaction.",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "8ebc244aa3384e87b38e95ab680668a0",
-  "pack": "sha256:9559815c52de6db3c16dc934bfb2920b7496d73f66b27693e82536f5ffd184d1",
-  "source": "sha256:f3d315b862ffa4d5452e8ad64e0dc752c5b2420cc2c44914f3265e2112c2aa9b",
-  "revision": "8b03053c312a3706d978ff1dabae071ae4be4926",
-  "graded": "2026-12-30T22:47:12-05:00",
+  "pack_id": "8ad110adc1164a6d82466f4bfe0feeca",
+  "pack": "sha256:0464457b79add5ad592faf3c28952cea9366dad9088123093346fbc96b769640",
+  "source": "sha256:88eab5ecd457eb9ac2d94bb605af6abe7b809360a5be1e4f92a62e7bcb7de86e",
+  "revision": "e26a95da262ddbc7370c2430aac5be587692a1b9",
+  "graded": "2026-12-30T23:31:29-05:00",
   "handed_in": [
    "quiz",
    "task",
