@@ -3,9 +3,9 @@
  "module": "06",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T00:17:03-05:00",
-  "session": "local-05b9ec62f9c49616d9173f47a5cf03627c3cb344e73c554801a6668d9e536649",
-  "started": "2026-12-31T00:12:08-05:00",
+  "judged": "2026-12-31T01:45:14-05:00",
+  "session": "local-7579311cb2e568299007bd9940104acf9811eb6c70f8d9bde666826ccf809cf2",
+  "started": "2026-12-31T01:40:25-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -40,45 +40,43 @@
   "tests_passed": "12/12",
   "test_runs": 1,
   "learned": [
-   "A network packet keeps its IP trip from start to finish, but the Ethernet frame is replaced at every hop. Each layer reads its own header and passes the rest along.",
-   "An IP address is easiest to reason about as one 32-bit number. A subnet mask tells which bits are the neighborhood, so comparing masked addresses tells whether to ask the local network or use the router.",
-   "A routing table is the Pi's set of directions: the best matching route picks the next interface and, when needed, a gateway. The MAC address in the frame is for that next hop, not necessarily the final server."
+   "An address on the internet is one 32-bit number; the dots just make it easier for people to read. A subnet mask tells you which bits say the network and which bits identify one device.",
+   "To send a local frame, the Pi needs the destination device's MAC address, which it learns by asking with ARP. For a distant address it sends the frame to its router instead, while the packet still names the far server.",
+   "A link, a route, and an open program port are separate things to check in order. TCP confirms and resends bytes but UDP sends once, and NAT means devices inside a home generally need to call out first."
   ],
   "explain_back": [
-   "A network packet keeps its IP trip from start to finish, but the Ethernet frame is replaced at every hop. Each layer reads its own header and passes the rest along.",
-   "An IP address is easiest to reason about as one 32-bit number. A subnet mask tells which bits are the neighborhood, so comparing masked addresses tells whether to ask the local network or use the router.",
-   "A routing table is the Pi's set of directions: the best matching route picks the next interface and, when needed, a gateway. The MAC address in the frame is for that next hop, not necessarily the final server."
+   "IP addresses are really numbers, and the dots are just a way we write the bytes out. A mask tells us which part is the shared network and lets the Pi work out if a destination is nearby.",
+   "For a nearby computer, the Pi needs its local hardware address, so it asks everyone on the local network and remembers the answer. For a far computer, the Pi puts the router's hardware address on the frame but keeps the far computer's IP in the packet.",
+   "Getting a message somewhere has several separate checks: signal, route, then the right program listening on a port. TCP tries to make sure data arrives, while UDP does not; home routers also keep track of outgoing conversations so the replies can get back inside."
   ],
-  "task_notes": "Lesson 8 helped with /proc/net/route, its backwards-looking address bytes, and the distinction between the gateway and a directly connected target. I also used lesson 6's subnet-mask comparison and lesson 7's edge-safe bit operations. I initially missed that routing chooses the most specific matching route (then lower metric), and that the frame asks for the gateway MAC only when the route has the gateway flag; I validated the header with a small local compile-and-assert program, not the hidden test.",
+  "task_notes": "Lessons 6 and 8 were most useful: I used the mask and longest matching network idea to choose a route, then the gateway rule to decide which address should be asked for the frame. I missed that /proc/net/route prints addresses in a machine-dependent reversed byte representation and had to carefully convert those route fields; I also needed route metric tie-breaking and gateway flags beyond the tutorial's simple default-route check.",
   "confusing": [
    {
-    "where": "read/05-read-it-strictly.md — Moving along a text",
-    "what": "It took me a moment to track how the string_view reference changes while multiple parsing steps consume it."
-   },
-   {
     "where": "read/07-edges-of-a-subnet.md — The mask, and the shift that is one too far",
-    "what": "The difference between a 32-bit shift being undefined and the processor apparently producing a plausible result was hard to keep straight."
+    "what": "I had to slow down to see why /0 is not safe to handle with the same shift expression as every other prefix."
    },
    {
     "where": "read/08-the-next-hop.md — See it in C++",
-    "what": "The gateway bytes in /proc/net/route look reversed, while the address stored in my C++ variable is host-order; I had to be careful about which representation each step used."
+    "what": "The route file's displayed address bytes being reversed relative to the normal numeric address took a couple of passes to follow."
+   },
+   {
+    "where": "read/09-a-borrowed-address.md — Two ways out",
+    "what": "I found the distinction between the link going down immediately and NetworkManager removing the route later confusing."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
-   "For the hidden task I had to apply longest-prefix matching and a lower-metric tie-break to /proc/net/route entries; the lessons introduced these ideas but did not spell out a complete selection algorithm.",
-   "I used std::find from <algorithm> for the unplugged-interface list; the lessons did not teach that lookup.",
-   "I used std::istringstream to parse route rows, following the lesson's examples."
+   "In the new task I used std::find from <algorithm> to check whether an interface name appeared in the unplugged list; this standard-library lookup was not introduced in the lessons."
   ],
   "errors_found": [],
-  "hardest_step": "Separating the route's destination/mask matching from whether its gateway flag is set, then returning the correct next-hop address in host order."
+  "hardest_step": "Writing a next-hop selection for the new task, especially handling route-table byte order and deciding which route should win."
  },
  "evidence": {
-  "pack_id": "c24bf6b105664269b024305398cfcab8",
-  "pack": "sha256:259df7796ef4635ca2d3c457dc65dc80573d3399a2c7c7e0755b7421f81c6b0a",
-  "source": "sha256:f9caf8ff9bd6321d88c2342d405a0d6027220713c6578e3456c0db37c3c4c223",
-  "revision": "72596ef43f3fb80526186cbcd571c23ee91c90ec",
-  "graded": "2026-12-31T00:18:08-05:00",
+  "pack_id": "449ab4621cb249b79b2fd29d0a5f34b2",
+  "pack": "sha256:b55b61b11f31240b363f13935998915b0d10ac385282f55382c0f8dfe6fab287",
+  "source": "sha256:4ad14535f3a0898a220358658aff96b4aead8a02ae67396d9191ce3b8b021232",
+  "revision": "3a326712df6dab855ff21bc7f953d41e5317a33f",
+  "graded": "2026-12-31T01:45:53-05:00",
   "handed_in": [
    "quiz",
    "task",

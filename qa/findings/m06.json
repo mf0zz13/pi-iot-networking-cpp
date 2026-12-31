@@ -314,11 +314,21 @@
       "closure_evidence": "Own run at 7684dca (tmp/chk06/r2port.sh in net06/house.sh, the course's nat.nft, server-side tcpdump), three fresh houses per order, all from port 40000. Pi to 9001, laptop only to 9002: outside 40000 and 40000, 3 of 3. Laptop to 9002 first, then Pi to 9001: both 40000, 3 of 3. Pi 9001, laptop 9001, laptop 9002: laptop gets 27815, 28732, 49364 and keeps it towards 9002, so the condition named in line 54 is needed and is right. Lesson 12 otherwise unchanged (one-line diff); answer 3, the recap and quiz question 11 still agree."
     },
     {
-      "id": "06-31", "severity": "major", "status": "open",
+      "id": "06-31", "severity": "major", "status": "closed",
       "where": "qa/students/m06-blind.json, m06-luna.json, m06-haiku.json",
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 06 at 7684dca: blind, luna and haiku are stale, all made from 72596ef43f. Since then lessons, the lab starter and the quiz changed (c234008, 7684dca).",
-      "suggestion": "Pack again, one new card for each of the three students, then box.py grade 06."
+      "suggestion": "Pack again, one new card for each of the three students, then box.py grade 06.",
+      "response": "Rooms packed again (pack 449ab4621cb2) and three new student cards run: t_b08903e0, t_1ea2bf71, t_554dcc6d.",
+      "closed_by": "course-checker",
+      "closure_evidence": "box.py grade 06 at 3a32671, run once: trials of luna and haiku count (read everything, lab handed in). blind: quiz 6/12, new task passed. luna: quiz 11/12, new task passed, lab passed. haiku: quiz 12/12, new task passed, lab passed."
+    },
+    {
+      "id": "06-32", "severity": "minor", "status": "open",
+      "where": "content/m06/tutorial.md, step 3, has_router: parse_hex(flags).value_or(0)",
+      "claim": "The tutorial uses std::optional::value_or without saying what it does, and no earlier module has used it.",
+      "evidence": "Search for value_or in content/ and code/: in modules 01 to 06 only content/m06/tutorial.md line 126 and code/m06-how-networks-work/tutorial/link_lights.cpp. The 'Why' under step 3 explains name == interface, everything_else and &, not value_or. The Haiku report lists it under undefined_terms; that reader still passed lab, quiz and new task.",
+      "suggestion": "One sentence under step 3: value_or(0) gives the number if there is one, and 0 otherwise. Best made together with the next change to this module's text, because any change makes the student results stale."
     }
   ]
 }
