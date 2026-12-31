@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T21:58:30-05:00",
-  "session": "local-f67587b341c74a0b888f36d12437433d2b0f8358b5961002c4e7daabc44a15b6",
-  "started": "2026-12-30T21:52:40-05:00",
+  "judged": "2026-12-30T22:46:38-05:00",
+  "session": "local-bac24f8136bd0bfccb2f329ab0588f599a1fe00d5608818b57207c347ebb3da7",
+  "started": "2026-12-30T22:39:48-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -36,48 +36,54 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "22/22",
-  "test_runs": 1,
-  "explain_back": [
-   "On the I2C wire a chip may only pull the line low or let go; a pull-up resistor lifts it, so a wire nobody pulls reads as 1 and two chips can share the wire without shorting each other. The line stays high unless somebody holds it down, and that is why a silent wire looks like a 1.",
-   "The Pi starts a call with a start condition, sends the 7-bit address plus a read/write bit, and the chip with that address pulls the ninth bit low as an acknowledge; to choose a register it writes the register number and then reads, and it uses a repeated start in the same transaction so no other program can move the chip's pointer in between.",
-   "The TMP102 sends 12 bits in the top of two bytes; you join the bytes, shift out the four empty bits, take the sign from bit 11, and divide by 16 to get degrees. Numbers that look plausible can still be wrong, so you check the bus errors first and the configuration register (60 a0) second, and hide the hardware behind Sensor and open_bench() so the rest of the program does not care which sensor it has."
-  ],
-  "task_notes": "Lessons that helped: read/06 (the 'Keep the bus until you are done' section and the i2c_msg table) for the idea that a whole conversation must happen without a stop in between, and read/07 for the sign and divide-by-16 arithmetic that the sensor code also uses. What I missed: none of the lessons shows a conversation made of several parts (write, write, read) passed to a Link as one exchange, so I had to decide the order myself (slot 0 with probe, slot 1 named, then read 2 bytes) and assumed that a write part holding only the slot number is fine. I also had to decide how to reject a probe above 3 and a missing probe bit without using the link; the task text says so, but no lesson covers it. I tested with a scratch fake link in build-lab, not with the real board.",
+  "test_runs": 2,
   "learned": [
-   "A shared wire can be held low by any chip but only lifted by the pull-up, so the bus is safe with several talkers and a silent wire reads as 1.",
-   "A read of a register is one transaction: name the register, repeat the start, then read, so the chip's pointer cannot be moved by another program in between.",
-   "A 12-bit signed sensor value sits in the top bits of two bytes; shift the four empty bits out first, then take the sign, then divide by 16."
+   "A TMP102-style chip is a table of numbered registers with one pointer; you name the register and read it in the same transaction, using a repeated start, so nobody else can move the pointer between the two steps.",
+   "The 12-bit temperature sits in the top bits of two bytes: join them, shift out the four empty bits, treat bit 11 as the sign, then divide by 16. The sign has to be found before the shift or the cast loses it.",
+   "A sensor sits behind one small interface and never invents a number; if it cannot read it throws, and a repeated average needs new measurements spaced more than 250 ms apart."
+  ],
+  "explain_back": [
+   "The Pi talks to a chip on a shared wire by writing the register number and then reading the answer in one go, so no other program can change the pointer in between. If the chip does not answer, the Linux call returns an error and the program must say so instead of making up a number.",
+   "The chip's 12-bit reading is spread over two bytes, and you have to join them, throw away the four empty low bits, and treat bit 11 as a minus sign, because a normal 16-bit cast would miss it. Dividing by 16 then turns the steps into degrees.",
+   "Each sensor is hidden behind the same reading interface, so the rest of the program does not care whether a number came from a chip or from a wave. Averaging only helps when each sample is a fresh measurement, so you need pauses longer than the chip's update time."
   ],
   "confusing": [
    {
-    "where": "read/05-numbered-drawers.md, heading 'What `60 a0` tells you'",
-    "what": "The text says 'alarm: 1 = all is calm' and gives the bit layout 0 11 0 0 0 0 0 / 10 1 0 0 0 0 0, but in that layout the position where the alarm label points reads 0 in 60, not 1, and the labels do not line up with the bits. I could not tell which bit is the alarm bit or what 'all is calm' means for the byte 60 a0."
+    "where": "read/10-how-good-is-the-number.md, '## Many samples, one answer'",
+    "what": "The rule 'different measurements = updates between your first and last question, plus one' and the 250 ms condition were hard to read; I had to work out the counting myself from the diagram."
    },
    {
-    "where": "read/10-how-good-is-the-number.md, heading 'Many samples, one answer'",
-    "what": "The timeline with the letters a to e, and the rule 'different measurements = updates between your first and last question, plus one', took me a long time to apply. I only got the example on paper right by working it out from the picture, not from the text."
+    "where": "read/06-nobody-in-between.md, '## Keep the bus until you are done' (the table of ninth ticks)",
+    "what": "It is not obvious why a high ninth tick after the last data byte of a read is fine, while a high ninth tick after a write byte is an error; the rule of whose tick it is is stated but I had to reason it out."
    },
    {
-    "where": "read/06-nobody-in-between.md, heading 'How to say it to Linux'",
-    "what": "The table of i2c_msg fields shows one transaction with two messages, but the lesson does not say what a single transaction with three parts (two writes and a read) would look like, which is what the task needed. I had to map the lesson's two-message example onto a list of parts myself."
+    "where": "read/05-numbered-drawers.md, '## What `60 a0` tells you'",
+    "what": "The bit diagram and the 'alarm' field, and the sentence about 60 80 at 80 \u00b0C, were not clear to me on first read; I could not tell which bit changes and when."
    }
   ],
-  "undefined_terms": [],
+  "undefined_terms": [
+   "withheld: about the hidden task",
+   "withheld: about the hidden task"
+  ],
   "needed_but_not_taught": [
-   "How to pass a list of several write and read parts as one conversation to a function that takes a span of parts (a span built from a std::vector lvalue was not shown in the lessons).",
-   "How to decode a signed 14-bit value directly; the lessons show sign_extend for 12 bits and the module-04 sign rule, and I wrote the 14-bit case by hand from that rule."
+   "withheld: about the hidden task",
+   "How to run SAN=1 on this Pi: the check needs valgrind and matching libc6-dbg packages, which the lessons never mention.",
+   "withheld: about the hidden task"
   ],
   "errors_found": [
-   "read/05-numbered-drawers.md, 'What `60 a0` tells you': the 'alarm' field is labelled as 1 = calm, but the byte 60 has 0 at the position the label points to; the diagram and the text do not agree (I could not verify which is correct without the datasheet)."
+   "lab.md says 'The lab is finished when both commands end with 22/22 passed', but SAN=1 ./check.sh 05 stops at configure on this Pi: 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. Valgrind is not installed here, and the lab does not say so.",
+   "read/01 (already_know.md) says ASan cannot start on the Pi 4B, yet lab.md asks for SAN=1 to pass; the two statements contradict each other.",
+   "STUDENT.md step 2 tells you to build in $COURSE_TMP/build-student-NN, while the course skill says to build in build-lab/ inside the pack; I followed the skill."
   ],
-  "hardest_step": "Deciding the order and content of the parts for water_level in task/answer.hpp: slot 0 must get the probe, slot 1 must be named, and the two bytes must come back from the same conversation, and the lessons did not show a multi-part conversation."
+  "hardest_step": "withheld: about the hidden task",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "33ebb24c739448699fdd784c331a4d4f",
-  "pack": "sha256:f20afe202ac40dcc3bbf69f8b4a70a6ecd7616a930c8d542334da9f6fc8e44e1",
-  "source": "sha256:43d5236dba2631b8a65b380441fefbff4e01acfaa9530a90e0022789bca683b4",
-  "revision": "22c82740d2dbc5d03e4ad7258c7337772ac6922f",
-  "graded": "2026-12-30T21:59:33-05:00",
+  "pack_id": "8ebc244aa3384e87b38e95ab680668a0",
+  "pack": "sha256:9559815c52de6db3c16dc934bfb2920b7496d73f66b27693e82536f5ffd184d1",
+  "source": "sha256:f3d315b862ffa4d5452e8ad64e0dc752c5b2420cc2c44914f3265e2112c2aa9b",
+  "revision": "8b03053c312a3706d978ff1dabae071ae4be4926",
+  "graded": "2026-12-30T22:47:36-05:00",
   "handed_in": [
    "quiz",
    "task",
