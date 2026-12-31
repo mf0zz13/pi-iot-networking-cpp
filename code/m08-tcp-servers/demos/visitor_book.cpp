@@ -1,46 +1,36 @@
 // Greets three visitors, one after the other, and shows which descriptor does what.
-//   visitor_book [port]
-#include <netinet/in.h>
+//   visitor_book PORT          for example: visitor_book 5050
 #include <sys/socket.h>
 
-#include <cstdint>
+#include <exception>
 #include <iostream>
 #include <string>
 
+#include "door.hpp"
 #include "nk/address.hpp"
-#include "nk/error.hpp"
+#include "nk/bytes.hpp"
 #include "nk/tcp.hpp"
-#include "nk/unique_fd.hpp"
 
 int main(int argc, char** argv) {
+  if (argc != 2) {
+    std::cerr << "usage: visitor_book PORT\n";
+    return 2;
+  }
   try {
-    const int port = argc > 1 ? std::stoi(argv[1]) : 5050;
+    const nk::UniqueFd door = open_door("127.0.0.1", argv[1]);
+    std::cout << "the door is descriptor " << door.get() << std::endl;
 
-    const nk::UniqueFd listener(::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0));
-    if (!listener) nk::throw_errno("socket");
-    sockaddr_in address{};
-    address.sin_family = AF_INET;
-    address.sin_port = htons(static_cast<std::uint16_t>(port));
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (::bind(listener.get(), reinterpret_cast<const sockaddr*>(&address), sizeof address) < 0) {
-      nk::throw_errno("bind");
-    }
-    if (::listen(listener.get(), 64) < 0) nk::throw_errno("listen");
-    std::cout << "listener is descriptor " << listener.get() << ", port " << port << std::endl;
-
-    for (int visitor = 1; visitor <= 3; ++visitor) {
+    for (int number = 1; number <= 3; ++number) {
       nk::SocketAddress peer;
-      peer.length = sizeof peer.storage;   // in: the space we offer. out: the space used
-      const nk::UniqueFd client(::accept4(listener.get(),
-                                          reinterpret_cast<sockaddr*>(&peer.storage),
-                                          &peer.length, SOCK_CLOEXEC));
-      if (!client) nk::throw_errno("accept");
+      peer.length = sizeof peer.storage;   // before EVERY call: this much room there is
+      const nk::UniqueFd visitor(::accept4(door.get(), reinterpret_cast<sockaddr*>(&peer.storage),
+                                           &peer.length, SOCK_CLOEXEC));
+      if (!visitor) nk::throw_errno("accept");
 
-      std::cout << "visitor " << visitor << " is descriptor " << client.get() << ", calling from "
-                << peer.to_string() << std::endl;
-      nk::send_all(client.get(), nk::as_bytes("You are visitor " + std::to_string(visitor) +
-                                              ", calling from " + peer.to_string() + "\n"));
-    }   // end of the loop body: client's destructor closes the conversation, not the listener
+      const std::string who = "visitor " + std::to_string(number) + ", calling from " + peer.to_string();
+      std::cout << who << ", descriptor " << visitor.get() << std::endl;
+      nk::send_all(visitor.get(), nk::as_bytes("You are " + who + "\n"));
+    }  // visitor closes its conversation here. The door stays open
   } catch (const std::exception& problem) {
     std::cerr << "visitor_book: " << problem.what() << "\n";
     return 1;

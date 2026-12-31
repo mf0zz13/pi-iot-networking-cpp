@@ -1,10 +1,12 @@
-// Lab 08 — control the breadboard LEDs over the network, one client at a time.
-//   led_server [port] [bind-address] [idle-seconds]      default: 5050 127.0.0.1 30
+// Lab 08: control the breadboard LEDs over the network, one client at a time.
+//   led_server [PORT [ADDRESS [IDLE_SECONDS]]]      without arguments: 5050 127.0.0.1 30
+#include <charconv>
 #include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include "led_session.hpp"
 #include "nk/bench.hpp"
@@ -15,20 +17,31 @@ void serve_forever(int listener, nk::Bench& bench, std::chrono::seconds idle) {
   // TODO 7: for ever: accept a client, print "PEER connected", serve it with serve_client(),
   //         print "PEER finished". If serve_client() throws, print "PEER dropped: REASON" instead
   //         and go on with the next one. PEER is the client's address as text.
-  //         Think about which calls belong inside the try, and which one does not.
+  //         Whose problem is it (lesson 7)? That decides what belongs inside the try.
   (void)listener;   // delete these three lines
   (void)bench;
   (void)idle;
   throw std::logic_error("TODO 7: serve_forever");
 }
 
+// GIVEN. The whole text must be a number in this range.
+int parse_number(std::string_view text, int lowest, int highest) {
+  int value = 0;
+  const char* const end = text.data() + text.size();
+  const auto [stopped_at, error] = std::from_chars(text.data(), end, value);
+  if (error != std::errc{} || stopped_at != end || value < lowest || value > highest) {
+    throw std::invalid_argument("\"" + std::string(text) + "\" is not a number from " +
+                                std::to_string(lowest) + " to " + std::to_string(highest));
+  }
+  return value;
+}
+
 // GIVEN. The tests read the line "Listening on ADDRESS:PORT", so do not change it.
 int main(int argc, char** argv) {
   try {
-    const int port = argc > 1 ? std::stoi(argv[1]) : 5050;
+    const int port = argc > 1 ? parse_number(argv[1], 0, 65535) : 5050;
     const std::string bind_address = argc > 2 ? argv[2] : "127.0.0.1";
-    const std::chrono::seconds idle(argc > 3 ? std::stoi(argv[3]) : 30);
-    if (port < 0 || port > 65535) throw std::invalid_argument("the port must be 0 to 65535");
+    const std::chrono::seconds idle(argc > 3 ? parse_number(argv[3], 1, 3600) : 30);
 
     nk::Bench bench = nk::open_bench();
     const nk::UniqueFd listener = nk::tcp_listen(static_cast<std::uint16_t>(port), bind_address);
@@ -36,7 +49,9 @@ int main(int argc, char** argv) {
       std::cerr << "WARNING: no password and no encryption. Anyone who can reach " << bind_address
                 << " can switch these LEDs.\n";
     }
-    std::cout << "Listening on " << bind_address << ":" << nk::local_port(listener.get()) << std::endl;
+    // The same lookup as in tcp_listen, but with the port that the socket really has.
+    const std::uint16_t real_port = nk::local_port(listener.get());
+    std::cout << "Listening on " << nk::resolve(bind_address, real_port, SOCK_STREAM).front().to_string() << std::endl;
     serve_forever(listener.get(), bench, idle);
   } catch (const std::exception& problem) {
     std::cerr << "led_server: " << problem.what() << "\n";
