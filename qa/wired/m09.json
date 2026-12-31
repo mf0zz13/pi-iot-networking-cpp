@@ -14,7 +14,7 @@
   {
    "id": "09-W02",
    "place": "02-a-table-for-the-pieces.md › Run it › 1",
-   "what": "Lesson 2: record_decoder with all records in one piece, and with one letter for each piece: the same four records",
+   "what": "Lesson 2: record_decoder with all records in one piece, and with one letter for each piece: the same five records, the empty one among them",
    "needs": [
     "hands"
    ],
@@ -124,7 +124,7 @@
   {
    "id": "09-W13",
    "place": "13-the-page-that-settles-it.md › Why it says what it says › 1",
-   "what": "Lesson 13: the bytes for 'green off' written from the page alone, then sent by hand to the node: green goes off",
+   "what": "Lesson 13: the bytes for 'green on' written from the page alone, then sent by hand to the node after a Hello: green goes on, and off again when the connection ends (rule 6)",
    "needs": [
     "leds",
     "hands"
@@ -157,7 +157,7 @@
   },
   {
    "id": "09-W16",
-   "what": "Tutorial, step 6: blink_node serve with the real LEDs, the frame 02 01 0a 04 0a sent whole and then cut after 3 bytes: red half a second, green half a second, both times one pattern",
+   "what": "Tutorial, step 6: blink_node serve with the real LEDs, the frame 02 01 0a 04 0a sent whole and then cut after 2 bytes with 2 seconds in between: red half a second, green half a second, both times one pattern",
    "needs": [
     "leds",
     "hands"
@@ -253,6 +253,34 @@
    ],
    "status": "waiting",
    "since": "2026-12-30T11:26:42-05:00"
+  },
+  {
+   "id": "09-W26",
+   "what": "Lessons 1 to 13: each demo run alone on the Pi shows the output under 'Run it'. Memory figures (endless_line up to 32 MiB, trusting_receiver 64 MiB) and byte counts agree; the milliseconds of clear_once vary (the text's 16000 frames took more than half a second). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T11:25:45-05:00"
+  },
+  {
+   "id": "09-W27",
+   "what": "Tutorial, steps 2 to 7: the g++ command prints nothing for the finished blink_node.cpp on the Pi, and the runs with NK_SIM=1 print what the text shows ('complete after 11 bytes', '2 bytes arrived' then '3 bytes arrived', 'count must be 1 to 16' for hello, the second bad guest 'client finished'). Needs no wired part",
+   "needs": [
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T11:25:46-05:00"
+  },
+  {
+   "id": "09-W28",
+   "what": "Tutorial, step 7: Ctrl-C in the middle of a pattern: an LED MAY stay on (depends on the kernel version), note what it does, neither answer is a failure. Then './blink_node play' run to its end leaves all three dark",
+   "needs": [
+    "leds",
+    "hands"
+   ],
+   "status": "waiting",
+   "since": "2026-12-31T11:25:48-05:00"
   }
  ]
 }
