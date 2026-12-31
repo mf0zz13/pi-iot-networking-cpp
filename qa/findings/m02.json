@@ -368,6 +368,28 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "Fresh rooms (box.py pack 02, pack dc8ca95e, revision c95e644), three new student cards (t_8f830a19, t_4428384a, t_019dcb71), all handed in; box.py grade 02 ran and evidence.py 02 calls all three current. Any later change to lessons, starter or quiz makes these results stale again."
+    },
+    {
+      "id": "P1-04",
+      "severity": "major",
+      "where": "Module 02 — content/m02/02-closing-brace.md:3, recap before RAII",
+      "claim": "Counting returns instead of paths that still own a descriptor contradicts the cleanup strategy the student just used successfully.",
+      "evidence": "content/m02/02-closing-brace.md:3 “A function with four `return` lines needed four `close` calls.” In fact read_millidegrees in content/m01/tutorial.md:116–138 has four returns (120, 128, 135, 137) and only content/m01/tutorial.md:125 “close(fd);”. The lab gives the reason in content/m01/lab-review.md:210 “For the file that we did open, there is one `close`, and every path after a successful `open` reaches it.” A return before acquisition or after a common close needs no further close.",
+      "suggestion": "Recall the single shared close and ask what happens if someone inserts a new early return between the successful open and that close. That is the gap a guard covers.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "fixed",
+      "response": "True, and reproduced with module 01's cputemp.cpp: read_millidegrees has four returns and one close, and strace shows close(3) after the open for a good file, a folder and a bad text. With one new return between read and close, g++ -Wall -Wextra -Wpedantic is silent and the descriptor stays open. The start of lesson 2 now says exactly this. The start of lesson 1 had the same idea ('on every way out of the function, and one forgotten return was a leak') and now names a return between a successful open and its close. The code and the quiz are unchanged."
+    },
+    {
+      "id": "P1-05",
+      "severity": "minor",
+      "where": "Module 02 — content/m02/02-closing-brace.md:199, transition to exceptions",
+      "claim": "The recap tells the reader to remember passing errno up to main, whereas the previous lab reported the reason locally and passed a category up instead.",
+      "evidence": "content/m02/02-closing-brace.md:199 “In module 01 you carried `errno` back to `main` by hand.” In copy_to_stdout, content/m01/lab-review.md:110 “complain(name, errno);” is followed by content/m01/lab-review.md:111 “return CopyResult::InputFailed;”. The caller in content/m01/lab-review.md:167 receives “const CopyResult result = copy_one(name);”.",
+      "suggestion": "Distinguish saving errno across cleanup from returning a status. Contrast picat's local complaint with an exception that carries the reason to a distant catch.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "fixed",
+      "response": "True. In module 01 picat and cputemp call complain(..., errno) where the failure happens, and the caller gets CopyResult or false. The end of lesson 2 now says so and contrasts it with a reason that travels up. The start of lesson 3 made the same claim ('saved errno, returned a code') and is corrected too. Saving errno before the next call is still taught in lesson 3 at open_or_throw, unchanged. The quiz is unchanged."
     }
   ]
 }

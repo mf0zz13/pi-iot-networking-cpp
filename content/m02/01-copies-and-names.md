@@ -1,6 +1,6 @@
 # Copies, names and a number that goes stale
 
-**Where we are.** In module 01 you opened files and got back **file descriptors**, small numbers that stand for something the kernel holds open for you. Every one had to be closed by hand, on every way out of the function, and one forgotten `return` was a leak. This module builds a type that closes by itself. The first step is to know exactly what C++ does when you write `b = a`, because for a descriptor the answer is dangerous.
+**Where we are.** In module 01 you opened files and got back **file descriptors**, small numbers that stand for something the kernel holds open for you. You closed every one by hand, and a single `return` between a successful `open` and its `close` would have been a leak. This module builds a type that closes by itself. The first step is to know exactly what C++ does when you write `b = a`, because for a descriptor the answer is dangerous.
 
 ## Before you start
 
