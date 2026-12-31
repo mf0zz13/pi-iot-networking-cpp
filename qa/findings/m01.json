@@ -433,6 +433,14 @@
       "suggestion": "Take that one line out of content/m01/meta.json. The text in the tutorial closes P1-03 without it, and module 02 is still where references and auto are introduced. Then evidence.py 02 on the branch must say 'current' again.",
       "closed_by": "course-checker",
       "closure_evidence": "At 5925f2c: git diff main -- content/m01/meta.json is empty. evidence.py 02 to 10 each say 'current' for blind, luna and haiku (on c10e2fd module 02 said 'stale'). The only content change since c10e2fd is that one line."
+    },
+    {
+      "id": "01-33",
+      "severity": "major",
+      "where": "qa/students/m01-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "python3 hermes/scripts/evidence.py 01 at 5925f2c: blind, luna and haiku are 'stale', made from 3a4561c8d1. Lessons, tutorial and quiz changed for P1-01, P1-02, P1-03, 01-29 and 01-31.",
+      "status": "open"
     }
   ]
 }
