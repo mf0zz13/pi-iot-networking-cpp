@@ -1,7 +1,9 @@
 // Tests for discovery.hpp (TODO 5 to 8). The finder is tested against made-up answers.
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
+#include <iostream>
 #include <stop_token>
 #include <string>
 #include <thread>
@@ -183,21 +185,46 @@ TEST_CASE("TODO 8: the same service counts once, another port counts as another 
   CHECK_EQ(found[0].name, "robot");           // the first answer counts
 }
 
+// How long does this machine need right now for the work that 120 answers make? Nearly all of it is
+// comparing each answer with the devices found so far, as known() does. On a quiet Pi 4B that
+// is about 30 ms, but on a busy one with a memory checker it takes many seconds. None of your code
+// runs here, so a slow find_devices gets no extra time.
+static std::chrono::milliseconds time_for_120_answers() {
+  const nk::SocketAddress service = nk::resolve("127.0.0.2", 7009, SOCK_DGRAM).front();
+  const auto start = Clock::now();
+  std::size_t compared = 0;
+  for (std::size_t answer = 0; answer < 120; ++answer) {
+    for (std::size_t device = 0; device < std::min(answer, max_devices); ++device) {
+      if (service.to_string() == service.to_string()) ++compared;
+    }
+  }
+  CHECK_EQ(compared, std::size_t{6950});
+  return std::chrono::ceil<std::chrono::milliseconds>(Clock::now() - start);
+}
+
 TEST_CASE("TODO 8: at most 100 devices, whatever arrives") {
-  std::vector<FoundDevice> found;
-  // The answers wait in the finder's socket before it starts, so none comes too late. But a busy
-  // machine with a memory checker can need many seconds to read them. If some are still unread
-  // when the round is over, the time was too short. That is no mistake of yours, so there is
-  // another try with more time.
-  for (const auto wait : {200ms, 5000ms, 15000ms, 45000ms}) {
+  // The answers wait in the finder's socket before it starts, so none comes too late. If some are
+  // still unread when the round is over, the machine may have become busier in the meantime. So
+  // there are two more tries, each with a new measurement.
+  for (const int times : {2, 4, 4}) {
+    ::alarm(0);   // measuring cannot hang
+    const auto needed = time_for_120_answers();
+    const auto wait = std::max(200ms, times * needed);
     ::alarm(time_limit + static_cast<unsigned>(wait / 1s));
     Lan lan;
     for (std::uint8_t i = 0; i < 120; ++i) lan.deliver(with(answer_bytes, 9, i));
-    found = lan.find(1, wait);
-    const bool unread = nk::udp_receive(lan.finder.get(), 0ms).has_value();
-    if (found.size() >= 100 || !unread) break;
+    const auto start = Clock::now();
+    const auto found = lan.find(1, wait);
+    const bool used_the_time = Clock::now() - start >= wait;
+    if (found.size() >= 100 || !used_the_time || !nk::udp_receive(lan.finder.get(), 0ms)) {
+      expect_count(found, 100);
+      return;
+    }
+    std::cout << "        (100 devices: " << found.size() << " found in " << wait.count()
+              << " ms, and answers left unread. The comparing alone takes " << needed.count() << " ms here)\n";
   }
-  expect_count(found, 100);
+  throw nktest::Failure{"120 answers were waiting, but find_devices did not read them all in time. "
+                        "What makes it wait or work so long for each answer?"};
 }
 
 // For the helper threads below. An exception that leaves a thread ends the whole program, and you

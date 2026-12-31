@@ -199,7 +199,7 @@ The server is short, because it keeps no list of clients. It reads a question, a
 | a signal interrupts `poll` or `recvfrom` (`EINTR`, module 07) | throws | go back to the top of the loop |
 | `poll` said "readable", but the datagram is gone | waits in `recvfrom`, perhaps for ever | go back to the top of the loop |
 
-The first one can only happen in a program that has asked for signals. The demo has not, but your toolbox cannot know who will use it.
+The first one can only happen here in a program that has asked for signals, and the demo has not. (In module 07, Ctrl-Z and `fg` were enough to interrupt `recv`. That socket had a time limit. This one has none: the limit stands in `poll`, and Linux starts that call again by itself.) But your toolbox cannot know who will use it.
 
 The second one sounds impossible. How can a datagram be there, and then not? `poll` only gives you a hint about this moment. It does not reserve anything. The kernel may find afterwards that the datagram was damaged on the way, and throw it away. Or a second program that shares the socket was faster. The manual page `man 2 select` warns of this under BUGS.
 
@@ -269,7 +269,7 @@ It takes 0.8 seconds and tells you nothing about the reason. No server, a cable 
 
 > **Pi 4B limit:** Your Pi has no clock that keeps running without power, so after a start its time can be wrong, and can jump when the network corrects it. A deadline from the ordinary clock could then lie an hour in the future. That is why all waiting in this course uses `steady_clock`, which never jumps.
 
-> **On the bench:** Hold the TMP102 between two fingers and ask ten questions through the relay. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the client gives up.
+> **On the bench:** Warm the TMP102 as in module 05: breathe on it, or touch the top of the small black chip with a clean, dry finger, and no pins or wires. Ask ten questions through the relay meanwhile. The values rise, and they stay in the right order. Then stop the relay with Ctrl-C, start it with a drop rate of 50, and see how often the client gives up.
 
 When you are done, stop the relay **and the server** with Ctrl-C. The relay keeps its port, and the server keeps the breadboard: no other program can open it until the server ends.
 

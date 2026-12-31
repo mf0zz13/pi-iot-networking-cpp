@@ -171,6 +171,8 @@ pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 pi@sentinel:~/course/code $ NK_SIM=1 ./build/m09/lab_snp_node 0.0.0.0
 ```
 
+The node begins with a warning: anyone who can reach it can switch its LEDs. That is the price of `0.0.0.0` (module 08, lesson 5). Do it at home only, and stop the node with Ctrl-C when you are done.
+
 In another session, use the address and port that the finder printed:
 
 ```text
