@@ -2,67 +2,67 @@
  {
   "id": 1,
   "kind": "concept",
-  "q": "You read a TMP102 a hundred times, as fast as the bus allows, and average the values. How good is the average?",
+  "q": "The wire at header pin 1 has come loose, so `V+` of the breakout is not connected. The other three wires are fine. What can `i2cdetect -y 1` show?",
   "options": [
-   "About as good as a single sample",
-   "About ten times steadier than a single sample",
-   "Steadier, but shifted by the chip's own heat",
-   "Closer to the true value, but no steadier"
+   "Only `--`, because a chip without power can't answer",
+   "`49`, because `ADD0` no longer has a fixed level",
+   "`48`, as if nothing had happened",
+   "Many numbers, because the chip holds SDA down"
   ],
-  "answer": 0,
-  "explain": "The chip makes only four new measurements per second. A hundred quick reads return nearly always the same measurement, so there is nothing to average. The lesson waits 250 ms between samples."
+  "answer": 2,
+  "explain": "Many breakouts have pull-ups between the bus wires and V+. Through them a little current reaches the chip backwards, from SDA and SCL, and the TMP102 needs very little. So a 48 shows that SDA, SCL and GND are connected, and says nothing about V+ (lesson 4, \"The wire that is missed too late\")."
  },
  {
   "id": 2,
   "kind": "concept",
-  "q": "The Pi reads two bytes from a chip in one transaction. What happens in the ninth tick after each of these two bytes?",
+  "q": "In the lab, you read a register with two calls of `transfer()`: the first names the register, the second reads two bytes. You are alone on the bus, and `lab_thermo regs` shows the right bytes. What does `./check.sh 05` say?",
   "options": [
-   "The chip pulls SDA low after both bytes",
-   "The Pi pulls SDA low after both bytes",
-   "The chip pulls SDA low after the first byte only",
-   "The Pi pulls SDA low after the first byte only"
+   "It passes, because the chip's finger stays on the register that you named",
+   "It fails, because a second program in the tests moves the finger in between",
+   "It fails, because after the first call the finger goes back to register 0",
+   "It fails, because the tests count two transactions and expect a single one"
   ],
   "answer": 3,
-  "explain": "The receiver answers in the ninth tick, and here the Pi receives. It acknowledges the first byte (\"go on\") and leaves the wire high after the last one (\"that was enough\")."
+  "explain": "The finger stays where the first call has put it, so on your desk the bytes are right. They go wrong only when another program moves the finger in between, and then no call reports an error. The tests can't wait for that day. Their own `ioctl` writes down what you ask for: `number_of_transactions was 2, expected 1` (lesson 6; lab, \"Test it\")."
  },
  {
   "id": 3,
   "kind": "concept",
-  "q": "A program names register 0 of the TMP102 in one transaction and reads two bytes in a second one. Nothing else uses the bus. What does it get?",
+  "q": "When the finished lab reads the temperature, the bytes are normally `48`+write, `00`, `48`+read, and then two from the chip. This time the read fails: `read_register` throws the error that the lab uses for \"nobody home\", because SDA stayed high in a ninth tick. Which tick can it have been?",
   "options": [
-   "Two ff bytes, because the stop cleared the choice",
-   "The correct temperature, as with one transaction",
-   "An error, because a read needs a repeated start",
-   "The configuration, because each start moves on by one"
+   "Any one after a byte from the Pi",
+   "Any one after a byte from the chip",
+   "Only the first one, after `48`+write",
+   "Any one of the five"
   ],
-  "answer": 1,
-  "explain": "The chip remembers which register was named last, also after a stop. That is why this bug hides on your bench. It shows only when another program names a different register between the two transactions."
+  "answer": 0,
+  "explain": "The ninth tick belongs to the side that has received the byte. After `48`+write, `00` and `48`+read that is the chip, and if it doesn't pull SDA low in one of them, the Pi's driver reports the same error each time. The lab turns that one into \"nobody home\". So the error doesn't prove that the address found nobody. After the chip's two bytes the tick belongs to the Pi, and a high one only says \"that was enough\" (lesson 6, the table of the five ticks and \"When nobody answers\")."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "A sensor has a resolution of 0.0625 °C and an accuracy of ±0.5 °C. What is it best at?",
+  "q": "In the demo `sample`, the line \"8 at once\" asks the scripted chip eight times without a pause. You let it ask the TMP102 in the same way, and run both a thousand times. The values of both chips flicker by one step. In how many runs do low and high differ?",
   "options": [
-   "Telling the true temperature to four decimal places",
-   "Agreeing with a second sensor of the same type",
-   "Showing that the temperature has risen by 0.3 °C",
-   "Measuring faster than a sensor with coarser steps"
+   "Scripted chip: in none. TMP102: in none",
+   "Scripted chip: in none. TMP102: in a few",
+   "Scripted chip: in a few. TMP102: in none",
+   "Scripted chip: in a few. TMP102: in a few"
   ],
-  "answer": 2,
-  "explain": "Resolution is the smallest step it can show. The error of one sensor changes slowly, so comparisons with itself are good, while the absolute value may be off by half a degree."
+  "answer": 1,
+  "explain": "A question doesn't make a chip measure. A new value comes every 250 ms, by the chip's own clock, and eight quick questions take only a few milliseconds. The clock of the scripted chip starts together with the questions, so no update ever falls between them. The clock of the TMP102 has been running for long, so now and then one does (lesson 10, \"Many samples, one answer\" and \"Run it\")."
  },
  {
   "id": 5,
   "kind": "applied",
-  "q": "A TMP102 sends two bytes. The first is `f6`, and the second got lost. Which temperatures are possible?",
+  "q": "You change `raw_registers`: it now prints only the first byte of the temperature, as a signed number of 8 bits. The chip has measured -3.25 °C. What does the program print?",
   "options": [
-   "From -10.9375 °C to -10 °C",
-   "From 246 °C to 246.9375 °C",
-   "From -10 °C to -9.0625 °C",
-   "From -9.9375 °C to -9 °C"
+   "-1",
+   "-3",
+   "-4",
+   "-52"
   ],
   "answer": 2,
-  "explain": "`f6 00` is -160 steps, which is -10 °C. The four bits in the second byte can only add to that, up to 15 steps: `f6 f0` is -145 steps, or -9.0625 °C. The first byte alone is the temperature rounded down."
+  "explain": "The first byte alone is the temperature in whole degrees, rounded down, and below zero that means towards the cold. The second byte only adds to it: -4 + 0.75 = -3.25. The bytes are `fc c0` (lesson 7, \"Why the first byte alone is nearly enough\")."
  },
  {
   "id": 6,
@@ -75,84 +75,84 @@
    "24"
   ],
   "answer": 0,
-  "explain": "One round of the wave has 60 readings, and the first reading is step 0. The 46th reading is step 45, three quarters of the way round, where the sine is -1: 20 - 4 = 16."
+  "explain": "One round of the wave has 60 readings, and the first one is step 0. So the 46th is step 45, three quarters of the way round. The sine is -1 there: 20 - 4 = 16 (lesson 8)."
  },
  {
   "id": 7,
   "kind": "applied",
-  "q": "A program on a real Pi prints \"No TMP102 (open /dev/i2c-1: No such file or directory): using the CPU temperature instead\". What does `bench.bus->read_register(0x48, 0, 2)` do now?",
+  "q": "The SDA wire is out. On the Pi, you run `raw_registers` from lesson 6, and then `lab_thermo regs` with the finished lab. With which error does each of them end?",
   "options": [
-   "It returns `ff ff`, like a wire that nobody pulls low",
-   "It throws, as on a bus where nobody answers",
-   "It crashes, because `bench.bus` is a null pointer",
-   "It returns `15 00`, the value of the pretend chip"
+   "Both with \"Remote I/O error\"",
+   "Both with \"No such device or address\"",
+   "The first with \"No such device or address\", the second with \"Remote I/O error\"",
+   "The first with \"Remote I/O error\", the second with \"No such device or address\""
   ],
-  "answer": 1,
-  "explain": "I2C is switched off, so there is no real bus. open_bench() puts a FakeI2cBus without any chip in its place. bench.bus is never null, and every address on it throws ENXIO. The bytes ff ff come from a chip that is there but doesn't have the register."
+  "answer": 3,
+  "explain": "Nobody answers, and the Pi's driver reports EREMOTEIO, \"Remote I/O error\". raw_registers passes that on. transfer() in the lab turns it into ENXIO, \"No such device or address\", the name that many other machines use (lesson 6; lab, requirement 6)."
  },
  {
   "id": 8,
   "kind": "applied",
-  "q": "On your Pi, the finished `LinuxI2cBus` from the lab reads from an address where no chip is. Which error code does the caller find in the std::system_error?",
+  "q": "In the demo `decode`, somebody puts this in place of the line that finds the sign:\n\nconst int steps = static_cast<std::int16_t>(count);\n\nOn which lines of its table do the columns \"degrees C\" and \"sign ignored\" now differ?",
   "options": [
-   "EREMOTEIO",
-   "ETIMEDOUT",
-   "ENODEV",
-   "ENXIO"
+   "Only on the lines below zero",
+   "On none of the lines",
+   "Only on the lines above zero",
+   "On all of the lines"
   ],
-  "answer": 3,
-  "explain": "The Pi's driver reports EREMOTEIO, and transfer() turns that into ENXIO, the name that many other machines use. So callers have one code for \"nobody home\". Other codes, such as ETIMEDOUT, stay as they are."
+  "answer": 1,
+  "explain": "The cast comes too late. `count` has already been shifted by four, so the sign sits in bit 11, and the cast looks for it in bit 15. It finds a 0 there and changes nothing. `steps` is then the same as `count` on every line, and `f6 00` shows 246 in both columns. On a warm desk you would not notice it (lesson 7, \"The cast that comes too late\")."
  },
  {
   "id": 9,
   "kind": "course",
-  "q": "You have wired the sensor, and `i2cdetect -y 1` shows `4a` but no `48`. What does the course tell you to do?",
+  "q": "I2C is switched on, but no TMP102 is connected to your Pi. A program calls `open_bench()`. What do `bench.simulated` and the `metric` of `bench.temperature->read()` say?",
   "options": [
-   "Pass 0x4a to the constructor of Tmp102",
-   "Swap the wires at pins 3 and 5, then scan again",
-   "Power off and connect ADD0 to GND",
-   "Nothing, since open_bench() tries all four addresses"
+   "`true`, and `temperature`",
+   "`false`, and `cpu_temperature`",
+   "`true`, and `cpu_temperature`",
+   "`false`, and `temperature`"
   ],
-  "answer": 2,
-  "explain": "ADD0 chooses between four addresses, and on GND it gives 0x48. open_bench() asks only 0x48, so fix the wiring once and every later program finds the sensor."
+  "answer": 1,
+  "explain": "`simulated` speaks of the whole bench. The LEDs and the button are real, so it is false. Only the sensor is replaced, by the one in the processor, and its metric has a name of its own so that nobody takes it for the room (lessons 8 and 9)."
  },
  {
   "id": 10,
   "kind": "course",
-  "q": "On a real Pi with I2C switched on, no TMP102 is connected. What does `open_bench()` do?",
+  "q": "The finished `led_thermometer` lights yellow from a rise of 0.5 and red from 1.0. Red is lit now, and the next rise is +0.90. What do you see?",
   "options": [
-   "It throws std::system_error with the code ENXIO",
-   "It switches to a complete simulated bench",
-   "It leaves bench.temperature as a null pointer",
-   "It keeps the real LEDs and uses the CPU's temperature"
+   "Yellow",
+   "Yellow and red",
+   "Red",
+   "Nothing for one second"
   ],
-  "answer": 3,
-  "explain": "It reads the TMP102 once. The exception is caught, the reason is printed, and a CpuTempSensor takes over. LEDs and button stay real, and bench.simulated is false."
+  "answer": 2,
+  "explain": "Going down needs 0.15 extra, so red goes off only below 0.85. The answer depends on where you come from: that is hysteresis. Coming from yellow, 0.90 would stay yellow (tutorial, step 4)."
  },
  {
   "id": 11,
   "kind": "course",
-  "q": "A FakeI2cBus has a chip at 0x48 whose register 0 holds `19 80`. What does `read_register(0x48, 0, 4)` return?",
+  "q": "I2C is switched off on a real Pi. A program has called `open_bench()`, and now calls `bench.bus->read_register(0x48, 0x00, 2)`. That throws. With which text?",
   "options": [
-   "19 80 ff ff",
-   "19 80 00 00",
-   "19 80",
-   "19 80 19 80"
+   "`I2C device 0x48: No such device or address`",
+   "`open /dev/i2c-1: No such file or directory`",
+   "`I2C device 0x48: Input/output error`",
+   "`open /dev/i2c-1: Permission denied`"
   ],
   "answer": 0,
-  "explain": "It always returns exactly n bytes. Bytes that the chip does not send read as 0xFF, as on a real bus, where pull-ups hold an undriven wire high."
+  "explain": "open_bench() could not open the bus. It printed that reason once, and put a FakeI2cBus without a single chip in its place. So the later call meets a bus on which nobody answers, and that is ENXIO, as on a real bus with empty wires (lesson 9)."
  },
  {
   "id": 12,
   "kind": "course",
-  "q": "The finished `led_thermometer` from the tutorial shows red. Yellow starts at a rise of 0.5 and red at 1.0. The next rise is 0.40. Which LED is lit now?",
+  "q": "With the finished lab, `NK_SIM=1 ./build/m05/lab_thermo regs` shows the four registers of the pretend bench. What stands in register 1?",
   "options": [
-   "Green",
-   "Yellow",
-   "Red",
-   "None"
+   "`60 a0`",
+   "`00 00`",
+   "`15 00`",
+   "`ff ff`"
   ],
-  "answer": 1,
-  "explain": "Going down needs 0.15 extra. 0.40 is below 1.0 - 0.15, so red goes off. It is not below 0.5 - 0.15 = 0.35, so the level stops at 1, yellow. That is hysteresis."
+  "answer": 3,
+  "explain": "The pretend chip of open_bench() has one register only, the temperature, with 15 00 for 21 °C. For a register that was never set, our pretend bus returns ff ff. That is a rule of ours, not the behaviour of a TMP102: after power-up the real chip has 60 a0 there (lesson 5; lab, \"On the bench\")."
  }
 ]

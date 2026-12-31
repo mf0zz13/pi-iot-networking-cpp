@@ -1,4 +1,4 @@
-// Lesson 3 — read two registers of the TMP102, and show the bytes exactly as they arrive.
+// Reads two registers of the TMP102 and shows the bytes exactly as they arrive.
 //   raw_registers [DEVICE]
 #include <fcntl.h>
 #include <linux/i2c-dev.h>
@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 #include "nk/bytes.hpp"
@@ -28,8 +29,11 @@ void show_register(int bus, std::uint8_t number, const std::string& name) {
   messages[1].len = 2;
   messages[1].buf = answer;
 
-  i2c_rdwr_ioctl_data transaction{messages, 2};   // both messages, one transaction
-  if (::ioctl(bus, I2C_RDWR, &transaction) < 0) nk::throw_errno("read register " + name);
+  const std::string what = "read register " + name;   // before the call: it may change errno
+  i2c_rdwr_ioctl_data transaction{messages, 2};       // both messages, one transaction
+  const int done = ::ioctl(bus, I2C_RDWR, &transaction);   // how many messages were carried out
+  if (done < 0) nk::throw_errno(what);
+  if (done != 2) throw std::runtime_error(what + ": the transaction broke off");
 
   std::cout << name << "\n" << nk::hexdump(answer);
 }
@@ -37,12 +41,13 @@ void show_register(int bus, std::uint8_t number, const std::string& name) {
 int main(int argc, char** argv) {
   try {
     const std::string path = argc > 1 ? argv[1] : "/dev/i2c-1";
+    const std::string what = "open " + path;
     const nk::UniqueFd bus(::open(path.c_str(), O_RDWR | O_CLOEXEC));
-    if (!bus) nk::throw_errno("open " + path);
+    if (!bus) nk::throw_errno(what);
     show_register(bus.get(), 0x00, "temperature");
     show_register(bus.get(), 0x01, "configuration");
   } catch (const std::exception& problem) {
-    std::cerr << "error: " << problem.what() << "\n";
+    std::cerr << "raw_registers: " << problem.what() << "\n";
     return 1;
   }
 }
