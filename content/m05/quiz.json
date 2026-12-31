@@ -28,28 +28,28 @@
  {
   "id": 3,
   "kind": "concept",
-  "q": "`raw_registers` asks for the temperature: `48`+write, `00`, `48`+read, and then the chip sends two bytes. In the ninth tick after the last byte, SDA is high. What does the program do?",
+  "q": "The finished lab reads the temperature: `48`+write, `00`, `48`+read, and then the chip sends two bytes. This time `read_register` throws the error that the lab uses for \"nobody home\", because SDA stayed high in a ninth tick. Which tick can it have been?",
   "options": [
-   "It shows both bytes",
-   "It reports that no chip answered",
-   "It reports that the transaction broke off",
-   "It shows the first byte only"
+   "Any one after a byte from the Pi",
+   "Any one after a byte from the chip",
+   "Only the first one, after `48`+write",
+   "Any one of the five"
   ],
   "answer": 0,
-  "explain": "The ninth tick belongs to the side that has received the byte, and here that is the Pi. It leaves the wire high to say \"that was enough\". So the last tick is high in every read that went well, and no error follows. Only a high tick that belongs to the chip means that nobody took the byte (lesson 6, the table of the five ticks)."
+  "explain": "The ninth tick belongs to the side that has received the byte. After `48`+write, `00` and `48`+read that is the chip, and if it doesn't pull SDA low in one of them, the Pi's driver reports the same error each time. The lab turns that one into \"nobody home\". So the error doesn't prove that the address found nobody. After the chip's two bytes the tick belongs to the Pi, and a high one only says \"that was enough\" (lesson 6, the table of the five ticks and \"When nobody answers\")."
  },
  {
   "id": 4,
   "kind": "concept",
-  "q": "You change the last line of `sample`: it now asks `bench.temperature` eight times without a pause. With the TMP102, low and high are then nearly always the same. How is it with `NK_SIM=1`?",
+  "q": "In the demo `sample`, the line \"8 at once\" asks the scripted chip eight times without a pause. You let it ask the TMP102 in the same way, and run both a thousand times. The values of both chips flicker by one step. In how many runs do low and high differ?",
   "options": [
-   "The same, because the pretend chip always says 21 °C",
-   "Different, because each question moves the wave on",
-   "The same, because the wave moves on every 250 ms",
-   "Different, because the pretend sensor adds some noise"
+   "Scripted chip: in none. TMP102: in none",
+   "Scripted chip: in none. TMP102: in a few",
+   "Scripted chip: in a few. TMP102: in a few",
+   "Scripted chip: in nearly all. TMP102: in nearly all"
   ],
   "answer": 1,
-  "explain": "The TMP102 measures by its own clock, four times a second, however often you ask. So eight quick questions nearly always get one measurement. `SimulatedSensor` has no clock: every `read()` is the next step of its wave. The pretend bench can't show you that quick questions to the real chip bring nothing new (lesson 10, \"Many samples, one answer\" and \"Run it\"; the wave is in lesson 8)."
+  "explain": "A question doesn't make a chip measure. A new value comes every 250 ms, by the chip's own clock, and eight quick questions take only a few milliseconds. The clock of the scripted chip starts together with the questions, so no update ever falls between them. The clock of the TMP102 has been running for long, so now and then one does (lesson 10, \"Many samples, one answer\" and \"Run it\")."
  },
  {
   "id": 5,
@@ -93,15 +93,15 @@
  {
   "id": 8,
   "kind": "applied",
-  "q": "The demo `decode` prints `steps / 16.0` under \"degrees C\", and `count / 16.0` under \"sign ignored\". Somebody changes how it gets `steps`:\n\nconst int joined = first << 8 | second;\nconst int count = joined >> 4;\nconst int steps = static_cast<std::int16_t>(count);\n\nWhat stands in these two columns for the bytes `f6 00`?",
+  "q": "In the demo `decode`, somebody puts this in place of the line that finds the sign:\n\nconst int steps = static_cast<std::int16_t>(count);\n\nOn which lines of its table do the columns \"degrees C\" and \"sign ignored\" now differ?",
   "options": [
-   "-10 and 246",
-   "246 and 246",
-   "-10 and -10",
-   "246 and -10"
+   "Only on the lines below zero",
+   "On none of the lines",
+   "Only on the lines above zero",
+   "On all of the lines"
   ],
   "answer": 1,
-  "explain": "The cast comes too late. It looks for the sign in bit 15, and the shift has moved the sign to bit 11. So it changes nothing, and `steps` is 3936, the same as `count`. Above zero both columns are right, so you would not notice it on your desk (lesson 7, \"The cast that comes too late\")."
+  "explain": "The cast comes too late. `count` has already been shifted by four, so the sign sits in bit 11, and the cast looks for it in bit 15. It finds a 0 there and changes nothing. `steps` is then the same as `count` on every line, and `f6 00` shows 246 in both columns. On a warm desk you would not notice it (lesson 7, \"The cast that comes too late\")."
  },
  {
   "id": 9,
