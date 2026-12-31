@@ -369,7 +369,8 @@
       "claim": "The new bold rule 'Different measurements = updates between your first and your last question, plus one' is false whenever two or more updates pass between two questions.",
       "evidence": "The rule stands without a condition. $TMPDIR/rule.cpp, with the clock of the lesson's own ScriptedSensor (time since start / 250 ms): 3 questions 1 s apart: 8 updates in between, the rule says 9, really 3 different measurements. 5 questions 1 s apart: rule 17, really 5. 2 questions 2 s apart: rule 9, really 2. 40 questions 10 ms apart: rule 2, really 2. So it holds only if no interval between two updates goes by without a question. Two questions can never get more than two measurements.",
       "suggestion": "State the condition in the rule itself (you keep asking, never leaving 250 ms without a question; otherwise at most one per question), or limit it to 'asking without a pause'. Check that the pencil question (400 ms without a pause: two or three) still follows from it. It is correct as it is.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Reproduced with $COURSE_TMP/fix05c/rule.py (250 ms clock, whole milliseconds): your four cases give rule 9, 17, 9, 2 and really 3, 5, 2, 2. The condition now stands in the rule itself: 'If you never leave more than 250 ms between two questions: ...'. A new paragraph behind it covers longer pauses: every question gets a new measurement, the ones in between are missed, and three questions one second apart give three. Checked with 200000 random runs each: gaps of 0 to 250 ms, rule wrong in 0; gaps of 250 to 1250 ms, 'every question gets a new one' wrong in 0. The pencil question is unchanged and still follows: 400 ms without a pause gives 2 or 3 over all 250 phases, 50 ms gives 1 or 2. The rule stands nowhere else in the module (grep)."
     },
     {
       "id": "05-31",
@@ -378,7 +379,8 @@
       "claim": "The three inserted sentences separate 'From then on' from the event it refers to, the chip's answer.",
       "evidence": "Read: '... If the chip has answered, the data follows ... The ninth tick always belongs to the side that has just received the byte. ... When the chip sends data, it is the Pi (lesson 6). From then on a 1 in a data byte is a 1 that the chip means ...'. 'From then on' now reads as 'once the chip sends' or 'from lesson 6 on'.",
       "suggestion": "Move the three ninth-tick sentences to the end of the paragraph, or behind it.",
-      "status": "open"
+      "status": "fixed",
+      "response": "Read and agreed. 'From then on' follows the chip's answer again, as before cc51114. The three sentences about the ninth tick are now a paragraph of their own behind it, before the visual. Their wording is unchanged."
     }
   ]
 }

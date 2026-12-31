@@ -37,7 +37,9 @@ A real sensor trembles a little. If the true temperature lies between two steps,
 
 `a` and `b` get the same measurement, although much time lies between them. `d` and `e` get two different ones, although they follow each other closely. What counts is whether an update lies in between:
 
-**Different measurements = updates between your first and your last question, plus one.**
+**If you never leave more than 250 ms between two questions: different measurements = updates between your first and your last question, plus one.**
+
+With longer pauses, every question gets a new measurement, and you miss the ones in between. Register 0 keeps only the latest. So three questions, one second apart, give you three measurements, however many updates go by.
 
 If you ask a hundred times without a pause, that takes about 50 ms. Mostly no update falls into them, and you get one measurement a hundred times. Now and then one does, and you get two. You can't choose, because the chip doesn't know when you ask.
 
