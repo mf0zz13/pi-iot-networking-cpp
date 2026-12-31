@@ -38,7 +38,6 @@
   "AddressSanitizer, and why it cannot start on the Pi 4B",
   "SAN=1",
   "std::from_chars",
-  "a first look at reference parameters and auto (module 02 says more)",
   "reading the SoC temperature from /sys"
  ],
  "builds": [
