@@ -1,12 +1,16 @@
 # Eight bytes in front
 
-**Where we are.** A length in front of each message solves the problem of the end (lesson 5). From here on the course has a protocol of its own: **SNP**, the Simple Node Protocol. Your Pi will use it to send temperatures and to take commands for its LEDs. In front of each message stand eight bytes, and only four of them are the length. This lesson is about what the other four are for.
+**Where we are.** A length in front of each message solves the problem of the end (lesson 5). From here on the course has a protocol of its own: **SNP**, the Simple Node Protocol. Your Pi will use it to send temperatures and to take commands for its LEDs. The Pi is called the **node** here, and the program that calls it is the **hub**. So the node listens, like your server in module 08. But later it also sends readings that nobody has asked for. Both programs can run on the same Pi.
+
+In front of each message stand eight bytes, and only four of them are the length. This lesson is about what the other four are for.
 
 ## The label on the parcel
 
 A parcel has a label. It always has the same size, and everything stands at a fixed place. So the driver can read it without opening the box. How large the box is stands on it, but that isn't all: also who sends it, and whether it has to be kept cool.
 
-> **Key term — header and payload:** the header is the part with a fixed size, which describes the message. The payload is the content that follows.
+> **Key term — header and payload:** the header is the part in front that describes the message, as in module 06. The payload is the content that follows.
+
+Some headers in module 06 could vary in length, and had to say how long they were. The one of SNP always has eight bytes. So a receiver knows from the start how many bytes to wait for.
 
 The header of SNP. All numbers have the highest byte first, as in module 04:
 

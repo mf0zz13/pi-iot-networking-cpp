@@ -7,7 +7,7 @@ Write `nk/framing.hpp`: an encoder and a streaming decoder for SNP frames, and a
 ## What you already have
 
 - `ByteWriter`, `ByteReader` and `ParseError` from module 04, and `send_all` and `recv_some` from module 07.
-- **The specification in lesson 13.** It is your contract. Keep it open in a second window.
+- **The specification in lesson 13.** It is your contract. Keep it open beside your editor.
 - The programs of the lessons and of the tutorial. The table below says which one belongs to which TODO.
 - The starter, in `m09-framing/lab/starter`:
 
@@ -20,7 +20,7 @@ Write `nk/framing.hpp`: an encoder and a streaming decoder for SNP frames, and a
 
 Everything compiles from the start. An unfinished TODO throws an exception with its number. When you fill one in, delete its `throw`, and the `(void)` lines beside it.
 
-All commands start in `~/course/code`. Please leave `netkit/include/nk/framing.hpp` closed until you are finished. It is the solution.
+All commands start in `~/course/code`, so type `cd ~/course/code` first in each new SSH window. Please leave `netkit/include/nk/framing.hpp` closed until you are finished. It is the solution.
 
 ## Requirements
 
@@ -136,16 +136,16 @@ The lab is finished when both commands end with `24/24 passed`, `6/6 passed` and
 
 ## On the bench
 
-`check.sh` builds in a folder of its own. So bring `build/m09` up to date, and start the node with the real LEDs:
+`check.sh` builds in a folder of its own. So bring `build/m09` up to date, and start the node with the real LEDs, in window A:
 
 ```text
 pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 pi@sentinel:~/course/code $ ./build/m09/lab_snp_node
 ```
 
-You need no `sudo`, as in the tutorial. If it says `Device or resource busy`, another program still holds the pins, perhaps `blink_node`. If it says `No TMP102 (…): using the CPU temperature instead`, the readings come from the processor.
+You need no `sudo`, as in the tutorial. If it says `Device or resource busy`, another program still holds the pins, perhaps `blink_node`. If it says `No TMP102 (…): using the CPU temperature instead`, the readings come from the processor. **No breadboard?** Put `NK_SIM=1` in front of the node. Then window A shows lines such as `[red] ON`.
 
-**1. Be the hub.** In window B, and watch the LEDs. (Recorded with simulated LEDs and a simulated sensor.)
+**1. Be the hub.** In window B, a second SSH window, and watch the LEDs. (Recorded with simulated LEDs and a simulated sensor.)
 
 ```text
 pi@sentinel:~/course/code $ ./build/m09/lab_snp_hub 127.0.0.1 7009 "red on" "purple on" "green on"
@@ -164,7 +164,7 @@ Telemetry temperature 21.416 C at 1798647031283
 
 Where did the answer to `red on` come, and what came in between? After Ctrl-C both LEDs go dark: rule 6.
 
-**2. Be the hub by hand.** Now without any C++. `printf` writes the bytes: `\x02` is the byte 0x02, and letters stand for themselves. Each frame gets a name here, as a small function of the shell. The `sleep`s keep the connection open for a moment. `timeout 4` ends `nc` after four seconds, and only then does `od` have everything:
+**2. Be the hub by hand.** Again in window B, now without any C++. `printf` writes the bytes: `\x02` is the byte 0x02, and letters stand for themselves. Each frame gets a name here, as a small function of the shell. The `sleep`s keep the connection open for a moment. `timeout 4` ends `nc` after four seconds, and only then does `od` have everything:
 
 ```text
 pi@sentinel:~/course/code $ hello() { printf 'NK\x01\x01\x00\x00\x00\x02me'; }
@@ -181,11 +181,11 @@ pi@sentinel:~/course/code $ (hello; sleep 1; red_on; sleep 2) | timeout 4 nc 127
 
 Take the pencil again, and mark where each frame begins. Which one is the answer to `red on`, and at which offset does it stand?
 
-<details><summary>Answer</summary>The third one, the Ack. The Hello has 8 + 8 = 16 bytes and the Telemetry 8 + 23 = 31, so the Ack begins at 47. That is <code>2f</code>, the last byte of the third row. Its length is 0, so it has only a header. If your Pi has no TMP102, the metric is called <code>cpu_temperature</code>. That is four letters more, and the Ack begins at <code>33</code>.</details>
+<details><summary>Answer</summary>The third one, the Ack. The Hello has 8 + 8 = 16 bytes and the Telemetry 8 + 23 = 31, so the Ack begins at 47. <code>od</code> counts in hexadecimal, and there 47 is <code>2f</code>, the last byte of the third row. Its length is 0, so it has only a header. If your Pi has no TMP102, the metric is called <code>cpu_temperature</code>. That is four letters more, and the Ack begins at 51, which is <code>33</code> in the dump.</details>
 
 Then write a function `green_on` for the command `green on`, and send that. The text is not the only thing that has to change.
 
-**3. Be a bad guest.** Four visitors: a length of 4 GiB, a web browser, a command without a Hello, and one who says nothing:
+**3. Be a bad guest.** Four visitors from window B: a length of 4 GiB, a web browser, a command without a Hello, and one who says nothing:
 
 ```text
 pi@sentinel:~/course/code $ printf 'NK\x01\x03\xff\xff\xff\xff' | nc 127.0.0.1 7009
@@ -194,7 +194,7 @@ pi@sentinel:~/course/code $ printf 'NK\x01\x04\x00\x00\x00\x06red on' | nc 127.0
 pi@sentinel:~/course/code $ nc -d 127.0.0.1 7009
 ```
 
-None of them gets a single byte. The first three are thrown out at once, and the last one after five seconds. The reasons stand in the window of the node:
+None of them gets a single byte. The first three are thrown out at once, and the last one after five seconds. The reasons stand in window A:
 
 ```text
 pi@sentinel:~/course/code $ NK_SIM=1 ./build/m09/lab_snp_node
@@ -211,9 +211,9 @@ SNP node on 127.0.0.1 port 7009
 
 Behind `dropped:` stands what you have written in your exceptions. And the node is still running.
 
-To command the LEDs from your laptop, build a tunnel to port 7009 (module 08, lesson 6).
+To command the LEDs from your laptop, build a tunnel there: `ssh -N -L 7009:127.0.0.1:7009 pi@sentinel.local` (module 08, lesson 6). In a second window on the laptop, define `hello` and `red_on` as in step 2, and send them: `(hello; sleep 1; red_on; sleep 2) | nc 127.0.0.1 7009`. PowerShell has no `printf`, so on Windows stay with window B.
 
-> **Pi 4B limit:** Stop the node with Ctrl-C while an LED is on, and the LED may stay on. Ctrl-C ends the program at once, and the lines that switch the LEDs off don't run any more. Module 14 takes care of that. Until then, stop the hub first, and the node after it.
+> **Pi 4B limit:** Stop the node with Ctrl-C while an LED is on, and the LED may stay on. That depends on the version of the kernel (module 03). Ctrl-C ends the program at once, and the lines that switch the LEDs off don't run any more. Module 14 takes care of that. Until then, stop the hub first, and the node after it.
 
 ## Stretch goals
 

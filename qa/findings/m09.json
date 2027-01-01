@@ -486,7 +486,8 @@
    "claim": "The frame count of a burst is turned into a time span that does not hold for frames sent apart, as the node sends them.",
    "evidence": "The text says '88,248 Telemetry frames went in before the kernel refused. That is two days of readings.' Loopback probe, 31-byte frames into a socket that is never read (kernel 6.18.65): back to back 88,247 frames, with 0.2 ms between sends 88,274, but with 2 ms between sends 289,453 frames after 600 s and still not refused (more than six days of readings). The count depends on how the bytes are sent.",
    "suggestion": "Say what was measured (frames sent without pause) and that it means days at one reading every two seconds, or 'at least' two days only with that condition.",
-   "status": "open"
+   "status": "fixed",
+   "response": "Agreed. Lesson 13 now says that the 88,248 frames were sent without a pause, and that so many take days at one reading every two seconds. It no longer gives two days as a result. Measurement not repeated: the finding has its own."
   },
   {
    "id": "09-41",
@@ -506,7 +507,41 @@
    "claim": "An offset is given in hexadecimal without saying so, between offsets counted in decimal.",
    "evidence": "The answer says 'the Ack begins at 47. That is <code>2f</code>' and then, for cpu_temperature, 'the Ack begins at <code>33</code>'. 'temperature' has 11 letters and 'cpu_temperature' 15, so the offset is 47 + 4 = 51 = 0x33. Read in the same base as 'begins at 47', 33 is wrong. Reported by the reader haiku on pack 35cf426b4f06.",
    "suggestion": "'begins at 51, that is 33 in the dump'.",
-   "status": "open"
+   "status": "fixed",
+   "response": "Fixed: the answer says that od counts in hexadecimal, 47 is 2f there, and with cpu_temperature the Ack begins at 51, which is 33 in the dump. Ran the commands as printed in a fresh home folder, clone of the course, NK_SIM=1 (tmp/m09-p2a/route.sh): the Ack stands at 0x2f."
+  },
+  {
+   "id": "P2a-18",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/04-the-line-that-never-ends.md:157, after abrupt termination",
+   "claim": "The memory example turns a possible stale LED into a guaranteed result, contradicting the earlier board guidance.",
+   "evidence": "content/m09/04-the-line-that-never-ends.md:157 “The LEDs stay as they are” versus content/m08/lab.md:192 “The LEDs may stay on when the server ends. That depends on the version of the kernel” and content/m07/11-the-peer-that-left.md:135 “If it keeps its last state, green stays on”.",
+   "suggestion": "Say that cleanup cannot run and an LED may remain lit, depending on the kernel. Do not use an unchanged LED as proof of what happened to the process.",
+   "status": "fixed",
+   "response": "Agreed, read against module 03 (lab-review: what a pin does after its descriptor is closed depends on the kernel version), module 07, lesson 11, and module 08's lab. Lab node in simulation, red on, then kill -KILL: no '[red] off' comes, so the cleanup doesn't run. What the real LED does then is not measured. Lesson 4 now says that one may stay on, depending on the version of the kernel (module 03), and that a lit LED doesn't prove that the program still runs. The same dependence is named in the lab's 'Pi 4B limit'."
+  },
+  {
+   "id": "P2a-19",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/06-eight-bytes-in-front.md:9, definition of header",
+   "claim": "The new key-term definition makes a fixed size part of being a header, even though the student has already decoded two variable-size headers.",
+   "evidence": "content/m09/06-eight-bytes-in-front.md:9 “the header is the part with a fixed size, which describes the message.” In content/m06/01-four-envelopes.md:140 “The internet header can vary in length” and content/m06/01-four-envelopes.md:141 “The transport header does the same in the **high** 4 bits”.",
+   "suggestion": "Keep the general definition from 06 and attach ‘fixed eight bytes’ specifically to SNP v1. That explains why its decoder can wait for eight without reading a header-length field.",
+   "status": "fixed",
+   "response": "Agreed, read against module 06, lesson 1 (internet and transport header carry their own length). The key term in lesson 6 is general again and refers to module 06. A separate sentence says that SNP's header always has eight bytes, so a receiver knows from the start how many to wait for. No other place in the module defines a header by a fixed size."
+  },
+  {
+   "id": "P2a-20",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/06-eight-bytes-in-front.md:3–36, first SNP roles",
+   "claim": "The reader has to infer which side is the hub for several lessons after the Pi has already switched sides once.",
+   "evidence": "content/m07/tutorial.md:15 “The Pi calls, and the laptop waits.” Then content/m08/01-a-name-and-a-door.md:3 “Now you change sides: your own program takes the calls.” The next names appear in content/m09/06-eight-bytes-in-front.md:115 “our hub, with the command” and content/m09/07-a-frame-under-the-pencil.md:5 “31 bytes from a node”. The mapping arrives only at content/m09/12-who-may-speak-now.md:15 “In SNP the Pi is the **node**. The program that calls it is the **hub**.”",
+   "suggestion": "Move that one-sentence mapping to the introduction of SNP. Link it to 08: the node still listens, even though after Hello it can send readings without a request. Both programs can run on the same Pi.",
+   "status": "fixed",
+   "response": "Agreed: 'hub' first appeared in the demo of lesson 6, and the mapping came only in lesson 12. The introduction of SNP in lesson 6 now names node and hub, says that the node listens like the server of module 08 but later also sends readings that nobody asked for, and that both programs can run on the same Pi. Lesson 12 only refers back to it. Lessons 1 to 5 don't use the two words."
   }
  ]
 }

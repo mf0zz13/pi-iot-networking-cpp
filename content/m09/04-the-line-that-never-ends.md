@@ -154,9 +154,9 @@ So the order in the decoder is: find the `\n`. Take the text in front of it, or 
 
 Far above what an honest sender needs, and far below what hurts you. The longest command of your LED server has 14 bytes, `led yellow off`, if there is one space between the words. The `read_line` of module 08 allowed 128, and it counted a `\r` as one of them. The new rule doesn't. The `LineDecoder` of the lab allows 4096 if you say nothing, because later modules use it for longer lines, and because 4096 bytes hurt nobody.
 
-> **Pi 4B limit:** Your Pi has between 1 and 8 GB of memory, and everything that runs on it shares them. When they are used up, Linux ends some program to save the rest. It usually takes the largest one, and that is yours. The LEDs stay as they are, and nobody is there to start it again. A stranger who never finishes a line must cost you kilobytes.
+> **Pi 4B limit:** Your Pi has between 1 and 8 GB of memory, and everything that runs on it shares them. When they are used up, Linux ends some program to save the rest. It usually takes the largest one, and that is yours. It can't switch its LEDs off any more. One may stay on, depending on the version of the kernel (module 03), so a lit LED doesn't prove that the program still runs. And nobody is there to start it again. A stranger who never finishes a line must cost you kilobytes.
 
-> **On the bench:** While the demo runs, look at it from a second window with `top`, and watch the column `RES`. It shows the same number as `VmRSS`.
+> **On the bench:** While the demo runs, look at it from a second SSH window with `top`, and watch the column `RES`. It shows the same number as `VmRSS`.
 
 ## Check yourself
 

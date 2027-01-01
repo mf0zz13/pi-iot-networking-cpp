@@ -12,7 +12,7 @@ Programs are no different. Whether a message is allowed depends on what has happ
 
 ## The states of the node
 
-In SNP the Pi is the **node**. The program that calls it is the **hub**. The node has to remember one thing only: has the hub said Hello yet?
+The hub calls, and the node, your Pi, listens (lesson 6). The node has to remember one thing only: has the hub said Hello yet?
 
 ```text
    connected
