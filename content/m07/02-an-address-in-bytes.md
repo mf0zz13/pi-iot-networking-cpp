@@ -133,7 +133,7 @@ In the second one, port and address are mirrored. The laptop in the next room ha
 
 Some ports can't show the mistake. 0x2323 is 8995, and it is the same in both directions. So test with a port whose two bytes differ.
 
-> **Coming from C#:** `new IPEndPoint(address, 9000)` does all this for you. In C and C++ the form is yours to fill in. After this module you will never do it by hand again, because your own library does it.
+> **Coming from C#:** `new IPEndPoint(address, 9000)` does all this for you. In C and C++ the form is yours to fill in. After the lab, your own library does it whenever you call somebody. In module 08 you fill it in by hand again, for a server.
 
 > **Pi 4B limit:** The Pi's processor puts the small end first, like your PC. There are machines on which `htons` changes nothing, and there the forgotten call works. "It works on my machine" is no proof with byte order.
 
@@ -159,4 +159,4 @@ Some ports can't show the mistake. 0x2323 is 8995, and it is the same in both di
 - Port and address stand in network order: `htons` and `htonl` on the way in, `ntohs` and `ntohl` on the way out.
 - Without the conversion the program compiles, and calls somebody else.
 
-People don't remember 192.168.1.23. They remember `sentinel.local`. The next lesson turns names into forms.
+People don't remember 192.168.1.50. They remember `sentinel.local`. The next lesson turns names into forms.

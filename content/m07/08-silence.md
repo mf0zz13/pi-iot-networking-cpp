@@ -177,7 +177,7 @@ text: Two conversations stand side by side. In both of them the Pi waits in recv
 
 > **Common mistake:** Setting no limit, because it works. It does, on your desk, where nobody pulls cables. A device that waits for ever doesn't crash, and it writes no error into any log. It only stops doing its job, and nobody notices until somebody asks.
 
-> **On the bench:** A device without a screen has to show that it is waiting. In this course, yellow means "calling or waiting". A yellow LED that never goes out is a missing timeout that you can see from the door. Try the real thing today without any LED: run `nc -l 9000` on your laptop and `patience` with 5000 ms on the Pi. Then cut the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses.
+> **On the bench:** A device without a screen has to show that it is waiting. In this course, yellow means "calling or waiting". A yellow LED that never goes out is a missing timeout that you can see from the door. Try the real thing today without any LED: run `nc -l 9000` on your laptop (on Windows `ncat -l 9000`), and `./build/m07/patience LAPTOP-ADDRESS 9000 5000` on the Pi. Then cut the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses.
 >
 > Look before you cut. If you sit at this laptop with SSH, your windows freeze with it. Then let the Pi take notes, as in module 06, lesson 2:
 >
@@ -185,7 +185,9 @@ text: Two conversations stand side by side. In both of them the Pi waits in recv
 >
 > `./build/m07/patience LAPTOP-ADDRESS 9000 5000 > "$notes" &`
 >
-> Cut the connection at once, wait 20 seconds, and connect the laptop again. Then `cat "$notes"`. If you had to log in again, use the name that you wrote down. If you'd rather not touch the network, pause `nc` with Ctrl-Z instead. `patience` hears the same silence.
+> Cut the connection at once, wait 20 seconds, and connect the laptop again. Then `cat "$notes"`. If you had to log in again, use the name that you wrote down, and type `cd ~/course/code` before you go on.
+>
+> If you'd rather not touch the network, pause `nc` instead. Do that in two SSH windows, because Windows has no Ctrl-Z like this. In window A start `nc -l 9000`, and press Ctrl-Z. In window B run `./build/m07/patience 127.0.0.1 9000 5000`. It hears the same silence. When it has given up, type `fg` in window A. `nc` wakes up, finds that the call is over, and ends.
 >
 > What does `patience` print, and what would `chunks` do in its place?
 

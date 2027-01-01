@@ -112,7 +112,7 @@ In both runs `nc` had read everything before it ended. That isn't always so. We 
 | ends, and leaves something unread | `ECONNRESET` | `EPIPE` |
 | only stops sending, and goes on reading | succeeds, and the line arrives | the same again |
 
-You know the second row from lesson 7. To see it here, start `nc -l 9000`, and pause it with Ctrl-Z **before** you start `gone`. The kernel still accepts the lines for `nc`, but `nc` reads none of them. After line 4 we ended `nc` with `kill -9`. Look up its job number first, as in lesson 7:
+You know the second row from lesson 7. To see it here, start `nc -l 9000` and then `gone`, and press Ctrl-Z in window A after line 2. So `nc` has taken the call and read two lines. The kernel still accepts the next ones for `nc`, but `nc` doesn't read them. After line 4 we ended `nc` with `kill -9`. Look up its job number first, as in lesson 7:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m07/gone 127.0.0.1 9000 error
@@ -161,7 +161,7 @@ These are the values of `errno` that a client meets, and what they ask of you:
 
 The last two mean the same for your program: this connection is over. Which one you get depends on details that you can't see from here. So handle both in the same way, and never only one of them.
 
-> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone` with its address and `error` on the Pi. End it once with Ctrl-C, and once by cutting the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses. If you sit at this laptop with SSH, your windows freeze with it. Then let `gone` write into a file, as `patience` did in lesson 8, and read it afterwards. Which of the two does the Pi notice? (In our practice network `gone` sent all its 30 lines without a complaint after the cut. That is lesson 8 again, from the other side.)
+> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone LAPTOP-ADDRESS 9000 error` on the Pi. End it once with Ctrl-C, and once by cutting the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses. If you sit at this laptop with SSH, your windows freeze with it. Then let `gone` write into a file, as `patience` did in lesson 8, and read it afterwards. Which of the two does the Pi notice? (In our practice network `gone` sent all its 30 lines without a complaint after the cut. That is lesson 8 again, from the other side.)
 
 ## Check yourself
 

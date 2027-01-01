@@ -13,7 +13,7 @@ pi@sentinel:~/course/code $ cmake -S m07-tcp-clients -B build/m07
 pi@sentinel:~/course/code $ cmake --build build/m07 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. Most of them need a **second SSH window**, because it takes two to talk. We call the windows A and B. A is the other side, and your program runs in B. The breadboard stays as it is until the tutorial.
+All commands of the lessons run in `~/course/code`. Most of them need a **second SSH window**, because it takes two to talk. In each new window, type `cd ~/course/code` first. We call the windows A and B. A is the other side, and your program runs in B. The breadboard stays as it is until the tutorial.
 
 ## Pick up, dial, talk, hang up
 
@@ -191,7 +191,7 @@ The first lines, marked by `...`, are the start of the program. The two lines be
 
 > **Pi 4B limit:** The Pi has a cable and a radio, and your program names neither. The kernel looks into its route table and picks the way. So the same program works on the bench with a cable, and in a cupboard with Wi-Fi.
 
-> **On the bench:** Call your laptop. Run `nc -l 9000` there (on Windows, `ncat -l 9000` from the free program Nmap), and `./build/m07/hello_tcp` with the laptop's address on the Pi. For the first time, a sentence from your own code crosses the room. If it doesn't work, the error tells you where to begin. "No route to host": check the laptop's address, and whether both are in the same network. "Connection refused": look on the laptop whether `nc` still listens, and at which port. "Connection timed out": no answer came at all. Check the address again, and then the laptop's firewall, which is the usual reason.
+> **On the bench:** Call your laptop. Run `nc -l 9000` there (on Windows, `ncat -l 9000` from the free program Nmap), and `./build/m07/hello_tcp LAPTOP-ADDRESS 9000` on the Pi. For the first time, a sentence from your own code crosses the room. If it doesn't work, the error tells you where to begin. "No route to host": check the laptop's address, and whether both are in the same network. "Connection refused": look on the laptop whether `nc` still listens, and at which port. "Connection timed out": no answer came at all. Check the address again, and then the laptop's firewall, which is the usual reason.
 
 ## Check yourself
 

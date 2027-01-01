@@ -150,7 +150,7 @@ The lab is finished when both commands end with `11/11 passed` and `25/25 passed
 pi@sentinel:~/course/code $ cmake --build build/m07 -j2
 ```
 
-On the laptop, run `nc -l 9000`. On the Pi, with the laptop's address:
+On the laptop, run `nc -l 9000` (on Windows `ncat -l 9000`). On the Pi, with your `LAPTOP-ADDRESS`:
 
 ```text
 $ ./build/m07/lab_ask 192.168.1.23 9000 "how warm is it?"
