@@ -3,7 +3,7 @@
  "module": "06",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T22:52:41-05:00",
+  "judged": "2027-01-01T12:48:37-05:00",
   "session": "local-278cb99dd1377f4acb4ed5a37279044a54a65063155a517c8ae1f6b1b1573ed8",
   "started": "2026-12-31T22:47:39-05:00",
   "state": "finished",
@@ -77,11 +77,21 @@
   "pack": "sha256:7b28609e007cd77f5c54fecf3f267539042bf4b799ba879450caef665577f2df",
   "source": "sha256:99a9a1c2b8035c80cd3f00b1e665967c2fa9993fdee6e958f6546bf7810e0f39",
   "revision": "537ffbdcd6acfacf85e8d07281623b8d07ccc301",
-  "graded": "2026-12-31T22:53:31-05:00",
+  "graded": "2027-01-01T12:48:57-05:00",
   "handed_in": [
    "quiz",
    "task",
    "lab"
   ]
+ },
+ "first_grading": {
+  "graded": "2026-12-31T22:53:31-05:00",
+  "quiz_score": 11,
+  "transfer_passed": false,
+  "transfer_cases": "4 of 8"
+ },
+ "graded_again": {
+  "transfer_cases": "4 of 8",
+  "why": "The hidden test was corrected after this pack had been graded, by Mike's decision of 1 January 2027 (his answer: A), because its case 8 contradicted the task's own statement; card t_5294a2aa confirmed that independently. Same pack, same answers, no new trial, all three graded once more. box.py refuses a changed test, so the note of the hidden test in the sealed list outside git was renewed by hand; pack name and rooms are as they were."
  }
 }
