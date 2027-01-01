@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T23:30:48-05:00",
-  "session": "local-4e5eccf5586d1fe3578fc1fb667db5de51f379518ec95fc6cde4f27a4e735f84",
-  "started": "2026-12-30T23:25:00-05:00",
+  "judged": "2026-12-31T20:36:07-05:00",
+  "session": "local-9d36bd12980fa986e1cd4b3bdd4cf35b8f0fcb9f09e8a823c57fc245f2e234a6",
+  "started": "2026-12-31T20:31:12-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -33,52 +33,51 @@
    8
   ]
  },
- "transfer_passed": true,
+ "transfer_passed": false,
+ "transfer_output": "withheld: the output of the hidden test is kept outside git",
  "lab_verified": true,
  "report": {
   "lab_passed": true,
   "tests_passed": "22/22",
-  "test_runs": 3,
+  "test_runs": 1,
   "learned": [
-   "On I2C, chips never drive a wire high: they pull it low or let go, and the pull-up makes it high when everyone lets go.",
-   "A register is like a numbered drawer, and the chip remembers which drawer you named. Naming and reading should stay in one transaction so nobody else can move that pointer between steps.",
-   "A sensor number needs context and limits: a small resolution step does not mean accuracy, and averaging only helps when fresh measurements arrive."
-  ],
-  "explain_back": [
-   "I2C chips share the wires safely by pulling low or letting go; the pull-up makes an untouched wire high. The Pi calls one chip by its address and checks its answer before trusting data.",
-   "A register is like a numbered drawer, and the chip remembers which drawer you named. Naming and reading should stay in one transaction so nobody else can move that pointer between steps.",
-   "Two TMP102 bytes encode a signed temperature, so you have to join, shift, handle the sign, and scale them. The number's tiny steps are resolution, not proof it is accurate, and averaging needs new samples."
+   "An I2C wire is pulled low or left alone; the pull-up makes silence look like a one. That lets several chips share it without fighting over voltage.",
+   "To read a chip register, name it and then read it without letting another transaction interrupt. The response is just bytes, so I must decode the bit layout and sign the way that chip specifies.",
+   "A sensor reading should say what it measures, the unit, value, and time, while an interface lets the program work with different sensors. Fine resolution and averaging can make readings steadier, but don't guarantee the value is true."
   ],
   "confusing": [
    {
     "where": "read/06-nobody-in-between.md — How to say it to Linux",
-    "what": "I initially found it hard to track which side owns the ACK after the data direction changes."
+    "what": "withheld: about the hidden task"
    },
    {
     "where": "read/07-two-bytes-to-degrees.md — The cast that comes too late",
-    "what": "I had to slow down to see why the sign bit moves out of the usual 16-bit sign position after shifting."
+    "what": "I initially mixed up the 12-bit sign position with the 16-bit C++ sign position after shifting."
    },
    {
-    "where": "read/10-how-good-is-the-number.md — Many samples, one answer",
-    "what": "The update timeline made it tricky to distinguish repeated reads of one stored measurement from new sensor measurements."
+    "where": "read/lab.md — Hints, TODO 6 and TODO 8",
+    "what": "I was unsure about when to rewrite errno and how to build one continuous write buffer from the register byte and data."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
    "withheld: about the hidden task"
   ],
-  "errors_found": [
-   "My first lab build failed because I tried to call ByteWriter::bytes() with no argument; the header provides take() to retrieve owned bytes. After changing that, all tests passed."
+  "errors_found": [],
+  "hardest_step": "Implementing the Linux I2C transaction path and keeping its messages in one ioctl.",
+  "explain_back": [
+   "I2C shares two wires by letting devices pull low or release them, and pull-ups make released wires high. The clock wire tells everyone when each data bit should be read.",
+   "A sensor chip stores values in numbered registers, so you tell it which register you want and then read its bytes in one uninterrupted transaction. You have to turn those bytes into a number using that chip's bit layout, including its sign and fraction.",
+   "Programs can depend on a common sensor interface instead of knowing the hardware details. Readings can be noisy or biased, so spacing samples and averaging may steady the result, but they do not magically make it accurate."
   ],
-  "hardest_step": "Implementing LinuxI2cBus::write_register: the register byte and all data must remain together in one live message buffer, in one transaction.",
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "8ad110adc1164a6d82466f4bfe0feeca",
-  "pack": "sha256:0464457b79add5ad592faf3c28952cea9366dad9088123093346fbc96b769640",
-  "source": "sha256:88eab5ecd457eb9ac2d94bb605af6abe7b809360a5be1e4f92a62e7bcb7de86e",
-  "revision": "e26a95da262ddbc7370c2430aac5be587692a1b9",
-  "graded": "2026-12-30T23:31:29-05:00",
+  "pack_id": "39946474843b4a56b73b9d17c29e8030",
+  "pack": "sha256:151f27f8c313f8d5900ae0a16ded7e5bd1761cdc94d81f51a9c589b15bef9ba2",
+  "source": "sha256:db3742a429afcf62f30efbae4a18ae412b910924f7cf8503219a54483bef9410",
+  "revision": "68ef89284f579b7c31bb4aa111db7d46e995f3eb",
+  "graded": "2026-12-31T20:37:20-05:00",
   "handed_in": [
    "quiz",
    "task",

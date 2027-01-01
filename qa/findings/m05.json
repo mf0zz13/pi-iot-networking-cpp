@@ -551,7 +551,9 @@
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 05 at dd23195: blind, luna and haiku are all 'stale: made from e26a95da26; what students get has changed since'.",
       "suggestion": "New trials of all three students with a new hidden task (card t_5ec9db58).",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "New trials of all three on pack 39946474843b (cards t_8fe75ea8, t_30ce148a, t_59189a94) with a new hidden task, graded once. trial.py: Luna and Haiku count, no void trial. Blind 2/12, new task failed. Luna 11/12, lab passed, new task failed. Haiku 12/12, lab passed, new task passed. evidence.py 05 at 68ef892: blind, luna and haiku current."
     }
   ]
 }
