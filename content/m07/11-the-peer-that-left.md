@@ -161,7 +161,7 @@ These are the values of `errno` that a client meets, and what they ask of you:
 
 The last two mean the same for your program: this connection is over. Which one you get depends on details that you can't see from here. So handle both in the same way, and never only one of them.
 
-> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone` with its address and `error` on the Pi. End it once with Ctrl-C, and once by cutting the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses. If you sit at this laptop with SSH, your windows freeze with it. Then let `gone` write into a file, as `patience` did in lesson 8, and read it afterwards. Which of the two does the Pi notice? (In our practice network `gone` sent all its 30 lines without a complaint after the cut. That is lesson 8 again, from the other side.)
+> **On the bench:** Send to your laptop: `nc -l 9000` there, `./build/m07/gone LAPTOP-ADDRESS 9000 error` on the Pi. End it once with Ctrl-C, and once by cutting the laptop off: pull its cable, or switch off its Wi-Fi, whichever it uses. If you sit at this laptop with SSH, your windows freeze with it. Then let `gone` write into a file, as `patience` did in lesson 8, and read it afterwards. Which of the two does the Pi notice? (In our practice network `gone` sent all its 30 lines without a complaint after the cut. That is lesson 8 again, from the other side.)
 
 ## Check yourself
 

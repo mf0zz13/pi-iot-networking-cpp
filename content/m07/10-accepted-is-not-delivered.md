@@ -153,7 +153,7 @@ text: Four rows stand below each other: your program with ten parcels, the send 
   Step 7: the last four arrive. Without the loop, 7 to 10 would never have been sent.
   Reads, steps 1 and 2: the same beginning. 1 to 3 lie in the recv buffer, 4 to 6 in the send buffer, and send #1 waits.
   Step 3 is the first difference: the other program takes 1 to 3. So 4 to 6 move into the recv buffer, and 7 to 9 into the send buffer. Only 10 is still in your program, and send #1 still waits.
-  Step 4: 10 finds room, and send #1 returns 10. At this moment six parcels have been read. Step 5: the last four arrive. One send was enough, because the other program made room before the time limit was over.
+  Step 4: the other program takes 4 to 6. So 7 to 9 move into the recv buffer, 10 finds room in the send buffer, and send #1 returns 10. At this moment six parcels have been read. Step 5: the last four arrive. One send was enough, because the other program made room before the time limit was over.
   So "accepted" comes first, and "delivered" comes later. Your program sees only the first. The picture is a simulation with round numbers. Real buffers are measured in bytes.
 ```
 
@@ -167,7 +167,7 @@ So there is a rule: **after a failed send, close the connection, and begin again
 
 > **Pi 4B limit:** What lies between "accepted" and "delivered" is in the Pi's memory. In our run that was over 2 MB. If somebody pulls the plug now, all of it is gone, although each `send` had reported success. For a reading that must not get lost, the device waits for an answer before it forgets it. You build that in modules 17 and 20.
 
-> **On the bench:** Repeat the experiment with `nc` on your laptop, over the real network. The number that the first `send` accepts will be different, because two kernels and a network take part in it. On Linux and macOS, Ctrl-Z works there as well.
+> **On the bench:** Repeat the experiment with `nc` on your laptop, over the real network. The number that the first `send` accepts will be different, because two kernels and a network take part in it. On Linux and macOS, Ctrl-Z works there as well. On Windows, leave this one out: PowerShell has neither `wc` nor this Ctrl-Z.
 
 ## Check yourself
 

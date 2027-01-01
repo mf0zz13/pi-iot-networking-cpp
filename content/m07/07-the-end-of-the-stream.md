@@ -143,7 +143,9 @@ cut off after 0 bytes: Connection reset by peer
 
 How much of your question had been read? In this run nothing, but we know that only because we had paused `nc`. The error itself doesn't say. In another test the other program read one single byte of the question before it ended, and `collect` printed the very same line. (The "0 bytes" in it counts the answer, not the question.) So after `ECONNRESET` the other program may have acted on a part of what you sent, or on none of it.
 
-Is `kill -9` to blame, because it is so rough? No. We ended a paused `nc` with the signal of Ctrl-C as well, and `collect` printed the same line. **How a program is ended makes no difference here. What counts is whether it leaves something unread.**
+Is `kill -9` to blame, because it is so rough? No. We ended a paused `nc` with the signal of Ctrl-C as well, and `collect` printed the same line. (Ctrl-C itself doesn't reach a paused program. We typed `kill -INT %2` and then `fg`, because the signal works only when `nc` wakes up.) **How a program is ended makes no difference here. What counts is whether it leaves something unread.**
+
+There is one more case: a call that the program has never taken, because it was paused before you called. The kernel cuts such a call in any case, even if you have sent nothing. Taking a call is a step of its own, and you program it in module 08.
 
 | The other program | Your `recv` | Say to yourself |
 |---|---|---|
@@ -173,7 +175,9 @@ text: At the top is the laptop with two fields: what nc is doing, and whether it
 
 > **Pi 4B limit:** Memory is limited, and `collect` keeps everything that the other side sends. Someone who never hangs up can fill your Pi. Between two programs of your own, that is fine for now. In module 09 every message gets a largest size.
 
-> **On the bench:** Let your laptop be the sender: `echo "red on" | nc -N -l 9000` there, and `./build/m07/collect` with its address on the Pi. (macOS and Windows: leave out `-N`. If `nc` doesn't end by itself, press Ctrl-C.) Then make the laptop send a whole text file, with `nc -N -l 9000 < FILE`. Does the number of bytes agree with `ls -l`?
+> **On the bench:** Let your laptop be the sender: `echo "red on" | nc -N -l 9000` there, and `./build/m07/collect LAPTOP-ADDRESS 9000` on the Pi. (On macOS, leave out `-N`. If `nc` doesn't end by itself, press Ctrl-C.) Then make the laptop send a whole text file, with `nc -N -l 9000 < FILE`. Does the number of bytes agree with `ls -l FILE`?
+>
+> **On Windows, or without a laptop,** do both in two SSH windows, because PowerShell can't send a file with `<`. Type the laptop's commands in window A, and take `m07-tcp-clients/CMakeLists.txt` as the file. In window B, call `127.0.0.1`.
 
 ## Check yourself
 
@@ -193,6 +197,6 @@ text: At the top is the laptop with two fields: what nc is doing, and whether it
 
 - `recv` returns 0 at the end of the stream, behind all the data, and from then on always.
 - Collect until 0, and you have every byte that was sent before the end, however it was cut.
-- 0 means "no more". It doesn't mean "complete". `ECONNRESET` means "cut off". When a program ends, its unread bytes decide which of the two you get, and not the way it was ended.
+- 0 means "no more". It doesn't mean "complete". `ECONNRESET` means "cut off". When a program that has taken your call ends, its unread bytes decide which of the two you get, and not the way it was ended.
 
 The table has one row in which nothing happens. The cable is out, and your program waits. How long?

@@ -455,22 +455,24 @@
     {
       "id": "07-37",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "from": "checker",
       "where": "content/m07/07-the-end-of-the-stream.md:146 and the last Recap line",
       "claim": "'What counts is whether it leaves something unread' and 'unread bytes decide which of the two you get' do not hold for a connection that the other program never took up: there the reset comes although nothing was sent.",
       "evidence": "nc -l paused before the call, then collect without a question, then kill -9 of nc: 'cut off after 0 bytes: Connection reset by peer', 3 of 3 with nc in state T. The same nc paused after it had taken the call, nothing sent, kill -9: 'the other side has finished, 0 bytes'.",
-      "suggestion": "Limit both sentences to a program that has already taken the call, or say that a call which a paused nc never took up is cut in any case (module 08 brings accept). Not worth a new round of trials on its own: take it along with the next change of this lesson."
+      "suggestion": "Limit both sentences to a program that has already taken the call, or say that a call which a paused nc never took up is cut in any case (module 08 brings accept). Not worth a new round of trials on its own: take it along with the next change of this lesson.",
+      "response": "Run in two real bash windows in a fresh home with a copy of the course, private network (tmp/p2a07/windows.py, before.out). 3 of 3: nc paused before the call, nothing sent, kill -9: 'cut off after 0 bytes: Connection reset by peer'; nc that had taken the call, nothing sent: 'the other side has finished, 0 bytes'; taken, then lines unread: reset. Lesson 7 keeps its rule and adds the case of a call that was never taken, with the pointer to module 08. The recap says 'a program that has taken your call'."
     },
     {
       "id": "07-38",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "from": "checker",
       "where": "content/m07/07-the-end-of-the-stream.md:146",
       "claim": "'We ended a paused nc with the signal of Ctrl-C' doesn't say how, and Ctrl-C itself can't reach a paused job.",
       "evidence": "In bash, kill -INT %1 on the stopped nc changed nothing and collect went on waiting; the reset came only after fg (3 of 3). A reader who types fg and then Ctrl-C gets 0, because nc has read the question by then (3 of 3).",
-      "suggestion": "Name the two commands: kill -INT %N, then fg."
+      "suggestion": "Name the two commands: kill -INT %N, then fg.",
+      "response": "Run in two real bash windows in a fresh home with a copy of the course, private network (tmp/p2a07/windows.py, before.out). 3 of 3: after kill -INT %1 alone collect still waited, and the reset came after fg. Lesson 7 names both commands and the reason."
     },
     {
       "id": "07-39",
@@ -487,12 +489,57 @@
     {
       "id": "07-40",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "from": "checker",
       "where": "content/m07/10-accepted-is-not-delivered.md, the visual's text, 'Reads', step 4",
       "claim": "Step 4 of the description leaves out what makes room for parcel 10: the other program takes 4 to 6, and 7 to 9 move on. The text says only '10 finds room'.",
       "evidence": "content/m07/visuals/ten-parcels.html, SCENARIOS.reads step 4, moves 4-6 from the recv buffer to the other program, 7-9 from the send buffer to the recv buffer, and 10 into the send buffer. The text (line 156) names neither of the first two moves. Haiku's report, pack 9d2d054ca49a: steps 3 and 4 were hard to follow, understood only from the numbers.",
-      "suggestion": "Say it in step 4: the other program takes 4 to 6, 7 to 9 move on, and 10 finds room. Not worth a new round of trials on its own: take it along with 07-37 and 07-38."
+      "suggestion": "Say it in step 4: the other program takes 4 to 6, 7 to 9 move on, and 10 finds room. Not worth a new round of trials on its own: take it along with 07-37 and 07-38.",
+      "response": "Compared with SCENARIOS.reads in ten-parcels.html. Step 4 of the text now names all three moves: 4 to 6 to the other program, 7 to 9 into the recv buffer, 10 into the send buffer. The picture is unchanged."
+    },
+    {
+      "id": "P2a-09",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "part 2a",
+      "where": "Module 07 — content/m07/02-an-address-in-bytes.md:136, what the library hides",
+      "claim": "The promise never to fill a socket form by hand again expires in the very next module, including code the student must type.",
+      "evidence": "content/m07/02-an-address-in-bytes.md:136 “After this module you will never do it by hand again, because your own library does it.” In content/m08/tutorial.md:88 “sockaddr_in mine{};” and content/m08/tutorial.md:91 “mine.sin_addr.s_addr = htonl(place.ip.value);” the reader fills the form for bind.",
+      "suggestion": "Limit the promise to callers of tcp_connect. The server lesson will build a local form again before tcp_listen hides that job too.",
+      "response": "Agreed. Module 08 fills in a sockaddr_in in lessons 1, 2, 3, 8 and 9 and in the tutorial (grep). Lesson 2 now says: after the lab the library does it whenever you call somebody, and in module 08 you fill it in by hand again, for a server."
+    },
+    {
+      "id": "P2a-10",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "part 2a",
+      "where": "Module 07 — content/m07/02-an-address-in-bytes.md:162, transition to names",
+      "claim": "The transition pairs the laptop's example address with the Pi's name, suggesting they are interchangeable destinations.",
+      "evidence": "content/m07/02-an-address-in-bytes.md:162 “People don't remember 192.168.1.23. They remember `sentinel.local`.” But content/m06/03-who-has-this-address.md:35 “The Pi, 192.168.1.50, is joined by a switch to a laptop (192.168.1.23)” and content/m07/05-try-the-next-one.md:158 “the name of your Pi and port 22: `./build/m07/try_each sentinel.local 22`.”",
+      "suggestion": "Pair sentinel.local with the practice Pi's .50 here; keep the preceding .23 hexdump as the laptop example.",
+      "response": "Agreed. Module 06, lesson 3 has the Pi at .50 and the laptop at .23. The last paragraph of lesson 2 now pairs 192.168.1.50 with sentinel.local. The hexdump above it stays with the laptop's .23."
+    },
+    {
+      "id": "P2a-11",
+      "severity": "major",
+      "status": "fixed",
+      "from": "part 2a",
+      "where": "Module 07 — content/m07/07-the-end-of-the-stream.md:176 and content/m07/08-silence.md:188, Windows bench route",
+      "claim": "Omitting -N does not make shell input redirection or job suspension work in the Windows shell selected by the course.",
+      "evidence": "content/m01/01-meet-the-pi.md:104 “**Terminal** or **PowerShell** on Windows” and content/m07/01-your-first-call.md:194 “on Windows, `ncat -l 9000`” versus content/m07/07-the-end-of-the-stream.md:176 “macOS and Windows: leave out `-N`” followed by content/m07/07-the-end-of-the-stream.md:176 “`nc -N -l 9000 < FILE`”. PowerShell does not support that stdin redirection. Compare content/m07/08-silence.md:188 “pause `nc` with Ctrl-Z instead.” with the later qualification at content/m07/tutorial.md:401 “Windows has no Ctrl-Z like this. Use `nc` in a second SSH window.”",
+      "suggestion": "Offer the two-Pi-shell path here, before either command: in A use the Pi's nc with a Pi text file; in B use collect with 127.0.0.1. Do the pause and fg in A too, then end that listener before the next test. Keep Ncat for the simple Windows listener.",
+      "response": "Run in two real bash windows in a fresh home with a copy of the course, private network (tmp/p2a07/windows.py, before.out). Lesson 7: Windows is out of the '-N' remark, and a paragraph for Windows or no laptop does both tests in two SSH windows, with m07-tcp-clients/CMakeLists.txt as the file: collect said 101 bytes, ls -l says 101. Lesson 8: ncat for the cable test on Windows; the pause is done in two SSH windows, and ends with fg (three silences, then nc ended by itself). Same gap closed in lesson 10 (neither wc nor this Ctrl-Z in PowerShell) and in step 6 of the tutorial (127.0.0.1). Not run: PowerShell, ncat and macOS. That PowerShell refuses '<' is from knowledge, as in the finding."
+    },
+    {
+      "id": "P2a-12",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "part 2a",
+      "where": "Module 07 — content/m07/tutorial.md:395, what the device can do next",
+      "claim": "The tutorial postpones commands until 09 although the reader implements and uses them in 08.",
+      "evidence": "content/m07/tutorial.md:395 “Commands have to wait for module 09, where you learn to find their edges.” But content/m08/lab.md:5 “You type `led red on` on your laptop, and the red LED on the Pi lights up.” The distinction is already made at content/m09/01-marks-of-your-own.md:3 “the lab gave you a finished `read_line`.”",
+      "suggestion": "Promise commands with a supplied line reader in 08, and writing the decoder and handling binary messages in 09. Keep the rule against interpreting a single recv as a command.",
+      "response": "Agreed, read against module 08's lab (given read_line) and module 09, lesson 1. The tutorial now says: first commands in module 08 with a finished function that reads one line, and in module 09 you write such a function yourself. The rule about a single recv stays."
     }
   ]
 }

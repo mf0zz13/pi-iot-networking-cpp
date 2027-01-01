@@ -22,9 +22,9 @@ You need:
 
 - The breadboard from module 05, with nothing new to wire, and no `sudo`.
 - A laptop in the same network, with `nc`. Linux and macOS have it. For Windows there is `ncat`, a part of the free program Nmap: use `ncat -l 9000`.
-- The laptop's IPv4 address: `ip -br addr` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows. We write 192.168.1.23.
+- `LAPTOP-ADDRESS`, as in module 06. Ask for it on the laptop, not in an SSH window: `ip -br addr` on Linux, `ipconfig getifaddr en0` (or `en1`) on macOS, `ipconfig` on Windows. We write 192.168.1.23. Put your own in its place.
 
-If the laptop asks whether `nc` may accept connections, allow it for your private network. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.
+If the laptop asks whether `nc` may accept connections, allow it for your private network only. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.
 
 **One `nc` for each run.** `nc -l 9000` takes a single call, and ends with it. So start it again before **every** run of `tempsend`. If you forget it, you get "Connection refused" and a red LED.
 
@@ -243,6 +243,8 @@ void send_text(int fd, std::string_view rest) {
 }
 ```
 
+`rest.remove_prefix(n)` lets the view begin `n` characters later. The text itself stays as it is. So the next `send` starts where the last one stopped, as with `subspan` in lesson 10.
+
 And the new `run`:
 
 ```cpp
@@ -392,13 +394,13 @@ pi@sentinel:~/bench $ echo $?
 - Data ends the wait early, and the next reading goes out at once. Look at `up=`: the third one came with `hello`, and not two seconds after the second. The program reacts to each `recv` that brings something. It doesn't count lines. Two lines that arrive together bring one reading, and a line of 300 characters brings two, because the buffer has room for 256.
 - 0 means that the laptop has finished. All LEDs go off at once, and red stays dark: hanging up is no fault. (If `nc` is ended before it has read everything, you get "Connection reset by peer" and a red LED. That is the second case of lesson 7.)
 
-`wait_for_reply` shows the bytes as a hexdump, and doesn't compare them with a command. That is on purpose. Lesson 6 showed that one `recv` is not one message. Commands have to wait for module 09, where you learn to find their edges.
+`wait_for_reply` shows the bytes as a hexdump, and doesn't compare them with a command. That is on purpose. Lesson 6 showed that one `recv` is not one message. Your Pi obeys its first commands in module 08, and there the lab gives you a finished function that reads one line. In module 09 you write such a function yourself.
 
 ## Step 6: Three experiments without new code
 
 Start `nc -l 9000` on the laptop again whenever `tempsend` has ended.
 
-1. **Pause the laptop.** While `tempsend` runs, press Ctrl-Z on the laptop. The Pi goes on: green stays on, and `sent:` keeps appearing. After five lines type `fg` on the laptop. They all arrive in one go. They were waiting in the laptop's kernel. (Windows has no Ctrl-Z like this. Use `nc` in a second SSH window.)
+1. **Pause the laptop.** While `tempsend` runs, press Ctrl-Z on the laptop. The Pi goes on: green stays on, and `sent:` keeps appearing. After five lines type `fg` on the laptop. They all arrive in one go. They were waiting in the laptop's kernel. (Windows has no Ctrl-Z like this. Use `nc` in a second SSH window, and the address `127.0.0.1`.)
 2. **Type quickly.** Send two short lines from the laptop as fast as you can. Do you get two hexdumps or one? Both are right. And count the readings that follow: one for each hexdump, not one for each line.
 3. **Ask the green LED a hard question.** In the first experiment it said "connected" while nobody was reading. What exactly does it promise?
 
