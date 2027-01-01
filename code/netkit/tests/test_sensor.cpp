@@ -51,6 +51,10 @@ TEST_CASE("CpuTempSensor reads thousandths of a degree") {
   CHECK_EQ(cpu_value("-1500\n"), -1.5);
   CHECK_THROWS(cpu_value("hot\n"), nk::ParseError);
   CHECK_THROWS(cpu_value(""), nk::ParseError);
+  CHECK_EQ(cpu_value("48312"), 48.312);
+  CHECK_THROWS(cpu_value("48.212\n"), nk::ParseError);   // not 48 thousandths
+  CHECK_THROWS(cpu_value("48312 C\n"), nk::ParseError);
+  CHECK_THROWS(cpu_value("48312\n\n"), nk::ParseError);
   CHECK_THROWS(nk::CpuTempSensor("/no/such/file").read(), std::system_error);
 }
 

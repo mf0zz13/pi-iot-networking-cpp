@@ -45,7 +45,7 @@ Please leave `netkit/include/nk/i2c.hpp` and `sensor.hpp` closed until you are f
 1. **`decode_tmp102(two_bytes)`** returns degrees Celsius, exact and signed, as in lesson 7. If there are not exactly two bytes, it throws a `ParseError`. You choose the text.
 2. **`FakeI2cBus::read_register(addr, reg, n)`** always returns exactly `n` bytes. If the register holds more, return the first `n`. If it holds fewer, fill up at the end with `0xFF`. A register that was never set gives `n` times `0xFF`. This is our own rule for the pretend chip (lesson 5). A chip that doesn't exist throws a `std::system_error` with the code `ENXIO`, and asking never creates one.
 3. **`Tmp102::read()`** asks the chip at `addr_` for the two bytes of register `0x00`, once per call, and writes nothing to the chip. The reading has the metric `temperature`, the unit `C`, and the time `unix_ms_now()`. Exceptions from the bus are not caught.
-4. **`CpuTempSensor::read()`** turns thousandths of a degree into degrees, without losing the fraction: `48312` is 48.312, and negative numbers work too. Only the `size` characters that were read count, with or without a newline at the end. If they don't begin with a number, or the file is empty, it throws a `ParseError`. The metric is `cpu_temperature`, the unit `C`, and the time `unix_ms_now()`.
+4. **`CpuTempSensor::read()`** turns thousandths of a degree into degrees, without losing the fraction: `48312` is 48.312, and negative numbers work too. Only the `size` characters that were read count. All of them together must be one whole number, with or without one newline at the end, as for `cputemp` in module 01. Anything else throws a `ParseError`: `48.212`, `hot`, or an empty file. The metric is `cpu_temperature`, the unit `C`, and the time `unix_ms_now()`.
 5. **`SimulatedSensor::read()`** returns `base + swing × sin(2π × step / 60)`, with the metric `temperature`, the unit `C`, and the time `unix_ms_now()`. The first reading is step 0, so it is exactly `base`. The wave goes up first. Step 60 is step 0 again. Each sensor counts its own steps.
 6. **`LinuxI2cBus::transfer(messages, count, addr)`** gives all messages to the kernel in **one** `ioctl` with `I2C_RDWR`. Only the result `count` is a success: all messages were carried out (lesson 6). Everything else throws a `std::system_error` through `throw_errno`, with the text from `device_name(addr)`. If the result is negative, the code is the one in `errno`: `EREMOTEIO` becomes `ENXIO`, and every other code, such as `ETIMEDOUT`, stays as it is. If the result is 0 or more, but not `count`, the code is `EIO`.
 7. **`LinuxI2cBus::read_register(addr, reg, n)`** sends one transaction with exactly two messages: a write (flags `0`) of the single byte `reg`, and then a read (flags `I2C_M_RD`) of `n` bytes. It returns the `n` bytes. Up to 8192 bytes are allowed. A larger `n` throws a `std::invalid_argument`, before you make a buffer and before the bus is used.
@@ -98,7 +98,7 @@ In the order of its fields, in braces: <code>return {"temperature", …, "C", un
 </details>
 
 <details><summary>TODO 4: reading a number out of characters</summary>
-<code>std::from_chars</code> needs the beginning and the end. The end is <code>text + size</code>, because what lies behind it was never read. Its result has a field <code>ec</code>, and <code>std::errc{}</code> means that all went well.
+<code>std::from_chars</code> needs the beginning and the end. The end is <code>text + size</code>, because what lies behind it was never read. Its result has two fields: <code>ec</code> is <code>std::errc{}</code> if there was a number, and <code>ptr</code> is the place where it stopped. You need both, as in step 3 of the tutorial in module 01.
 </details>
 
 <details><summary>TODO 5: the wave is wrong from the first value</summary>
@@ -140,7 +140,7 @@ The test program brings its own `ioctl`. It plays the kernel and a chip at `0x48
 
 ```text
   FAIL  TODO 6+7: a read is one transaction: write the register number, then read
-        test_i2c_sensor.cpp:319: number_of_transactions was 2, expected 1
+        test_i2c_sensor.cpp:321: number_of_transactions was 2, expected 1
 ```
 
 The lab is finished when both commands end with `22/22 passed`. If the second one stops before the tests, with a message about Valgrind, module 01, lesson 6, has a table for that.

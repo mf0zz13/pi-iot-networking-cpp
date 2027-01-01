@@ -95,6 +95,7 @@ int main(int argc, char** argv) {
 Expected on the Pi, once I2C is switched on:
 
 ```text
+pi@sentinel:~ $ cd ~/course/code
 pi@sentinel:~/course/code $ ./build/m05/bus_check
 /dev/i2c-1: the Pi's side is ready
 ```
@@ -121,7 +122,7 @@ pi@sentinel:~/course/code $ ./build/m05/bus_check /dev/null
 `i2cdetect` calls one address after the other and notes which calls succeed. `-y` skips its question, and `1` is the number of the bus. Expected on the Pi:
 
 ```text
-pi@sentinel:~ $ i2cdetect -y 1
+pi@sentinel:~/course/code $ i2cdetect -y 1
      0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
 00:                         -- -- -- -- -- -- -- --
 10: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
@@ -149,7 +150,7 @@ If something gets hot or smells, pull the plug first and think afterwards. If on
 pi@sentinel:~/course/code $ ./build/m05/raw_registers
 ```
 
-Then take the first line of this table that fits. **Switch off and unplug before you touch a wire**, every time.
+Then take the first line of this table that fits. **Switch off and unplug before you touch a wire**, every time. After the next login, go back with `cd ~/course/code`.
 
 | What you see | Side | What to do |
 |---|---|---|

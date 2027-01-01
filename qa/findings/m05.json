@@ -494,6 +494,39 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "Round 5, pack 8ad110adc116 (cards t_0f5aa8a9 blind, t_04e1e4dd Luna, t_e818d4f9 Haiku), box.py grade 05 with UBSan + Valgrind, graded once: all three handed in, both reader trials count (everything read, lab handed in). evidence.py 05: all three records current."
+    },
+    {
+      "id": "P1-12",
+      "severity": "major",
+      "where": "Module 05 — content/m05/03-four-more-wires.md:121–129, old circuit test after login; also lessons 4–5",
+      "claim": "The post-wiring check depends on both a working directory lost at shutdown and a module 03 executable that the module 05 build does not restore.",
+      "evidence": "content/m01/03-from-command-to-checked-program.md:61 “a new login starts in your home folder.” The same lesson permits cleanup in content/m01/03-from-command-to-checked-program.md:141 “You can delete `build` whenever you like, because everything in it can be made again.” The new build is content/m05/01-wire-nobody-pushes.md:12 “cmake -S m05-i2c-sensor -B build/m05”. After content/m05/03-four-more-wires.md:121 “Otherwise wait a minute and log in.” the next test is content/m05/03-four-more-wires.md:129 “`./build/m03/led_walk` lights red, yellow and green, one after the other.” No cd or recovery for a deleted m03 build intervenes. The same home-to-code jump follows the power cycles at content/m05/04-two-sides-of-the-bus.md:178 “put the wire back” before content/m05/05-numbered-drawers.md:165 “pi@sentinel:~/course/code $ ./build/m05/drawers”.",
+      "suggestion": "Start the checks with cd ~/course/code after each new login, including before bus_check and drawers. If led_walk is missing, give cmake -S m03-gpio -B build/m03 followed by cmake --build build/m03 --target led_walk before diagnosing LEDs.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "fixed",
+      "response": "Reproduced in a fresh home with its own clone: from ~ led_walk gives 'No such file or directory' (127), and from ~/course/code too when build/m03 is gone. Lesson 1 now has module 03's rule for every new login. Lesson 3 shows 'cd ~/course/code' before led_walk, and the two commands that build it again, before any LED is suspected; they were run and work. Lesson 4 shows the cd before bus_check and says it above the fault table, lesson 5 before drawers. A script followed the shown commands of all lessons, tutorial and lab, back to ~ at the two power cycles, and looked whether each named file is there (nothing was run on pins or bus): 14 of 44 failed in the old text, 0 of 50 in the new one."
+    },
+    {
+      "id": "P1-13",
+      "severity": "major",
+      "where": "Module 05 — content/m05/03-four-more-wires.md:129, referral after a dark LED",
+      "claim": "Following the old LED fault procedure through its final power-on check makes a correctly wired sensor fail inspection because the old checklist requires pin 1 empty.",
+      "evidence": "content/m05/03-four-more-wires.md:129 “Go back to the table in module 03, lesson 3.” If still dark, the swap procedure ends in content/m03/03-wire-the-board.md:191 “go through step 6 again. Only then power on.” Step 6 in content/m03/03-wire-the-board.md:108 says “No other wire leaves the Pi. Header pins 1, 2, 4 and 17 are empty: no 3V3 and no 5V in use.” But content/m05/03-four-more-wires.md:111 requires “Header pin 1 leads to `V+`, and to nothing else.” The two checklists cannot both pass. Disconnecting only the supply is especially misleading: content/m05/04-two-sides-of-the-bus.md:170 “If the wire at pin 1 is loose, a little current comes in backwards”.",
+      "suggestion": "Limit the referral to the original LED/button connections and checks. With the sensor fitted, explicitly supersede the five-wire-only condition with 05 lesson 3 step 4, checking all nine wires with power disconnected before powering up again.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "fixed",
+      "response": "True. Module 03, lesson 3, 'Still dark? Swap.' ends with its step 6, whose first point wants header pin 1 empty and only the five old wires. Lesson 3 now says that this one point is out of date, that step 4 of this lesson with its nine wires takes its place, that the rest of step 6 holds, and that the sensor's four wires stay in. Module 03 is right for its own moment and is unchanged. Compared on paper; nothing was wired."
+    },
+    {
+      "id": "P1-14",
+      "severity": "major",
+      "where": "Module 05 — content/m05/lab.md:48, CPU sensor TODO 4 and its walkthrough",
+      "claim": "The finished CPU fallback accepts the numeric prefix of the exact malformed sensor reading that the first quiz taught the reader to reject, silently reporting 0.048 °C.",
+      "evidence": "content/m01/tutorial.md:165 “If you check only the first, a sensor file that holds `48.212` counts as a clean 48, and you print 0.048 °C.” This is tested in content/m01/quiz.json:104 “cputemp then checks that nothing is left over, and refuses the text.” In contrast content/m05/lab.md:48 only requires “If they don't begin with a number, or the file is empty, it throws a `ParseError`.” The solution in content/m05/lab-review.md:167 checks “if (std::from_chars(text, text + size, millidegrees).ec != std::errc{}) {”. With sensor.txt containing 48.212 and a newline, `./cputemp 1 '' sensor.txt` printed `cputemp: sensor.txt: not a whole number` (1), `./templog 1 '' sensor.txt` printed `0 ms: unreadable value, skipped` (0), and a C++20 probe printing `nk::CpuTempSensor(argv[1]).read()`'s metric, value and unit printed `cpu_temperature = 0.048 C` (0).",
+      "suggestion": "For consistent behavior, require a whole millidegree count with an optional final newline, check the end pointer as in 01, and carry that rule into the 05 lab requirements, reference header, walkthrough and a regression case. Merely documenting the weaker contract would explain the difference but would not prevent the false reading.",
+      "repair_without_changing_assessment_basis": "no",
+      "status": "fixed",
+      "response": "Reproduced: CpuTempSensor read '48.212' as 0.048 C, and '48212 C' as 48.212 C. Now one newline comes off, and from_chars has to reach the end, as in cputemp: '48.212', '48212 C' and two newlines are a ParseError ('not a whole number', module 01's words); '48212' with and without a newline and '-1500' read as before. Changed in netkit, the solution (byte for byte equal), the starter's TODO 4, lab requirement 4, one hint, the walkthrough and both tests. The number of tests stays 22. Every wrong version quoted for TODO 4 was built again; two line numbers in quoted messages moved from 319 to 321. Interface unchanged, no quiz question concerned. One difference to cputemp stays: it also refuses a text that fills its 32 bytes, and here the lab says that only the characters that were read count. Only a number of 31 or more characters with leading zeros could tell. Side effect: netkit's sensor.hpp is in the student packs of modules 06 to 22, see the card."
     }
   ]
 }

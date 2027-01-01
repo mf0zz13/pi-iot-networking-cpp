@@ -13,7 +13,7 @@ pi@sentinel:~/course/code $ cmake -S m05-i2c-sensor -B build/m05
 pi@sentinel:~/course/code $ cmake --build build/m05 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. Keep the sheet and the pencil from module 04 within reach.
+All commands of the lessons run in `~/course/code`. A new login starts in your home folder, so after each one, type `cd ~/course/code` first. Keep the sheet and the pencil from module 04 within reach.
 
 ## Why a chip has to do the measuring
 
