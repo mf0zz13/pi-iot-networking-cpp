@@ -243,9 +243,11 @@ TEST_CASE("TODO 4: only the characters that were read belong to the number") {
   if (got != "21.5") fail("the text '21500' gave " + got + ", expected 21.5. Where does your number end?");
 }
 
-TEST_CASE("TODO 4: text without a number is a ParseError") {
+TEST_CASE("TODO 4: text that is not one whole number is a ParseError") {
   CHECK_THROWS(cpu_reading("hot\n"), nk::ParseError);
   CHECK_THROWS(cpu_reading(""), nk::ParseError);
+  CHECK_THROWS(cpu_reading("48.212\n"), nk::ParseError);   // as cputemp in module 01
+  CHECK_THROWS(cpu_reading("48312 C\n"), nk::ParseError);
   CHECK_THROWS(nk::CpuTempSensor("/no/such/file").read(), std::system_error);
 }
 

@@ -3,9 +3,9 @@
  "module": "05",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-30T23:30:48-05:00",
-  "session": "local-064c0a0f06257ed85245c5f14316399180c35ec22f8630217d0afa6e1cd329d4",
-  "started": "2026-12-30T23:22:59-05:00",
+  "judged": "2026-12-31T20:36:07-05:00",
+  "session": "local-c9d98b43a45fcad2a5e075c9685643208759899be3da7f824ad56c16319a428d",
+  "started": "2026-12-31T20:29:10-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -36,16 +36,16 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "22/22",
-  "test_runs": 1,
+  "test_runs": 3,
+  "explain_back": {
+   "idea_1": "Several chips share two wires, and none of them can push a wire up; they can only pull it low or let go. A pull-up resistor makes the wire high when nobody pulls, so a high wire means 'nobody is pulling' and not 'a chip is sending a 1'.",
+   "idea_2": "The Pi calls a chip by its 7-bit address, and the chip answers with an ACK in the ninth tick if it is there. To read a register the Pi writes the register number and then reads, and both must happen in one transaction with a repeated start, because between two transactions another program can move the chip's pointer and you get the wrong register without any error.",
+   "idea_3": "The TMP102 sends 12 bits of signed temperature in the upper part of two bytes, in steps of 1/16 degree, so you join the bytes, drop the four empty bits, take the sign from bit 11, and divide by 16. Your own code only sees a Sensor with read(), so it does not care whether the number comes from the TMP102, the CPU, or a simulated wave."
+  },
   "learned": [
-   "On I2C a chip can only pull a shared wire low or let go; the pull-up resistor lifts an unpulled wire to high, so two chips can't short 3.3 V to ground, and a wire nobody pulls reads as 1.",
-   "A call starts with a start condition, then a 7-bit address and a direction bit, and the chip with that address pulls the ninth bit low to say it is there; registers are then read by naming a register number and reading in one repeated-start transaction, so nobody else can move the chip's pointer in between.",
-   "The TMP102 sends a 12-bit signed count of 1/16 degree in the top bits of two bytes, so you drop the four empty bits, sign-extend the 12-bit number and divide by 16; behind a Sensor interface, a failed read throws instead of returning an invented number."
-  ],
-  "explain_back": [
-   "Two chips can share one I2C wire because each may only pull it down or let go, and a resistor pulls it up when nobody does, so a high wire means nobody is pulling it low. A high wire doesn't prove a chip is there; the address byte's ninth bit is how a chip says so.",
-   "The Pi begins a message with a start, sends a 7-bit address and a direction bit, and the chip with that address answers in the ninth tick by pulling low. To read a register you name the register and read the bytes in one transaction with a repeated start, because a stop in between lets someone else move the chip's pointer.",
-   "The sensor keeps a 12-bit number of sixteenths of a degree in the top bits of two bytes, so you shift out the four empty bits, treat the 12 bits as signed and divide by 16. Every sensor is used through the same read function that returns a value with its name, unit and time, and throws when it can't read."
+   "Shared I2C wires are safe because every device only pulls low or lets go, and a pull-up does the rest.",
+   "A read of a register is a write of the register number followed by a read, in one transaction with a repeated start, or another program can move the pointer in between.",
+   "The TMP102 temperature is 12 signed bits in the upper part of two bytes: join, shift right by 4, sign-extend from bit 11, divide by 16."
   ],
   "confusing": [
    {
@@ -53,35 +53,37 @@
     "what": "withheld: about the hidden task"
    },
    {
-    "where": "read/07-two-bytes-to-degrees.md, heading 'Why the first byte alone is nearly enough'",
-    "what": "The paragraph about rounding down towards the cold and the table of -8 versus -7 went back and forth; I only understood it after working f8 a0 on paper myself. The 'Picture, described in words' blocks around it were hard to follow."
+    "where": "withheld: about the hidden task",
+    "what": "withheld: about the hidden task"
    },
    {
-    "where": "read/06-nobody-in-between.md, heading 'How to say it to Linux'",
-    "what": "The meaning of the return value of I2C_RDWR (the number of messages carried out, 2 for success, a short count, and a negative value with errno) was spread over several sentences, and the buf-lifetime warning sits in a separate block. I needed the lab hint for TODO 6 to see how the three cases map to errno."
+    "where": "read/10-how-good-is-the-number.md, heading 'Many samples, one answer' (and quiz question 4)",
+    "what": "The text says that a demo shows no spread on some runs and that the real chip sometimes shows spread. It gives no way to estimate how often, so I could only guess the 'in a few' answer for question 4."
    }
   ],
   "undefined_terms": [
-   "std::chrono literals such as 250ms and 1s, and 'using namespace std::chrono_literals' (used in tutorial and sample before any explanation)",
-   "NTP (named in lesson 8 as a service, explained only as a later module)"
+   "EINTR (used in CpuTempSensor::read, the retry loop, never explained)",
+   "ssize_t (return type of read() in CpuTempSensor, not explained)",
+   "string_view::remove_suffix (used in my lab code; not taught)"
   ],
   "needed_but_not_taught": [
-   "That std::from_chars accepts a leading minus sign and stops at a trailing newline without an error: used in CpuTempSensor::read, but the lessons only show from_chars for unsigned hex.",
+   "How to handle a 'Permission denied' on /dev/gpiochip0: the lessons only cover the I2C permission case; bench.hpp goes to the real GPIO path as soon as the device file exists, even if it is not readable.",
    "withheld: about the hidden task",
-   "withheld: about the hidden task"
+   "How to run SAN=1 ./check.sh 05 on the Pi: lab.md asks for it, lesson 1 says AddressSanitizer cannot start on the Pi 4B, and check.sh mentions Valgrind instead. I did not run it."
   ],
   "errors_found": [
-   "None that I could confirm. I could not run the 'Expected on the Pi' outputs (no I2C device here), so I did not check them against real hardware.",
-   "Lab check passed on the first run; no discrepancy between lab.md's expected output and check.sh."
+   "First run of 'BUILD_ROOT=$PWD/../build-lab ./check.sh 05' in this session printed nothing and exited with status 255. Its build.log stops in the middle of the build, before any test ran. The same command then worked twice (22/22), so I could not find a reproducible cause.",
+   "Running 'lab_thermo regs' without NK_SIM on a machine where /dev/gpiochip0 exists but is not readable gives 'open /dev/gpiochip0: Permission denied' and exit code 1. Lesson 9 describes only the case where the device is missing and the bench falls back to simulated parts."
   ],
-  "hardest_step": "The lab TODO 6 (LinuxI2cBus::transfer): knowing that errno must be read right after the ioctl, mapping EREMOTEIO to ENXIO, and setting EIO myself for a short count, without any other call in between."
+  "hardest_step": "withheld: about the hidden task",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "8ad110adc1164a6d82466f4bfe0feeca",
-  "pack": "sha256:0464457b79add5ad592faf3c28952cea9366dad9088123093346fbc96b769640",
-  "source": "sha256:88eab5ecd457eb9ac2d94bb605af6abe7b809360a5be1e4f92a62e7bcb7de86e",
-  "revision": "e26a95da262ddbc7370c2430aac5be587692a1b9",
-  "graded": "2026-12-30T23:31:55-05:00",
+  "pack_id": "39946474843b4a56b73b9d17c29e8030",
+  "pack": "sha256:151f27f8c313f8d5900ae0a16ded7e5bd1761cdc94d81f51a9c589b15bef9ba2",
+  "source": "sha256:db3742a429afcf62f30efbae4a18ae412b910924f7cf8503219a54483bef9410",
+  "revision": "68ef89284f579b7c31bb4aa111db7d46e995f3eb",
+  "graded": "2026-12-31T20:38:22-05:00",
   "handed_in": [
    "quiz",
    "task",

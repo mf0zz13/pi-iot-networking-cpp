@@ -80,9 +80,10 @@ class CpuTempSensor : public Sensor {
     ssize_t size = ::read(fd.get(), text, sizeof text);
     while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
     if (size < 0) throw_errno(what);
-    // TODO 4: `text` now holds `size` characters, and no '\0' after them. Turn them into a whole
-    // number. If there is none, throw a ParseError. Return a Reading with the metric
-    // "cpu_temperature", the unit "C", and the value in degrees, not thousandths.
+    // TODO 4: `text` now holds `size` characters, and no '\0' after them. Apart from one newline
+    // at the end, all of them together must be one whole number. If not, throw a ParseError.
+    // Return a Reading with the metric "cpu_temperature", the unit "C", and the value in degrees,
+    // not thousandths.
     throw std::logic_error("TODO 4: CpuTempSensor::read");
   }
 

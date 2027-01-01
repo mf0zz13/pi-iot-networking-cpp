@@ -163,26 +163,30 @@ Three lines, and none of them knows whether the bus is real. The constant gives 
     ssize_t size = ::read(fd.get(), text, sizeof text);
     while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
     if (size < 0) throw_errno(what);
+    const char* end = text + size;
+    if (size > 0 && end[-1] == '\n') --end;   // the kernel ends its text with a newline
     int millidegrees = 0;
-    if (std::from_chars(text, text + size, millidegrees).ec != std::errc{}) {
-      throw ParseError(path_ + " does not contain a number");
+    const auto result = std::from_chars(text, end, millidegrees);
+    if (result.ec != std::errc{} || result.ptr != end) {   // without `ptr`, "48.212" counts as 48
+      throw ParseError(path_ + ": not a whole number");
     }
     return {"cpu_temperature", millidegrees / 1000.0, "C", unix_ms_now()};
   }
 ```
 
-Your part begins at `millidegrees`. `from_chars` stops at the newline by itself. If `size` is 0, the range is empty, and that counts as "no number".
+Your part begins at `end`. The newline comes off first. Then there are two questions, the same as for `cputemp` in module 01: was there a number (`ec`), and did it go up to the end (`ptr`)? If `size` is 0, the range is empty, and `ec` says "no number".
 
 `text + size` is the end of what was *read*. Behind it lie characters that nobody has set.
 
-**A wrong version people write:** `text + 32`, "the end of the buffer". With a newline at the end of the text it works by luck. The test leaves the newline out, and fills the rest of the buffer with sevens: `the text '21500' gave a ParseError, expected 21.5. Where does your number end?`
+**A wrong version people write:** `from_chars(text, text + 32, …)`, up to "the end of the buffer". With a newline at the end of the text it works by luck. The test leaves the newline out, and fills the rest of the buffer with sevens: `the text '21500' gave a ParseError, expected 21.5. Where does your number end?`
 
 | Wrong version | What the test says |
 |---|---|
 | `millidegrees / 1000` | `r.value was 48, expected 48.312`, and the compiler warns too |
-| `ec` ignored | `expected cpu_reading("hot\n") to throw nk::ParseError` |
+| `ptr` ignored | `expected cpu_reading("48.212\n") to throw nk::ParseError` |
+| `ec` and `ptr` ignored | `expected cpu_reading("hot\n") to throw nk::ParseError` |
 
-Without the look at `ec`, the text `hot` leaves `millidegrees` at 0, and the sensor reports a processor at freezing point.
+Without the look at `ptr`, `48.212` counts as a clean 48, and the sensor reports 0.048 °C. Without both, the text `hot` leaves `millidegrees` at 0, and the processor is at freezing point.
 
 ## TODO 5: a wave that you can predict
 
@@ -274,7 +278,7 @@ Then `Bytes result(n)` makes the room. The kernel gets a bare pointer and a leng
 
 ```text
   FAIL  TODO 6+7: a read is one transaction: write the register number, then read
-        test_i2c_sensor.cpp:319: number_of_transactions was 2, expected 1
+        test_i2c_sensor.cpp:321: number_of_transactions was 2, expected 1
 ```
 
 This one is mean, because it *works* on your bench. It fails on the day when a second program asks the same chip at the same moment (lesson 6). The test can't wait for that day, so it counts transactions.

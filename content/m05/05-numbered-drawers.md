@@ -161,7 +161,10 @@ int main(int argc, char** argv) {
 
 ## Run it
 
+If you took a wire out at the end of lesson 4, you have logged in again since, and the first line takes you back:
+
 ```text
+pi@sentinel:~ $ cd ~/course/code
 pi@sentinel:~/course/code $ ./build/m05/drawers
 name 1, read                60 a0
 read again, naming nothing  60 a0

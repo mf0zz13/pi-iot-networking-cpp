@@ -126,7 +126,21 @@ The processor warms the board and the air around it, and the sensor measures its
 
 Two quick tests, before the sensor says its first word.
 
-**Is the old circuit still right?** `./build/m03/led_walk` lights red, yellow and green, one after the other. If one stays dark, a wire came loose. Go back to the table in module 03, lesson 3.
+**Is the old circuit still right?** Since the login in step 5 you are in your home folder, so go to the course folder first:
+
+```text
+pi@sentinel:~ $ cd ~/course/code
+pi@sentinel:~/course/code $ ./build/m03/led_walk
+```
+
+`led_walk` lights red, yellow and green, one after the other. If the shell says `No such file or directory`, no wire is to blame: the program of module 03 isn't built any more. Build it again, and repeat the test:
+
+```text
+pi@sentinel:~/course/code $ cmake -S m03-gpio -B build/m03
+pi@sentinel:~/course/code $ cmake --build build/m03 --target led_walk
+```
+
+If one LED stays dark, a wire probably came loose. Look for it with "Nothing lights up" in module 03, lesson 3, and leave the sensor's four wires in. The search ends with step 6 of that lesson, the check before the power, and there **one point is out of date**: it wants pin 1 empty, and no wire but the five old ones. In its place, take the list in step 4 above, with all nine wires. The rest of step 6 still holds.
 
 **Does the bus rest?** In lesson 1 both wires were `hi` with nothing connected. They still should be. Expected on the Pi, if I2C is not switched on yet:
 

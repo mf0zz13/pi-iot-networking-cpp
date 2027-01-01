@@ -79,9 +79,12 @@ class CpuTempSensor : public Sensor {
     ssize_t size = ::read(fd.get(), text, sizeof text);
     while (size < 0 && errno == EINTR) size = ::read(fd.get(), text, sizeof text);
     if (size < 0) throw_errno(what);
+    const char* end = text + size;
+    if (size > 0 && end[-1] == '\n') --end;   // the kernel ends its text with a newline
     int millidegrees = 0;
-    if (std::from_chars(text, text + size, millidegrees).ec != std::errc{}) {
-      throw ParseError(path_ + " does not contain a number");
+    const auto result = std::from_chars(text, end, millidegrees);
+    if (result.ec != std::errc{} || result.ptr != end) {   // without `ptr`, "48.212" counts as 48
+      throw ParseError(path_ + ": not a whole number");
     }
     return {"cpu_temperature", millidegrees / 1000.0, "C", unix_ms_now()};
   }

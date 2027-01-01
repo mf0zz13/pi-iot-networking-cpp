@@ -2,10 +2,12 @@
  "facts": [
   "bench.py facts, 2026-12-30: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
   "/dev/gpiochip0, 1 and 4, /dev/i2c-1, 20 and 21 exist (so I2C is switched on there); the user is in the groups gpio and i2c; 25.8 C, throttled=0x0",
-  "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
+  "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests",
+  "bench.py facts, 2026-12-31: board, system, compiler, cmake, OpenSSL, devices and groups as on 2026-12-30; 25.3 C, throttled=0x0"
  ],
  "confirmed": [
-  "bench.py test 05 at 258ab9d with NK_SIM=1 (pretend hardware), reference solution: plain passed (49 s), memory checkers passed (66 s)",
+  "bench.py test 05 at 68ef892 with NK_SIM=1 (pretend hardware), reference solution, with the CPU sensor that refuses 48.212: plain passed (49 s), memory checkers passed (67 s)",
+  "The entries below are from 2026-12-30, at 258ab9d, and were NOT repeated on 2026-12-31",
   "Datasheet, a document check and no measurement: TI SBOS397I (June 2024), downloaded today from ti.com/lit/ds/symlink/tmp102.pdf. Agrees with the module: supply 1.4 to 3.6 V (nominal 3.3, absolute maximum 4), addresses 0x48 to 0x4b by ADD0, configuration after power-up 60 a0, R1/R0 and AL read-only, rates 0.25/1/4/8 Hz with 4 as default, THIGH 80 C and TLOW 75 C, error 0.5 C typical and 2 C at most from -25 to 85 C, temperature reads 0 C until the first conversion",
   "The datasheet's own Table 6-1 prints the 2 C limit as '25 C to 85 C'; its front page and section 5.5 say -25 C to 85 C, and the module follows those",
   "05-W09 stays 'waiting' although the document half was done today: the register takes no pass while the bench is unwired. The chip's own power-up values are 05-W10 and 05-W21",
@@ -17,9 +19,9 @@
  "changed": [],
  "module": "05",
  "by": "course-checker",
- "when": "2026-12-30T23:39:39-05:00",
- "source": "sha256:88eab5ecd457eb9ac2d94bb605af6abe7b809360a5be1e4f92a62e7bcb7de86e",
- "revision": "258ab9d7b22584628268106b7e032cb7b8e2e6b7",
+ "when": "2026-12-31T20:38:30-05:00",
+ "source": "sha256:db3742a429afcf62f30efbae4a18ae412b910924f7cf8503219a54483bef9410",
+ "revision": "68ef89284f579b7c31bb4aa111db7d46e995f3eb",
  "verdict": "wired checks deferred",
  "not_checked": [
   "05-W01: Lesson 1: on the bench Pi, before the sensor is wired, 'pinctrl get 2,3' shows 'hi' for both. With I2C switched on: 'a0' in place of 'ip', and the names SDA1 and SCL1",
