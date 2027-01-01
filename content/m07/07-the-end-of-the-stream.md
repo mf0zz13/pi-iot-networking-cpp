@@ -139,19 +139,20 @@ Window B now says:
 cut off after 0 bytes: Connection reset by peer
 ```
 
-`nc` still had unread bytes when it died. Then the kernel doesn't say goodbye. It cuts the line. Your `recv` returns -1, and `errno` is `ECONNRESET`.
+This time the kernel didn't say goodbye. It cut the line. Your `recv` returns -1, and `errno` is `ECONNRESET`. Each of two reasons is enough for that, and in this run you had both:
 
-How much of your question had been read? In this run nothing, but we know that only because we had paused `nc`. The error itself doesn't say. In another test the other program read one single byte of the question before it ended, and `collect` printed the very same line. (The "0 bytes" in it counts the answer, not the question.) So after `ECONNRESET` the other program may have acted on a part of what you sent, or on none of it.
+- **`nc` had never taken your call.** It was paused before you called, and only its kernel had answered. The kernel cuts such a call in any case, even if you have sent nothing. Taking a call is a step of its own, and you program it in module 08.
+- **Your question was unread.** We tested that alone, with a program that had taken the call. It read one single byte of the question before it ended, and `collect` printed the very same line. (The "0 bytes" in it counts the answer, not the question.) When it had read the whole question, `collect` got its 0.
 
-Is `kill -9` to blame, because it is so rough? No. We ended a paused `nc` with the signal of Ctrl-C as well, and `collect` printed the same line. (Ctrl-C itself doesn't reach a paused program. We typed `kill -INT %2` and then `fg`, because the signal works only when `nc` wakes up.) **How a program is ended makes no difference here. What counts is whether it leaves something unread.**
+The error itself doesn't say how much was read. So after `ECONNRESET` the other program may have acted on a part of what you sent, or on none of it.
 
-There is one more case: a call that the program has never taken, because it was paused before you called. The kernel cuts such a call in any case, even if you have sent nothing. Taking a call is a step of its own, and you program it in module 08.
+Is `kill -9` to blame, because it is so rough? No. We repeated both tests with the signal of Ctrl-C, and `collect` printed the same lines. (Ctrl-C itself doesn't reach a paused program. For `nc` we typed `kill -INT %2` and then `fg`, because the signal works only when `nc` wakes up.) **How a program is ended makes no difference here. Once it has taken your call, what counts is whether it leaves something unread.**
 
 | The other program | Your `recv` | Say to yourself |
 |---|---|---|
 | hangs up after its last byte | 0 | the end |
 | is killed in mid-sentence, and has read everything | 0 | the end, perhaps too early |
-| ends, and has left something unread | -1, `ECONNRESET` | broken off |
+| ends, and has left something unread, or has never taken your call | -1, `ECONNRESET` | broken off |
 | loses its power or its cable | *waits* | lesson 8 |
 
 The last row is the hardest one. Even if the whole message had arrived before the cable came out, your program would go on waiting. Nobody has told it that this was the end.

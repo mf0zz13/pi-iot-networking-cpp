@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-`nc` shall take the call, but not read. So start it in window A, and pause it at once with Ctrl-Z. `wc -c` will count what arrives in the end:
+Your call shall get through, but `nc` shall not read. So start it in window A, and pause it at once with Ctrl-Z. `wc -c` will count what arrives in the end:
 
 ```text
 $ nc -l 9000 | wc -c

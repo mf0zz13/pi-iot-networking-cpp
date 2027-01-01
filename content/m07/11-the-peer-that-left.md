@@ -112,7 +112,7 @@ In both runs `nc` had read everything before it ended. That isn't always so. We 
 | ends, and leaves something unread | `ECONNRESET` | `EPIPE` |
 | only stops sending, and goes on reading | succeeds, and the line arrives | the same again |
 
-You know the second row from lesson 7. To see it here, start `nc -l 9000`, and pause it with Ctrl-Z **before** you start `gone`. The kernel still accepts the lines for `nc`, but `nc` reads none of them. After line 4 we ended `nc` with `kill -9`. Look up its job number first, as in lesson 7:
+You know the second row from lesson 7. To see it here, start `nc -l 9000` and then `gone`, and press Ctrl-Z in window A after line 2. So `nc` has taken the call and read two lines. The kernel still accepts the next ones for `nc`, but `nc` doesn't read them. After line 4 we ended `nc` with `kill -9`. Look up its job number first, as in lesson 7:
 
 ```text
 pi@sentinel:~/course/code $ ./build/m07/gone 127.0.0.1 9000 error
