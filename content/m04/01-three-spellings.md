@@ -192,6 +192,8 @@ decimal   hex    binary
 
 > **Pi 4B limit:** The board has no display, but three LEDs show a number from 0 to 7. All three together take about 11 mA from the pins, well below the limit of 50. So the value 7 is as safe as the value 1.
 
+**No board in front of you?** Skip the `gpioset` steps here and in lessons 2 and 3. `gpioset` switches real pins, and `NK_SIM=1` doesn't change that. Write down which LEDs would be on. Step 3 of the tutorial counts from 0 to 7 in simulation, and there you can check your answers.
+
 > **On the bench:** Show 5 on the LEDs without a program of your own. `gpioset` takes several pins at once: `gpioset -c gpiochip0 17=1 27=0 22=1`. Red and green light up, 4 + 1. Press Ctrl-C, and do the same for 3 and 6. At the end, switch all three off: `gpioset -c gpiochip0 -t 0 17=0 27=0 22=0`.
 
 ## Check yourself

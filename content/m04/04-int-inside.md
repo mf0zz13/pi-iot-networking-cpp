@@ -154,12 +154,14 @@ pi@sentinel:~/course/code $ mkdir -p ~/bench
 pi@sentinel:~/course/code $ g++ -std=c++20 -g -fsanitize=undefined \
     m04-bytes/demos/int_inside.cpp -o ~/bench/int_inside
 pi@sentinel:~/course/code $ ~/bench/int_inside 32
+status has 1 byte, ~status has 4
+…
 m04-bytes/demos/int_inside.cpp:37:75: runtime error: shift
   exponent 32 is too large for 32-bit type 'unsigned int'
-…
+1u << 32 is 1
 ```
 
-(The message is wrapped here, and the normal output follows it.) `SAN=1 ./check.sh 04` runs your lab with this check.
+(Shortened, and the message is wrapped. It appears when the program reaches that shift, just before the last line.) `SAN=1 ./check.sh 04` runs your lab with this check.
 
 > **Common mistake:** Curing these with casts everywhere, until the compiler is quiet. Two casts are enough, and each has its place. Widen **before** you shift up. Cast back to `std::uint8_t` **when you store** a byte.
 

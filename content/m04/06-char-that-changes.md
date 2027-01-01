@@ -120,7 +120,7 @@ The rule for the whole course is short: **bytes that are numbers live in `std::u
 
 Use `-fsigned-char` to understand the problem, not to cure it. A program that is only right with a certain switch is wrong as soon as somebody else builds it.
 
-> **On the bench:** If you have a Linux PC, copy `char_sign.cpp` to it, compile it there without any switch, and compare. This is the first program of the course that is *supposed* to give another answer there.
+> **On the bench:** In module 02, `maybe_number` kept the byte 200 in a `char` and printed 200. A PC, you read there, would normally print -56. This time you can compare the machines yourself, if you have a Linux PC with an Intel or AMD processor. Type these three lines on the PC: `scp pi@sentinel.local:course/code/m04-bytes/demos/char_sign.cpp .` copies the file from your Pi over SSH, into the folder you are in. `g++ -std=c++20 char_sign.cpp -o char_sign` compiles it without any switch. `./char_sign` runs it.
 
 ## Check yourself
 
