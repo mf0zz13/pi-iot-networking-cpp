@@ -14,7 +14,8 @@
     "Exercised the bash /dev/tcp disconnect: fragile exited on reset, sturdy dropped visitor 2 and echoed hello to visitor 3. Timed who_hangs_up, inspected TIME-WAIT with ss, ran restart and rebuilt visitor_book without the option in scratch: even the restored version initially got Address already in use. With both servers opting in, restart worked; parallel duplicate did not.",
     "Observed LISTEN 1 64, ESTAB 3 0 and ESTAB 0 0 while knock waited. The five-second runs answered after 4935 and 14731 ms; quiz 7's B and C got their lines at 12.03 and 17.04 seconds. Compiled the tutorial cumulatively from the printed C++ for steps 1–5. Ran invalid arguments, greetings, reset, timeout, LEDs, polite and combined requests and step 6 locally; the second greeting waited 10.05 seconds. Button checked in source only.",
     "Exercised the solution with nc, including case/error priority, status across clients, quit with trailing input, EOF mid-command, LF and CRLF limits, IPv6 and bad resolution. The waiting green command ran after 30.99 seconds. With ten silent clients and a five-second limit, knock reported 'answered after 50886 ms'.",
-    "Ran visuals.py check 08 twice. Opened 360 px light and dark starts and all recorded steps across the runs. Also captured and inspected every settled step of every choice at 360 and 1100 px with Playwright, read the scripts and compared the lesson text. All five say Simulation. Restored qa/visuals/m08.json as required; the committed pass is not a fresh all-green browser run."
+    "Ran visuals.py check 08 twice. Opened 360 px light and dark starts and all recorded steps across the runs. Also captured and inspected every settled step of every choice at 360 and 1100 px with Playwright, read the scripts and compared the lesson text. All five say Simulation. Restored qa/visuals/m08.json as required; the committed pass is not a fresh all-green browser run.",
+    "Card t_0b902ca2, checker, revision 1ddcb77. Questions 6, 8, 11 and 12 were up for replacement after Luna missed them; the writer replaced 6, 8 and 12 and kept 11 (with the tutorial's wording about the button corrected). Own runs (loopback, pretend hardware, tmp/t_0b90): the situation behind each of the four has the one outcome that its key names, with the opposite order as control for 6 and 8. Q6: one right option; rests on lesson 4; one step; the other three are real mistakes (what this visitor needs, what is left, unchanged). A reader who knows accept's length argument from elsewhere can answer it. Q8: one right option; rests on lesson 8; two options say it works and two say it is refused, each with a reason, and the usual belief that a restart needs the option leads to a wrong one. A reader who knows TCP well can answer it without the module, as the writer said; no one-step form of the idea avoids that. Q11: one right option; rests on the tutorial's own code and step 5; kept rightly. The corrected sentences say what the code does and copy no option. Q12: one right option; rests on step 5; one step. Easier to guess than the old one: a reader who reasons that a visit has to end before it can count as good can get it without the module. Accepted: the blind limit is on the total. None of the four gives another question away; every explanation names its lesson. Lessons 4 and 11 are shorter; the new table in lesson 4 was measured again (128 to 16, then room 16 for 28: read as '::'). Build gate with the Valgrind variables: passed."
   ],
   "findings": [
     {
@@ -621,6 +622,14 @@
       "status": "closed",
       "closed_by": "course-checker",
       "closure_evidence": "All three students took pack 0d1d057de658, made from the final text. Before any quiz was opened, trial.py 08 said 'counts: read everything, lab handed in' for luna (second run, card t_7d2e58bc) and haiku. box.py grade 08, run once, 1 January 2027 17:00: blind 4/12, luna 8/12 (wrong 6, 8, 11, 12), haiku 12/12; both labs passed; new task passed by haiku only. evidence.py 08: blind, luna and haiku current. This closes the claim that the records were about an older text; Luna's score misses the required 10 and is reported on the card t_2e0e4bb6."
+    },
+    {
+      "id": "08-46",
+      "severity": "major",
+      "where": "qa/students/m08-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "python3 hermes/scripts/evidence.py 08 at 1ddcb77: blind, luna and haiku 'stale: made from ffe254a446; what students get has changed since'.",
+      "status": "open"
     }
   ]
 }
