@@ -225,6 +225,7 @@ Your reading doesn't arrive. In which order do you look, and with which command?
 | Do I know a router? | `ip route`, or the yellow LED | 8 |
 | Does the router answer? | `ping` its address | 3, 8 |
 | Does the far machine answer? | `ping` its address | 8 |
-| Does a program listen there? | `nc -v ADDRESS PORT` from here, `ss -tln` over there | 10 |
+| Does a program listen there, with TCP? | `nc -v ADDRESS PORT` from here, `ss -tln` over there | 10 |
+| Does a program wait there, with UDP? | `ss -uln` over there. Then send it something you know, and see whether it arrives: a send without an error proves nothing | 11 |
 
-If all six are fine, record with `tcpdump`, and look at what really travels. From module 07 on, the program at the other end of `nc` is your own.
+If all of this is fine, record with `tcpdump`, and look at what really travels. From module 07 on, the program at the other end of `nc` is your own.

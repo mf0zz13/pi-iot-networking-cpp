@@ -77,7 +77,7 @@ This is the whole recording:
 IP 192.168.1.50.33703 > 192.168.1.50.9000: UDP, length 11
 ```
 
-One frame, and the listener prints `temp=21.50`. Now stop the listener with Ctrl-C, and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP.
+One frame, and the listener prints `temp=21.50`. Now stop the listener with Ctrl-C, and send again. `nc` says nothing, and ends with exit code 0, "all went well". Nobody has received the reading, and nobody told the sender. That is UDP. So ask on the receiving machine whether somebody waits: `ss -uln`, with `-u` for UDP. `ss -tln` and a knock with `nc -v` ask only about TCP.
 
 And if a frame gets lost on the way? In the practice network the Pi sent to the laptop, and we let the frame with the reading disappear once. UDP: one frame, exit code 0, and the laptop had nothing. TCP: no "got it" came back, so the Pi sent the reading a second time after 0.2 seconds, by itself. The laptop got it, and nobody had to do anything. Nine frames in place of eight. (We kept the input of `nc` open for two more seconds, so that the goodbye came after the repair.)
 
@@ -94,7 +94,7 @@ text: Two lanes stand side by side, TCP and UDP. In both the Pi sends temp=21.50
   The picture is a simulation, with the frames and sizes of our recordings.
 ```
 
-> **Common mistake:** Leaving `nc -u -l` running, and sending twice. The second reading doesn't show up. The listening `nc` ties itself to its first sender, address *and* port, and every new `nc` sends from a new port. The recording shows both datagrams, so the network is fine. Start the listener again before each test. In module 10 you write one that hears everybody.
+> **Common mistake:** Leaving `nc -u -l` running, and sending twice. The second reading doesn't show up. The listening `nc` ties itself to its first sender, address *and* port, and every new `nc` sends from a new port. (From then on `ss -uln` doesn't list it any more.) The recording shows both datagrams, so the network is fine. Start the listener again before each test. In module 10 you write one that hears everybody.
 
 ## See it in C++
 
@@ -169,7 +169,7 @@ UDP is the cheapest. For a command that must not get lost, it is the wrong place
 
 ## See it in a window: Wireshark
 
-tcpdump can write frames to a file, and **Wireshark**, a free program for your computer, shows them with every layer unfolded. You need the three SSH windows from the phone call once more. In the second one, make an empty file with a name that nobody uses yet, and record into it:
+tcpdump can write frames to a file, and **Wireshark**, a free program for your laptop, shows them with every layer unfolded. (Without a laptop, read on at the limit below: `peel_frame` has shown you the same envelopes.) You need the three SSH windows from the phone call once more. In the second one, make an empty file with a name that nobody uses yet, and record into it:
 
 ```text
 $ file=$(mktemp /tmp/reading-XXXXXX.pcap); echo "$file"
@@ -189,17 +189,17 @@ $ nc -l 9000
 $ echo temp=21.50 | nc -N 192.168.1.50 9000
 ```
 
-When the listener has printed the reading, wait two more seconds, and stop the recording with Ctrl-C. tcpdump gets the frames in batches: we stopped it after half a second once, and it had saved nothing. It should say `8 packets captured`, or about that. Then fetch the file from your computer, with the name that `echo` showed you:
+When the listener has printed the reading, wait two more seconds, and stop the recording with Ctrl-C. tcpdump gets the frames in batches: we stopped it after half a second once, and it had saved nothing. It should say `8 packets captured`, or about that. Then fetch the file. This command runs on the laptop, with the name that `echo` showed you and the address that you log in with. The point at the end means "into this folder":
 
 ```text
-scp pi@sentinel.local:/tmp/reading-jlkILe.pcap .
+laptop $ scp pi@sentinel.local:/tmp/reading-jlkILe.pcap .
 ```
 
 Open it, and look for the line with `Len=11`. That counts your data. (The column `Length` shows 77 there, the whole frame with its envelopes.) Click on it. There are the envelopes from lesson 1, and in them `temp=21.50`, readable for everybody. Whoever sits on the way can read it just like you. Module 16 puts an end to that.
 
 > **Pi 4B limit:** A recording writes to the microSD card, and a busy network fills it quickly. Record to `/tmp`, use a filter such as `port 9000`, and stop as soon as you have what you need.
 
-> **On the bench:** Send a real reading to your laptop. On the laptop run `nc -l 9000` (Linux, macOS), on the Pi `cat /sys/class/thermal/thermal_zone0/temp | nc -N LAPTOP-ADDRESS 9000`. If it hangs, the laptop's firewall is the third row of the table in lesson 10. On Windows, wait for module 07: there a program of your own does the sending.
+> **On the bench:** Send a real reading to your laptop. On the laptop run `nc -l 9000` (on Windows `ncat -l 9000`), on the Pi `cat /sys/class/thermal/thermal_zone0/temp | nc -N LAPTOP-ADDRESS 9000`. If it fails or hangs, go through the four points of lesson 10. **No laptop?** Listen in a second SSH window, and send to `127.0.0.1`.
 
 ## Check yourself
 

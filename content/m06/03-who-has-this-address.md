@@ -42,13 +42,37 @@ text: The Pi, 192.168.1.50, is joined by a switch to a laptop (192.168.1.23), a 
   The picture is a simulation. The four frames with .23 are the ones of the recording below.
 ```
 
+## Two machines, two kinds of window
+
+From here on your laptop is more than the place where you type. It is the second machine. This module and the later ones use these words:
+
+| The text says | It means |
+|---|---|
+| SSH window | a terminal that is logged in to the Pi, with the prompt `pi@sentinel`. If the text names no machine, it means this one. In each new one, type `cd ~/course/code` first, unless the text names another folder |
+| on the laptop, or `laptop $` | a terminal of the laptop itself, **not** logged in to the Pi. On Windows that is PowerShell |
+| `PI-ADDRESS`, `LAPTOP-ADDRESS`, `ROUTER-ADDRESS` | your own three addresses, from the next table |
+| `192.168.1.50`, `.23` and `.1` | the same three machines in our practice network. Put your own addresses in their place |
+| `pi@sentinel.local` | the way you log in. If you do that by address (module 01), write `pi@PI-ADDRESS` |
+
+Ask each machine for its own address. In an SSH window, `ip -br addr` shows the Pi's, never the laptop's:
+
+| Address | Ask where | Command |
+|---|---|---|
+| `PI-ADDRESS` | SSH window | `ip -br addr`, in the line of `eth0`, or `wlan0` on Wi-Fi |
+| `ROUTER-ADDRESS` | SSH window | `ip route`: the number behind `default via` |
+| `LAPTOP-ADDRESS` | on the laptop | Linux: `ip -br addr`. macOS: `ipconfig getifaddr en0`, or `en1` if that prints nothing. Windows: `ipconfig`, the line with "IPv4" |
+
+Leave out a `/24` or the like at the end; lesson 6 explains it. If the laptop shows several addresses, the right one nearly always begins with the same numbers as the Pi's. Write the three down, and look again if one stops working: they can change (lesson 9).
+
+**No laptop that can join in?** Then the text says what to do with the Pi alone. Two SSH windows can play both sides of a conversation, but they can't show you what happens between two machines.
+
 ## Watch it
 
 Two tools show it. **ping** sends a small "are you there?" and measures how long the echo takes. **tcpdump** prints the frames that pass an interface.
 
 > **Safety:** Record and probe only your own machines, in your own network. At work, at school or in a café the traffic belongs to others, and recording it may be against the law.
 
-Open two SSH windows. In the first one, start the recording. It needs `sudo`, because it sees the traffic of all programs:
+Open two SSH windows, and go to `~/course/code` in both. In the first one, start the recording. It needs `sudo`, because it sees the traffic of all programs:
 
 ```text
 $ sudo tcpdump -e -n -t -i eth0 arp or icmp
@@ -62,7 +86,7 @@ $ sudo tcpdump -e -n -t -i eth0 arp or icmp
 | `-i eth0` | this interface; on Wi-Fi write `wlan0` |
 | `arp or icmp` | only ARP and ICMP. ICMP carries the echoes of ping, and also error messages between machines |
 
-In the second window, ping your laptop once, with its own address. In the practice network:
+In the second window, ping your laptop once: `ping -c 1 LAPTOP-ADDRESS`. In the practice network:
 
 ```text
 $ ping -c 1 192.168.1.23
@@ -85,7 +109,7 @@ a4:c3:f0:5d:88:21 > dc:a6:32:4b:07:1e, ethertype IPv4 ...
 
 The question goes to everybody. The answer comes to the Pi alone. Only then can the ping travel. Stop tcpdump with Ctrl-C.
 
-If you see no ARP lines, the Pi had the answer already. If the laptop doesn't answer the ping, its firewall may ignore pings; then ping your router.
+If you see no ARP lines, the Pi had the answer already. If the laptop doesn't answer the ping, its firewall may ignore pings. Then ping `ROUTER-ADDRESS`, also if you have no laptop. (Don't take `127.0.0.1`: the Pi reaches itself without asking the room.)
 
 ## See it in C++
 

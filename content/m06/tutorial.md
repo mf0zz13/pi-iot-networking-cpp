@@ -14,7 +14,7 @@ You need the breadboard from module 03, with nothing new to wire, and no `sudo`:
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, button on GPIO23 (pin 16), ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first. A *network* cable you may pull while the Pi is running.
 
-**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./link_lights eth0 3`. The LEDs then become lines such as `[red] ON`. The outputs below were made that way, in the practice network.
+**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./link_lights eth0 3`. The LEDs then become lines such as `[red] ON`. Nobody can press a simulated button, so always give a number of seconds, as here. The outputs below were made that way, in the practice network.
 
 **Is your Pi on Wi-Fi?** Then take `wlan0` wherever you read `eth0`, in steps 1 to 5. In step 6 a table says which interface to watch. How you reach the Pi is one question, and which interface the LEDs show is another.
 
@@ -149,7 +149,7 @@ router: no
 
 **Why.** The loopback always has a link, to itself, and never a router. That makes it a good test case that you can have at any time.
 
-`name == interface` is there because a Pi with cable *and* Wi-Fi has two default routes. Without it, the program would report a router for `eth0` when only `wlan0` has one. `everything_else` looks at the destination and the mask, because `0.0.0.0` with another mask is only a part of the world. And the flags are tested with `&`, not with `==`, because other switches may be on as well.
+`name == interface` is there because a Pi with cable *and* Wi-Fi has two default routes. Without it, the program would report a router for `eth0` when only `wlan0` has one. `everything_else` looks at the destination and the mask, because `0.0.0.0` with another mask is only a part of the world. And the flags are tested with `&`, not with `==`, because other switches may be on as well. `value_or(0)` gives the number in the `std::optional` if there is one, and 0 if it is empty. So nonsense in this column counts as "no gateway".
 
 ## Step 4: Two answers, one state
 
@@ -330,7 +330,9 @@ Then on the breadboard, without a limit: `./link_lights eth0`. Green lights up. 
 
 ## Step 6: Break it
 
-**Goal.** See all three colours. Choose the row that fits:
+**Goal.** See all three colours. Choose the row that fits. End each run with the button before you start the next one, because a pin has only one owner.
+
+**Without a breadboard**, write `NK_SIM=1 ./link_lights eth0 60` where the table has `./link_lights eth0`. It ends by itself after 60 seconds, and that leaves time for the cable and for the way back. In the last row, put `NK_SIM=1` in front of each run.
 
 | Your setup | Do this | Expected on the Pi |
 |---|---|---|
@@ -362,9 +364,9 @@ Yellow stayed for six seconds there. Your times will be others, because that net
 
 The program also looks only once a second. If the route comes back between two looks, red turns into green, and yellow never shows. That is no fault.
 
-**Now pull the cable, and put it back at once.** Expected on the Pi: red for a few seconds, and then green, without yellow. By default NetworkManager waits six seconds before it takes the link for lost. If the signal was back before that, the route never left the table. If you see yellow after all, the signal was probably gone for longer: the time that both sides need to agree on a speed counts too.
+**If you have a cable, pull it once more, and put it back at once.** (On Wi-Fi alone, go on at "Green doesn't mean" below.) Let `link_lights` run again, as in your row of the table. Expected on the Pi: red for a few seconds, and then green, without yellow. By default NetworkManager waits six seconds before it takes the link for lost. If the signal was back before that, the route never left the table. If you see yellow after all, the signal was probably gone for longer: the time that both sides need to agree on a speed counts too.
 
-**Why does the SSH window come back?** It is a TCP conversation. What you typed into the frozen window was never confirmed, so it is sent again, until it arrives. If the pause is too long, or if the Pi gets another address, the conversation is lost, and you log in again.
+**Why does the SSH window come back?** It is a TCP conversation. What you typed into the frozen window was never confirmed, so it is sent again, until it arrives. If the pause is too long, or if the Pi gets another address, the conversation is lost, and you log in again. Then type `cd ~/bench`, and press the button before you start the program anew: the old one may still hold the pins.
 
 Green doesn't mean "the internet works". It means that the Pi knows a router. Whether that one gets through to the world, your LED can answer in module 11.
 
