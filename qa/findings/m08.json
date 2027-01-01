@@ -472,8 +472,10 @@
       "claim": "The printed loop can overrun its end after a signal: recv_some starts again with the limit that was computed before the signal.",
       "evidence": "Compiled the loop as printed, limit 8 s, a line every 3 s: ended after 8025 ms. The same with kill -STOP at 7.5 s and kill -CONT 0.1 s later: 'the visit is over after 9000 ms'. nk/tcp.hpp recv_some repeats recv after EINTR without a new set_io_timeout. The lesson names the restart for the idle limit, not for this loop. No server of the module uses the loop.",
       "suggestion": "One sentence under the loop: after a signal recv_some waits the whole of 'left' again, so the end can be passed by up to that much. No change to netkit.",
-      "status": "fixed",
-      "response": "Reproduced with the printed loop, limit 8 s, a silent visitor, SIGSTOP at 7.5 s and SIGCONT 0.1 s later: ended after 15832 ms. Closed together with P2a-16: the table under the loop in lesson 11 names the signal, says that recv_some starts again with the whole limit, and gives this time. netkit unchanged."
+      "status": "closed",
+      "response": "Reproduced with the printed loop, limit 8 s, a silent visitor, SIGSTOP at 7.5 s and SIGCONT 0.1 s later: ended after 15832 ms. Closed together with P2a-16: the table under the loop in lesson 11 names the signal, says that recv_some starts again with the whole limit, and gives this time. netkit unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "The printed loop, cut out of lesson 11 at 3c6ee7b, with SIGSTOP at 7.5 s and SIGCONT 0.1 s later: ended after 15838 ms. The table under the loop names the signal, the restart with the whole limit and 15.8 s."
     },
     {
       "id": "08-39",
@@ -500,57 +502,76 @@
     {
       "id": "P2a-13",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "from": "Astra, part-2a.json at ecd440a",
       "where": "Module 08 — content/m08/03-the-queue-at-the-door.md:207–209, interpreting a refusal",
       "claim": "The queue answer turns one loopback observation into a rule that rules out the firewall diagnosis taught twice before.",
       "evidence": "content/m08/03-the-queue-at-the-door.md:209 “\"Refused\" comes only if nobody listens there.” Compare content/m06/10-which-program.md:149 “ask for a firewall: one that turned visitors away gave us exactly the same words.” and content/m07/01-your-first-call.md:204 “If it stands there as it should, ask for a firewall. It can send the same answer”.",
       "suggestion": "Keep the result for the full queue in this local experiment. Say that on a LAN an explicit reject can look like a closed port; check the listener and bind address at the destination before concluding it is missing.",
-      "response": "Agreed, read against module 06, lesson 10 (a firewall 'gave us exactly the same words') and module 07, lesson 1. The answer in lesson 3 keeps the result for the full queue (no answer). 'Refused' now usually means that nobody listens at this port and address: look with ss -tln first, then ask for a firewall, with the reference to module 06."
+      "response": "Agreed, read against module 06, lesson 10 (a firewall 'gave us exactly the same words') and module 07, lesson 1. The answer in lesson 3 keeps the result for the full queue (no answer). 'Refused' now usually means that nobody listens at this port and address: look with ss -tln first, then ask for a firewall, with the reference to module 06.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 3c6ee7b, in a private network namespace: nobody listening on 5050 gives 'Connection refused'; a listener on 5051 (ss -tln shows it) behind an nft 'reject with tcp reset' gives the same words; full_house 5060 0 leaves visitors 2 and 3 without any answer. The answer in lesson 3 says exactly these three things and agrees with module 06, lesson 10. No other line of the module claims that a refusal only means a missing listener."
     },
     {
       "id": "P2a-14",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "from": "Astra, part-2a.json at ecd440a",
       "where": "Module 08 — content/m08/04-one-door-many-conversations.md:146, diagnosing the wrong descriptor",
       "claim": "A beginner trying plain send on the listening descriptor can lose the process without ever seeing the promised Broken pipe report.",
       "evidence": "content/m08/04-one-door-many-conversations.md:146 “`send` reports \"Broken pipe\".” But content/m07/11-the-peer-that-left.md:13 “the default reaction to that signal is to end the program. No exception, no message, no destructors.” and content/m07/11-the-peer-that-left.md:19 “With `MSG_NOSIGNAL` there is no signal.” On a local TCP listener with SIGPIPE reset to default, sending one byte with flags 0 gave child status -13 (PIPE); with MSG_NOSIGNAL the error was ‘[Errno 32] Broken pipe’.",
       "suggestion": "Name send_all or send with MSG_NOSIGNAL in the diagnostic and mention that raw send with zero flags may instead kill the process. The demo already uses the wrapper.",
-      "response": "Reproduced (tmp/p2a/door_send.cpp) on a listening socket: plain send, flags 0: 'killed by Broken pipe'; send_all: 'send: Broken pipe'; recv_some: 'Transport endpoint is not connected'. The callout in lesson 4 now names send_all, and says that a plain send without MSG_NOSIGNAL reports nothing and SIGPIPE ends the server (module 07, lesson 11)."
+      "response": "Reproduced (tmp/p2a/door_send.cpp) on a listening socket: plain send, flags 0: 'killed by Broken pipe'; send_all: 'send: Broken pipe'; recv_some: 'Transport endpoint is not connected'. The callout in lesson 4 now names send_all, and says that a plain send without MSG_NOSIGNAL reports nothing and SIGPIPE ends the server (module 07, lesson 11).",
+      "closed_by": "course-checker",
+      "closure_evidence": "Own probe on a listening socket with the course's netkit: recv_some 'Transport endpoint is not connected', send_all 'send: Broken pipe', plain send with flags 0 'killed by Broken pipe'. The callout in lesson 4 says the same."
     },
     {
       "id": "P2a-15",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "from": "Astra, part-2a.json at ecd440a",
       "where": "Module 08 — content/m08/09-restart-at-once.md:153, scope of SO_REUSEADDR",
       "claim": "The all-future-servers rule becomes precisely the wrong habit for the next transport's lab.",
       "evidence": "content/m08/09-restart-at-once.md:153 “after that no server of yours is without it.” Yet content/m10/lab.md:60 “Do not set `SO_REUSEADDR`.” and content/m10/lab-review.md:45 “the option is copied from module 08 out of habit.” Module 10 does explain the difference; the earlier promise is too broad.",
       "suggestion": "Say ‘every TCP listener built with our tcp_listen’ and tie the choice to TCP TIME_WAIT. No change to either lab's socket options.",
-      "response": "Agreed, read against module 10, lesson 1, and its lab ('Do not set SO_REUSEADDR'). Lesson 9 now says: every TCP server that you build with tcp_listen has the option, it is a remedy for TCP's notes only, and in module 10 you leave it out. No socket option changed."
+      "response": "Agreed, read against module 10, lesson 1, and its lab ('Do not set SO_REUSEADDR'). Lesson 9 now says: every TCP server that you build with tcp_listen has the option, it is a remedy for TCP's notes only, and in module 10 you leave it out. No socket option changed.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 9 against module 10 (lab: 'Do not set SO_REUSEADDR'): the rule is now tied to TCP servers built with tcp_listen and names UDP and module 10. Quiz question 2 is unaffected. No socket option changed (diff has content and qa only)."
     },
     {
       "id": "P2a-16",
       "severity": "blocker",
-      "status": "fixed",
+      "status": "closed",
       "from": "Astra, part-2a.json at ecd440a",
       "where": "Module 08 — content/m08/11-a-limit-is-no-cure.md:103–132, 166–177, whole-visit deadline",
       "claim": "The proposed whole-visit deadline does not bound the visit because the 07 helpers can wait again inside a single iteration.",
       "evidence": "content/m08/11-a-limit-is-no-cure.md:105 “a visit may last 8 seconds in all” and content/m08/11-a-limit-is-no-cure.md:124 “nk::send_all(fd, std::span(buffer).first(count));” use the timeout set before receiving. But content/m07/lab.md:56 “sets the limit for both directions” and content/m07/09-interrupted.md:39 “Each new call gets the full time limit again.” With the published loop and netkit, local TCP, a 100000-byte buffer, SO_SNDBUF on the server and SO_RCVBUF on the client requested at 4096, client writing 100000 bytes at 6 s and not reading, I got ‘6001 ms: got 67259 bytes, echo with timeout 2000 ms’ then ‘10032 ms: send: Resource temporarily unavailable’. The overrun is not just millisecond rounding.",
       "suggestion": "Present this as a receive-budget example assuming immediate replies and no interruptions, not a whole-visit guarantee. Explain that a true bound must cover every wait, including partial writes and retries, using the same end time. Contrast the remaining-time loop in 10.04. Keep the lab's per-call idle timeout unchanged.",
-      "response": "Reproduced with the printed loop and netkit (tmp/p2a/visit.cpp, limit 8 s). Chatty visitor, a line every 3 s: 8024 ms. Silent for 6 s, then 100000 bytes and no reading, small kernel buffers, large program buffer: 22232 ms; once more under strace 30624 ms, with three sends of 8.2 s each. So the overrun is larger than in the finding: every send in send_all gets the whole limit again. Lesson 11: the section is now 'A clock against the chatty one' and promises only that the loop waits for lines during the first 8 seconds. Below the loop stands that this is no promise for every visit, with a table of the two causes and our times, and that a real limit needs the time left before every wait (module 10, lesson 4, does it). Check 2, the recap and meta.json say the same. Loop, idle limit of the lab and netkit unchanged. 08-38 is closed by the same passage."
+      "response": "Reproduced with the printed loop and netkit (tmp/p2a/visit.cpp, limit 8 s). Chatty visitor, a line every 3 s: 8024 ms. Silent for 6 s, then 100000 bytes and no reading, small kernel buffers, large program buffer: 22232 ms; once more under strace 30624 ms, with three sends of 8.2 s each. So the overrun is larger than in the finding: every send in send_all gets the whole limit again. Lesson 11: the section is now 'A clock against the chatty one' and promises only that the loop waits for lines during the first 8 seconds. Below the loop stands that this is no promise for every visit, with a table of the two causes and our times, and that a real limit needs the time left before every wait (module 10, lesson 4, does it). Check 2, the recap and meta.json say the same. Loop, idle limit of the lab and netkit unchanged. 08-38 is closed by the same passage.",
+      "closed_by": "course-checker",
+      "closure_evidence": "The loop cut out of lesson 11 and compiled as printed (fresh clone, limit 8 s): chatty visitor 8031 ms, silent 8159 ms, signal at 7.5 s 15838 ms, 100000 bytes after 6 s and no reading, small kernel buffers, 22237 ms 'send: Resource temporarily unavailable'. Section, table, check 2, recap and meta.json no longer promise a limit for the whole visit; lab's idle limit and netkit unchanged. Module 10, lesson 4, and module 07, lesson 9, say what is quoted from them."
     },
     {
       "id": "P2a-17",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "from": "Astra, part-2a.json at ecd440a",
       "where": "Module 08 — content/m08/tutorial.md:387–394 and content/m08/lab.md:159–190, continuing with just the Pi",
       "claim": "The one-machine route offered in 07 disappears when the Pi becomes the server, although the LED conversation and queue experiment still work locally.",
       "evidence": "content/m07/tutorial.md:27 “**No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.” Now content/m08/tutorial.md:391 “On the laptop, in two windows:” and content/m08/lab.md:190 “Stay connected from the laptop and type nothing. Connect from a window on the Pi, and enter `led green on`.” The local roles already exist in content/m08/01-a-name-and-a-door.md:16 “Your server runs in A, and visitors come from B and C.”",
       "suggestion": "Mark the actual tunnel and external reachability comparison as needing a second host. Otherwise keep the server on loopback in A (prefix NK_SIM=1 for no board), run nc 127.0.0.1 5050 in B, then use C for the queued command. Use 5080 for the desk. On the laptop route end the forwarding ssh separately from nc, as in lesson 6.",
-      "response": "Agreed. Ran the Pi-only route on 127.0.0.1 with NK_SIM=1 (tmp/p2a/route.sh): at temp_desk the second visitor got the greeting after 9.2 s, at the finished lab server 'OK green on' came after 29.7 s, both after the silent first one was dropped. Tutorial step 6 and the lab's 'On the bench' now have a way without a laptop (B plays the laptop, C is the second visitor; tunnel and open way left out), and the lab one without a breadboard. Lessons 5 and 6 say in one sentence each what to do without a laptop. The lab says that the tunnel has to be ended in its own window. PI-ADDRESS comes from ip -br addr as in module 06, no longer from hostname -I. Lessons 1 and 8 now say cd ~/course/code for a new window (named in P2a-02)."
+      "response": "Agreed. Ran the Pi-only route on 127.0.0.1 with NK_SIM=1 (tmp/p2a/route.sh): at temp_desk the second visitor got the greeting after 9.2 s, at the finished lab server 'OK green on' came after 29.7 s, both after the silent first one was dropped. Tutorial step 6 and the lab's 'On the bench' now have a way without a laptop (B plays the laptop, C is the second visitor; tunnel and open way left out), and the lab one without a breadboard. Lessons 5 and 6 say in one sentence each what to do without a laptop. The lab says that the tunnel has to be ended in its own window. PI-ADDRESS comes from ip -br addr as in module 06, no longer from hostname -I. Lessons 1 and 8 now say cd ~/course/code for a new window (named in P2a-02).",
+      "closed_by": "course-checker",
+      "closure_evidence": "Fresh home, clone of the course, NK_SIM=1, commands as printed, studio pins untouched. Tutorial step 6 without a laptop (compiled in ~/bench with the printed g++ line): B gets the greeting at once, C after 9.2 s when B is dropped. Lab with the solution built: step 1 in window B gives OK red on / status / temp / ERR unknown command / OK bye; step 3 without a laptop: C gets 'OK green on' after 30.3 s."
+    },
+    {
+      "id": "08-41",
+      "severity": "major",
+      "status": "open",
+      "where": "qa/students/m08-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 08 at 3c6ee7b: blind, luna and haiku are stale, made from 65fd8a0267. Lessons 1, 3, 4, 5, 6, 8, 9, 11, tutorial and lab changed (P2a-13 to P2a-17, 08-38), and nk/sensor.hpp changed with module 05.",
+      "suggestion": "Fill the rooms again and let the three students work again. The text is final: all other findings are closed."
     }
   ]
 }
