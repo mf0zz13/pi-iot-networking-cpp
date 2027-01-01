@@ -10,17 +10,19 @@
   "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the tutorial program link_lights (no lab test includes it). These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
   "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nmcli, ip, ping, ss, nc or tcpdump command; no cable was pulled, no pin or sensor touched. Every nmcli output and cable-pull behaviour in the module is still a prediction",
-  "06-W01 to 06-W16, W19, W20, W22, W25 and W26 need no breadboard part; among them are the nmcli check (W11) and the cable pulls (W19, W20, W22, W25). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
+  "06-W01 to 06-W16, W19, W20, W22, W25 and W26 need no breadboard part; among them are the nmcli check (W11) and the cable pulls (W19, W20, W22, W25). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired",
+  "Card t_6a3852b0: bench.py test 06 at 3701ac7 on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (30 s), memory checkers passed (111 s). Same code fingerprint as the run at 412dfa7; only lesson text changed since. No command of the new text (the laptop knock, the address commands, ss -uln) was run on the bench Pi, no cable was pulled, no pin or sensor touched."
  ],
  "changed": [
   "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date",
-  "No lesson, program or picture was changed. Register only: 06-W23 to 06-W26 added for statements that had no entry (the two Wi-Fi rows of the table in tutorial step 6, a short pull in lesson 9, port 22 in lesson 10)"
+  "No lesson, program or picture was changed. Register only: 06-W23 to 06-W26 added for statements that had no entry (the two Wi-Fi rows of the table in tutorial step 6, a short pull in lesson 9, port 22 in lesson 10)",
+  "Card t_6a3852b0: lesson, lab, tutorial and walkthrough text for P2a-01 to P2a-08 and 06-32 to 06-36. Register: 06-W27 added (the knock from the laptop, whole), 06-W13 withdrawn because that callout moved into it. No wired check was made."
  ],
  "module": "06",
  "by": "course-checker",
- "when": "2026-12-31T21:11:33-05:00",
- "source": "sha256:d5021339e4f8f7ce22c70bd82dcce8bef6c7419b73198e9edcd87b3f3d66b4dc",
- "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
+ "when": "2026-12-31T23:02:23-05:00",
+ "source": "sha256:99a9a1c2b8035c80cd3f00b1e665967c2fa9993fdee6e958f6546bf7810e0f39",
+ "revision": "3701ac79ff916a914ea5eb4c2a45eebd1d414685",
  "verdict": "wired checks deferred",
  "not_checked": [
   "06-W01: Lesson 1: './build/m06/peel_frame' prints the five lines of the lesson. Needs no wired part",
@@ -35,7 +37,6 @@
   "06-W10: Lesson 8: default_route prints the real router (two lines with cable and Wi-Fi), pings to it and to 1.1.1.1 are answered, and 'ip route get 1.1.1.1' names the router behind via",
   "06-W11: Lesson 9: 'nmcli -f IP4 device show eth0' (or wlan0). PREDICTION: compare names, order and layout of the lines (ADDRESS, GATEWAY, two ROUTE lines with dst, nh, mt, DNS) and the metric (100 for cable, 600 for Wi-Fi). Agents may not run nmcli: Mike runs it, and changes nothing",
   "06-W12: Lesson 9: 'ip route' shows 'proto dhcp' and a metric; 'ip addr show' has valid_lft, and it is smaller after a minute",
-  "06-W13: Lesson 10: knocking at 'nc -l 9000' on the Pi from a laptop works (Test-NetConnection on Windows); with 'nc -l 127.0.0.1 9000' the laptop gets 'Connection refused'",
   "06-W14: Lesson 11: a reading sent from the Pi with nc -N arrives at a laptop that listens with 'nc -l 9000' (Linux or macOS). The Wireshark steps: 'sudo tcpdump -i lo -w - port 9000 > \"$file\"' says about 8 packets captured, scp fetches the file, and Wireshark shows a line with Len=11 and Length 77",
   "06-W15: Lesson 12: the Pi's private address differs from the public one that a web page shows. Don't write the public one down",
   "06-W16: Lab: with the finished header, 'lab_lanmap NETWORK --hosts | xargs ...' takes about 16 seconds for a /24, and lab_lanmap then lists router, laptop and phone, but not the Pi. Only in Mike's own network",
@@ -48,6 +49,7 @@
   "06-W23: Tutorial, step 6, table row 'SSH through Wi-Fi, cable at hand': './link_lights eth0' running, then a cable from the router plugged into the Pi. LEDs: red, then green, most likely with yellow in between; SSH goes on working",
   "06-W24: Tutorial, step 6, table row 'Wi-Fi, no cable': './link_lights eth0 5' lights red, './link_lights lo 5' yellow, './link_lights wlan0 5' green",
   "06-W25: Lesson 9: cable pulled and put back at once, signal gone for less than six seconds, with the once-a-second log of 06-W19: eth0 keeps its address and default route, only carrier flickers and linkdown goes away again (text says 'should'; quiz-style question 3 of 'Check yourself' says the address does not change). Needs no wired part",
-  "06-W26: Lesson 10: './build/m06/listening_ports' on the Pi lists a line for port 22 (the SSH door). Needs no wired part"
+  "06-W26: Lesson 10: './build/m06/listening_ports' on the Pi lists a line for port 22 (the SSH door). Needs no wired part",
+  "06-W27: Lesson 10: Listen on your Pi with `nc -l 9000`, and knock from the laptop. On Linux or macOS: `echo hello | nc -v PI-ADDRESS 9000`, and end it with Ctrl-C. On Windows: `Test-NetConnection PI-ADDRESS -Port 9000`. Take the number and not the name, so that a failure can't come from the name. Then listen with `nc -l 127.0.0.1 9000`, and try again. What does the laptop say now, and why? Stop the listener with Ctrl-C at the end. Without a laptop, knock from a second SSH window, but at `PI-ADDRESS`, both times. The Pi gives itself the same two answers. Only a firewall or a fault between two machines can't show up this way."
  ]
 }
