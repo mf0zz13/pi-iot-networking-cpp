@@ -156,7 +156,7 @@ And now the map of your own network.
 
 > **Safety:** The next command knocks at every address of a network. Do that only in a network that is yours, and not at work, at school or in a hotel. `lab_lanmap` takes private networks from /22 to /30, and refuses the rest: public addresses, more than 1022 hosts, and /31 and /32, where there is nobody to map. But it can't know whose network you are in. You do.
 
-Let `link_lights` from the tutorial watch meanwhile, in a second SSH window. It is in another folder, so give the whole path: `~/bench/link_lights eth0`, or `wlan0` on Wi-Fi. Without a breadboard: `NK_SIM=1 ~/bench/link_lights eth0 60`. If it leaves green while the pings run, the map is worth nothing, and you start again. If it stays green, your own link and route were there. It says nothing about a neighbour that is missing. Press the button at the end, so that the pins are free again.
+Let `link_lights` from the tutorial watch meanwhile, in a second SSH window. It is in another folder, so give the whole path: `~/bench/link_lights eth0`. Without a breadboard: `NK_SIM=1 ~/bench/link_lights eth0 60`. On Wi-Fi, write `wlan0` in place of `eth0` in both. If the light leaves green while the pings run, the map is worth nothing, and you start again. If it stays green, your own link and route were there. It says nothing about a neighbour that is missing. Press the button at the end, so that the pins are free again.
 
 The neighbour table knows only the machines with which the Pi has spoken lately (lesson 3). So say hello to everybody first. `--hosts` prints every host address of the subnet, one per line. `xargs` starts one `ping` for each, and puts the address where `{}` stands. `-P 16` lets 16 run at the same time:
 

@@ -522,29 +522,32 @@
     {
       "id": "06-34",
       "severity": "major",
-      "status": "open",
+      "status": "fixed",
       "where": "content/m06/10-which-program.md, 'Knock from the laptop', the callout 'On the bench' and its paragraph 'Without a laptop'",
       "claim": "The exercise asks what the laptop says, and with the command as written it says nothing at all, neither for the open door nor for the closed one.",
       "evidence": "The command is 'echo hello | nc PI-ADDRESS 9000', without -v. Practice network, OpenBSD nc, tmp/chk06b/journey.sh: listener on all addresses: the knocker prints nothing and waits (the listener prints hello); listener on 127.0.0.1: the knocker prints nothing and exits 1. The same from a second SSH window of the Pi, where the new paragraph says 'The Pi gives itself the same two answers'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and 'nc: connect to 192.168.1.50 port 9000 (tcp) failed: Connection refused'. The question 'What does the laptop say now, and why?' was there before this change; the paragraph about two answers is new. A reader can't tell a closed door from a sent reading.",
-      "suggestion": "Knock with nc -v, as 'Knock by hand' does, in the bench command (Linux and macOS); the paragraph without a laptop then holds too. Check that check-yourself 3 and the table of four points still agree. macOS nc was not run."
+      "suggestion": "Knock with nc -v, as 'Knock by hand' does, in the bench command (Linux and macOS); the paragraph without a laptop then holds too. Check that check-yourself 3 and the table of four points still agree. macOS nc was not run.",
+      "response": "Reproduced in the practice network (net06/house.sh; p2a06/knock.sh, knock.out): without -v the knocker printed nothing for the open door (and waited) and nothing for the closed one (exit 1). The bench command is now 'echo hello | nc -v PI-ADDRESS 9000'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and '... failed: Connection refused', the same from the laptop and from a second window of the Pi, so the paragraph without a laptop holds as it stands. Check-yourself 3 and the four points agree. No -N, because macOS gives that letter another meaning (from knowledge; not run). Found in the same callout: nc names an unknown name by itself ('getaddrinfo for host ...: Temporary failure in name resolution', with and without -v; p2a06/name.sh), so the reason 'or you can't tell a name that isn't found from a closed door' was wrong. It now reads 'so that a failure can't come from the name'."
     },
     {
       "id": "06-35",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "where": "content/m06/04-one-number.md, the paragraph before the 'Common mistake' callout",
       "claim": "The old rule still stands one paragraph above the new one: only a packet needs network order.",
       "evidence": "'Only when the address goes into a packet does somebody have to put the bytes in network order.' The callout below it now says that the form handed to the kernel in module 07 is in network order too (the point of P2a-03).",
-      "suggestion": "Let the sentence speak of the bytes that go to the network, or drop 'Only'."
+      "suggestion": "Let the sentence speak of the bytes that go to the network, or drop 'Only'.",
+      "response": "Agreed. The sentence now reads 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' It holds for the kernel's form in the callout below it, too."
     },
     {
       "id": "06-36",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "where": "content/m06/lab.md, 'On the bench', the watcher paragraph",
       "claim": "The simulated watcher is written with eth0 only, right after 'or wlan0 on Wi-Fi'.",
       "evidence": "'~/bench/link_lights eth0, or wlan0 on Wi-Fi. Without a breadboard: NK_SIM=1 ~/bench/link_lights eth0 60.' On a Pi on Wi-Fi alone eth0 is red all the time (this Pi: eth0 DOWN, wlan0 UP), so a copied command watches nothing.",
-      "suggestion": "Say that wlan0 holds for the simulated command too."
+      "suggestion": "Say that wlan0 holds for the simulated command too.",
+      "response": "Agreed. Both commands stand with eth0, and then: 'On Wi-Fi, write wlan0 in place of eth0 in both.'"
     }
   ]
 }

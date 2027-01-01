@@ -167,7 +167,7 @@ If something fails between the two machines, go through these four points in ord
 3. **The network.** Are both in the same one? A guest Wi-Fi often keeps devices apart.
 4. **The firewall** of the machine that listens. If the laptop asks whether `nc` or `ncat` may accept connections, allow it for your private network only.
 
-> **On the bench:** Listen on your Pi with `nc -l 9000`, and knock from the laptop. On Linux or macOS: `echo hello | nc PI-ADDRESS 9000`, and end it with Ctrl-C. On Windows: `Test-NetConnection PI-ADDRESS -Port 9000`. Take the number and not the name, or you can't tell a name that isn't found from a closed door. Then listen with `nc -l 127.0.0.1 9000`, and try again. What does the laptop say now, and why? Stop the listener with Ctrl-C at the end.
+> **On the bench:** Listen on your Pi with `nc -l 9000`, and knock from the laptop. On Linux or macOS: `echo hello | nc -v PI-ADDRESS 9000`, and end it with Ctrl-C. On Windows: `Test-NetConnection PI-ADDRESS -Port 9000`. Take the number and not the name, so that a failure can't come from the name. Then listen with `nc -l 127.0.0.1 9000`, and try again. What does the laptop say now, and why? Stop the listener with Ctrl-C at the end.
 >
 > Without a laptop, knock from a second SSH window, but at `PI-ADDRESS`, both times. The Pi gives itself the same two answers. Only a firewall or a fault between two machines can't show up this way.
 
