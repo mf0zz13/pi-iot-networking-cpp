@@ -1,11 +1,11 @@
 {
  "module": "06",
  "gate": "ready",
- "passed": false,
+ "passed": true,
  "hardware_verified": false,
- "revision": "8bb8c3792406456a6df8c29e3a43be7b22acfcae",
+ "revision": "6ee3b3002dd5c307d49acdd4ee8799deb47179d1",
  "source": "sha256:99a9a1c2b8035c80cd3f00b1e665967c2fa9993fdee6e958f6546bf7810e0f39",
- "when": "2026-12-31T23:03:07-05:00",
+ "when": "2027-01-01T12:50:09-05:00",
  "machine": "Linux 6.18.65+rpt-rpi-v8 aarch64",
  "checks": [
   {
@@ -94,9 +94,9 @@
   },
   {
    "check": "a student passed the new task",
-   "ok": false,
-   "state": "failed",
-   "detail": "neither did"
+   "ok": true,
+   "state": "ok",
+   "detail": ""
   },
   {
    "check": "blind quiz 6 of 12 or less",
