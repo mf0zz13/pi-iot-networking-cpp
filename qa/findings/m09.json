@@ -565,6 +565,15 @@
    "response": "Agreed, and reproduced with NK_SIM=1 in a real terminal, through a tunnel to our own sshd (tmp/m09-fix43/repro.py): after 12 s no prompt, and a hub in window B printed nothing for 5 s. After Ctrl-C the prompt came back, window A said '[red] off', window B's hub got its Hello and its Ack, and the tunnel kept running until its own Ctrl-C. The paragraph in the lab now says that nc shows the raw frames and doesn't end by itself, that the node serves no other hub until it does, and to end first it and then the tunnel with Ctrl-C. The tutorial's laptop line already says so; the lab's other nc lines end by themselves.",
    "closed_by": "course-checker",
    "closure_evidence": "At 31bc8fd, my own run (tmp/m09-chk2/r43.py): fresh home, fresh clone, NK_SIM=1, both laptop windows as real terminals, tunnel to our own sshd. The printed line was still running after 20 s and showed the raw frames, window A said '[red] ON', a hub in window B printed nothing for 5 s. Ctrl-C (byte 0x03) gave the prompt back and window A said '[red] off'; Ctrl-C in the tunnel window ended the tunnel; window B's next hub got Hello, Ack and readings. The paragraph says exactly this. Only this paragraph changed in content/ since 0272a4e. Real LEDs and a real laptop not checked."
+  },
+  {
+   "id": "09-44",
+   "severity": "major",
+   "where": "qa/students/m09-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "evidence.py 09 at 645331d: blind, luna and haiku are stale, made from cd74c02bbc. The lessons, the tutorial and the lab changed with P2a-18 to P2a-20, 09-40, 09-42 and 09-43, and module 08 reached main.",
+   "suggestion": "New hidden task, new rooms, three new students; box.py grade 09 when all three are done.",
+   "status": "open"
   }
  ]
 }
