@@ -144,7 +144,7 @@ Neither is good. A mask protects the neighbours, it doesn't make the value right
 
 > **Coming from C#:** The same operators, and the same habit of cutting off silently. For a while you may miss `[Flags] enum`. In C++ people use named constants like these.
 
-> **On the bench:** In the tutorial you will send the lamps field to the LEDs with one line per LED. For now, decode the status byte `2e` on paper, and light its lamps with `gpioset`. (No alarm, 5 retries, lamps 6: red and yellow.)
+> **On the bench:** In the tutorial you will send the lamps field to the LEDs with one line per LED. For now, decode the status byte `2e` on paper. (No alarm, 5 retries, lamps 6: red and yellow.) With the board, light its lamps with `gpioset`, and switch them off again.
 
 ## Check yourself
 

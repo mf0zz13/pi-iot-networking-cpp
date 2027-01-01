@@ -188,4 +188,21 @@ Look into `report.cpp` once, at the places where it doesn't trust its input. It 
 
 - Write a program that tries every cut: decode the first 0, 1, 2 … bytes of a report. Each short version must end in a `ParseError`.
 - Add an alarm flag and a count of retries to `report.cpp`, packed into the status byte as in lesson 3.
-- If you have a Linux PC, copy `report.bin` to it, and decode it there with `NK_SIM=1`. If your header is right, both machines agree.
+- If you have a Linux PC, decode the Pi's report there, as shown below. If your header is right, both machines agree.
+
+**The Pi's report on a PC.** The PC needs the tools, the course, and two files from your Pi: the report, and the header that *you* completed. A fresh copy of the course has only the starter with its TODOs. Leave the Pi's `build` folder where it is, because its programs are made for the Pi's processor.
+
+Finish "On the bench" on the Pi first. Then type all of this **on the PC** (Debian or Ubuntu). If the course is there already, use `git -C ~/course pull` in place of `git clone`:
+
+```sh
+sudo apt install -y build-essential cmake git
+git clone https://github.com/mf0zz13/pi-iot-networking-cpp ~/course
+cd ~/course/code
+scp pi@sentinel.local:bench/report.bin ~/report.bin
+scp pi@sentinel.local:course/code/m04-bytes/lab/starter/include/nk/bytes.hpp m04-bytes/lab/starter/include/nk/
+cmake -S m04-bytes -B build/m04
+cmake --build build/m04 --target lab_report
+NK_SIM=1 ./build/m04/lab_report decode < ~/report.bin
+```
+
+The dump and the line below it must be the same as on the Pi. In place of light you see `[red] ON` and `[green] ON`. If it says `error: TODO 7: hexdump`, your header has not arrived: repeat the second `scp` and the build.

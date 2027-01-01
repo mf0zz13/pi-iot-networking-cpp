@@ -144,7 +144,7 @@ Follow the output with your finger on the binary digits. Three things to see:
 
 > **Pi 4B limit:** Why do people care about single bits, with gigabytes of memory? Because your Pi talks to things that are much smaller. A sensor chip has a handful of bytes for all its settings, and a slow radio link charges for each one. You didn't choose their format, and you have to read it.
 
-> **On the bench:** Look at the end of the output line `red over`: `1011`. The last three digits are the lamps: 0 for red, 1 for yellow, 1 for green. Light that pattern with `gpioset`, as in lesson 1, and switch it off again afterwards.
+> **On the bench:** Look at the end of the output line `red over`: `1011`. The last three digits are the lamps: 0 for red, 1 for yellow, 1 for green. With the board, light that pattern with `gpioset`, as in lesson 1, and switch it off again afterwards.
 
 ## Check yourself
 

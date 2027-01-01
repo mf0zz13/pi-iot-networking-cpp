@@ -1,6 +1,16 @@
 {
  "student": "haiku",
  "module": "04",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T19:38:50-05:00",
+  "session": "local-4b8b4829b49399e3a14b12fbca3084e2b67ec2fec1e879f84e0b89d4c5bf5e46",
+  "started": "2026-12-31T19:35:00-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "04",
   "score": 12,
@@ -25,59 +35,104 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "13/13 and 6/6",
+  "tests_passed": "13/13 (check.sh 04, program 6/6)",
   "test_runs": 1,
   "learned": [
-   "The same bits are one value whatever the spelling: decimal, hex and binary are three writings of one number, and a byte is eight switches with places 128 down to 1.",
-   "To read a field from the middle of a byte, shift it down and then mask it; to write one, mask it, shift it up and join it with |. The masks &, |, &~ and ^ change individual bits without touching the others.",
-   "Received bytes are not to be trusted: C++ promotes them to int, plain char may be signed, a struct's memory is not a message, and a length must be compared with what remains rather than summed, or it can wrap."
+   "A byte is eight bits worth 128 down to 1, and each hex digit is one nibble, so a byte is always two hex digits. Masks with & | ^ and ~ look at or change chosen bits, and a field in the middle of a byte is read by shifting it down and then masking.",
+   "C++ turns small types into int before it calculates, so widen first (std::uint64_t{b} << 24) and cast back when storing. A negative two's complement number has its sign bit set and is read by subtracting 2 to the power of the width.",
+   "Multi-byte numbers in a message are written big-endian with shifts on values, never by copying memory. Every read from outside must check that enough bytes remain before it touches them, and a refused read must not move the position."
   ],
-  "explain_back": {
-   "idea_1": "A byte is just eight switches, and decimal, hex and binary are only three ways of writing the same number. Two hex digits always make one byte, because one hex digit is exactly four bits.",
-   "idea_2": "A byte often holds several fields, and to read one you slide it down with a shift and cut off what is above with a mask. To write a field you cut it to size, slide it up, and join it into the byte with |.",
-   "idea_3": "Data that comes from outside can lie, so the reader has to check the length before it takes any bytes and never trusts the sender. Signed numbers, widths and byte order also have to be handled on purpose, or the program gets a plausible but wrong answer."
-  },
-  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/05-below-zero.md, heading '## A counter that runs backwards'",
-    "what": "The seam picture is described only in words, so I had to build the ring in my head. I believed the rule for negative values but did not picture why the seam sits between 0111 and 1000."
+    "where": "read/04-int-inside.md, heading 'Surprise 2: the shift comes before the widening'",
+    "what": "The picture described in words is hard to follow. I understood the result (ffffffff80000000 vs 80000000) but not fully why the upper half fills with ones step by step."
    },
    {
-    "where": "read/04-int-inside.md, heading '## Surprise 2: the shift comes before the widening'",
-    "what": "I followed the steps, but I could not predict the upper half of the result without the run output. The claim that the shift happens in int before the widening was clear only after the demo."
+    "where": "read/05-below-zero.md, heading 'A counter that runs backwards' (the ring picture)",
+    "what": "The ring and the seam were described in words only. I could not picture where the jump lies for signed values without redoing the table myself."
    },
    {
-    "where": "read/tutorial.md, heading '## Step 5: Send half a report'",
-    "what": "The check uses -D_GLIBCXX_ASSERTIONS and Valgrind output that I could not reproduce from this folder, and the lesson never explains the flag itself."
+    "where": "lab.md, heading 'Requirements', item 2 (bytes(v) and text(v))",
+    "what": "'v must not look at the writer's own bytes' and the note about the vector moving were unclear until I thought about reallocation. I did not know why w.bytes(w.view()) would break."
    }
   ],
   "undefined_terms": [
-   "static constexpr (used in my lab code, not taught; I used it for the hex digit table)",
-   "-D_GLIBCXX_ASSERTIONS (used in the tutorial without explanation)",
-   "std::to_string (used in lesson 10 code without a word about it)"
+   "withheld: about the hidden task",
+   "the term 'seam' in the two's complement ring picture, before it was explained"
   ],
   "needed_but_not_taught": [
    "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "Looking at the lessons' demos in the course folder (I only ran the lab tests, not the demos, so I cannot say whether the demo output matches the text)."
+   "Using -fsanitize=address does not work on this Pi; I only ran UBSan on my scratch test, which the lessons mention but do not show as a step"
   ],
   "errors_found": [
-   "None in the lab that I could find: the expected output of the lab tests matched the lesson's table of pass counts.",
-   "I did not run the demos or the tutorial commands, so I found no errors in them, but I also could not check them."
+   "None confirmed. I did not run the demos in read/, so I cannot say whether their printed output matches the text. The lab's own check.sh passed first try for all 19 checks."
   ],
-  "hardest_step": "The hexdump in the lab (TODO 7): getting the column widths right, the extra space before cell 8 and the padding on the short last line, from the single example line. [rest withheld: about the hidden task]"
+  "hardest_step": "withheld: about the hidden task",
+  "explain_back": "A byte is eight switches worth 128 down to 1, and two hex digits show its two halves, so you can read its bits without counting them. You change or test chosen bits with masks, and you pull a field out of the middle of a byte by shifting it down and then cutting off the rest. Numbers larger than a byte are built with shifts in big-endian order, and a negative value is the pattern where the top bit counts as minus its place.\n\nC++ does its arithmetic in int, so small types must be widened before you shift them and cast back when you store them. Messages from outside come with lengths that can be lies, so you check against what remains before every read, and a refused read leaves the position where it was. One reader class keeps that check in a single place.",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "23811d45a3ea4dd6838f3610e609e1f8",
-  "pack": "sha256:2ed43337fcc5f1aa0dc8eb4b24a4db677c2c28a7861cde8a36e2f319faf2bd29",
-  "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
-  "revision": "c6a1a7220c2fbeef3fcf2cb312da4a4beece293d",
-  "graded": "2026-12-30T16:38:32-05:00",
+  "pack_id": "85937a84bb704d0abc6e5df516e36e00",
+  "pack": "sha256:adbd8a55082af78e33fa0f187f83922f1409e9f4cd943d0b1ddfa7f44d13b8ba",
+  "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+  "revision": "635cfc87e2ecd13ed467a0cedbcca02cebe59fc9",
+  "graded": "2026-12-31T19:40:03-05:00",
   "handed_in": [
    "quiz",
    "task",
    "lab"
   ]
- }
+ },
+ "void_trials": [
+  {
+   "student": "haiku",
+   "module": "04",
+   "trial": {
+    "verdict": "void",
+    "judged": "2026-12-31T19:33:23-05:00",
+    "session": "local-aa5a378adf3b2b57457ff978c33defcaaa06b30fc8d5e9171a52ea88ad9be96b",
+    "started": "2026-12-31T19:25:58-05:00",
+    "state": "finished",
+    "not_opened": [
+     "read/06-char-that-changes.md"
+    ],
+    "opened_in_part": {},
+    "lab_handed_in": true
+   },
+   "quiz": {
+    "module": "04",
+    "score": 12,
+    "of": 12,
+    "kinds": {
+     "concept": [
+      4,
+      4
+     ],
+     "applied": [
+      4,
+      4
+     ],
+     "course": [
+      4,
+      4
+     ]
+    },
+    "wrong": []
+   },
+   "transfer_passed": true,
+   "lab_verified": true,
+   "evidence": {
+    "pack_id": "85937a84bb704d0abc6e5df516e36e00",
+    "pack": "sha256:adbd8a55082af78e33fa0f187f83922f1409e9f4cd943d0b1ddfa7f44d13b8ba",
+    "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+    "revision": "635cfc87e2ecd13ed467a0cedbcca02cebe59fc9",
+    "graded": "2026-12-31T19:34:07-05:00",
+    "handed_in": [
+     "quiz",
+     "task",
+     "lab"
+    ]
+   }
+  }
+ ]
 }

@@ -1,9 +1,19 @@
 {
  "student": "luna",
  "module": "04",
+ "trial": {
+  "verdict": "counts",
+  "judged": "2026-12-31T19:38:50-05:00",
+  "session": "local-cf78e0e3144c65ba822d887782c89accd0358135a7a75b781f4429bb3a52bba1",
+  "started": "2026-12-31T19:26:58-05:00",
+  "state": "finished",
+  "not_opened": [],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "04",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
@@ -11,7 +21,7 @@
     4
    ],
    "applied": [
-    3,
+    4,
     4
    ],
    "course": [
@@ -19,54 +29,52 @@
     4
    ]
   },
-  "wrong": [
-   5
-  ]
+  "wrong": []
  },
  "transfer_passed": true,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "13/13; report 6/6",
+  "tests_passed": "13/13 passed; 6/6 passed",
   "test_runs": 2,
   "learned": [
-   "A byte is just eight switches, and hex lets us write four switches at a time. The spelling changes, not the value.",
-   "A message needs its own agreed layout and byte order; a struct's memory is only how one compiler arranged fields. Shifts let both ends build the same bytes without relying on the machine's storage order.",
-   "When data comes from outside, check the amount available before reading it. The same bits can also mean negative numbers, so the format's width and signedness matter."
+   "A byte is eight switches, and hex is just a compact way to write those switches: two hex digits always describe one byte. The number does not change when I write it in decimal, binary, or hex.",
+   "When a value lives in only some bits, I need the format to tell me which bits belong to it. I shift the field down and mask it to read it, and mask then shift it up to write it without disturbing its neighbours.",
+   "A byte sequence is not automatically a portable message just because it is in a struct or a vector. I have to choose byte order and signedness and check that enough bytes remain before reading them."
   ],
   "explain_back": [
-   "A byte is eight switches, and hexadecimal groups those switches in pairs of four. Changing decimal to hex changes how we write the value, not the value itself.",
-   "A network message should define field positions and byte order rather than copy a C++ struct's memory. Shifting the numeric value into explicit bytes gives the sender and receiver an agreed representation.",
-   "Before using outside data, check that enough bytes remain so a made-up length cannot send the reader past the buffer. Bits intended as negative numbers need to be interpreted using the specified width and sign rule."
+   "A byte is eight switches, and hex is just a compact way to write those switches: two hex digits always describe one byte. The number does not change when I write it in decimal, binary, or hex.",
+   "When a value lives in only some bits, I need the format to tell me which bits belong to it. I shift the field down and mask it to read it, and mask then shift it up to write it without disturbing its neighbours.",
+   "A byte sequence is not automatically a portable message just because it is in a struct or a vector. I have to choose byte order and signedness and check that enough bytes remain before reading them."
   ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/04-int-inside.md \u2014 Surprise 2: the shift comes before the widening",
-    "what": "I had trouble tracking which type the left side of the shift had before the result was stored in the wider variable."
+    "what": "I had to slow down to track whether the byte became int before or after the shift; the same lower bits can hide a different upper half."
    },
    {
-    "where": "read/05-below-zero.md \u2014 The rule for your pencil",
-    "what": "The subtraction by 2 to the width made sense for four bits, but I had to slow down to apply it to the 16-bit temperature."
+    "where": "read/05-below-zero.md \u2014 The pattern doesn't know its type",
+    "what": "It was hard to keep the bit pattern separate from its signed meaning, especially when the field is narrower than the C++ type holding it."
    },
    {
     "where": "read/10-lengths-that-lie.md \u2014 The check that wraps",
-    "what": "I initially treated the size expressions like ordinary math and needed to trace why unsigned subtraction can wrap."
+    "what": "I had to think through why comparing with size minus position is safe only if position was already kept within the message."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [
-   "withheld: about the hidden task"
+  "needed_but_not_taught": "withheld: about the hidden task",
+  "errors_found": [
+   "The first non-traced check.sh invocation exited 255 without showing test output; rerunning it with bash -x showed the build and all 13/13 and 6/6 checks passing."
   ],
-  "errors_found": [],
   "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "23811d45a3ea4dd6838f3610e609e1f8",
-  "pack": "sha256:2ed43337fcc5f1aa0dc8eb4b24a4db677c2c28a7861cde8a36e2f319faf2bd29",
-  "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
-  "revision": "c6a1a7220c2fbeef3fcf2cb312da4a4beece293d",
-  "graded": "2026-12-30T16:37:54-05:00",
+  "pack_id": "85937a84bb704d0abc6e5df516e36e00",
+  "pack": "sha256:adbd8a55082af78e33fa0f187f83922f1409e9f4cd943d0b1ddfa7f44d13b8ba",
+  "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+  "revision": "635cfc87e2ecd13ed467a0cedbcca02cebe59fc9",
+  "graded": "2026-12-31T19:39:42-05:00",
   "handed_in": [
    "quiz",
    "task",

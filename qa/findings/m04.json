@@ -14,7 +14,8 @@
     "Independent C++ probes with default and signed char: 2,097,152 sign extensions across widths 1–32 against the signed 64-bit pencil rule and 10,000 u64 encodings against individual expected bytes plus round trips. Checked the four-digit dump offset wrapping to 0000 at byte 65536.",
     "python3 hermes/scripts/visuals.py check 04 passed all six. Opened 360 px starts in both themes and every step, read the scripts, compared with the prose and text alternatives, then checked settled states and branches in embedded views with touch at 360 and keyboard at 1100, including reduced motion. Restored the visual record. Checked 8d → 11 → 01, both widening orders, all 16 ring positions in both readings, memory copy versus shifts, gaps at 1 and 5, and finger at 1 after ff is refused versus 05 accepted. Worked examples, not purported measured runs. Checked motion separately (04-09).",
     "Checker, db09694 (30 Dec): read the diff 82ce78e..db09694; built a clone (no warnings); check.sh 04 solution 13/13 and 6/6, starter 0/13 and 2/6; all full listings and ./build transcripts of lessons 1-10 match the demos; lab.md transcripts match lab_report; lab's test run sets NK_SIM=1 (code/cmake/Course.cmake:128). NK_SIM=1 and test doubles only: no real pins, no bench Pi, no x86 PC.",
-    "Bench card (30 Dec), on studio with NK_SIM=1 at 7b5f3a0: every demo, the finished tutorial program (steps 3-6 outputs, step 5 without the size check, also with -D_GLIBCXX_ASSERTIONS and under Valgrind), lab_report encode/od/decode/cut, the starter's 0/13 and 2/6, the three compiler claims of lessons 2, 6 and 8, and lesson 4's UBSan run on a pseudo-terminal (04-23). Not run: tutorial steps 1 and 2 in their partial form, the lab's per-TODO counts."
+    "Bench card (30 Dec), on studio with NK_SIM=1 at 7b5f3a0: every demo, the finished tutorial program (steps 3-6 outputs, step 5 without the size check, also with -D_GLIBCXX_ASSERTIONS and under Valgrind), lab_report encode/od/decode/cut, the starter's 0/13 and 2/6, the three compiler claims of lessons 2, 6 and 8, and lesson 4's UBSan run on a pseudo-terminal (04-23). Not run: tutorial steps 1 and 2 in their partial form, the lab's per-TODO counts.",
+    "Checker, card t_596bff8c (31 Dec), cd79bb7: diff of main...HEAD read; all 47 prompt commands of the module run as one reader in a fresh HOME, GPIO devices hidden, NK_SIM=1, with the finished tutorial file and the solution header standing in for the reader's own. Non-zero: the refusals the text intends, and valgrind and SAN=1, which this walk's PATH did not have. The board steps (gpioset, LEDs) were only read. Hardware NOT verified."
   ],
   "findings": [
     {
@@ -285,6 +286,68 @@
       "claim": "The transcript shows the UBSan message above the program's normal output and says 'the normal output follows it'. At the SSH prompt the order is different.",
       "evidence": "Studio (Pi 4B Rev 1.4, g++ 14.2.0), not the bench: built with the lesson's command, run on a pseudo-terminal with script -qec './int_inside 32' /dev/null: the eight lines of parts 1 and 2 come first, then 'm04-bytes/demos/int_inside.cpp:37:75: runtime error: shift exponent 32 is too large ...', then '1u << 32 is 1'. Only with stdout in a pipe (2>&1 | cat) does the message come first. A terminal is line-buffered; a pipe is not.",
       "suggestion": "Show the order of a terminal: the first output lines (may be shortened with an ellipsis), the runtime error, then '1u << 32 is 1'. Replace the bracket by: '(The message is wrapped here. It appears just before the last line, when the program reaches that shift.)' Changing the lesson makes the student results out of date, so do it together with the next change that needs a retake, or decide that now.",
+      "status": "closed",
+      "response": "Reproduced on a pseudo-terminal (script -qec): the normal lines come first, then the message, then '1u << 32 is 1'. The transcript in lesson 4 now has that order, shortened with an ellipsis, and the sentence below says when the message appears.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Built int_inside with the lesson's command and ran it on a pseudo-terminal (script -qec): the eight normal lines, then the runtime error at 37:75, then '1u << 32 is 1'. The transcript in lesson 4 has this order."
+    },
+    {
+      "id": "P1-09",
+      "severity": "major",
+      "where": "Module 04 — content/m04/01-three-spellings.md:195, real-pin exercises in lessons 1–3",
+      "claim": "The no-board route resumes in 03 but gives no instruction to skip the real gpioset exercises when they return in 04, where the simulation prefix cannot help.",
+      "evidence": "content/m02/tutorial.md:21 “From module 03 on, the course code has a built-in simulation, switched on with `NK_SIM=1`.” The exception in content/m03/03-wire-the-board.md:127 is “The tools of this section know nothing about pretend parts.” Its scope in content/m03/03-wire-the-board.md:129 is “Read this lesson and lessons 4 to 6 without running their programs.” Then content/m04/01-three-spellings.md:195 asks for “`gpioset -c gpiochip0 17=1 27=0 22=1`” and content/m04/02-eight-switches.md:147 says “Light that pattern with `gpioset`, as in lesson 1”. The alternative in content/m04/tutorial.md:9 “`NK_SIM=1 ./read_report count`” is for a different executable, not gpioset.",
+      "suggestion": "Before the first exercise, mark all three gpioset steps as only for the Pi with the 03 board. Otherwise work out the colours on paper and check them with the simulated count in the tutorial.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "closed",
+      "response": "True: NK_SIM=1 has no effect on gpioset, and the three steps in lessons 1 to 3 named no way round. Lesson 1 now says, before the first of them: without a board skip the gpioset steps here and in lessons 2 and 3, write down which LEDs would be on, and check the answers with the simulated count in step 3 of the tutorial. Lessons 2 and 3 say 'With the board' at their step; lesson 3 now also asks the reader to switch the LEDs off again. Found on the way by running it: 'NK_SIM=1 ./read_report count' prints only LEDs that change (at 3 only '[green] ON', yellow stays on from 2), so a reader could not check a pattern with it; the tutorial's note now says that an LED without a new line stays as it was. Same rule as module 03, lesson 3 ('The tools of this section know nothing about pretend parts').",
+      "closed_by": "course-checker",
+      "closure_evidence": "At cd79bb7, as one reader in a fresh HOME with /dev/gpiochip* and gpiomem hidden (unshare + bind of /dev/null): read lessons 1 to 3, where the note before the first gpioset step names all three steps and the later two say 'With the board'; module 03 lesson 3 gives the same rule for gpioset. NK_SIM=1 ./read_report count printed changes only (at 3 only '[green] ON', yellow staying on from 2), as the tutorial's new sentence says. gpioset -t 0 checked against gpioset --help (libgpiod 2.2.1). No gpioset command was run and no wired board was used."
+    },
+    {
+      "id": "P1-10",
+      "severity": "minor",
+      "where": "Module 04 — content/m04/06-char-that-changes.md:123, PC comparison",
+      "claim": "Calling char_sign the first deliberately machine-dependent result erases the very same experiment the student saw in maybe_number in 02.",
+      "evidence": "content/m04/06-char-that-changes.md:123 “This is the first program of the course that is *supposed* to give another answer there.” But content/m02/07-types-that-say.md:43 “The demo keeps the byte 200 in a `char` and prints it as a number: 200 on the Pi. A PC with an Intel or AMD processor would normally print -56.” The actual conversion is in content/m02/07-types-that-say.md:77 “const char c = static_cast<char>(200);”.",
+      "suggestion": "Recall the 200 versus −56 observation and say that this time the student will compare machines directly.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "closed",
+      "response": "True: module 02, lesson 7, prints the byte 200 from a char and says that a PC would normally print -56. The sentence 'This is the first program of the course that is supposed to give another answer there' is gone. Lesson 6 now recalls maybe_number with 200 and -56, and says that this time the reader can compare the machines. The box also told the reader to copy the file without saying how, which no earlier module teaches (the first scp is in module 06), so it now gives the scp, compile and run commands for the PC.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read module 02 lesson 7: maybe_number keeps the byte 200 in a char, prints 200 on the Pi, and the box says -56 on a PC; lesson 6 now says the same and no longer claims a first. Ran the three commands of the box from a second HOME: scp (through a local sftp-server rooted in the reader's home), g++ and ./char_sign all exit 0. -fsigned-char stood in for an Intel/AMD PC and printed SIGNED, -200, -56. Not run on a real PC or over SSH."
+    },
+    {
+      "id": "P1-11",
+      "severity": "major",
+      "where": "Module 04 — content/m04/lab.md:191, optional Linux PC exercise",
+      "claim": "Copying only report.bin to the laptop leaves a Pi-first student without a native decoder built with the completed header, even if they obtain a fresh course checkout there.",
+      "evidence": "content/m01/02-tools-and-first-program.md:170 “In this course you compile on the Pi.” Even with Remote-SSH, content/m01/02-tools-and-first-program.md:222 “The files stay on the Pi.” Yet content/m04/lab.md:191 says “If you have a Linux PC, copy `report.bin` to it, and decode it there with `NK_SIM=1`. If your header is right, both machines agree.” I encoded the lab's 7 300 5 -200 porch example with a finished build. On that file, `NK_SIM=1 ./fresh04/lab_report decode < report.bin` from a default CMake build returned `error: TODO 7: hexdump` (1); the solution build returned `node 7 (porch), report 300, lamps 5, -2.00 C` (0). This isolates the missing header, not a cross-machine test.",
+      "suggestion": "Label commands by machine. Give a short file-transfer example and require a Linux PC with the toolchain, matching course source and the student's completed m04-bytes/lab/starter/include/nk/bytes.hpp. Configure a new PC build, then run its lab_report with the copied file and NK_SIM=1. Do not copy the Pi build tree.",
+      "repair_without_changing_assessment_basis": "yes",
+      "status": "closed",
+      "response": "True, reproduced: a fresh clone with only report.bin copied ends with 'error: TODO 7: hexdump' (exit 1). The stretch goal now has a short section with every command labelled 'on the PC': tools, clone (or pull), scp of the report and of the reader's own bytes.hpp, a new build of lab_report, decode with NK_SIM=1. It says not to take the Pi's build folder, and what the TODO message means. Run as printed in a fresh home with its own clone: same dump and line as on the Pi side, exit 0; without the header the quoted message; after the second scp and a build, right again. Both 'machines' were this Pi: scp went through sftp-server into a second home, and -fsigned-char stood in for an Intel/AMD PC. Not run on a real PC.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Second HOME as the 'PC': git clone of the public URL (gave 9177d51), scp of report.bin, configure and build: 'error: TODO 7: hexdump', exit 1, as the text says for a missing header. After the second scp and a build: the dump, 'node 7 (porch), report 300, lamps 5, -2.00 C', [red] ON, [green] ON, exit 0, equal to the reader's Pi side; git pull in the existing clone works; no compiler warnings. CXXFLAGS=-fsigned-char stood in for the PC, scp went to a local sftp-server, the apt line was not run (no sudo). Not run on a real x86-64 PC."
+    },
+    {
+      "id": "04-24",
+      "severity": "major",
+      "where": "qa/students/m04-{blind,luna,haiku}.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 04 at cd79bb7: blind, luna and haiku are stale, made from c6a1a7220c; lessons, tutorial and lab changed.",
+      "suggestion": "Pack the final text, let Luna, Haiku and the blind student work again, check the trials, grade once.",
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Pack 85937a84bb70 made from revision 635cfc8; lessons, code and pack unchanged since. trial.py 04: Luna counts, Haiku counts on the second trial (the first was void, kept under void_trials). box.py grade 04, run once for the three that count: blind 3/12, Luna 12/12, Haiku 12/12, both labs passed, all three passed the new task."
+    },
+    {
+      "id": "04-25",
+      "severity": "minor",
+      "where": "content/m04/06-char-that-changes.md:123",
+      "claim": "The box tells the reader to compile on a PC and does not say how to get a compiler there; its three commands also stand inside a paragraph, not on lines of their own.",
+      "evidence": "Read at cd79bb7. The lab's later section has 'sudo apt install -y build-essential cmake git' for the PC; lesson 6 has neither that line nor a pointer to it. Not tried on a PC.",
+      "suggestion": "With the next change of lesson 6, add 'sudo apt install -y build-essential' for a Debian or Ubuntu PC and set the commands as a block.",
       "status": "open"
     }
   ]

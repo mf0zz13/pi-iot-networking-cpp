@@ -6,7 +6,7 @@ You need the Pi with the circuit from module 03, as it is, and your sheet. There
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
 
-**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./read_report count`. The LEDs then become lines such as `[red] ON`. Do the same on any computer that is not this Pi.
+**No breadboard at hand?** Put `NK_SIM=1` in front of the program, as in `NK_SIM=1 ./read_report count`. The LEDs then become lines such as `[red] ON`. Only changes are printed: an LED without a new line stays as it was. Do the same on any computer that is not this Pi.
 
 The format once more:
 
