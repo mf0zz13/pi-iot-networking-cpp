@@ -594,8 +594,10 @@
       "claim": "\"When a call arrives, the kernel compares the address that was dialled with the one in your bind. It doesn't ask which way the call has come.\" The second sentence is false for 127.0.0.1, one of the three entrances that the lesson draws: there the kernel does ask, and throws away a packet for 127.x that comes from outside.",
       "evidence": "In the practice network (house.sh, private namespaces), route_localnet = 0 as by default: `ip route get 192.168.1.50 from 192.168.1.23 iif wlan0` answers 'local 192.168.1.50 ... dev lo'; `ip route get 127.0.0.1 from 192.168.1.23 iif eth0` answers 'RTNETLINK answers: Invalid argument' (exit 2). A reader who believes the sentence concludes that a packet for 127.0.0.1 from the network would find the server too, against the table's row 'programs on the Pi itself'. For the Pi's own network addresses the sentence holds (measured: a call for .50 that came in only at wlan0 was accepted).",
       "suggestion": "Limit the sentence to the Pi's network addresses (cable or radio makes no difference there), and say in a few words that 127.0.0.1 is the exception: a packet for it from outside never gets that far. Don't add a sentence about the Wi-Fi case.",
-      "status": "fixed",
-      "response": "Reproduced and agreed. Practice network, route_localnet = 0: `ip route get 127.0.0.1 from 192.168.1.23 iif eth0` says Invalid argument, the same for 192.168.1.50 says local. Also with a real call: a laptop that routes 127.0.0.1 to the Pi gets no answer from who_can_knock at 0.0.0.0, although its packets arrive at eth0 (5 before, 10 after); with route_localnet = 1 on the Pi the same call gets in. The sentence is now limited to the addresses that the Pi has in the network, and the next one names 127.0.0.1 as the exception. The Wi-Fi case is not mentioned. Searched content/m08 and code/m08-*: the claim stood only there. The explanation of quiz question 4 and the Pi 4B limit box speak of network addresses, so they hold and are unchanged."
+      "status": "closed",
+      "response": "Reproduced and agreed. Practice network, route_localnet = 0: `ip route get 127.0.0.1 from 192.168.1.23 iif eth0` says Invalid argument, the same for 192.168.1.50 says local. Also with a real call: a laptop that routes 127.0.0.1 to the Pi gets no answer from who_can_knock at 0.0.0.0, although its packets arrive at eth0 (5 before, 10 after); with route_localnet = 1 on the Pi the same call gets in. The sentence is now limited to the addresses that the Pi has in the network, and the next one names 127.0.0.1 as the exception. The Wi-Fi case is not mentioned. Searched content/m08 and code/m08-*: the claim stood only there. The explanation of quiz question 4 and the Pi 4B limit box speak of network addresses, so they hold and are unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checker round 2 (card t_2e0e4bb6), at 58c5f2c. Read the sentence, and ran chk-2e0e/r2.sh in the practice network (private namespaces) with a fresh build, route_localnet=0: a laptop that sends its packets for 127.0.0.1 to the Pi gets no answer (nc timeout) from who_can_knock at 127.0.0.1 and at 0.0.0.0 while the Pi's eth0 counts them; with route_localnet=1 the same call gets in. `ip route get ... iif eth0` refuses 127.0.0.1 and 127.0.0.2. The first half of the sentence holds the other way round too: wlan0's address dialled, packets in at eth0, accepted. The Wi-Fi case is not spelled out; the sentence gives the rule and speaks of 127.0.0.1 alone as the exception."
     },
     {
       "id": "08-44",
@@ -604,8 +606,18 @@
       "claim": "In \"If you call again now, the number of the last visitor goes in\" the words 'the number of the last visitor' read as the visitor's number, in a lesson whose program counts visitor 1, 2, 3. Meant is the length that the kernel wrote for the last visitor's address.",
       "evidence": "The paragraph under the first table, against the output of visitor_book further down ('visitor 1, calling from ...', 'visitor 2', 'visitor 3'). This is the passage that the card asked to make clear, and it is about lengths, not numbers of visitors.",
       "suggestion": "For example 'the length that came back for the last visitor goes in'. While there: 'in front of the first call, and then never again' two paragraphs on repeats the wording of a quiz question ('once, in front of the loop, and never again'); it gives no answer away, but 'before the first call only' says the same.",
-      "status": "fixed",
-      "response": "Agreed. It now says 'the length of the last visitor's address goes in', and 'before the first call only' in place of 'in front of the first call, and then never again'. The table is unchanged; two_doors run again: 128 to 16, 16 to 28, 28 to 28."
+      "status": "closed",
+      "response": "Agreed. It now says 'the length of the last visitor's address goes in', and 'before the first call only' in place of 'in front of the first call, and then never again'. The table is unchanged; two_doors run again: 128 to 16, 16 to 28, 28 to 28.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Checker round 2: read `git diff 13c62d8..58c5f2c`: 'the length of the last visitor's address goes in' and 'before the first call only'. The table is unchanged and was measured by the checker in run 565 (128 to 16, 16 to 28, 28 to 28)."
+    },
+    {
+      "id": "08-45",
+      "severity": "major",
+      "where": "qa/students/m08-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "python3 hermes/scripts/evidence.py 08 at 58c5f2c: blind, luna and haiku 'stale: made from 3c6ee7bef5; what students get has changed since'.",
+      "status": "open"
     }
   ]
 }
