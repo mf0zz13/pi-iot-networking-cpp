@@ -14,9 +14,9 @@
  "changed": [],
  "module": "04",
  "by": "course-checker",
- "when": "2026-12-30T16:55:42-05:00",
- "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
- "revision": "7b5f3a06ca3223bae91ac82929c7730409dda2e7",
+ "when": "2026-12-31T19:43:24-05:00",
+ "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+ "revision": "904d5a3c4829115e93fac2039b1418233c1c746f",
  "verdict": "wired checks deferred",
  "not_checked": [
   "04-W01: > **On the bench:** Show 5 on the LEDs without a program of your own. `gpioset` takes several pins at once: `gpioset -c gpiochip0 17=1 27=0 22=1`. Red and green light up, 4 + 1. Press Ctrl-C, and do the same for 3 and 6. At the end, switch ",

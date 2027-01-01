@@ -20,24 +20,24 @@
    ]
   },
   "wrong": [
-   1,
    2,
+   4,
    5,
    6,
    7,
    8,
+   9,
    10,
-   11,
-   12
+   11
   ]
  },
  "transfer_passed": true,
  "evidence": {
-  "pack_id": "23811d45a3ea4dd6838f3610e609e1f8",
-  "pack": "sha256:2ed43337fcc5f1aa0dc8eb4b24a4db677c2c28a7861cde8a36e2f319faf2bd29",
-  "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
-  "revision": "c6a1a7220c2fbeef3fcf2cb312da4a4beece293d",
-  "graded": "2026-12-30T16:37:17-05:00",
+  "pack_id": "85937a84bb704d0abc6e5df516e36e00",
+  "pack": "sha256:adbd8a55082af78e33fa0f187f83922f1409e9f4cd943d0b1ddfa7f44d13b8ba",
+  "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+  "revision": "635cfc87e2ecd13ed467a0cedbcca02cebe59fc9",
+  "graded": "2026-12-31T19:38:59-05:00",
   "handed_in": [
    "quiz",
    "task"

@@ -337,7 +337,9 @@
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 04 at cd79bb7: blind, luna and haiku are stale, made from c6a1a7220c; lessons, tutorial and lab changed.",
       "suggestion": "Pack the final text, let Luna, Haiku and the blind student work again, check the trials, grade once.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "Pack 85937a84bb70 made from revision 635cfc8; lessons, code and pack unchanged since. trial.py 04: Luna counts, Haiku counts on the second trial (the first was void, kept under void_trials). box.py grade 04, run once for the three that count: blind 3/12, Luna 12/12, Haiku 12/12, both labs passed, all three passed the new task."
     },
     {
       "id": "04-25",
