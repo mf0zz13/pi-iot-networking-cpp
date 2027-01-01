@@ -150,7 +150,7 @@ Read it line by line:
 4. Both have it, and the restart works at once.
 5. A port with somebody at the desk stays taken.
 
-So the option belongs into a server **from its first version on**. In this course you write it once, in the lab, and after that no server of yours is without it.
+So the option belongs into a server **from its first version on**. In this course you write it once, in the lab, in `tcp_listen`, and every TCP server that you build with it has the option. It is a remedy for TCP's notes only. UDP leaves none, and in module 10 you leave the option out.
 
 > **Common mistake:** Putting `sleep 60` into the start script, or moving to port 5051 "for now". The first makes every update a minute longer. With the second, no client finds the server any more.
 

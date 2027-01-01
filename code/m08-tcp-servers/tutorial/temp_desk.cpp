@@ -1,6 +1,6 @@
 // The temperature desk: hands out readings, to one visitor after the other.
 //   temp_desk [ADDRESS PORT]       without arguments: 127.0.0.1 5080
-// Green LED: free. Yellow: serving. Red: the last visit went wrong. Hold the button to close the desk.
+// Green LED: free. Yellow: serving. Red: the last visit went wrong. Button held: nobody new gets in.
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>

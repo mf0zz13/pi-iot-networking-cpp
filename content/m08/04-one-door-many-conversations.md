@@ -25,19 +25,23 @@ All these conversations have port 5050 on our side. How does the kernel keep the
 
 ## Who is calling?
 
-`accept` can also tell you who it is. It wants an address and a length, and it treats the length as `getsockname` did in lesson 2:
+`accept` can also tell you who it is. As with `getsockname` in lesson 2, you pass pointers to an empty address and to a length. The length is one variable with two meanings:
 
-| Argument | Goes in | Comes out |
+| | Who sets it | What it says |
 |---|---|---|
-| the listening descriptor | which door | unchanged |
-| pointer to an address | empty room | the visitor's address and port |
-| pointer to a length | how much room there is | how much is used |
+| before the call | you | how much room there is: 128 bytes |
+| after the call | the kernel | how long this visitor's address is: 16 bytes for IPv4, 28 for IPv6 |
 
-So the length has to be set **before every call**. The kernel wants to know how much room there is, and after a call the variable says how much was used.
+So your 128 is gone after the first visitor. **Set it again before every call.** If you don't, the kernel takes the length of the last address for the room that you offer now, and never writes more than that.
 
-Set it once in front of the loop, and you won't notice anything here. At an IPv4 door every visitor needs 16 bytes, and 16 is what the last one has left in the variable. The mistake shows when the same variable serves a second door. We tried it, first with an IPv4 door and then with an IPv6 door, where an address needs 28 bytes. The kernel still believed in 16, wrote the first 16 bytes, and reported no error. The visitor `::1` looked like `::`.
+We tried it without, with one variable for an IPv4 door and an IPv6 door:
 
-We use the Linux version of the call, `accept4`. It has one more argument, for flags, and we pass `SOCK_CLOEXEC`. The door has this flag already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
+| Visitor | Room | Needed | What we read |
+|---|---|---|---|
+| `127.0.0.1` | 128 | 16 | `127.0.0.1` |
+| `::1` | 16 | 28 | `::` |
+
+The end of the second address is missing, and `accept` reported no error. At a single IPv4 door you would never notice, because every address there has 16 bytes.
 
 ## See it in C++
 
@@ -86,6 +90,7 @@ int main(int argc, char** argv) {
 
 - `peer` is made inside the loop, and its length is set right before the call. So it is fresh each time.
 - `const nk::UniqueFd visitor(::accept4(...))` gives the new descriptor an owner at once.
+- `accept4` is the Linux version of `accept`, with one more argument for flags. The door has `SOCK_CLOEXEC` already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
 - The closing brace of the loop does real work. `visitor` ends there, and that hangs up. `door` was made outside, and lives on.
 - We talk to `visitor.get()`, never to `door.get()`.
 
@@ -143,7 +148,7 @@ text: At the top is the kernel's queue with three visitors, known by their ports
   With both servers the door is 3 the whole time. The number only says which one was free, and not how many visitors there have been. The picture is a simulation with the ports of our run.
 ```
 
-> **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network.
+> **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send_all` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network. (A plain `send` without `MSG_NOSIGNAL` reports nothing here. The signal SIGPIPE ends your server, as in module 07, lesson 11.)
 
 > **Pi 4B limit:** Each open conversation costs a descriptor, and the number of them is limited, often to 1024 (`ulimit -Sn`, module 02). A server that never closes its desks runs into that limit after some days. From then on `accept4` fails with "Too many open files", and nobody gets in, although the bench is full. `UniqueFd` in the loop makes that hard to do by accident.
 

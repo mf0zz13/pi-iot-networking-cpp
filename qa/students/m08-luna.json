@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T07:52:51-05:00",
-  "session": "local-9acde655bc4a0ed200730275ed0d4b647fb42ba8ba66d3320bca71b62cd0735e",
-  "started": "2026-12-31T07:44:41-05:00",
+  "judged": "2027-01-01T18:03:26-05:00",
+  "session": "local-41585ee1e1457af81168a79370c44d88990cb232df4b788de0b3fa3c630802e8",
+  "started": "2027-01-01T17:58:28-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -30,60 +30,54 @@
    ]
   },
   "wrong": [
-   6,
+   5,
    11
   ]
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": null,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "6/6, 9/9, 15/15",
-  "test_runs": 3,
+  "tests_passed": "30/30",
+  "test_runs": 1,
   "learned": [
-   "The listening socket is the permanent door, while accept gives me a different socket for each caller. I should speak through the new one, not the door.",
-   "The address I bind controls who can reach a service, and 127.0.0.1 is a safer default than opening every interface. SSH forwarding lets my laptop reach a loopback-only service without making that service public on the network.",
-   "A one-at-a-time server can get stuck waiting on one client, so each visit needs a timeout and its own error handling. That handles silence, but a slow client that keeps sending something can still occupy the server for a long time."
+   "A listening socket is just the public door; accept gives each visitor a separate socket where the actual conversation happens. The kernel can finish connections and hold them in a queue before the program handles them.",
+   "The address you bind controls who can reach a service, so loopback is safest for local use and SSH tunneling can give an authenticated route from a laptop. A peer address is not proof of identity, especially through a tunnel.",
+   "An iterative server can be stuck by a slow client, so each conversation needs an idle timeout and its own error handling. A timeout doesn't bound total visit duration, and the listener's errors should not be mistaken for a visitor's errors."
   ],
   "explain_back": [
-   "A listening socket is the permanent door, and accept gives each caller a separate conversation socket. I should use the conversation socket for sending and receiving, then let it close when that caller is done.",
-   "The bind address decides which interfaces can reach the service, so loopback is a good cautious default. An SSH tunnel can carry a laptop's connection to that local-only service without exposing it to everyone on the network.",
-   "A simple server handles one visitor at a time, which means a silent visitor can keep everybody else waiting. A timeout and per-visitor error handling help, but an idle timeout is not a total visit deadline if the visitor keeps sending small amounts."
+   "When a program serves TCP, it keeps one socket for listening and calls accept to get another socket for each person who connects. The kernel can queue completed connections even before the program is ready to talk to them.",
+   "The address you bind to decides where the door is reachable: loopback means only this machine, while all-addresses opens it more widely. If I need safe access from another computer, SSH can carry the connection, but seeing an address does not tell me who the person is.",
+   "A simple server that talks to one visitor at a time can be stalled by a visitor who stays quiet, so set an idle timeout and catch that visitor's errors without killing the whole server. The timeout only limits silence between activity, not the total time of a chatty visit."
   ],
-  "task_notes": "Lessons 3 and 4 helped with listening/backlog and accepting separate client sockets; lesson 11 helped with per-client timeouts. I missed how to count the full visit duration versus resetting the idle timeout, and I relied on C++ exception handling and standard library details beyond the lessons for the task's receipt/failed-send handling.",
+  "task_notes": "Lessons 1, 2, 4, 7, 9, and 11 helped most: open the listener, get the chosen port, accept distinct conversations, separate visitor errors, reuse the port, and set an idle timeout. I initially had to be careful about resetting the address length for every accept attempt and making the bind error text before the syscall so errno would still be right; all lab tests passed. I used std::ostringstream formatting and the given sensor interface as shown in the tutorial/lab.",
   "confusing": [
    {
-    "where": "read/03-the-queue-at-the-door.md — The bench in the corridor",
-    "what": "The precise Linux backlog behavior felt surprising because it is explicitly not a promise across systems."
-   },
-   {
     "where": "read/04-one-door-many-conversations.md — Who is calling?",
-    "what": "The address length is both input capacity and output size, and it must be reset before every accept attempt."
+    "what": "The address length is both input capacity and output length; forgetting to reset it only becomes visible when the next address is larger."
    },
    {
-    "where": "read/11-a-limit-is-no-cure.md — A limit for the whole visit",
-    "what": "I had to separate the per-read idle timeout from a fixed deadline for the entire visit."
+    "where": "read/08-a-minute-of-memory.md — The last word",
+    "what": "TIME_WAIT belongs to the kernel after the program has ended, and the side that sends the final acknowledgement is not necessarily the side that initiated the close."
+   },
+   {
+    "where": "read/11-a-limit-is-no-cure.md — A clock against the chat",
+    "what": "The example's deadline only recalculates before recv, so it does not truly cap time spent in send or across every blocking operation."
    }
   ],
-  "undefined_terms": [
-   "SO_REUSEADDR was introduced before its explanation in lesson 3; lesson 9 later explains it"
-  ],
-  "needed_but_not_taught": [
-   "The task's handling of a failed receipt send needs a deliberate policy; I catch that send exception and count the vote anyway based on the task wording."
-  ],
+  "undefined_terms": [],
+  "needed_but_not_taught": [],
   "errors_found": [],
-  "hardest_step": "Finishing all of the lab code and validating it: check.sh started test_led_server but returned early without a pass/fail summary."
+  "hardest_step": "Implementing the server-side error boundaries and ensuring tcp_accept resets peer.length before every retry."
  },
  "evidence": {
-  "pack_id": "0a7d3e776a85477d96f92d181275ed06",
-  "pack": "sha256:05e4bcf6ca508d5062db18a3308d3ad6090e18ded586bd0906edb31892682fb4",
-  "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
-  "revision": "65fd8a0267abd125196e1f39c83cb3ebfffe86c6",
-  "graded": "2026-12-31T07:54:23-05:00",
+  "pack_id": "3bd1d6abe95f480ca131cc2295ee35c2",
+  "pack": "sha256:aed84e0f7665f92e5d3c7b6109bc37be34802f949eef5c39d6e77f958a619ce6",
+  "source": "sha256:9141d13d29f83fd660c98c8e543080d5cc8ed17cf10963d5e6d55a5b47d45a78",
+  "revision": "8c72427aab630b60d8c3b53b1279afe54ac3a073",
+  "graded": "2027-01-01T18:04:38-05:00",
   "handed_in": [
    "quiz",
-   "task",
    "lab"
   ]
  }

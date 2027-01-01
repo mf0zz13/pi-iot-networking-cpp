@@ -206,7 +206,7 @@ A longer bench doesn't make you work faster, though. Lesson 10 comes back to tha
 
 3. The queue is full. Does the next visitor get "Connection refused"?
 
-<details><summary>Answer</summary>No, no answer at all. Their <code>connect</code> goes on waiting, and their kernel asks again. "Refused" comes only if nobody listens there.</details>
+<details><summary>Answer</summary>No, no answer at all. Their <code>connect</code> goes on waiting, and their kernel asks again. "Refused" is an answer. Usually it means that nobody listens at this port and address, so look there with <code>ss -tln</code> first. If somebody does, ask for a firewall: it can send the same answer (module 06, lesson 10).</details>
 
 ## Recap
 

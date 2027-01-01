@@ -100,18 +100,9 @@ text: At the top is visitor A, who has the desk, with the length of the visit so
   The limit looks only at the bar. Nothing looks at the length of the visit. The picture is a simulation of the two runs above. B came a moment after A, so its times are a little shorter than 5 and 15 seconds.
 ```
 
-## A limit for the whole visit
+## A clock against the chatty one
 
-The option can't measure a visit, but your program can, with a clock. Say that a visit may last 8 seconds in all, and this visitor sends a line every three:
-
-| Second | Time left | Limit for the next `recv` | What happens |
-|---|---|---|---|
-| 0 | 8 s | 8 s | a line, after 3 s |
-| 3 | 5 s | 5 s | a line, after 3 s |
-| 6 | 2 s | 2 s | nothing: `EAGAIN` |
-| 8 | 0 | no more `recv` | the visit is over |
-
-The end is fixed once. The time that is left is worked out anew before *every* `recv`, and it becomes the limit of that `recv`:
+The option can't measure a visit, but your program can look at a clock. It fixes the end of the visit once. Before every `recv` it works out how much time is left, and makes that the limit:
 
 ```cpp
 const auto end = std::chrono::steady_clock::now() + 8s;   // once for each visit
@@ -127,9 +118,31 @@ while (true) {
 
 - The check stands before `set_io_timeout`, because a limit of 0 means "no limit" there. A visitor whose time is up would get all the time in the world.
 - `std::chrono::ceil` rounds up, as for the button in module 03, to whole milliseconds here. So half a millisecond that is left becomes 1, and not 0.
-- Working out the time isn't enough. If you leave out `set_io_timeout`, the last `recv` waits for as long as the visitor likes.
 
-We ran this loop against such a visitor. The limits were 8000, 5000 and 2000 ms, and it ended after 8019 ms with `EAGAIN`. The servers of this module keep to the simple idle limit.
+We ran it against a visitor who sends a line every three seconds. It ended after 8019 ms:
+
+| Second | Limit for this `recv` | What happens |
+|---|---|---|
+| 0 | 8 s | a line, after 3 s |
+| 3 | 5 s | a line, after 3 s |
+| 6 | 2 s | nothing: `EAGAIN` |
+
+## What this clock doesn't see
+
+The loop looks at the clock before `recv`, and nowhere else. But `send` can wait, too, if the visitor doesn't read (module 07, lesson 10). And every call may use up the full limit, whatever the calls before it have used.
+
+We tried the same loop with a visitor who was silent for six seconds, then sent a lot, and read nothing:
+
+| Second | Call | Takes |
+|---|---|---|
+| 0 | `recv` | 6.0 s |
+| 6.0 | `send` | 8.2 s |
+| 14.2 | `send`, for the rest | 8.2 s, then `EAGAIN` |
+| 22.4 | | the visit is over |
+
+Each call kept to its limit of 8 seconds, as exactly as the kernel measures it. The visit didn't. (We had made the kernel's buffers small for this, and the one in the program large.) A signal does something similar to `recv_some`: it begins again, with the full limit (module 07, lesson 9).
+
+So the loop is good against visitors who talk too long and read what you send. A limit for the whole visit needs the time that is left before **every** wait. In module 10, lesson 4, you meet a function that works like that. The servers of this module keep to the simple idle limit.
 
 ## What a limit can do, and what it can't
 
@@ -165,7 +178,7 @@ There are two better plans, and you build both of them:
 
 2. You want to limit the *whole visit* to 30 seconds. Is `set_io_timeout(fd, 30s)` the way?
 
-<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit, fix the end once with <code>steady_clock</code>. Before each <code>recv</code> work out how much time is left, stop if there is none, and otherwise set exactly that as the limit.</details>
+<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit, fix the end once with <code>steady_clock</code>. Before each wait work out how much time is left, stop if there is none, and otherwise set exactly that as the limit. "Each wait" means every <code>recv</code>, every single <code>send</code>, and every new attempt after a signal. The loop above does it only once in each round.</details>
 
 3. Why does the server set the limit for each visitor, and not once for the listening socket?
 
@@ -174,7 +187,7 @@ There are two better plans, and you build both of them:
 ## Recap
 
 - A limit drops the silent ones. Every server needs one.
-- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it. A whole visit needs a clock, and a new limit before each `recv`.
+- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it. A limit for the whole visit needs a clock, and the time that is left before every single wait.
 - The real cure is not to wait for a single visitor at all: modules 12 and 13.
 
 You have all the parts of a good simple server. In the tutorial you put them on the breadboard, and your laptop comes to visit.
