@@ -10,11 +10,17 @@
     "Ran local ip -br addr, ip route get, ip neigh, ss -tln, sysfs/proc readers, loopback ping and OpenBSD nc. On loopback the Q5 case printed 'port 16415 on 127.0.0.1   (file says 0100007F:401F)'; the key is right. Compiled Q7 (192.168.1.77/24 and 192.168.1.0/24), checked Q8 (255). TCP -N delivered temp=21.50 plus newline, no listener refused and exited 1; UDP -q0 with no listener exited 0. Compiled capture filters offline and replayed lesson 1's bytes through tcpdump -n -q -t -r with port 9000: tcp 11.",
     "python3 hermes/scripts/visuals.py check 06: five passed outright; ask-the-room and pulled-cable timed out on Locator.tap at 360-light after four step shots. Retried both unchanged with the same visuals.examine harness: problems [] and 17 screenshots apiece. Opened 360 light/dark starts, desktop and step shots, including retries. Separately replayed settled steps and alternatives in embedded Chromium, including both cable durations, both ARP targets, all three knock cases, loss on/off and each slider target at /8 through /30. No persistent control or cropping fault reproduced. Compared the six labelled simulations and the calculator with the text; restored qa/visuals.",
     "Checked lesson 9's nmcli block is marked Expected, the manual's carrier-wait-timeout default, the distinction between static practice routes and predicted NetworkManager behaviour, and qa/wired/m06.json. No live nmcli, cable pull, GPIO, SSH recovery, bench, external probing, LAN mapping or live packet capture. No privileged installs, repository update, remote copies or desktop Wireshark session. Loopback, offline fixtures and NK_SIM are not hardware verification.",
-    "Checker, round 1, on c234008: own build of solution and starter (solution 12/12, starter 0/12); gate.py 06 PASSED with the unpacked Valgrind; visuals.py check 06 7 passed on the second run (first: one tap timeout); probes in private namespaces and NK_SIM; findings 06-01 to 06-29 closed, 06-30 added. Not run: sudo, scp, Wireshark, nmcli, a real cable, the breadboard, the bench Pi. Student results are stale (evidence.py 06) and the students have not been run again yet."
+    "Checker, round 1, on c234008: own build of solution and starter (solution 12/12, starter 0/12); gate.py 06 PASSED with the unpacked Valgrind; visuals.py check 06 7 passed on the second run (first: one tap timeout); probes in private namespaces and NK_SIM; findings 06-01 to 06-29 closed, 06-30 added. Not run: sudo, scp, Wireshark, nmcli, a real cable, the breadboard, the bench Pi. Student results are stale (evidence.py 06) and the students have not been run again yet.",
+    "Checker on df961b6 (card t_6a3852b0): P2a-01 to P2a-08, 06-32 and 06-33 repeated and closed; 06-34 (major), 06-35 and 06-36 (minor) added. gate.py 06 PASSED with the unpacked Valgrind; quiz, code and visuals unchanged. Not run: breadboard, GPIO, a real cable, NetworkManager, sudo, scp, macOS, Windows, the bench Pi. Students not run again yet: the text is not final.",
+    "Checker on 537ffbd (card t_6a3852b0, round 2): 06-34 to 06-36 repeated and closed; the text is final, so the student round starts (06-37). Hardware NOT verified.",
+    "Checker on 593b87b (card t_6a3852b0, student round, pack 98f7d41507f8): box.py grade 06 run once; both readers' trials count; 06-37 closed; 06-38 (minor) added. Hardware NOT verified.",
+    "Checker (card t_6a3852b0, 1 January 2027), pack 98f7d41507f8 graded a second time. First result of the new task: blind 6/8, Luna 4/8, Haiku 7/8. The hidden test was corrected after this pack had been graded, by Mike's decision of 1 January 2027 (his answer: A), because its case 8 contradicted the task's own statement; card t_5294a2aa confirmed that independently. Same pack, same answers, no new trial, all three graded once more. box.py refuses a changed test, so the note of the hidden test in the sealed list outside git was renewed by hand; pack name and rooms are as they were. Second result: blind 6/8, Luna 4/8, Haiku 8/8; quiz scores, labs and trial verdicts as before. This was Mike's decision for module 06 and this case only. Hardware NOT verified."
   ],
   "findings": [
     {
-      "id": "06-01", "severity": "blocker", "status": "closed",
+      "id": "06-01",
+      "severity": "blocker",
+      "status": "closed",
       "where": "content/m06/02-is-there-a-link.md:110–114 and 11-two-ways-to-send.md:175–181",
       "claim": "The recording instructions silently overwrite existing work at fixed names, including a file in the learner's home directory.",
       "evidence": "The loop ends 'done > ~/carrier.txt &' and tcpdump uses '-w /tmp/reading.pcap', followed by 'scp pi@sentinel.local:/tmp/reading.pcap .'. In a private scratch directory, strace -e trace=openat on bash redirecting to an existing carrier.txt and on tcpdump -r lesson.pcap -w reading.pcap port 9000 both showed O_WRONLY|O_CREAT|O_TRUNC, 0666. The old contents were gone.",
@@ -24,7 +30,10 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: with an existing carrier.txt beside it, notes=$(mktemp .../carrier-XXXXXX) made a new file, held 1 1 1 0 0 0 1 1 across a cut link, and the old file kept its text. The lesson 11 recipe wrote a fresh mktemp file (8 packets, 707 bytes). grep of content/m06 finds no '> ~/', '-w /tmp' or fixed recording name. sudo and scp not run."
     },
     {
-      "id": "06-02", "severity": "blocker", "status": "closed", "from": "second reader",
+      "id": "06-02",
+      "severity": "blocker",
+      "status": "closed",
+      "from": "second reader",
       "where": "content/m06/03-who-has-this-address.md:155–169; quiz.json Q2 explanation; lab.md:166–170",
       "claim": "The lesson treats a cached MAC as proof of life and the lab treats a missing entry plus a green LED as proof of absence.",
       "evidence": "'If a MAC address stands there, the machine is alive.' Yet answer 2 says 'The MAC address is in the neighbour table already.' man ip-neighbour calls STALE 'the neighbour entry is valid but suspicious' and INCOMPLETE 'the neighbour entry has not (yet) been validated/resolved'. neighbours.cpp does not show those states. The lab says 'a neighbour that is missing is really missing'; link_lights.cpp:65–69 only tests local carrier and a route. Lab line 178 itself warns 'Phones sleep'.",
@@ -34,7 +43,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: fresh ping to a laptop that ignores pings: REACHABLE. Alive and STALE, ten pings: REACHABLE. Cut off and STALE, one ping: DELAY, MAC still there, /proc/net/arp flags 0x2; ten pings: FAILED (the lesson's run saw INCOMPLETE; its table gives both as 'no answer'). Read the new text in lesson 3, quiz 2 and lab.md."
     },
     {
-      "id": "06-03", "severity": "blocker", "status": "closed",
+      "id": "06-03",
+      "severity": "blocker",
+      "status": "closed",
       "where": "content/m06/01-four-envelopes.md:27,56,186–191 and visuals/new-envelope.html:489",
       "claim": "The animation says the entire forwarded packet is unchanged and the answer teaches that a home router only reads two headers.",
       "evidence": "'Router 2 does the same. The packet has not changed.' But code/netkit/include/nk/router.hpp:55–77 says 'Call this on every packet you forward' and changes TTL and the IPv4 checksum. 'It reads only the link and the internet header' also contradicts lesson 12:34–42, where the home router changes UDP port 40000 to 23181. Lesson 1:56 mentions the exception, but Haiku still explained back 'the packet keeps its source and destination addresses from start to end.'",
@@ -44,7 +55,9 @@
       "closure_evidence": "Read the diff of lesson 1 and new-envelope.html: only the two addresses are said to stay, TTL and the hallway router are named as exceptions, answer 3 and recap follow. grep for the old sentences: none."
     },
     {
-      "id": "06-04", "severity": "blocker", "status": "closed",
+      "id": "06-04",
+      "severity": "blocker",
+      "status": "closed",
       "where": "content/m06/01-four-envelopes.md:115–141; code/m06-how-networks-work/demos/peel_frame.cpp",
       "claim": "The walkthrough promises that ByteReader detects a damaged frame when the demo only checks that the bytes it consumes exist.",
       "evidence": "'A damaged frame makes ByteReader throw a ParseError.' In a scratch copy of peel_frame.cpp I changed only the example IPv4 total length from 0x003f to 0x0014, the size of the IP header alone. Rebuilding and running still exited 0 with 'transport    32 bytes of header, 11 bytes inside' and 'application: temp=21.50'.",
@@ -54,7 +67,9 @@
       "closure_evidence": "Total length set to 0x0014: exit 0, as the text now admits. Frame cut to 40 bytes: 'the frame ends too early', exit 1; cut to 70: exit 0. Matches the new bullet."
     },
     {
-      "id": "06-05", "severity": "blocker", "status": "closed",
+      "id": "06-05",
+      "severity": "blocker",
+      "status": "closed",
       "where": "content/m06/08-the-next-hop.md:136–140, 02-is-there-a-link.md:92,126–128 and 10-which-program.md:147,161–171",
       "claim": "The troubleshooting rules eliminate whole classes of local faults that the observations do not exclude.",
       "evidence": "Lesson 8: 'the fault lies behind your router, and no change on your Pi will help.' Its own line 23 says 'the most precise one wins': a wrong more-specific local route to the test address need not affect the gateway ping. Lesson 2 rules out 'The cable' on carrier 1 despite line 92 allowing a damaged cable to negotiate 100. Lesson 10 says 'Only the program is missing' yet its Q3 gets refusal with the program running on 127.0.0.1.",
@@ -64,7 +79,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: wrong /24 via .23: router answers, server does not, ip route get shows via .23. Listener on 127.0.0.1: refused. Listener on 0.0.0.0 behind a reject rule: the same words. Read lessons 2, 8, 10: each result now claims only what it shows."
     },
     {
-      "id": "06-06", "severity": "major", "status": "closed",
+      "id": "06-06",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/09-a-borrowed-address.md:73–93,123–155 and quiz.json Q3, Q10",
       "claim": "The quiz and recap turn one routing configuration and a default timeout into unconditional predictions, including definite packet loss.",
       "evidence": "Q3 keys 'It is lost: the kernel still picks the cable'; lesson 9:149 says 'lost, though, or arrives late'. Line 131 says 'we removed the first route' in the practice network. man NetworkManager.conf, carrier-wait-timeout, says 'The default is 6000 milliseconds' and 'it waits for this timeout before considering the link lost'; it also documents ignore-carrier. The manual does not measure this Pi's DHCP, withdrawal or recovery time. The local ignore_routes_with_linkdown setting was 0, not a universal metric rule.",
@@ -74,7 +91,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: two defaults, cable without signal: linkdown noted, route get still picks eth0, ping lost; after deleting that route wlan0. Read lesson 9 and quiz 3, 10: conditions named, table called an unmeasured prediction, 06-W19/W22 waiting. NetworkManager itself not run."
     },
     {
-      "id": "06-07", "severity": "major", "status": "closed",
+      "id": "06-07",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/tutorial.md:19,308–316",
       "claim": "A learner on Wi-Fi following the global substitution watches Wi-Fi instead of the Ethernet signal the final experiment changes.",
       "evidence": "'Then take wlan0 wherever you read eth0.' Both Wi-Fi rows in Step 6 explicitly run './link_lights eth0'; the no-cable row expects 'red all the time'. Under the same conditions NK_SIM=1 link_lights eth0 3 gave 'eth0: no link' (red), whereas NK_SIM=1 link_lights wlan0 1 gave 'wlan0: link and router' (green).",
@@ -84,7 +103,9 @@
       "closure_evidence": "Read tutorial: the substitution is limited to steps 1-5. NK_SIM=1 link_lights on this host: eth0 red (carrier 0), lo yellow, wlan0 green."
     },
     {
-      "id": "06-08", "severity": "major", "status": "closed",
+      "id": "06-08",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/tutorial.md:302–338; code/m06-how-networks-work/tutorial/link_lights.cpp:40–69,121–129",
       "claim": "Step 6 interprets yellow as a DHCP lease arriving and expects the student to see a transition that sampling can miss.",
       "evidence": "'You are watching a lease arrive' and 'If you see yellow after all, you weren't quick enough'. check() reads carrier and looks for a gateway route, never reads a lease or address, and may wait 1000 ms between samples. NK_SIM=1 link_lights lo 1 produced '[yellow] ON' and 'lo: link, but no router' despite lo already having 127.0.0.1. A route restored between looks need never produce a yellow sample.",
@@ -94,7 +115,9 @@
       "closure_evidence": "lo gives yellow with NK_SIM=1. Read step 6: yellow defined by check(), red to green allowed. Six seconds: the writer's recording net06/fix3b.out has yellow 5736.530 to 5742.527; I read it and did not repeat it."
     },
     {
-      "id": "06-09", "severity": "major", "status": "closed",
+      "id": "06-09",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/09-a-borrowed-address.md:93–106; visuals/pulled-cable.html:300",
       "claim": "The simulation conflates time unplugged with time without carrier and claims no communication at all is possible before an address arrives.",
       "evidence": "The caption says 'The same cable, gone for 15 seconds or for 3' but the text says 'You choose how long the signal is gone' and line 93 counts negotiation after reinsertion. At long-outage Step 3 the screen says 'the Pi has no address yet, so it can reach nobody.' Lines 19–28 show the Pi communicating with DHCP from 0.0.0.0; lines 111–119 also allow a second interface.",
@@ -104,7 +127,9 @@
       "closure_evidence": "visuals.py check 06: 7 passed (first run: one tap timeout on call-and-postcard, unchanged by the fix; passed on a second full run). Stepped pulled-cable at 360 px with 2 s settling: both choices show the new labels and statuses; at step 2 of 15 s the cable is out and the pointer at 6."
     },
     {
-      "id": "06-10", "severity": "major", "status": "closed",
+      "id": "06-10",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/08-the-next-hop.md:104–119,154; code/m06-how-networks-work/demos/default_route.cpp and tutorial/link_lights.cpp:38–51",
       "claim": "Both route readers identify a default from a zero destination without checking that the mask is zero.",
       "evidence": "'The destination 00000000 is the default route.' In scratch copies I redirected only /proc/net/route to a fixture. With row 'lo 00000000 0101A8C0 0003 0 0 0 00000080 0 0 0' (0.0.0.0/1 here), default_route printed 'everything else goes to 192.168.1.1 through lo' and NK_SIM=1 link_lights lo 1 lit green, exactly as with mask 00000000. The /1 does not cover everything. With the file absent the demo claimed 'only the local network is reachable'.",
@@ -114,7 +139,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: default route: green. No route: yellow. 0.0.0.0/1 only: 'no default route', yellow, ping unreachable. 'default dev eth0': 'straight out ... to no router', yellow. openat of /proc/net/route made to fail with strace: 'cannot read /proc/net/route', exit 1."
     },
     {
-      "id": "06-11", "severity": "major", "status": "closed",
+      "id": "06-11",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/tutorial.md:190, Step 4",
       "claim": "The stated reason for checking carrier first incorrectly says reversing the questions would light green on a dead cable.",
       "evidence": "'If you asked for the router first, the program would light green on a dead cable.' But check() has two negative guards: 'if (!has_link(interface)) return LinkState::NoLink;' and 'if (!has_router(interface)) return LinkState::NoRouter;'. With a stale route the router guard falls through and the link guard still returns NoLink, in either order.",
@@ -124,7 +151,9 @@
       "closure_evidence": "Read step 4 against check(): both guards needed, and order only decides which of two faults is named. Correct."
     },
     {
-      "id": "06-12", "severity": "major", "status": "closed",
+      "id": "06-12",
+      "severity": "major",
+      "status": "closed",
       "where": "code/m06-how-networks-work/tutorial/link_lights.cpp:98–102,121–129 and content/m06/tutorial.md Step 5",
       "claim": "The button loop counts poll errors as elapsed seconds and reads events after any positive return without checking POLLIN.",
       "evidence": "'if (::poll(&waiter, 1, 1000) <= 0) return false;' then 'button.read_event()'. Module 03, 06-edges-and-poll.md:68 explicitly warns 'The kernel reports the other three without being asked.' On this host NK_SIM=1 strace -e trace=ppoll -e inject=ppoll:error=EINVAL:when=1 <build>/link_lights lo 1 showed '-1 EINVAL (Invalid argument) (INJECTED)', '[yellow] off', '+++ exited with 0 +++', with no timeout. Injecting EINTR on the first wait of lo 3 left just two actual timeouts.",
@@ -134,7 +163,9 @@
       "closure_evidence": "strace injection: EINTR three times, lo 3 still 3018 ms and exit 0; EINVAL: 'link_lights: poll: Invalid argument', exit 1, LED off. Steps 2-5 assembled literally from tutorial.md compile with -Wall -Wextra -Wpedantic; step 5 differs from the finished program only in include order."
     },
     {
-      "id": "06-13", "severity": "major", "status": "closed",
+      "id": "06-13",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/11-two-ways-to-send.md:53–64,82,144–157,196–207",
       "claim": "The self-check and recap present measured example frame counts as fixed costs of TCP.",
       "evidence": "'A conversation for a single reading takes eight frames. One that stays open takes two per reading.' Line 82 already records 'Nine frames in place of eight.' The program adds fixed lists, and line 53 concedes 'What each line is for, tcpdump doesn't say here': tcp 0 alone cannot establish which flags were combined.",
@@ -144,7 +175,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: three recordings without -q: [S] [S.] [.] [P.] [.] [F.] [F.] [.] each time, payload 11 only in the fourth. Read lesson 11: count stated as observed, with conditions in question 2 and recap."
     },
     {
-      "id": "06-14", "severity": "major", "status": "closed",
+      "id": "06-14",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/11-two-ways-to-send.md:68–80,170–184",
       "claim": "The Wireshark instructions omit the listener restart and choice of send command needed to reproduce the promised TCP payload.",
       "evidence": "Line 80 has already stopped the UDP listener and the single TCP conversation at lines 43–50 has ended. After starting a capture the only instruction is 'Send a reading'. With OpenBSD nc on loopback, TCP to the closed port refused and exited 1, whereas with a fresh listener it delivered 'temp=21.50' plus newline. Replaying lesson 1's 77-byte frame with tcpdump -n -q -t -r printed 'tcp 11': 11 is not the frame length.",
@@ -154,7 +187,9 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: the recipe without sudo: new listener, send, 2 s, SIGINT: '8 packets captured', listener printed temp=21.50; the frame of 77 bytes matches peel_frame. Wireshark's Len=11 and Length 77 NOT seen (no desktop); 06-W14 asks for them."
     },
     {
-      "id": "06-15", "severity": "major", "status": "closed",
+      "id": "06-15",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/12-the-way-back.md:23,170,174–176",
       "claim": "The bench and first answer generalise one home IPv4 NAT layout to all devices and all private destinations.",
       "evidence": "'All your devices show the same one there' on any IP page, although lesson 6:107 expects IPv6 addresses too, and the page may report IPv6 instead of the shared IPv4 exit. 'It stays in your friend's house' is not a routing rule. Lesson 8:21 sends everything else via the default; a local lookup only, ip -4 route get 10.0.0.1, returned '10.0.0.1 via 192.168.1.1 dev wlan0' for another private range, not direct delivery.",
@@ -164,7 +199,9 @@
       "closure_evidence": "Read lesson 12: comparison limited to one IPv4 exit, IPv6 page explained, answer 1 follows the near-or-far decision for both prefixes."
     },
     {
-      "id": "06-16", "severity": "major", "status": "closed",
+      "id": "06-16",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/12-the-way-back.md:29,31–42,184",
       "claim": "The lesson mistakes the toy book's unique translated port for a general conversation identifier.",
       "evidence": "'The port chooses one conversation on the sender's side (lesson 10)' and 'Only the port tells the conversations apart.' Lesson 10:24 actually says 'a conversation is identified by four numbers'. Even the two UDP senders in lesson 12 both start at 40000; the demo has one server and allocates distinct outside ports.",
@@ -174,7 +211,10 @@
       "closure_evidence": "The general rule is now right (four numbers; the port suffices only for one server and port). Real NAT in the practice network: Pi and laptop, both from 40000, to 9001 and 9002 alone, both keep 40000. The added sentence about that run omits its condition: see 06-30."
     },
     {
-      "id": "06-17", "severity": "major", "status": "closed", "from": "second reader",
+      "id": "06-17",
+      "severity": "major",
+      "status": "closed",
+      "from": "second reader",
       "where": "content/m06/lab.md:50,155; code/m06-how-networks-work/lab/{starter,solution}/lanmap.cpp:21–25,55",
       "claim": "The supplied --hosts utility accepts /31 and /32 but emits no host addresses despite the lab's explicit counts.",
       "evidence": "'--hosts prints every host address of the subnet' and 'For /31 it returns 2, and for /32 it returns 1.' Offline, lab_subnet 10.0.0.0/31 printed 'hosts      2' and lab_subnet 10.0.0.1/32 printed 'hosts      1'. lab_lanmap with each of those arguments followed by --hosts | wc -l returned 0 both times; /30 returned 2. print_hosts always excludes both endpoints.",
@@ -184,7 +224,9 @@
       "closure_evidence": "Both lanmap copies identical. --hosts: /22 1022, /30 2, /31, /32, /21 refused with a message; xargs -I with empty input ran nothing."
     },
     {
-      "id": "06-18", "severity": "major", "status": "closed",
+      "id": "06-18",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/03-who-has-this-address.md:49, 05-read-it-strictly.md:34–41, 08-the-next-hop.md:140 and lab.md:155–168",
       "claim": "Security question: Does the course consistently establish permission and scope before a beginner copies a network command?",
       "evidence": "Lesson 3 says 'Record and probe only your own machines, in your own network.' Lesson 5 shows '$ ping -c 1 010.0.0.1' followed by '8.0.0.1'; lesson 8 explicitly asks for a public ping. The lab presents 'say hello to everybody first' and the runnable exercise before 'Map only your own network' and 'it can't know whose network you are in'. No external probe or live mapping was performed.",
@@ -194,7 +236,10 @@
       "closure_evidence": "Security question answered by the checker. lab_lanmap: ranges just outside 10/8, 172.16/12, 192.168/16, plus 169.254 and 0.0.0.0, refused; leading-zero addresses 'not a subnet'; the module's code opens no socket and runs no command. Read every command the lessons give: the permission callout stands before the first recording (lesson 3), before the knocking (lesson 10) and before the address sweep (lab); nmcli is show only; recordings are on lo with a user-owned mktemp file; the only public target is three pings to 1.1.1.1. ping 0177.0.0.1, 127.1, 0x7f.1 stay on 127.0.0.1."
     },
     {
-      "id": "06-19", "severity": "minor", "status": "closed", "from": "second reader",
+      "id": "06-19",
+      "severity": "minor",
+      "status": "closed",
+      "from": "second reader",
       "where": "content/m06/06-near-or-far.md:150–152, check 3",
       "claim": "The answer introduces 'No route to host' without saying which program reports it or relating it to the diagnostic already taught.",
       "evidence": "Lesson 6: 'Nobody in the room answers, so it reports \"No route to host\".' Lesson 3:136 showed ping printing 'Destination Host Unreachable'. Only lesson 10:129–132 associates 'No route to host' with the nc example.",
@@ -204,7 +249,10 @@
       "closure_evidence": "practice network (private namespaces on the studio Pi), checker's own probes and own build of c234008: /16 on a /24 network: ping 'From 192.168.1.50 ... Destination Host Unreachable', nc 'No route to host'. Matches lessons 6 and 10."
     },
     {
-      "id": "06-20", "severity": "minor", "status": "closed", "from": "second reader",
+      "id": "06-20",
+      "severity": "minor",
+      "status": "closed",
+      "from": "second reader",
       "where": "content/m06/12-the-way-back.md:70,89,124–126; demos/nat_story.cpp:17",
       "claim": "The map walkthrough assumes contains and map::at were already taught, leaving the collision loop unexplained.",
       "evidence": "'while (table_.contains(port) && !same(table_.at(port), inside)) ++port;' Module 05, 05-numbered-drawers.md:74–78 explains [], find, end and ->second; message.at(0) at line 158 is indexed byte access. The new lesson's notes cover find and [] rather than the guard above.",
@@ -214,7 +262,9 @@
       "closure_evidence": "Read lesson 12's bullets against nat_story.cpp: contains, at, short circuit and the step from 40000 to 40001 are right."
     },
     {
-      "id": "06-21", "severity": "minor", "status": "closed",
+      "id": "06-21",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/lab-review.md:88–96, TODO 3",
       "claim": "The quoted failure 'without the masks' still masks the last part.",
       "evidence": "Line 96 says 'was 192.49320.12625921.10, expected 192.168.1.10'. Removing all three '& 0xFF' operations in a scratch copy and running the tests gave 'test_ipv4.cpp:108: Ipv4Addr{0xC0A8010Au}.to_string() was 192.49320.12625921.3232235786, expected 192.168.1.10'.",
@@ -224,7 +274,9 @@
       "closure_evidence": "Removed the three '& 0xFF' in a copy and built its tests: 'was 192.49320.12625921.3232235786, expected 192.168.1.10', word for word."
     },
     {
-      "id": "06-22", "severity": "minor", "status": "closed",
+      "id": "06-22",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/06-near-or-far.md:67–73,134–138 and demos/same_network.cpp",
       "claim": "The runnable example cannot distinguish masking from comparing the first three numbers, and the bench asks for a prefix where the code takes a full mask.",
       "evidence": "The only mask is 0xFFFFFF00 and both targets give the same verdict by eye. The bench says 'Put them into same_network.cpp' for address and prefix, but main has no prefix input and uses literal labels. Rebuilding with the text's 10.20.16.5 and 0xFFFFF000 printed 'same network: deliver directly' for 10.20.31.9 and 'other network: give it to the router' for 10.20.32.9.",
@@ -234,7 +286,9 @@
       "closure_evidence": "same_network run: laptop near, server far; printer .31.9 near, camera .32.9 far, as printed in lesson 6."
     },
     {
-      "id": "06-23", "severity": "minor", "status": "closed",
+      "id": "06-23",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/07-edges-of-a-subnet.md:19–26,134–136",
       "claim": "The worked broadcast calculation lets 'replace the last byte with 255' look correct until the end-of-lesson check.",
       "evidence": "The only worked OR before the check is 'c0 a8 01 00' with '00 00 00 ff'. Check 1 explains the /20 difference. A scratch last-byte-only version failed test_ipv4.cpp:156: 'was 10.20.16.255, expected 10.20.31.255'.",
@@ -244,7 +298,9 @@
       "closure_evidence": "Recalculated: 10.20.16.0/20 ends at 10.20.31.255 (0a 14 1f ff); 172.16.8.0/22 at 172.16.11.255."
     },
     {
-      "id": "06-24", "severity": "minor", "status": "closed",
+      "id": "06-24",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/07-edges-of-a-subnet.md:115–122",
       "claim": "The supplied run does not reproduce the constant-versus-runtime comparison that the optimisation table asks learners to believe.",
       "evidence": "Haiku: 'I could not check it. I just took it on trust.' The table starts 'We compiled the same formula twice into one program' but supplies neither that main nor the commands. In scratch, printing obvious_mask(0) and obvious_mask(n) in hex with volatile unsigned n=0, g++ -std=c++20 -O0 printed 'ffffffff ffffffff'; -O2 printed '0 ffffffff' on this host.",
@@ -254,7 +310,9 @@
       "closure_evidence": "The lesson's two commands with g++ 14.2.0 on this Pi 4B: -O0 ffffffff ffffffff, -O2 00000000 ffffffff."
     },
     {
-      "id": "06-25", "severity": "minor", "status": "closed",
+      "id": "06-25",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/lab.md:130–139",
       "claim": "The two-run completion rule has no pointer for the memory-checker startup failure a student actually hit.",
       "evidence": "'The lab is finished when both commands end with 12/12 passed.' Haiku: 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. My first gate also gave no verdict for a missing checker; with Valgrind and matching debug information the gate passed. Module 05 lab.md:146 points back to the module 01 lesson 6 troubleshooting table.",
@@ -264,7 +322,9 @@
       "closure_evidence": "Read lab.md and module 01 lesson 6: the table with the Valgrind rows is there."
     },
     {
-      "id": "06-26", "severity": "minor", "status": "closed",
+      "id": "06-26",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/03-who-has-this-address.md:54–63",
       "claim": "The capture option table describes all IPv4 ICMP as only ping echo messages.",
       "evidence": "'arp or icmp' is glossed 'only ARP, and the echo messages of ping'. tcpdump -d -y EN10MB 'arp or icmp' checks 0x806 or IPv4 0x800 then 'ldb [23]' and 'jeq #0x1' directly to acceptance. There is no ICMP type check.",
@@ -274,7 +334,9 @@
       "closure_evidence": "Read the table row: ARP and ICMP, errors included."
     },
     {
-      "id": "06-27", "severity": "minor", "status": "closed",
+      "id": "06-27",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/visuals/three-knocks.html:659–662,748–750,803–805, No route Step 1",
       "claim": "The visual delivers an ARP question to the very machine that is supposed not to exist.",
       "evidence": "On the settled 360 px No route step, 'Who has .99?' appears in the 'nobody' slot as well as at the laptop and router. Line 804 explicitly moves a card from 'pi' to 'nobody'. Lesson 3's ask-the-room .99 case instead shows copies at actual devices with no .99 recipient.",
@@ -284,7 +346,9 @@
       "closure_evidence": "Stepped the no-route case at 360 px: the question stands at laptop and router only, the .99 place stays empty; visuals.py check passed."
     },
     {
-      "id": "06-28", "severity": "minor", "status": "closed",
+      "id": "06-28",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/tutorial.md:306,321–325 and code/m06-how-networks-work/tutorial/link_lights.cpp:71–75",
       "claim": "'Only one LED is lit at a time' describes settled states but not all transitions.",
       "evidence": "show sets red, then yellow, then green. The tutorial's own green-to-red trace prints '[red] ON' before '[green] off'. The new output is enabled while the old one is still set.",
@@ -294,7 +358,9 @@
       "closure_evidence": "Read the callout: one LED per state, two possible for a moment; show() sets red, yellow, green in that order."
     },
     {
-      "id": "06-29", "severity": "minor", "status": "closed",
+      "id": "06-29",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/01-four-envelopes.md:172",
       "claim": "The lookup exercise directs the learner to an ASCII table that omits the requested character.",
       "evidence": "'Which byte is the point in 21.50? Module 04, lesson 9, has the table.' content/m04/09-bytes-as-text.md:9–16 lists space, digits, letters, tilde and newline, not the point. The supplied answer 2e in the frame is correct.",
@@ -304,7 +370,9 @@
       "closure_evidence": "temp=21.50: the point is the eighth character, and the eighth byte of the array's last line is 0x2e."
     },
     {
-      "id": "06-30", "severity": "major", "status": "closed",
+      "id": "06-30",
+      "severity": "major",
+      "status": "closed",
       "where": "content/m06/12-the-way-back.md, line 54, 'Here the outside port alone leads back ...'",
       "claim": "The sentence added for 06-16 reports an observation that does not happen in the story the lesson is telling: after the laptop has sent from port 40000 to server port 9001 (and got 23181 outside), its packet from 40000 to port 9002 does not keep 40000.",
       "evidence": "Practice network with the course's own nat.nft, server side tcpdump. Pi to 9001, laptop to 9001, laptop to 9002, all from 40000: outside 40000, 59406, 59406 (again with a 3 s pause: 40000, 18683, 18683). Only when the laptop has no earlier entry (Pi to 9001, laptop to 9002) do both keep 40000. The writer's probe (net06/fix1.sh) sent the laptop to 9002 first, and the lesson does not say so.",
@@ -314,7 +382,9 @@
       "closure_evidence": "Own run at 7684dca (tmp/chk06/r2port.sh in net06/house.sh, the course's nat.nft, server-side tcpdump), three fresh houses per order, all from port 40000. Pi to 9001, laptop only to 9002: outside 40000 and 40000, 3 of 3. Laptop to 9002 first, then Pi to 9001: both 40000, 3 of 3. Pi 9001, laptop 9001, laptop 9002: laptop gets 27815, 28732, 49364 and keeps it towards 9002, so the condition named in line 54 is needed and is right. Lesson 12 otherwise unchanged (one-line diff); answer 3, the recap and quiz question 11 still agree."
     },
     {
-      "id": "06-31", "severity": "major", "status": "closed",
+      "id": "06-31",
+      "severity": "major",
+      "status": "closed",
       "where": "qa/students/m06-blind.json, m06-luna.json, m06-haiku.json",
       "claim": "module changed since the students took it",
       "evidence": "evidence.py 06 at 7684dca: blind, luna and haiku are stale, all made from 72596ef43f. Since then lessons, the lab starter and the quiz changed (c234008, 7684dca).",
@@ -324,11 +394,188 @@
       "closure_evidence": "box.py grade 06 at 3a32671, run once: trials of luna and haiku count (read everything, lab handed in). blind: quiz 6/12, new task passed. luna: quiz 11/12, new task passed, lab passed. haiku: quiz 12/12, new task passed, lab passed."
     },
     {
-      "id": "06-32", "severity": "minor", "status": "open",
+      "id": "06-32",
+      "severity": "minor",
+      "status": "closed",
       "where": "content/m06/tutorial.md, step 3, has_router: parse_hex(flags).value_or(0)",
       "claim": "The tutorial uses std::optional::value_or without saying what it does, and no earlier module has used it.",
       "evidence": "Search for value_or in content/ and code/: in modules 01 to 06 only content/m06/tutorial.md line 126 and code/m06-how-networks-work/tutorial/link_lights.cpp. The 'Why' under step 3 explains name == interface, everything_else and &, not value_or. The Haiku report lists it under undefined_terms; that reader still passed lab, quiz and new task.",
-      "suggestion": "One sentence under step 3: value_or(0) gives the number if there is one, and 0 otherwise. Best made together with the next change to this module's text, because any change makes the student results stale."
+      "suggestion": "One sentence under step 3: value_or(0) gives the number if there is one, and 0 otherwise. Best made together with the next change to this module's text, because any change makes the student results stale.",
+      "response": "Done with this change: two sentences under step 3 say what value_or(0) gives, with and without a number, and what that means for a flags column that isn't hex.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the diff of tutorial step 3: value_or(0) is explained with and without a number, and agrees with link_lights.cpp."
+    },
+    {
+      "id": "P2a-01",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/03-who-has-this-address.md:51–88, before the first capture",
+      "claim": "Mike needs his laptop's IPv4 address and possibly his router's before he has been shown how to get either of them.",
+      "evidence": "content/m06/03-who-has-this-address.md:65 “In the second window, ping your laptop once, with its own address.” The fallback is content/m06/03-who-has-this-address.md:88 “then ping your router.” The route appears at content/m06/08-the-next-hop.md:17 “default via 192.168.1.1 dev eth0”. The platform instructions come at content/m07/tutorial.md:25 “The laptop's IPv4 address: `ip -br addr` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows.” Both windows in 06 are SSH sessions, so looking up the local interfaces there identifies the Pi instead.",
+      "suggestion": "Put a small address card before this experiment. In a local laptop window find the active adapter's IPv4 address (en0 is an example); on the Pi find the address after default via in ip route. Label .23 and .1 as examples. With no separate host available use the home router, not loopback, for this link experiment.",
+      "response": "Agreed. Lesson 3 has a new section before the recording, 'Two machines, two kinds of window': which window is which machine, and a table with the command for PI-ADDRESS, ROUTER-ADDRESS and LAPTOP-ADDRESS (the laptop's per system, the same commands as module 07's tutorial). .50, .23 and .1 are marked as the practice network's. Without a laptop: ping ROUTER-ADDRESS, and why not 127.0.0.1. The commands for macOS and Windows are from knowledge; neither system is here.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At df961b6, checker's own probes (tmp/chk06b/setup.sh, journey.sh): fresh home with a copy of the course, private practice network, NK_SIM=1. The three commands of the lesson 3 table gave each machine its own address (ip -br addr on the Pi and on the laptop, ip route for the router); on this Pi 4B the same two commands show wlan0 and 'default via'. The table stands before the recording. With a laptop that ignores pings: ping lost, ping ROUTER-ADDRESS answered; ping 127.0.0.1 put 0 frames on eth0. macOS and Windows commands not run."
+    },
+    {
+      "id": "P2a-02",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/03-who-has-this-address.md:51–140 and content/m06/lab.md:174, new Pi windows",
+      "claim": "A fresh SSH window starts in home, not in the directory of the first window, so a student can get ‘not found’ for a program already built.",
+      "evidence": "content/m01/01-meet-the-pi.md:127 “pi@sentinel:~ $” versus content/m06/03-who-has-this-address.md:51 “Open two SSH windows.” and content/m06/03-who-has-this-address.md:140 “pi@sentinel:~/course/code $ ./build/m06/neighbours”. The opening sets the directory once. After reconnecting in content/m07/08-silence.md:188 “If you had to log in again, use the name that you wrote down.” the next lesson resumes at content/m07/09-interrupted.md:16 “$ ./build/m07/patience 127.0.0.1 9000 1500”. In a scratch home with the target built, ./build/m06/neighbours returned 127, ‘not found’; the same relative path was executable from course/code.",
+      "suggestion": "Establish once here that every new or replacement Pi window needs its own cd ~/course/code before ./build or ./check.sh. Show the exception at the lab's second window: ~/bench/link_lights with the active interface, not a bare name. Repeat the reset after a lost connection in 07.08 and when replacing the exited window from 08.08.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). From a fresh home folder ./build/m06/neighbours gave 'No such file or directory', exit 127; from course/code exit 0. Lesson 1 now has the sentence of modules 03 and 05, for every SSH window. Lesson 3 repeats it at the first second window. The lab gives the whole path ~/bench/link_lights with the interface, and the tutorial says cd ~/bench after a lost connection. Modules 07 and 08 are not this card's.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At df961b6, checker's own probes (tmp/chk06b/setup.sh, journey.sh): fresh home with a copy of the course, private practice network, NK_SIM=1. New login in the home folder: ./build/m06/neighbours and ./link_lights, exit 127. After cd ~/course/code, as lessons 1 and 3 say, exit 0. ~/bench/link_lights by its whole path ran from ~/course/code, also as the watcher during the lab's pings. Modules 07 and 08 are other cards'."
+    },
+    {
+      "id": "P2a-03",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/04-one-number.md:103–105 and 131, byte-order rule",
+      "claim": "The rule that every address variable is in host order fails for the very next module's socket address variables.",
+      "evidence": "content/m06/04-one-number.md:105 “In our library the rule is: an address in a variable is always in host order.” But content/m07/02-an-address-in-bytes.md:39 “| `sin_addr.s_addr` | the IPv4 address | network order |” and content/m07/lab.md:47 “Each `SocketAddress` has its own copy of the bytes, and the right `length`.” Copying a socket address does not turn its fields into host-order integers.",
+      "suggestion": "Name Ipv4Addr::value as the host-order number used for arithmetic. Distinguish bytes in a socket form or packet; convert when crossing that boundary, not again on a form returned by resolve. Keep the 06 representation unchanged.",
+      "response": "Agreed, read against module 07, lesson 2, and its lab. Lesson 4 (callout and recap) now says: the number you calculate with (Ipv4Addr::value) is in host order; bytes in a packet, and in the form for the kernel in module 07, are in network order; convert once, when crossing. Code unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 4 against module 07, lesson 2 (sin_addr.s_addr, network order) and nk/ipv4.hpp: callout and recap name Ipv4Addr::value as host order and the socket form and packet bytes as network order. One older sentence above the callout is recorded as 06-35."
+    },
+    {
+      "id": "P2a-04",
+      "severity": "minor",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:9, port definition",
+      "claim": "The definition makes zero sound like a door to call, but the later programs use zero only as an instruction or a marker.",
+      "evidence": "content/m06/10-which-program.md:9 “a number from 0 to 65535 that stands for one program's door on a machine.” Compare content/m08/02-any-free-port.md:9 “0 itself is not a real port. It means \"you choose\".” and content/m10/lab.md:38 “A service port of 0 means \"offers no service\".”",
+      "suggestion": "Keep the 16-bit range but say to call services on 1–65535. Reserve zero for special meanings, with bind as the first example.",
+      "response": "Agreed. Key term port: a number of 16 bits, the doors are 1 to 65535, 0 is a sign such as 'any free port' in module 08. (nc refuses it here: 'port number too small: 0'.)",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the key term in lesson 10; grep of content/m06 finds no '0 to 65535'. nc -v at port 0 here: 'port number too small: 0'."
+    },
+    {
+      "id": "P2a-05",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:153, first laptop test; carry the convention to scp and tunnels",
+      "claim": "A reader who logged in by address can fail the very first Windows port test for a name lookup problem rather than the bind address being demonstrated.",
+      "evidence": "content/m01/01-meet-the-pi.md:136 “use its address in place of the name” is a supported login route. Compare Linux at content/m06/10-which-program.md:153 “echo hello | nc PI-ADDRESS 9000” with Windows at content/m06/10-which-program.md:153 “Test-NetConnection sentinel.local -Port 9000”. The same dependency returns at content/m08/06-through-the-tunnel.md:69 “ssh -N -L 5050:127.0.0.1:5050 pi@sentinel.local” and content/m10/01-one-call-one-message.md:192 “nc -u -q0 sentinel.local 9000”. A name is not necessarily one IPv4 address: content/m07/03-one-name-several-addresses.md:9 “for IPv4 and IPv6 alike.”",
+      "suggestion": "Use the Pi's current numeric LAN IPv4 for both sides of an IPv4 comparison, including Test-NetConnection and the UDP postcard. For scp and ssh -L use the working SSH destination from 01, replacing only the host after pi@, not the tunnel's 127.0.0.1. Keep name lookup experiments separate and allow a failed .local lookup as a result.",
+      "response": "Agreed. The bench of lesson 10 uses PI-ADDRESS on both sides, Test-NetConnection included, and says why not the name. scp in lesson 11 is marked laptop $, and uses 'the address that you log in with'; lesson 3 defines that as pi@sentinel.local or pi@PI-ADDRESS. Tunnels and the UDP postcard are in modules 08 and 10 and not this card's. Test-NetConnection was not run.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 10 and 11: both knocks use PI-ADDRESS, Test-NetConnection too; scp is marked 'laptop $' and uses the login address. grep: no other knock or copy by name in content/m06. Test-NetConnection and scp not run."
+    },
+    {
+      "id": "P2a-06",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:153 and content/m06/11-two-ways-to-send.md:202, switching to the laptop",
+      "claim": "The first laptop netcat exercises assume a tool installed only on the Pi and diagnose a hang as a firewall before giving the reader a local comparison.",
+      "evidence": "content/m06/01-four-envelopes.md:11 “pi@sentinel:~ $ sudo apt install -y tcpdump netcat-openbsd” versus content/m06/11-two-ways-to-send.md:202 “On the laptop run `nc -l 9000` (Linux, macOS)” and content/m06/11-two-ways-to-send.md:202 “If it hangs, the laptop's firewall is the third row of the table in lesson 10.” Only later, content/m07/tutorial.md:27 “If the laptop asks whether `nc` may accept connections, allow it for your private network. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.” The Pi install supplies nothing on Linux laptops; a wrong address or isolated Wi-Fi can also time out.",
+      "suggestion": "Move the listener checklist to the first laptop use. Check for nc locally, give the Debian/Ubuntu OpenBSD package and the macOS/Windows alternatives, explain the private-network prompt when the laptop listens, and retry with both ends on the Pi if necessary. Say which observation needs two hosts and that a local pass does not test the LAN.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). Lesson 10 has a short section 'Knock from the laptop' before the first use: the tool per system, and four points in order (the Pi alone, address, same network, firewall of the one that listens, with the private-network prompt). Lesson 11 refers to it instead of blaming the firewall. Checked: with the listener on 127.0.0.1, a knock at the Pi's own address is refused from the Pi itself just as from the laptop, so the exercise works without one; with a dropping firewall on the laptop the Pi-to-laptop send times out while the run on the Pi alone passes, so the text says that this proves nothing about the network. Lesson 11 no longer sends Windows readers to module 07: ncat -l 9000, as module 07 has it.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At df961b6, checker's own probes (tmp/chk06b/setup.sh, journey.sh): fresh home with a copy of the course, private practice network, NK_SIM=1. Lesson 10 now gives the tool per system and four points before the first use. Pi alone at PI-ADDRESS and at 127.0.0.1 delivered the reading; with a dropping firewall on the laptop the send to it hung (timeout after 5 s) while the Pi alone passed, as the text says. What the bench's knock prints is a separate matter, 06-34."
+    },
+    {
+      "id": "P2a-07",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/tutorial.md:326–367 and content/m06/lab.md:174, finishing link_lights",
+      "claim": "Following the simulation instruction on either cable route leaves the monitor waiting for a button that cannot be pressed, and the no-cable route rejoins at another cable pull.",
+      "evidence": "content/m06/tutorial.md:337 “`./link_lights eth0`, then pull the network cable for 15 seconds” has no duration; content/m06/tutorial.md:326 “without a number the loop has no end, and only the button stops it.” Compare content/m08/tutorial.md:379 “Nobody can press a simulated one”. After the Wi-Fi-only row comes content/m06/tutorial.md:365 “Now pull the cable, and put it back at once.” Locally, NK_SIM=1 timeout 2 ./build/m06/link_lights lo exited 124; with lo 1 it printed ‘[yellow] off’ and exited 0.",
+      "suggestion": "Give a timed NK_SIM=1 run long enough for the disconnect and recovery, including when monitoring the map. Say when to stop a real monitor with the button to free the pins. Make the second pull cable-only; explicitly rejoin at the explanation for Wi-Fi alone.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). Without a number the simulated run never ended (timeout, exit 124). The tutorial now says to give a number in every simulated run, and step 6 uses NK_SIM=1 ./link_lights eth0 60: with the cable out from 5 to 20 s it printed green, red, green, and ended after 60 s with exit 0. Real runs end with the button, because of the pins. The second pull is for readers with a cable; Wi-Fi alone goes on at 'Green doesn't mean'. In the lab the watcher comes before the pings, with the timed form for no board: 16 s of pings fit into the 60. That NetworkManager is back within the 60 s on a real Pi is expected, not measured.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At df961b6, checker's own probes (tmp/chk06b/setup.sh, journey.sh): fresh home with a copy of the course, private practice network, NK_SIM=1. NK_SIM=1 link_lights eth0 60 with the signal gone from 5 to 20 s: green, red, green, exit 0 after 60 s. Without a number it did not end (exit 124). Wi-Fi-only row with NK_SIM=1: red, yellow, green. Lab watcher: 60 s covered the 16 s of pings. Read step 6: the second pull is for readers with a cable. Breadboard, button and a real cable not tried."
+    },
+    {
+      "id": "P2a-08",
+      "severity": "major",
+      "status": "closed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/lab-review.md:218–230, final troubleshooting checklist",
+      "claim": "The reusable listening test is TCP-only and would tell Mike nothing about the UDP receiver he builds in 10, even for exactly the same port number.",
+      "evidence": "content/m06/lab-review.md:228 “Does a program listen there? | `nc -v ADDRESS PORT` from here, `ss -tln` over there” versus content/m10/01-one-call-one-message.md:188 “nc -u -l 9000” and content/m10/01-one-call-one-message.md:195 “the send succeeded, and that says nothing about a listener.” The distinction already exists in content/m06/11-two-ways-to-send.md:24 “TCP port 9000 and UDP port 9000 are two different doors.”",
+      "suggestion": "Label the row TCP. For UDP check the bound socket on the receiver with ss -uln and look for a known message or reply; do not treat sender success or the absence of a TCP listener as a verdict on UDP.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). A UDP listener on 9000: nc -v said 'Connection refused', ss -tln was empty, ss -uln showed it. The checklist row is labelled TCP, and a new row covers UDP. Lesson 11 introduces ss -uln where the send to nobody succeeds. Found on the way: after its first datagram nc -u -l is gone from ss -uln, because it ties itself to the sender; lesson 11 says so.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At df961b6, checker's own probes (tmp/chk06b/setup.sh, journey.sh): fresh home with a copy of the course, private practice network, NK_SIM=1. UDP listener on 9000: nc -v from the laptop 'Connection refused', ss -tln empty, ss -uln lists it, the datagram arrives; after it ss -uln no longer lists the nc, as lesson 11 says. The checklist has a TCP row and a UDP row."
+    },
+    {
+      "id": "06-33",
+      "severity": "minor",
+      "status": "closed",
+      "from": "student haiku, by way of card t_6a3852b0",
+      "where": "content/m06/09-a-borrowed-address.md, 'Pull the cable', the table",
+      "claim": "The table of predictions reads like a measured result.",
+      "evidence": "qa/students/m06-haiku.json, confusing: 'The table of expected behaviour reads like a measured result, but the text later says 'We haven't measured this'. I could not tell which of the six-second claims to trust.' In the table, one line was seen in the practice network and two are predictions, all in the same words.",
+      "suggestion": "Say in each line where it comes from.",
+      "response": "New column 'How we know': 'seen in the practice network' for the first line, 'predicted' for the other two, which now say 'should be gone' and 'should come back'. The sentence before the table points to that column.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 9: each line of the table says 'seen in the practice network' or 'predicted', and the sentence before it points to that column. The first line matches the recording above it (carrier 0, linkdown)."
+    },
+    {
+      "id": "06-34",
+      "severity": "major",
+      "status": "closed",
+      "where": "content/m06/10-which-program.md, 'Knock from the laptop', the callout 'On the bench' and its paragraph 'Without a laptop'",
+      "claim": "The exercise asks what the laptop says, and with the command as written it says nothing at all, neither for the open door nor for the closed one.",
+      "evidence": "The command is 'echo hello | nc PI-ADDRESS 9000', without -v. Practice network, OpenBSD nc, tmp/chk06b/journey.sh: listener on all addresses: the knocker prints nothing and waits (the listener prints hello); listener on 127.0.0.1: the knocker prints nothing and exits 1. The same from a second SSH window of the Pi, where the new paragraph says 'The Pi gives itself the same two answers'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and 'nc: connect to 192.168.1.50 port 9000 (tcp) failed: Connection refused'. The question 'What does the laptop say now, and why?' was there before this change; the paragraph about two answers is new. A reader can't tell a closed door from a sent reading.",
+      "suggestion": "Knock with nc -v, as 'Knock by hand' does, in the bench command (Linux and macOS); the paragraph without a laptop then holds too. Check that check-yourself 3 and the table of four points still agree. macOS nc was not run.",
+      "response": "Reproduced in the practice network (net06/house.sh; p2a06/knock.sh, knock.out): without -v the knocker printed nothing for the open door (and waited) and nothing for the closed one (exit 1). The bench command is now 'echo hello | nc -v PI-ADDRESS 9000'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and '... failed: Connection refused', the same from the laptop and from a second window of the Pi, so the paragraph without a laptop holds as it stands. Check-yourself 3 and the four points agree. No -N, because macOS gives that letter another meaning (from knowledge; not run). Found in the same callout: nc names an unknown name by itself ('getaddrinfo for host ...: Temporary failure in name resolution', with and without -v; p2a06/name.sh), so the reason 'or you can't tell a name that isn't found from a closed door' was wrong. It now reads 'so that a failure can't come from the name'.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 537ffbd, tmp/chk06c/knock.sh in the practice network, the bench command as written ('echo hello | nc -v 192.168.1.50 9000'), knocking from the laptop and from the Pi itself: open door 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' (the listener prints hello), listener on 127.0.0.1 '... failed: Connection refused'. The paragraph without a laptop holds. An unknown name on the studio Pi: 'nc: getaddrinfo for host ... Name or service not known', with and without -v, as the new reason assumes. macOS nc and Test-NetConnection not run."
+    },
+    {
+      "id": "06-35",
+      "severity": "minor",
+      "status": "closed",
+      "where": "content/m06/04-one-number.md, the paragraph before the 'Common mistake' callout",
+      "claim": "The old rule still stands one paragraph above the new one: only a packet needs network order.",
+      "evidence": "'Only when the address goes into a packet does somebody have to put the bytes in network order.' The callout below it now says that the form handed to the kernel in module 07 is in network order too (the point of P2a-03).",
+      "suggestion": "Let the sentence speak of the bytes that go to the network, or drop 'Only'.",
+      "response": "Agreed. The sentence now reads 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' It holds for the kernel's form in the callout below it, too.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 4 at 537ffbd: 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' No 'Only when' rule left (grep of content/m06); it agrees with the callout below and the recap."
+    },
+    {
+      "id": "06-36",
+      "severity": "minor",
+      "status": "closed",
+      "where": "content/m06/lab.md, 'On the bench', the watcher paragraph",
+      "claim": "The simulated watcher is written with eth0 only, right after 'or wlan0 on Wi-Fi'.",
+      "evidence": "'~/bench/link_lights eth0, or wlan0 on Wi-Fi. Without a breadboard: NK_SIM=1 ~/bench/link_lights eth0 60.' On a Pi on Wi-Fi alone eth0 is red all the time (this Pi: eth0 DOWN, wlan0 UP), so a copied command watches nothing.",
+      "suggestion": "Say that wlan0 holds for the simulated command too.",
+      "response": "Agreed. Both commands stand with eth0, and then: 'On Wi-Fi, write wlan0 in place of eth0 in both.'",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lab.md at 537ffbd: both watcher commands, then 'On Wi-Fi, write wlan0 in place of eth0 in both.' In my round-1 probe (tmp/chk06b/journey.out) NK_SIM=1 link_lights wlan0 showed green on a Wi-Fi-only practice Pi while eth0 showed red."
+    },
+    {
+      "id": "06-37",
+      "severity": "major",
+      "status": "closed",
+      "where": "qa/students/m06-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 06 at 537ffbd: blind, luna and haiku stale (made from 3a326712df).",
+      "closed_by": "course-checker",
+      "closure_evidence": "All three students took pack 98f7d41507f8, made from 537ffbd. box.py grade 06, once: both readers' trials count. evidence.py 06 at 593b87b: blind, luna and haiku current. The scores are in qa/students/m06-*.json."
+    },
+    {
+      "id": "06-38",
+      "severity": "minor",
+      "status": "open",
+      "where": "content/m06/10-which-program.md, 'What a closed door tells you', the table of the three nc answers",
+      "claim": "The table gives 'a machine far away that is off' as a cause of 'timed out'. That holds only where nothing comes back; a router that reports its failed ARP question makes nc say 'No route to host'.",
+      "evidence": "In a private practice network, a knock at an address with no machine behind a far router that answers 'unreachable' said 'No route to host' after about 3 s. Where the router dropped the packets, nc timed out as the table says.",
+      "suggestion": "With a later change of the lesson: say that a far router may also report it, and then nc says 'No route to host'. Not changed now, because the students' results are for this text."
     }
   ]
 }
