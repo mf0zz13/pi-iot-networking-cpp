@@ -67,15 +67,15 @@
  {
   "id": 6,
   "kind": "applied",
-  "q": "A server is bound to 127.0.0.1. It sets `peer.length = sizeof peer.storage` once, in front of the loop, and never again. The first two visitors have come and gone normally. What does it print as the address of the second one?",
+  "q": "One variable `peer` serves two doors, one for IPv6 and one for IPv4. You set `peer.length` to 128 before the first `accept4`, and your code never sets it again. The first visitor comes over IPv6, where an address has 28 bytes, and the second over IPv4, where it has 16. How much room does the kernel think it has in the second call?",
   "options": [
-   "The second visitor's address",
-   "The first visitor's address",
-   "The text `(unknown address)`",
-   "The address with port 0"
+   "16 bytes",
+   "28 bytes",
+   "100 bytes",
+   "128 bytes"
   ],
-  "answer": 0,
-  "explain": "After the first visitor the length is 16, and at this IPv4 door every visitor needs exactly 16. So the mistake can't be seen here. It shows when the same variable serves an IPv6 door as well (lesson 4)."
+  "answer": 1,
+  "explain": "The kernel writes the length of each visitor's address into the same variable. After the first call it holds 28 and no longer your 128, and that goes into the second call as the room. Here it is enough. The other way round, 16 bytes are too few for an IPv6 address. So set the length before every call (lesson 4)."
  },
  {
   "id": 7,
@@ -93,15 +93,15 @@
  {
   "id": 8,
   "kind": "applied",
-  "q": "In `restart.cpp` somebody swaps two lines, so that `visitor.reset()` comes before `conversation.reset()`. What does the first line of the output say now, `option in neither:`?",
+  "q": "A server without `SO_REUSEADDR` has port 5061 and a single visitor. The visitor hangs up first, and the server closes right after. Then you stop the server and start it again at once. What happens at `bind`?",
   "options": [
-   "Address already in use",
-   "ok",
-   "Connection refused",
-   "Connection reset by peer"
+   "It works: the note is about the visitor's port",
+   "It works: the note went away with the old server",
+   "It is refused: port 5061 appears in the note, too",
+   "It is refused: the old server has left a note"
   ],
-  "answer": 1,
-  "explain": "Now the visitor hangs up first, and the note lies at its ephemeral port. Nothing mentions the server's port as the own one any more, so bind works without any option (lesson 8)."
+  "answer": 0,
+  "explain": "Whoever hangs up first keeps the note, with their own port in it. Here that is the visitor, with some high number. Port 5061 is there only as the partner, and that doesn't disturb bind. We measured it: the new server got the port after 0.0 seconds (lesson 8)."
  },
  {
   "id": 9,
@@ -145,14 +145,14 @@
  {
   "id": 12,
   "kind": "course",
-  "q": "A rude visitor has been dropped by the temperature desk. Now a polite one sits there and takes a reading. Which LEDs are on?",
+  "q": "A rude visitor has been dropped by the temperature desk, and the red LED is on. Now a polite one connects, takes two readings and hangs up. When does red go off?",
   "options": [
-   "Only yellow",
-   "Only green",
-   "Green and red",
-   "Yellow and red"
+   "When the polite visitor connects",
+   "When the first reading goes out",
+   "When the desk is started again",
+   "When the polite visitor hangs up"
   ],
   "answer": 3,
-  "explain": "Yellow means busy. Red means that the last visit that is over went wrong, and it is switched off only when a later visit has ended well (tutorial, step 5)."
+  "explain": "Red means that the last visit that is over went wrong. While the polite visitor sits at the desk, that is still the rude one's visit. Only when the new visit has ended well is red switched off (tutorial, step 5)."
  }
 ]

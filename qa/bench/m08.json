@@ -1,29 +1,29 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-31 (card t_ec5a6636): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
-  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C before the tests of 06 to 10 and 30.1 C after them, throttled=0x0 both times",
+  "bench.py facts, 2027-01-01 (card t_fc45dfa4): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 29.7 C and throttled=0x0 after this run of the tests",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 08 at 412dfa7 (main with module 05 merged) on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (70 s), memory checkers passed (104 s)",
+  "bench.py test 08 at 8c72427 on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (68 s), memory checkers passed (103 s)",
   "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
-  "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the demo one_at_a_time, the tutorial program temp_desk, led_server with led_session.hpp and the lab test test_led_session. These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
+  "Since the earlier round the only change under code/ is one comment in tutorial/temp_desk.cpp; lessons 4 and 11, tutorial.md and quiz.json changed too, and the run does not check any of the changed sentences",
   "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ss, ssh tunnel, strace or g++ command of the lessons; no pin or sensor touched. Every output the module says to expect on the bench is still unconfirmed there",
   "lab-review.md says its failure messages were built and tested on a Pi 4B; that was not repeated on the bench Pi",
   "08-W01 to 08-W09, 08-W21 and 08-W24 to 08-W26 need no breadboard part (some need a laptop or two SSH windows). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
  ],
  "changed": [
-  "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date",
-  "No lesson, program or picture was changed",
+  "Card t_fc45dfa4: Pi test, register scan (27 entries, none added or removed) and verdict renewed after the lesson changes for P2a-13 to P2a-17 and 08-38",
   "Register: 08-W17 and 08-W20 withdrawn and replaced by 08-W22 and 08-W23, because the lessons say the LEDs may stay on, not that they do (finding 08-39, now closed)",
-  "Register: 08-W24 to 08-W27 added for statements about the real Pi that had no entry (the runs on the Pi alone, the backlog limit and missing AES instructions, the tutorial's compile command and simulated runs, the lab server's start line and 'Device or resource busy')"
+  "Register: 08-W24 to 08-W27 added for statements about the real Pi that had no entry (the runs on the Pi alone, the backlog limit and missing AES instructions, the tutorial's compile command and simulated runs, the lab server's start line and 'Device or resource busy')",
+  "Card t_0b902ca2: Pi test, register scan (27 entries, unchanged) and verdict renewed after quiz questions 6, 8 and 12 were replaced, lessons 4 and 11 shortened and the tutorial's sentences about the held button corrected"
  ],
  "module": "08",
  "by": "course-checker",
- "when": "2026-12-31T21:11:40-05:00",
- "source": "sha256:140e12dfb684e955af6483aeed1d5ec68380df0e53cc6cce0567a6ffa5661e68",
- "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
+ "when": "2027-01-01T18:10:07-05:00",
+ "source": "sha256:9141d13d29f83fd660c98c8e543080d5cc8ed17cf10963d5e6d55a5b47d45a78",
+ "revision": "8c72427aab630b60d8c3b53b1279afe54ac3a073",
  "verdict": "wired checks deferred",
  "not_checked": [
   "08-W01: Lesson 1: ss -tln on the Pi as Mike set it up shows port 22, and which other ports are open",

@@ -28,6 +28,8 @@ The address in the form for `bind` says where the bell hangs:
 | `0.0.0.0` | whoever reaches the Pi at *any* of its addresses |
 | an address that the Pi doesn't have | nobody: `bind` fails |
 
+So an entrance is an **address**, and not a cable. When a call arrives, the kernel compares the address that was dialled with the one in your `bind`. For the addresses that the Pi has in the network, it doesn't ask which way the call has come. Only 127.0.0.1 is different: it is for calls inside the Pi, and the kernel throws away a packet for it that comes from outside.
+
 > **Key term — 0.0.0.0:** in `bind` it means "every IPv4 address of this machine, now and later". It isn't the address of your Pi, and a visitor from outside needs a real one. (Linux lets you dial it all the same, and then it means "this machine here". On the Pi, `nc 0.0.0.0 5050` gets through to 127.0.0.1. On the laptop it calls the laptop. So a success with it says nothing about your network.)
 
 The address belongs to what is taken, too. Two servers can both have port 5050, if one is bound to 127.0.0.1 and the other to 192.168.1.50. They hang at different entrances. But `0.0.0.0` stands for all of them. If anybody listens at port 5050 anywhere on the Pi, `bind` refuses `0.0.0.0:5050` with "Address already in use".
@@ -113,7 +115,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-First with the address that you know. The visitors come from the Pi (B) and from the laptop. This is our practice network, and on your Pi the addresses are different:
+First with the address that you know. The visitors come from the Pi (B) and from the laptop. This is our practice network, and on your Pi the addresses are different. (Without a laptop, leave out its line. The two calls from B show the difference, too.)
 
 ```text
 pi@sentinel:~/course/code $ ./build/m08/who_can_knock 127.0.0.1 5050
@@ -129,7 +131,7 @@ laptop: $ nc -d -v 192.168.1.50 5050
         nc: connect to 192.168.1.50 port 5050 (tcp) failed: Connection refused
 ```
 
-Look at the second one. The visitor sits on the *same machine* and is refused, because they came to the wrong entrance.
+Look at the second one. The visitor sits on the *same machine* and is refused, because they dialled another address.
 
 End the server with Ctrl-C. Next we open all the entrances.
 
@@ -147,7 +149,24 @@ open at 0.0.0.0:5050
 
 The third line is your laptop, and it is the first visitor from outside. And no line says `0.0.0.0`: each conversation has the address that its visitor has dialled.
 
-Stop this server with Ctrl-C. One more, with an address that belongs to somebody else:
+Stop this server with Ctrl-C. Now bind to one address of the Pi, and call twice from window B. (Your network can reach this server as well, so the Safety box still holds.)
+
+```text
+pi@sentinel:~/course/code $ ./build/m08/who_can_knock 192.168.1.50 5050
+open at 192.168.1.50:5050
+192.168.1.50:50542 has dialled 192.168.1.50:5050
+```
+
+```text
+B:      $ nc -d 192.168.1.50 5050
+        I see you as 192.168.1.50:50542
+B:      $ nc -d -v 127.0.0.1 5050
+        nc: connect to 127.0.0.1 port 5050 (tcp) failed: Connection refused
+```
+
+Neither call has touched a cable. Packets from the Pi to itself stay inside and come in at `lo`, also those to 192.168.1.50 (`ip route get 192.168.1.50` says `dev lo`). So both came the same way. Only the dialled address was different, and it alone decided.
+
+Stop this one, too. The last server gets an address that belongs to somebody else:
 
 ```text
 $ ./build/m08/who_can_knock 192.168.1.99 5050
@@ -168,7 +187,7 @@ The servers of this module have **no password and no encryption**. With `0.0.0.0
 
 With three LEDs the damage is a funny evening. With a door lock it wouldn't be. The habits are the same, so begin with them now: `0.0.0.0` only at home, only while you are trying something, and never with a port forwarding. Real protection comes in module 16, with TLS.
 
-> **Pi 4B limit:** The Pi has a cable and a radio, and with `0.0.0.0` the bell hangs at both. Binding to one address looks like the careful middle way, but it has two weak points. It looks at the address that was *dialled*, and not at the cable: somebody who comes in over Wi-Fi and dials the address of `eth0` gets through. And your router may give the Pi another address tomorrow (module 06, lesson 9). Then `bind` fails at the next start. So a device usually takes `0.0.0.0` and protects the service itself.
+> **Pi 4B limit:** The Pi has a cable and a radio, and with `0.0.0.0` the bell hangs at both. Binding to one address looks like the careful middle way, but it has two weak points. It is no wall between the cable and the Wi-Fi, because only the dialled address counts. And your router may give the Pi another address tomorrow (module 06, lesson 9). Then `bind` fails at the next start. So a device usually takes `0.0.0.0` and protects the service itself.
 
 > **On the bench:** Run `who_can_knock 0.0.0.0 5050` on your Pi, and call it from your laptop with `nc -d PI-ADDRESS 5050` (on Windows `ncat PI-ADDRESS 5050`). If the Pi uses cable and Wi-Fi at the same time, call both addresses, and compare what "dialled" says. Then stop the server.
 
@@ -188,7 +207,7 @@ With three LEDs the damage is a funny evening. With a door lock it wouldn't be. 
 
 ## Recap
 
-- The address in `bind` decides who gets through: 127.0.0.1 for the Pi itself, 0.0.0.0 for everybody who reaches it.
+- The address in `bind` decides who gets through: 127.0.0.1 for the Pi itself, 0.0.0.0 for everybody who reaches it. It is compared with the address that was dialled.
 - "Refused" from the laptop, and success on the Pi: look at the bind address.
 - Make the text of an error before the call, above all if a function has to work for it.
 
