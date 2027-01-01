@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Set up the six roles: config.yaml, SOUL.md and the skill for reviews. Called by setup.sh; run again after changing a model here.
 In config.yaml it changes only its own keys (see settings() below) and keeps everything else: messengers, plugins, toolsets, what you set by hand.
-Before it changes a file, it puts a copy into the profile's backups/make_profiles/."""
+Before it changes one of these, it puts a copy into the profile's backups/make_profiles/. Each student also gets its own path to the ssh key, in .env,
+which is not copied because it may hold other keys.
+  make_profiles.py                            all six
+  make_profiles.py course-luna course-haiku   only these"""
 import datetime, os, pathlib, shutil, subprocess, sys
 from common import ROOT
 try: import yaml
@@ -74,6 +77,17 @@ def replace(path, text):
         shutil.copy2(path, to / f"{path.name}.{datetime.datetime.now():%Y%m%d-%H%M%S-%f}")
     new = path.with_name(path.name + ".new"); new.touch(mode=0o600); new.write_text(text, encoding="utf-8"); new.chmod(mode); os.replace(new, path)
 
+def key_path(name):
+    """Each student's own path to the one key: a link. Workers with the same path share one ssh connection, also across profiles, and Hermes closes it when
+    the first of them ends. The other student's command then stops with exit code 255 and no output."""
+    return pathlib.Path.home() / f".ssh/coursebox-{name}"
+
+def has_link(name):
+    link = key_path(name)
+    if link.is_symlink() and link.parent / os.readlink(link) == link.parent / "coursebox": return True
+    if os.path.lexists(link): sys.exit(f"{link} is in the way: it is not the link to coursebox that belongs there. Nothing was changed. Look at it and move it away.")
+    return False
+
 def set_up(name):
     provider, model, effort, about = ROLES[name]; folder = HOME / "profiles" / name
     if not folder.exists(): subprocess.run(["hermes", "profile", "create", name, "--no-skills", "--no-alias", "--description", about], check=True, stdout=subprocess.DEVNULL)
@@ -84,8 +98,12 @@ def set_up(name):
     soul = folder / "SOUL.md"
     if not soul.exists() or soul.read_text(encoding="utf-8") != SOUL[name] + "\n": replace(soul, SOUL[name] + "\n"); changed.append("SOUL.md")
     if name in STUDENTS:
-        env = folder / ".env"; keep = [l for l in (env.read_text().splitlines() if env.exists() else []) if not l.startswith("TERMINAL_SSH_")]
-        env.write_text("\n".join(keep + ["TERMINAL_SSH_HOST=localhost", "TERMINAL_SSH_USER=student", f"TERMINAL_SSH_KEY={pathlib.Path.home()}/.ssh/coursebox"]) + "\n"); env.chmod(0o600)
+        link = key_path(name)
+        if not has_link(name): link.parent.mkdir(mode=0o700, parents=True, exist_ok=True); link.symlink_to("coursebox"); changed.append(f"link {link}")
+        env = folder / ".env"; old = env.read_text() if env.exists() else ""; keep = [l for l in old.splitlines() if not l.startswith("TERMINAL_SSH_")]
+        new = "\n".join(keep + ["TERMINAL_SSH_HOST=localhost", "TERMINAL_SSH_USER=student", f"TERMINAL_SSH_KEY={link}"]) + "\n"
+        if new != old: env.write_text(new); changed.append(".env")
+        env.chmod(0o600)
     if name in REVIEWERS and not (folder / "skills" / REVIEW_SKILL / "SKILL.md").exists():
         source = next((s for s in (HOME / "skills" / REVIEW_SKILL, HOME / "hermes-agent/skills" / REVIEW_SKILL) if (s / "SKILL.md").exists()), None) or sys.exit(f"{name} needs the skill {REVIEW_SKILL}, and Hermes doesn't have it in {HOME}/skills: every review would end at once")
         shutil.copytree(source, folder / "skills" / REVIEW_SKILL, dirs_exist_ok=True); changed.append(f"skill {REVIEW_SKILL}")
@@ -93,5 +111,8 @@ def set_up(name):
 
 if __name__ == "__main__":
     if HOME.parent.name == "profiles": sys.exit(f"HERMES_HOME is the folder of one profile ({HOME}), so the roles would end up inside it. Nothing was changed. Run this in your own terminal, or with: env -u HERMES_HOME")
-    for name in ROLES: current(HOME / "profiles" / name / "config.yaml")      # a file that cannot be read stops this before the first change
-    for name in ROLES: set_up(name)
+    names = sys.argv[1:] or [*ROLES]; unknown = [n for n in names if n not in ROLES]
+    if unknown: sys.exit(f"no such role: {', '.join(unknown)}. Nothing was changed. The roles: {', '.join(ROLES)}")
+    for name in names: current(HOME / "profiles" / name / "config.yaml")      # a file that cannot be read stops this before the first change
+    for name in [n for n in names if n in STUDENTS]: has_link(name)           # and so does something else in the place of a link
+    for name in names: set_up(name)

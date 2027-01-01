@@ -173,8 +173,8 @@ class Profiles(Home):
             "telemetry": {"shared_metrics": {"enabled": False}}, "an_unknown_key": {"deep": ["ü", 1, None, "2026-12-26", "on"]}}
     def setUp(self):
         super().setUp(); self.hermes = self.home / ".hermes"; self.lead = self.hermes / "profiles/course-lead/config.yaml"
-        write(self.hermes, {"skills/devops/sdlc-review/SKILL.md": "review\n", "profiles/course-lead/config.yaml": "# by hand\n" + yaml.safe_dump(self.MINE)}); self.lead.chmod(0o600)
-    def make(self, code=0, **env): return self.script("make_profiles.py", code=code, **{"HERMES_HOME": str(self.hermes), **env})
+        write(self.hermes, {"skills/devops/sdlc-review/SKILL.md": "review\n", "profiles/course-lead/config.yaml": "# by hand\n" + yaml.safe_dump(self.MINE)}); self.lead.chmod(0o600); self.give_keys()
+    def make(self, code=0, *names, **env): return self.script("make_profiles.py", *names, code=code, **{"HERMES_HOME": str(self.hermes), **env})
     def everything(self): return {str(p.relative_to(self.hermes)): p.read_bytes() for p in self.hermes.rglob("*") if p.is_file()}
     def test_only_its_own_keys_change(self):
         old = self.lead.read_bytes(); r = self.make(); new = yaml.safe_load(self.lead.read_text())
@@ -188,6 +188,37 @@ class Profiles(Home):
         for text in ("a: [1\n", "- a list\n"): write(self.hermes, {"profiles/course-writer/config.yaml": text}); before = self.everything(); self.assertIn("No profile was changed", self.make(1).stderr); self.assertEqual(self.everything(), before)
     def test_both_reviewing_roles_get_the_skill(self):
         self.make(); self.assertEqual(sorted(p.parts[-5] for p in (self.hermes / "profiles").glob("*/skills/devops/sdlc-review/SKILL.md")), ["course-checker", "course-reviewer"])
+
+    # Two students with the same key path cut each other's connection. The key here is an invented text: no real one is needed or looked at.
+    KEY = "an invented key " + "x" * 20 + "\n"; WHO = ("course-haiku", "course-luna")
+    def give_keys(self):
+        self.ssh = self.home / ".ssh"; self.key = self.ssh / "coursebox"; write(self.ssh, {"coursebox": self.KEY}); self.key.chmod(0o600)
+        for who in self.WHO: write(self.hermes, {f"profiles/{who}/.env": f"# by hand\nOTHER={who}\nTERMINAL_SSH_HOST=localhost\nTERMINAL_SSH_USER=student\nTERMINAL_SSH_KEY={self.key}\n"})
+    def env_of(self, who): return (self.hermes / "profiles" / who / ".env").read_text().splitlines()
+    def links(self): return {p.name: (os.readlink(p), p.lstat().st_ino, p.lstat().st_mtime_ns) for p in self.ssh.iterdir() if p.is_symlink()}
+    def test_each_student_has_its_own_path_to_the_one_key(self):
+        before = self.key.stat(); r = self.make(); paths = [self.ssh / f"coursebox-{who}" for who in self.WHO]
+        for who, path in zip(self.WHO, paths):
+            self.assertEqual(self.env_of(who), ["# by hand", f"OTHER={who}", "TERMINAL_SSH_HOST=localhost", "TERMINAL_SSH_USER=student", f"TERMINAL_SSH_KEY={path}"])
+            self.assertTrue(path.is_symlink()); self.assertTrue(path.samefile(self.key)); self.assertIn(f"link {path}, .env", r.stdout); self.assertEqual((self.hermes / "profiles" / who / ".env").stat().st_mode & 0o777, 0o600)
+        self.assertEqual(sorted(p.name for p in self.ssh.iterdir()), ["coursebox", *(p.name for p in paths), "id"]); after = self.key.stat()
+        self.assertEqual((after.st_ino, after.st_mode, after.st_mtime_ns, self.key.read_text()), (before.st_ino, before.st_mode, before.st_mtime_ns, self.KEY))
+    def test_the_key_is_neither_printed_nor_copied(self):
+        r = self.make(); self.assertNotIn(self.KEY.strip(), r.all); self.assertEqual([n for n, data in self.everything().items() if self.KEY.strip().encode() in data], [])
+    def test_no_other_profile_gets_a_path_and_the_main_one_stays(self):
+        main = (self.hermes / ".env").read_bytes(); self.make(); self.assertEqual((self.hermes / ".env").read_bytes(), main)
+        self.assertEqual(sorted(p.parent.name for p in (self.hermes / "profiles").glob("*/.env")), sorted(self.WHO)); self.assertFalse((self.hermes / "config.yaml").exists())
+    def test_only_the_named_roles_change(self):
+        before = self.everything(); r = self.make(0, *self.WHO); after = self.everything(); self.assertEqual(len(r.stdout.splitlines()), 2); self.assertEqual(len(self.links()), 2)
+        self.assertEqual({n.split("/")[1] for n in after if after[n] != before.get(n)}, set(self.WHO)); self.assertEqual(set(before) - set(after), set())
+    def test_an_unknown_role_stops_it_before_any_change(self):
+        before = self.everything(); self.assertIn("no such role: luna", self.make(1, "course-haiku", "luna").stderr); self.assertEqual((self.everything(), self.links()), (before, {}))
+    def test_the_second_run_leaves_the_links_alone(self): self.make(); before = self.links(); self.assertEqual(len(before), 2); self.assertEqual(self.make().stdout.count("nothing to change"), 6); self.assertEqual(self.links(), before)
+    def test_something_else_in_the_place_of_a_link_stops_it_before_any_change(self):
+        link = self.ssh / "coursebox-course-haiku"; before = self.everything()
+        for put in (lambda: link.write_text("somebody's file\n"), lambda: link.symlink_to("id"), lambda: link.symlink_to("nowhere")):
+            put(); there = (link.is_symlink(), link.lstat().st_ino); self.assertIn("is in the way", self.make(1).stderr)
+            self.assertEqual(self.everything(), before); self.assertEqual((link.is_symlink(), link.lstat().st_ino), there); self.assertFalse((self.ssh / "coursebox-course-luna").is_symlink()); link.unlink()
 
 class Preflight(Home):
     def lines(self, *args):

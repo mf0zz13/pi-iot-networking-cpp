@@ -26,6 +26,8 @@ You are a basic C++ programmer with a Raspberry Pi 4B. Do the lab, the quiz and 
 
 **If a command is refused,** use a simpler one or the file tools, and go on. That is no reason to stop.
 
+**If a command ends with exit code 255 and no output,** the connection was cut; your program did not fail. Wait a minute, then run the command again, because the cut build may still be running in the same folder.
+
 Rules: stay in your folder. No web, no other accounts, no changes to tests. When you relied on something the lessons did not teach, write it down, even if you knew it anyway.
 
 ## Finish the card
