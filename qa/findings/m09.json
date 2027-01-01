@@ -9,7 +9,8 @@
   "On isolated loopback :7009 ran the simulated lab node, supplied hub with red/purple/green, hand-built frames through nc and od (Ack at 0x2f), and the four printed visitor examples (no Hello in time at 5.04 s). Checked split and glued input, a byte-for-byte 65536-byte Ping/Pong, queued clients, simulated cleanup, EOF and reset. Checked GPIO numbering, resistors and rail against the course map. No hardware claims: no live wiring, poweroff or remote Pi session; checked SSH forwarding syntax with ssh -G, not a real laptop tunnel.",
   "Read the five HTML/JS files against their lesson fallbacks. Opened 360 px light/dark starts, step shots and desktop starts in both themes. Also stepped all 16 choice paths in Chromium with reduced motion at 324, 520 and 760 px inner widths (56 steps per width); inspected settled phone steps as well as in-flight frames. All five identify the simulation. Initial visuals.py check 09 runs had 360-light Locator.tap timeouts; the isolated checker retry for ten-degrees produced 17 shots with no problems. Final standalone visuals.py check 09: 'module 09: 5 visuals passed'.",
   "Checker on 9009202 (scratch copy): check.sh 09 solution 24/24, 6/6, 8/8, starter fails; 12 demo listings equal their files and outputs equal the lessons (lesson 11 except timings); variants of receive_and_answer() and framing.hpp; simulated node and given hub on loopback; nc and tutorial commands; visuals.py check 09 five passed, three further states looked at; gate.py 09 PASSED with UBSan + Valgrind. Not checked: anything on the breadboard or the bench Pi, the SSH tunnel from a laptop, the 2-second pacing over days.",
-  "Checker on d7831c0 (P2a round, fresh home, NK_SIM=1, both tunnels through an sshd of our own on the Pi): module 09 configured and built without warnings; endless_line and who_is_calling; tutorial's blink_node served through the tunnel; lab node, hub, by-hand bytes, four visitors, laptop line; SIGKILL with red on. Quiz, code and visuals unchanged against main. Not checked: the breadboard and the real LEDs, a laptop with Linux, macOS or Windows, the CPU-temperature case."
+  "Checker on d7831c0 (P2a round, fresh home, NK_SIM=1, both tunnels through an sshd of our own on the Pi): module 09 configured and built without warnings; endless_line and who_is_calling; tutorial's blink_node served through the tunnel; lab node, hub, by-hand bytes, four visitors, laptop line; SIGKILL with red on. Quiz, code and visuals unchanged against main. Not checked: the breadboard and the real LEDs, a laptop with Linux, macOS or Windows, the CPU-temperature case.",
+  "Final round, pack 62d1c80f8b27: the three reports read. lab.md's hint 'As in the tutorial' (TODO 2) was compared with the tutorial, lesson 11 and the starter: it is about the erase line and stands under the TODO in feed(), so no contradiction. Quiz question 5 shows \\nok\\n, the doubled backslashes are JSON. Lesson 12's state diagram and lesson 13's limit were read again: no error found. bench.py test 09 passed on the bench Pi, plain and with the memory checkers, pretend pins only."
  ],
  "findings": [
   {
@@ -573,6 +574,17 @@
    "claim": "module changed since the students took it",
    "evidence": "evidence.py 09 at 645331d: blind, luna and haiku are stale, made from cd74c02bbc. The lessons, the tutorial and the lab changed with P2a-18 to P2a-20, 09-40, 09-42 and 09-43, and module 08 reached main.",
    "suggestion": "New hidden task, new rooms, three new students; box.py grade 09 when all three are done.",
+   "status": "closed",
+   "closed_by": "course-checker",
+   "closure_evidence": "Pack 62d1c80f8b27 of 8020f30 (after merging main with the published module 08). trial.py 09, before any quiz: luna and haiku count (everything read, lab handed in). box.py grade 09 once: blind quiz 6/12, new task failed; Luna 12/12, new task failed, lab passed; Haiku 12/12, new task passed, lab passed. Records of earlier rounds stay in git."
+  },
+  {
+   "id": "09-45",
+   "severity": "minor",
+   "where": "content/m09/lab.md, 'Test it'",
+   "claim": "The lab says the memory-checked run takes about a minute; on a Pi 4B it takes about two.",
+   "evidence": "bench.py test 09 on the bench Pi (Raspberry Pi 4 Model B Rev 1.5), solution, NK_SIM=1: 'memory checkers passed in 113 s' at 8020f30, 114 s at 412dfa7 (qa/bench/m09-tests.json). The sentence was already so before this card.",
+   "suggestion": "Say 'about two minutes' when the module is next changed. Not changed now: it would make this round's student results stale.",
    "status": "open"
   }
  ]
