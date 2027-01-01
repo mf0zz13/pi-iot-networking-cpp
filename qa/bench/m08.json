@@ -20,9 +20,9 @@
  ],
  "module": "08",
  "by": "course-checker",
- "when": "2027-01-01T14:41:06-05:00",
- "source": "sha256:7be80f39d342d5ee65c995c551ec4cfbb2da9cf004486c75b6beed97e1a2fe8f",
- "revision": "d78d1855e09115851fcc0e56ca515b4c8756b376",
+ "when": "2027-01-01T17:10:56-05:00",
+ "source": "sha256:9b71c35101135faa927972c0a80bb7d06e30c6633389e4c8466a570a84e2c144",
+ "revision": "143e22a170b6b34fb7b74ca4910da88baa6792dc",
  "verdict": "wired checks deferred",
  "not_checked": [
   "08-W01: Lesson 1: ss -tln on the Pi as Mike set it up shows port 22, and which other ports are open",

@@ -618,7 +618,9 @@
       "claim": "module changed since the students took it",
       "evidence": "python3 hermes/scripts/evidence.py 08 at 58c5f2c: blind, luna and haiku 'stale: made from 3c6ee7bef5; what students get has changed since'.",
       "response": "Luna's first run on pack 0d1d057de658 (card t_72c1ed4e, session local-76fd17c3ed685f399ac2c63bb08f6f13e00534ec5015cdd94652aaf358ce273c). `trial.py 08 luna`, 1 January 2027 16:52, exit 2: 'no verdict: the session local-76fd17c3ed685f399ac2c63bb08f6f13e00534ec5015cdd94652aaf358ce273c of luna ended before the card was finished: look at the card'. By her own report on that card she stopped after lesson 01, saying that 13 full reads exceed her turn budget. Her session log, read by the checker: 8 model calls, read_file on STUDENT.md, already_know.md and lesson 01 only; nothing handed in. Nothing was graded and no quiz was opened. By the lead's decision this is her first try: one more run on the same pack, and no third one.",
-      "status": "open"
+      "status": "closed",
+      "closed_by": "course-checker",
+      "closure_evidence": "All three students took pack 0d1d057de658, made from the final text. Before any quiz was opened, trial.py 08 said 'counts: read everything, lab handed in' for luna (second run, card t_7d2e58bc) and haiku. box.py grade 08, run once, 1 January 2027 17:00: blind 4/12, luna 8/12 (wrong 6, 8, 11, 12), haiku 12/12; both labs passed; new task passed by haiku only. evidence.py 08: blind, luna and haiku current. This closes the claim that the records were about an older text; Luna's score misses the required 10 and is reported on the card t_2e0e4bb6."
     }
   ]
 }

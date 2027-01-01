@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2027-01-01T14:32:41-05:00",
-  "session": "local-2e744945379b64aab58d41bd5b607b2c9b1db9791649c678f0939c696132bbc1",
-  "started": "2027-01-01T14:26:52-05:00",
+  "judged": "2027-01-01T17:00:08-05:00",
+  "session": "local-8ab4ba6fef6c1bb9e4bae01b9e1e7ca58be12843b2c14ffe07ef5021cd73f954",
+  "started": "2027-01-01T16:54:16-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -17,7 +17,7 @@
   "of": 12,
   "kinds": {
    "concept": [
-    3,
+    4,
     4
    ],
    "applied": [
@@ -25,14 +25,14 @@
     4
    ],
    "course": [
-    3,
+    2,
     4
    ]
   },
   "wrong": [
-   4,
    6,
    8,
+   11,
    12
   ]
  },
@@ -41,50 +41,47 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "30/30 (6/6 server, 9/9 session, 15/15 TCP)",
+  "tests_passed": "6/6, 9/9, 15/15",
   "test_runs": 1,
   "learned": [
-   "A server needs one socket to keep its port open, and a different socket for each person who gets admitted. The kernel can queue callers before the program is ready to speak.",
-   "The address a server binds to determines who can reach it, so localhost is safer than opening every network interface. SSH can carry a private connection without exposing the service port directly.",
-   "Handle a visitor's failures inside that visitor's turn, but let failures of the listening door escape. A silence timeout only limits quiet gaps, so a chatty connection can still occupy the single server for a long time."
+   "A listening socket is just the public entrance; accepting makes a separate socket for each conversation. This helped me understand why the entrance can stay open while one visitor is being served.",
+   "The address used for bind controls which incoming calls can reach a server. A loopback binding is only local, while 0.0.0.0 opens all IPv4 interfaces and should not be used carelessly.",
+   "A one-at-a-time server can get stuck waiting for a silent visitor, so use an idle timeout and handle errors inside the individual visit. That timeout does not stop a visitor who keeps sending occasional bytes.",
+   "TCP restart behavior depends on TIME_WAIT and SO_REUSEADDR being set before bind in both old and new server versions."
   ],
   "explain_back": [
-   "Think of a server as a shop: bind claims the street address and listen opens the door. The kernel holds arriving callers in a queue until the program accepts each one.",
-   "The listening socket is the shop entrance, while accepted sockets are the desks where conversations happen. A rude client should end only its own conversation, not shut down the whole shop.",
-   "A server must choose carefully where it listens and how long it waits. Reuse-address helps it restart, but idle timeouts do not stop a client that keeps sending little bits of data."
+   "A listening socket is like the front door, and it is not the socket used to talk. Accepting someone creates another socket for that conversation, so the front door can keep accepting others.",
+   "The address you bind to determines which calls can get to your server. Loopback limits it to this computer, while 0.0.0.0 makes every IPv4 address reachable, so I should choose carefully.",
+   "An iterative server waits on one visitor at a time, which lets a quiet visitor block everyone behind them. A timeout drops a silent visitor, but someone who sends little bits regularly can still stay a long time."
   ],
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/04-one-door-many-conversations.md — Who is calling?",
-    "what": "I had to stop and separate the length going into accept4 from the length returned; I might have thought the returned length could be reused unchanged."
+    "where": "read/02-any-free-port.md — Look at what you have drawn",
+    "what": "I had to keep reminding myself that the length is input capacity before the call and output used length afterward."
    },
    {
-    "where": "read/08-a-minute-of-memory.md — The last word",
-    "what": "The TIME_WAIT story was hard to picture: the program is gone while its kernel still keeps the connection note."
+    "where": "read/04-one-door-many-conversations.md — Who is calling?",
+    "what": "The changing sockaddr length between IPv4 and IPv6 calls was hard to picture; setting it each time seems safest."
    },
    {
     "where": "read/11-a-limit-is-no-cure.md — A clock against the chatty one",
-    "what": "I did not fully understand how a deadline can still overrun when send_all or an interrupted recv waits again; the example says this needs a limit before every wait."
+    "what": "I got confused about what a deadline actually bounds when send and recv can each start their own timeout."
    }
   ],
-  "undefined_terms": [
-   "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "withheld: about the hidden task"
-  ],
+  "undefined_terms": [],
   "needed_but_not_taught": [
    "withheld: about the hidden task"
   ],
   "errors_found": [],
-  "hardest_step": "withheld: about the hidden task",
-  "task_notes": "withheld: about the hidden task"
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "cf85d2bc60354113a5e03b8f60455a87",
-  "pack": "sha256:ed1c3b853e129879cae07957ccde1ff1ffc6aabc56a83ab7047f360aa717e049",
-  "source": "sha256:7be80f39d342d5ee65c995c551ec4cfbb2da9cf004486c75b6beed97e1a2fe8f",
-  "revision": "3c6ee7bef51dd1b90123d8b208f7282e7d3e771a",
-  "graded": "2027-01-01T14:34:21-05:00",
+  "pack_id": "0d1d057de658467a980ba7d1daa98588",
+  "pack": "sha256:5ee776c8ea3c54677adae2e8a0c08a2cf14a442aa085471b446e52d1e1d056bd",
+  "source": "sha256:9b71c35101135faa927972c0a80bb7d06e30c6633389e4c8466a570a84e2c144",
+  "revision": "ffe254a446dc127f916e89a853893b6ef705203e",
+  "graded": "2027-01-01T17:01:35-05:00",
   "handed_in": [
    "quiz",
    "task",

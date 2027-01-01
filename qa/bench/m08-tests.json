@@ -1,7 +1,7 @@
 {
  "module": "08",
- "when": "2027-01-01T14:40:54-05:00",
- "revision": "d78d1855e09115851fcc0e56ca515b4c8756b376",
+ "when": "2027-01-01T17:10:43-05:00",
+ "revision": "143e22a170b6b34fb7b74ca4910da88baa6792dc",
  "code": "sha256:cd0c1c63e6f688a8ec915af26f968ac246539f4e8a54d2e0d6764fa601ec0917",
  "board": "Raspberry Pi 4 Model B Rev 1.5",
  "hardware": "pretend (NK_SIM=1)",
@@ -9,13 +9,13 @@
   "plain": {
    "passed": true,
    "state": "passed",
-   "seconds": 67,
+   "seconds": 3,
    "tail": ""
   },
   "memory checkers": {
    "passed": true,
    "state": "passed",
-   "seconds": 102,
+   "seconds": 25,
    "tail": ""
   }
  }
