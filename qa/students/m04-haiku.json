@@ -1,6 +1,18 @@
 {
  "student": "haiku",
  "module": "04",
+ "trial": {
+  "verdict": "void",
+  "judged": "2026-12-31T19:33:23-05:00",
+  "session": "local-aa5a378adf3b2b57457ff978c33defcaaa06b30fc8d5e9171a52ea88ad9be96b",
+  "started": "2026-12-31T19:25:58-05:00",
+  "state": "finished",
+  "not_opened": [
+   "read/06-char-that-changes.md"
+  ],
+  "opened_in_part": {},
+  "lab_handed_in": true
+ },
  "quiz": {
   "module": "04",
   "score": 12,
@@ -25,55 +37,58 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "13/13 and 6/6",
-  "test_runs": 1,
+  "tests_passed": "13/13 (test_bytes) and 6/6 (test_report), starter, plain build; SAN=1 could not be run on this Pi",
+  "test_runs": 2,
   "learned": [
-   "The same bits are one value whatever the spelling: decimal, hex and binary are three writings of one number, and a byte is eight switches with places 128 down to 1.",
-   "To read a field from the middle of a byte, shift it down and then mask it; to write one, mask it, shift it up and join it with |. The masks &, |, &~ and ^ change individual bits without touching the others.",
-   "Received bytes are not to be trusted: C++ promotes them to int, plain char may be signed, a struct's memory is not a message, and a length must be compared with what remains rather than summed, or it can wrap."
+   "A byte is eight switches. A mask with & looks at some of them, | switches them on, &= ~mask switches them off, ^ switches them over, and + is not the same as | because it carries.",
+   "To read a field from the middle of a byte, shift it down first and then mask it; to write it, mask, shift up, and join with |. The same idea gives big-endian numbers: start at 0 and shift by 8 for each byte, and do not copy the memory.",
+   "Any length read from outside must be checked against what remains (length > remaining), not against a sum, and a refused read must leave the position where it was."
   ],
-  "explain_back": {
-   "idea_1": "A byte is just eight switches, and decimal, hex and binary are only three ways of writing the same number. Two hex digits always make one byte, because one hex digit is exactly four bits.",
-   "idea_2": "A byte often holds several fields, and to read one you slide it down with a shift and cut off what is above with a mask. To write a field you cut it to size, slide it up, and join it into the byte with |.",
-   "idea_3": "Data that comes from outside can lie, so the reader has to check the length before it takes any bytes and never trusts the sender. Signed numbers, widths and byte order also have to be handled on purpose, or the program gets a plausible but wrong answer."
-  },
+  "explain_back": [
+   "A byte is eight on/off switches, and a mask is a stencil that picks out the switches you care about. You look with &, switch on with |, switch off with &= ~mask and flip with ^. Fields are groups of neighbouring bits, read by shifting down and then cutting with a mask.",
+   "Numbers of several bytes are read by starting from 0 and, for each byte, shifting what you have by 8 and adding the next byte, which gives big-endian order without touching the processor's memory layout. Signed numbers use two's complement: a set top bit means subtract 2 to the power of the width. Small types are turned into int before arithmetic, so you widen first and cast back when you store.",
+   "Structs are not messages, because the compiler adds gaps and uses the processor's byte order, so you write each field yourself. Any length from outside must be checked against the bytes left before you use it, and a refused read leaves the position unchanged. Text is just bytes from an agreed list, and a hexdump shows both the hex and the characters."
+  ],
   "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
-    "where": "read/05-below-zero.md, heading '## A counter that runs backwards'",
-    "what": "The seam picture is described only in words, so I had to build the ring in my head. I believed the rule for negative values but did not picture why the seam sits between 0111 and 1000."
+    "where": "read/06-char-that-changes.md (the whole file)",
+    "what": "The file is empty (0 bytes). Its topic, whether plain char is signed or unsigned, is referred to by lesson 09 and by quiz question 1, and I had to guess it from what I know about the Pi's ARM processor."
    },
    {
-    "where": "read/04-int-inside.md, heading '## Surprise 2: the shift comes before the widening'",
-    "what": "I followed the steps, but I could not predict the upper half of the result without the run output. The claim that the shift happens in int before the widening was clear only after the demo."
+    "where": "read/04-int-inside.md, heading 'Surprise 3: shifting too far'",
+    "what": "It says the Pi's processor uses only the lowest five bits of the shift distance, so 1u << 32 gives 1 at run time, while the compiler gives 0 in the same program. I could not tell if this holds on the 32-bit and 64-bit Pi OS, and I did not run the demo to check it."
    },
    {
-    "where": "read/tutorial.md, heading '## Step 5: Send half a report'",
-    "what": "The check uses -D_GLIBCXX_ASSERTIONS and Valgrind output that I could not reproduce from this folder, and the lesson never explains the flag itself."
+    "where": "lab.md, heading 'Test it'",
+    "what": "It says to run SAN=1 ./check.sh 04, but on this Pi the sanitizer build stops at configure time ('ASan cannot start on this kernel; install valgrind and matching libc6-dbg'). The lessons do not say what to do then, and I did not install anything outside the pack."
    }
   ],
   "undefined_terms": [
-   "static constexpr (used in my lab code, not taught; I used it for the hex digit table)",
-   "-D_GLIBCXX_ASSERTIONS (used in the tutorial without explanation)",
-   "std::to_string (used in lesson 10 code without a word about it)"
+   "reinterpret_cast (used in lab.md's as_bytes, and lesson 10's code, before it is explained)",
+   "std::to_string (used in the lesson 10 demo without a note)",
+   "plain char (signed or unsigned), as in lesson 09's remark 'With a plain char on a PC, b could be negative'"
   ],
   "needed_but_not_taught": [
+   "Whether plain char is signed: lesson 06 is empty, and quiz question 1 depends on it. I answered by what I know about ARM, not from the lessons.",
    "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "Looking at the lessons' demos in the course folder (I only ran the lab tests, not the demos, so I cannot say whether the demo output matches the text)."
+   "What a shift by the full width does on the real hardware, and that this depends on the OS bitness; the lesson states it as a fact for one case only.",
+   "How to run the sanitizer check on a Pi where ASan cannot start, without going outside the pack."
   ],
   "errors_found": [
-   "None in the lab that I could find: the expected output of the lab tests matched the lesson's table of pass counts.",
-   "I did not run the demos or the tutorial commands, so I found no errors in them, but I also could not check them."
+   "read/06-char-that-changes.md is empty, though the course expects it (lesson 09 and quiz question 1 refer to its topic).",
+   "lab.md 'Test it' gives SAN=1 ./check.sh 04 as a test command, but it fails at configure on this Pi (ASan cannot start, and valgrind/libc6-dbg are not installed). It is unclear whether the student should expect this.",
+   "read/04-int-inside.md states the Pi's hardware masks the shift distance to five bits; this is not verified and may be true only for one OS bitness.",
+   "I did not build or run the demos, nor the tutorial steps; my checks covered only the lab tests (check.sh 04, plain build) and my own smoke test of the task function."
   ],
-  "hardest_step": "The hexdump in the lab (TODO 7): getting the column widths right, the extra space before cell 8 and the padding on the short last line, from the single example line. [rest withheld: about the hidden task]"
+  "hardest_step": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "23811d45a3ea4dd6838f3610e609e1f8",
-  "pack": "sha256:2ed43337fcc5f1aa0dc8eb4b24a4db677c2c28a7861cde8a36e2f319faf2bd29",
-  "source": "sha256:1c14400133575d6bda29536e479580377b9e069779827c13e5d1445be08bba51",
-  "revision": "c6a1a7220c2fbeef3fcf2cb312da4a4beece293d",
-  "graded": "2026-12-30T16:38:32-05:00",
+  "pack_id": "85937a84bb704d0abc6e5df516e36e00",
+  "pack": "sha256:adbd8a55082af78e33fa0f187f83922f1409e9f4cd943d0b1ddfa7f44d13b8ba",
+  "source": "sha256:bf8b6ceba7d4118362435e1881840cdc4b24f1f7f8233ab12d64788721b8c39a",
+  "revision": "635cfc87e2ecd13ed467a0cedbcca02cebe59fc9",
+  "graded": "2026-12-31T19:34:07-05:00",
   "handed_in": [
    "quiz",
    "task",
