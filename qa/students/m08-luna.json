@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T07:52:51-05:00",
-  "session": "local-9acde655bc4a0ed200730275ed0d4b647fb42ba8ba66d3320bca71b62cd0735e",
-  "started": "2026-12-31T07:44:41-05:00",
+  "judged": "2027-01-01T14:32:41-05:00",
+  "session": "local-2e744945379b64aab58d41bd5b607b2c9b1db9791649c678f0939c696132bbc1",
+  "started": "2027-01-01T14:26:52-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,15 +13,15 @@
  },
  "quiz": {
   "module": "08",
-  "score": 10,
+  "score": 8,
   "of": 12,
   "kinds": {
    "concept": [
-    4,
+    3,
     4
    ],
    "applied": [
-    3,
+    2,
     4
    ],
    "course": [
@@ -30,8 +30,10 @@
    ]
   },
   "wrong": [
+   4,
    6,
-   11
+   8,
+   12
   ]
  },
  "transfer_passed": false,
@@ -39,48 +41,50 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "6/6, 9/9, 15/15",
-  "test_runs": 3,
+  "tests_passed": "30/30 (6/6 server, 9/9 session, 15/15 TCP)",
+  "test_runs": 1,
   "learned": [
-   "The listening socket is the permanent door, while accept gives me a different socket for each caller. I should speak through the new one, not the door.",
-   "The address I bind controls who can reach a service, and 127.0.0.1 is a safer default than opening every interface. SSH forwarding lets my laptop reach a loopback-only service without making that service public on the network.",
-   "A one-at-a-time server can get stuck waiting on one client, so each visit needs a timeout and its own error handling. That handles silence, but a slow client that keeps sending something can still occupy the server for a long time."
+   "A server needs one socket to keep its port open, and a different socket for each person who gets admitted. The kernel can queue callers before the program is ready to speak.",
+   "The address a server binds to determines who can reach it, so localhost is safer than opening every network interface. SSH can carry a private connection without exposing the service port directly.",
+   "Handle a visitor's failures inside that visitor's turn, but let failures of the listening door escape. A silence timeout only limits quiet gaps, so a chatty connection can still occupy the single server for a long time."
   ],
   "explain_back": [
-   "A listening socket is the permanent door, and accept gives each caller a separate conversation socket. I should use the conversation socket for sending and receiving, then let it close when that caller is done.",
-   "The bind address decides which interfaces can reach the service, so loopback is a good cautious default. An SSH tunnel can carry a laptop's connection to that local-only service without exposing it to everyone on the network.",
-   "A simple server handles one visitor at a time, which means a silent visitor can keep everybody else waiting. A timeout and per-visitor error handling help, but an idle timeout is not a total visit deadline if the visitor keeps sending small amounts."
+   "Think of a server as a shop: bind claims the street address and listen opens the door. The kernel holds arriving callers in a queue until the program accepts each one.",
+   "The listening socket is the shop entrance, while accepted sockets are the desks where conversations happen. A rude client should end only its own conversation, not shut down the whole shop.",
+   "A server must choose carefully where it listens and how long it waits. Reuse-address helps it restart, but idle timeouts do not stop a client that keeps sending little bits of data."
   ],
-  "task_notes": "Lessons 3 and 4 helped with listening/backlog and accepting separate client sockets; lesson 11 helped with per-client timeouts. I missed how to count the full visit duration versus resetting the idle timeout, and I relied on C++ exception handling and standard library details beyond the lessons for the task's receipt/failed-send handling.",
   "confusing": [
    {
-    "where": "read/03-the-queue-at-the-door.md — The bench in the corridor",
-    "what": "The precise Linux backlog behavior felt surprising because it is explicitly not a promise across systems."
-   },
-   {
     "where": "read/04-one-door-many-conversations.md — Who is calling?",
-    "what": "The address length is both input capacity and output size, and it must be reset before every accept attempt."
+    "what": "I had to stop and separate the length going into accept4 from the length returned; I might have thought the returned length could be reused unchanged."
    },
    {
-    "where": "read/11-a-limit-is-no-cure.md — A limit for the whole visit",
-    "what": "I had to separate the per-read idle timeout from a fixed deadline for the entire visit."
+    "where": "read/08-a-minute-of-memory.md — The last word",
+    "what": "The TIME_WAIT story was hard to picture: the program is gone while its kernel still keeps the connection note."
+   },
+   {
+    "where": "read/11-a-limit-is-no-cure.md — A clock against the chatty one",
+    "what": "I did not fully understand how a deadline can still overrun when send_all or an interrupted recv waits again; the example says this needs a limit before every wait."
    }
   ],
   "undefined_terms": [
-   "SO_REUSEADDR was introduced before its explanation in lesson 3; lesson 9 later explains it"
+   "withheld: about the hidden task",
+   "withheld: about the hidden task",
+   "withheld: about the hidden task"
   ],
   "needed_but_not_taught": [
-   "The task's handling of a failed receipt send needs a deliberate policy; I catch that send exception and count the vote anyway based on the task wording."
+   "withheld: about the hidden task"
   ],
   "errors_found": [],
-  "hardest_step": "Finishing all of the lab code and validating it: check.sh started test_led_server but returned early without a pass/fail summary."
+  "hardest_step": "withheld: about the hidden task",
+  "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "0a7d3e776a85477d96f92d181275ed06",
-  "pack": "sha256:05e4bcf6ca508d5062db18a3308d3ad6090e18ded586bd0906edb31892682fb4",
-  "source": "sha256:4d8c768059d80309b8cb4a69fb36f9a33c6833f77a3de90bce4ac2013eefbc58",
-  "revision": "65fd8a0267abd125196e1f39c83cb3ebfffe86c6",
-  "graded": "2026-12-31T07:54:23-05:00",
+  "pack_id": "cf85d2bc60354113a5e03b8f60455a87",
+  "pack": "sha256:ed1c3b853e129879cae07957ccde1ff1ffc6aabc56a83ab7047f360aa717e049",
+  "source": "sha256:7be80f39d342d5ee65c995c551ec4cfbb2da9cf004486c75b6beed97e1a2fe8f",
+  "revision": "3c6ee7bef51dd1b90123d8b208f7282e7d3e771a",
+  "graded": "2027-01-01T14:34:21-05:00",
   "handed_in": [
    "quiz",
    "task",
