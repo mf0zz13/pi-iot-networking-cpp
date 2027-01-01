@@ -211,7 +211,7 @@ SNP node on 127.0.0.1 port 7009
 
 Behind `dropped:` stands what you have written in your exceptions. And the node is still running.
 
-To command the LEDs from your laptop, build a tunnel there: `ssh -N -L 7009:127.0.0.1:7009 pi@sentinel.local` (module 08, lesson 6). In a second window on the laptop, define `hello` and `red_on` as in step 2, and send them: `(hello; sleep 1; red_on; sleep 2) | nc 127.0.0.1 7009`. PowerShell has no `printf`, so on Windows stay with window B.
+To command the LEDs from your laptop, build a tunnel there: `ssh -N -L 7009:127.0.0.1:7009 pi@sentinel.local` (module 08, lesson 6). In a second window on the laptop, define `hello` and `red_on` as in step 2, and send them: `(hello; sleep 1; red_on; sleep 2) | nc 127.0.0.1 7009`. `nc` shows the raw frames and doesn't end by itself, and until it does, the node serves no other hub. So when you have seen red, end it with Ctrl-C, and then the tunnel in the same way. PowerShell has no `printf`, so on Windows stay with window B.
 
 > **Pi 4B limit:** Stop the node with Ctrl-C while an LED is on, and the LED may stay on. That depends on the version of the kernel (module 03). Ctrl-C ends the program at once, and the lines that switch the LEDs off don't run any more. Module 14 takes care of that. Until then, stop the hub first, and the node after it.
 
