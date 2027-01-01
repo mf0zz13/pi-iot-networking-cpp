@@ -156,6 +156,8 @@ And now the map of your own network.
 
 > **Safety:** The next command knocks at every address of a network. Do that only in a network that is yours, and not at work, at school or in a hotel. `lab_lanmap` takes private networks from /22 to /30, and refuses the rest: public addresses, more than 1022 hosts, and /31 and /32, where there is nobody to map. But it can't know whose network you are in. You do.
 
+Let `link_lights` from the tutorial watch meanwhile, in a second SSH window. It is in another folder, so give the whole path: `~/bench/link_lights eth0`, or `wlan0` on Wi-Fi. Without a breadboard: `NK_SIM=1 ~/bench/link_lights eth0 60`. If it leaves green while the pings run, the map is worth nothing, and you start again. If it stays green, your own link and route were there. It says nothing about a neighbour that is missing. Press the button at the end, so that the pins are free again.
+
 The neighbour table knows only the machines with which the Pi has spoken lately (lesson 3). So say hello to everybody first. `--hosts` prints every host address of the subnet, one per line. `xargs` starts one `ping` for each, and puts the address where `{}` stands. `-P 16` lets 16 run at the same time:
 
 ```text
@@ -170,8 +172,6 @@ $ ./build/m06/lab_lanmap 192.168.1.0/24
 For a /24 that takes about 16 seconds. This output is from the practice network. Yours lists your router, your laptop and your phone. Find out which is which. (Phones often invent a MAC address for each network, for privacy.) Machines that ignore pings are in the list as well, because they have to answer ARP. The Pi itself is missing: nobody is their own neighbour.
 
 The map shows what this Pi has noted lately, and no more. A phone that sleeps is missing, and is lying on the table all the same. A machine that was switched off a minute ago may still be there: the note is old (lesson 3). `ip neigh` shows which notes are fresh.
-
-Let `link_lights` from the tutorial run in a second SSH window meanwhile. If it leaves green while the pings run, the map is worth nothing, and you start again. If it stays green, your own link and route were there. It says nothing about a neighbour that is missing.
 
 > **Pi 4B limit:** 254 pings at once would be 254 processes, and on a Pi with 2 GB of memory you would feel that. 16 at a time are quick enough, and nobody notices them.
 

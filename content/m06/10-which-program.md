@@ -6,7 +6,7 @@
 
 The IP address brings you to the building. You still have to know which door to knock at.
 
-> **Key term — port:** a number from 0 to 65535 that stands for one program's door on a machine. We write it behind the address, with a colon: `192.168.1.50:9000`.
+> **Key term — port:** a number of 16 bits that stands for one program's door on a machine. The doors are 1 to 65535. We write the number behind the address, with a colon: `192.168.1.50:9000`. (0 is no door. Programs use it as a sign, such as "any free port" in module 08.)
 
 > **Key term — listening:** a program has asked the kernel for a port, and waits behind it for visitors.
 
@@ -150,7 +150,26 @@ text: The Pi knocks. In its room stand the laptop (192.168.1.23), an address tha
 
 > **Pi 4B limit:** Every open port is a door into a small computer that nobody watches. The Pi has no lamp that shows them. So make a habit of looking at `ss -tln`, and let a service listen on `127.0.0.1` if nobody outside needs it.
 
-> **On the bench:** Listen on your Pi with `nc -l 9000`, and knock from your laptop. On Linux or macOS: `echo hello | nc PI-ADDRESS 9000`, and end it with Ctrl-C. On Windows, in PowerShell: `Test-NetConnection sentinel.local -Port 9000`; it only knocks and sends nothing. Then listen with `nc -l 127.0.0.1 9000`, and try again. What does the laptop say now, and why?
+## Knock from the laptop
+
+The `nc` from lesson 1 is on the Pi. The laptop needs a tool of its own:
+
+| Laptop | To knock | To listen (lesson 11) |
+|---|---|---|
+| Linux | `nc`. If it is missing, on Debian and Ubuntu: `sudo apt install netcat-openbsd` | `nc -l 9000` |
+| macOS | `nc`, already there | `nc -l 9000` |
+| Windows | `Test-NetConnection`, already there. It sends no data | `ncat -l 9000`, from the free program Nmap |
+
+If something fails between the two machines, go through these four points in order:
+
+1. **The Pi alone.** Do the same in two SSH windows at `PI-ADDRESS`, as in "Knock by hand". If that works, the commands are right, and you go on with point 2. It proves nothing about the network.
+2. **The address.** Ask for it again, as in lesson 3.
+3. **The network.** Are both in the same one? A guest Wi-Fi often keeps devices apart.
+4. **The firewall** of the machine that listens. If the laptop asks whether `nc` or `ncat` may accept connections, allow it for your private network only.
+
+> **On the bench:** Listen on your Pi with `nc -l 9000`, and knock from the laptop. On Linux or macOS: `echo hello | nc PI-ADDRESS 9000`, and end it with Ctrl-C. On Windows: `Test-NetConnection PI-ADDRESS -Port 9000`. Take the number and not the name, or you can't tell a name that isn't found from a closed door. Then listen with `nc -l 127.0.0.1 9000`, and try again. What does the laptop say now, and why? Stop the listener with Ctrl-C at the end.
+>
+> Without a laptop, knock from a second SSH window, but at `PI-ADDRESS`, both times. The Pi gives itself the same two answers. Only a firewall or a fault between two machines can't show up this way.
 
 ## Check yourself
 

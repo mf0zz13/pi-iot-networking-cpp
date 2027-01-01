@@ -14,7 +14,7 @@ pi@sentinel:~/course/code $ cmake -S m06-how-networks-work -B build/m06
 pi@sentinel:~/course/code $ cmake --build build/m06 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. The breadboard stays as it is. Its LEDs come back in the tutorial.
+All commands of the lessons run in `~/course/code`. A new login starts in your home folder, so after each one, type `cd ~/course/code` first. That holds for every SSH window, also for a second one beside the first. The breadboard stays as it is. Its LEDs come back in the tutorial.
 
 ## A letter inside a letter
 

@@ -82,13 +82,13 @@ default via 192.168.1.1 dev eth0 linkdown
 
 Eight seconds later the table was the same. `/proc/net/route` doesn't even contain the note: `default_route` from lesson 8 went on naming the router.
 
-**NetworkManager** decides what it means. It doesn't act at once, because a cable can come loose for a second. According to its manual (`man NetworkManager.conf`, `carrier-wait-timeout`) it waits **six seconds**, unless somebody has set another time. Only then does it take the link for lost, and we expect it to remove the address and the routes that came from DHCP. We haven't measured this. So the table is a prediction. Expected on the Pi, with NetworkManager in charge of `eth0` and its default settings:
+**NetworkManager** decides what it means. It doesn't act at once, because a cable can come loose for a second. According to its manual (`man NetworkManager.conf`, `carrier-wait-timeout`) it waits **six seconds**, unless somebody has set another time. Only then does it take the link for lost, and we expect it to remove the address and the routes that came from DHCP. We haven't measured that. So look at the last column of the table: only its first line is something that we saw. Expected on the Pi, with NetworkManager in charge of `eth0` and its default settings:
 
-| After the pull | carrier | Default route through `eth0` |
-|---|---|---|
-| at once | 0 | still there, `linkdown` |
-| after about 6 seconds | 0 | gone, and the address too |
-| cable back in | 1, after a few seconds | comes back when DHCP has answered |
+| After the pull | carrier | Default route through `eth0` | How we know |
+|---|---|---|---|
+| at once | 0 | still there, `linkdown` | seen in the practice network |
+| after about 6 seconds | 0 | should be gone, and the address too | **predicted** from the manual |
+| cable back in | 1, after a few seconds | should come back when DHCP has answered | **predicted** |
 
 If the signal is back within these six seconds, the Pi should keep its address and its route, and only the carrier flickers. The kernel takes its note `linkdown` back by itself; we saw that in the practice network, too. You have to be quick, though: after the cable is in again, the two sides need a few seconds to agree on a speed, and those count too.
 

@@ -102,7 +102,7 @@ In module 04 you learned that the Pi stores the least significant byte first, an
 
 Not as long as you calculate. `0xc0a80132` is a value, and `>>` and `&` work with values, whichever way they lie in memory. This is called **host order**: an ordinary number of this computer. Only when the address goes into a packet does somebody have to put the bytes in network order. Your `ByteWriter::u32` does that.
 
-> **Common mistake:** Turning the bytes round "to be safe". Then `192.168.1.50` becomes `50.1.168.192`, and all comparisons are wrong while every single call succeeds. In our library the rule is: an address in a variable is always in host order. In lesson 8 you meet a file of the kernel that does it differently, and that is where the confusion usually begins.
+> **Common mistake:** Turning the bytes round "to be safe". Then `192.168.1.50` becomes `50.1.168.192`, and all comparisons are wrong while every single call succeeds. In our library the rule is: the number that you calculate with is in host order. In the lab it is called `value`, in the type `Ipv4Addr`. Bytes that lie ready for the network are in network order: those in a packet, and those in the form that your program hands to the kernel in module 07. Convert once, when the number goes from one side to the other. In lesson 8 you meet a file of the kernel that does it differently, and that is where the confusion usually begins.
 
 > **Pi 4B limit:** The Pi's processor has 64-bit registers, so 32 bits are half of one. Comparing two addresses takes one instruction, and comparing two texts takes a loop. For one packet nobody cares. When your Pi becomes a router in module 19, it decides this for every packet that passes.
 
@@ -128,6 +128,6 @@ And IPv6? Its addresses have 128 bits and are written in hex, with colons. The l
 
 - An IPv4 address is one number of 32 bits. The dots are for people.
 - Join with `<<` and `|`, take apart with `>>` and `&`. The first part is on top.
-- In variables addresses are in host order. Print them in hex when you hunt a bug.
+- The number you calculate with is in host order, and the bytes for the network are in network order. Print addresses in hex when you hunt a bug.
 
 People will go on typing text, though. Turning it into this number sounds like the easy part, and it is where the security holes are.

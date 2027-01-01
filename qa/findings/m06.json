@@ -324,11 +324,111 @@
       "closure_evidence": "box.py grade 06 at 3a32671, run once: trials of luna and haiku count (read everything, lab handed in). blind: quiz 6/12, new task passed. luna: quiz 11/12, new task passed, lab passed. haiku: quiz 12/12, new task passed, lab passed."
     },
     {
-      "id": "06-32", "severity": "minor", "status": "open",
+      "id": "06-32", "severity": "minor", "status": "fixed",
       "where": "content/m06/tutorial.md, step 3, has_router: parse_hex(flags).value_or(0)",
       "claim": "The tutorial uses std::optional::value_or without saying what it does, and no earlier module has used it.",
       "evidence": "Search for value_or in content/ and code/: in modules 01 to 06 only content/m06/tutorial.md line 126 and code/m06-how-networks-work/tutorial/link_lights.cpp. The 'Why' under step 3 explains name == interface, everything_else and &, not value_or. The Haiku report lists it under undefined_terms; that reader still passed lab, quiz and new task.",
-      "suggestion": "One sentence under step 3: value_or(0) gives the number if there is one, and 0 otherwise. Best made together with the next change to this module's text, because any change makes the student results stale."
+      "suggestion": "One sentence under step 3: value_or(0) gives the number if there is one, and 0 otherwise. Best made together with the next change to this module's text, because any change makes the student results stale.",
+      "response": "Done with this change: two sentences under step 3 say what value_or(0) gives, with and without a number, and what that means for a flags column that isn't hex."
+    },
+    {
+      "id": "P2a-01",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/03-who-has-this-address.md:51–88, before the first capture",
+      "claim": "Mike needs his laptop's IPv4 address and possibly his router's before he has been shown how to get either of them.",
+      "evidence": "content/m06/03-who-has-this-address.md:65 “In the second window, ping your laptop once, with its own address.” The fallback is content/m06/03-who-has-this-address.md:88 “then ping your router.” The route appears at content/m06/08-the-next-hop.md:17 “default via 192.168.1.1 dev eth0”. The platform instructions come at content/m07/tutorial.md:25 “The laptop's IPv4 address: `ip -br addr` on Linux, `ipconfig getifaddr en0` on macOS, `ipconfig` on Windows.” Both windows in 06 are SSH sessions, so looking up the local interfaces there identifies the Pi instead.",
+      "suggestion": "Put a small address card before this experiment. In a local laptop window find the active adapter's IPv4 address (en0 is an example); on the Pi find the address after default via in ip route. Label .23 and .1 as examples. With no separate host available use the home router, not loopback, for this link experiment.",
+      "response": "Agreed. Lesson 3 has a new section before the recording, 'Two machines, two kinds of window': which window is which machine, and a table with the command for PI-ADDRESS, ROUTER-ADDRESS and LAPTOP-ADDRESS (the laptop's per system, the same commands as module 07's tutorial). .50, .23 and .1 are marked as the practice network's. Without a laptop: ping ROUTER-ADDRESS, and why not 127.0.0.1. The commands for macOS and Windows are from knowledge; neither system is here."
+    },
+    {
+      "id": "P2a-02",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/03-who-has-this-address.md:51–140 and content/m06/lab.md:174, new Pi windows",
+      "claim": "A fresh SSH window starts in home, not in the directory of the first window, so a student can get ‘not found’ for a program already built.",
+      "evidence": "content/m01/01-meet-the-pi.md:127 “pi@sentinel:~ $” versus content/m06/03-who-has-this-address.md:51 “Open two SSH windows.” and content/m06/03-who-has-this-address.md:140 “pi@sentinel:~/course/code $ ./build/m06/neighbours”. The opening sets the directory once. After reconnecting in content/m07/08-silence.md:188 “If you had to log in again, use the name that you wrote down.” the next lesson resumes at content/m07/09-interrupted.md:16 “$ ./build/m07/patience 127.0.0.1 9000 1500”. In a scratch home with the target built, ./build/m06/neighbours returned 127, ‘not found’; the same relative path was executable from course/code.",
+      "suggestion": "Establish once here that every new or replacement Pi window needs its own cd ~/course/code before ./build or ./check.sh. Show the exception at the lab's second window: ~/bench/link_lights with the active interface, not a bare name. Repeat the reset after a lost connection in 07.08 and when replacing the exited window from 08.08.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). From a fresh home folder ./build/m06/neighbours gave 'No such file or directory', exit 127; from course/code exit 0. Lesson 1 now has the sentence of modules 03 and 05, for every SSH window. Lesson 3 repeats it at the first second window. The lab gives the whole path ~/bench/link_lights with the interface, and the tutorial says cd ~/bench after a lost connection. Modules 07 and 08 are not this card's."
+    },
+    {
+      "id": "P2a-03",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/04-one-number.md:103–105 and 131, byte-order rule",
+      "claim": "The rule that every address variable is in host order fails for the very next module's socket address variables.",
+      "evidence": "content/m06/04-one-number.md:105 “In our library the rule is: an address in a variable is always in host order.” But content/m07/02-an-address-in-bytes.md:39 “| `sin_addr.s_addr` | the IPv4 address | network order |” and content/m07/lab.md:47 “Each `SocketAddress` has its own copy of the bytes, and the right `length`.” Copying a socket address does not turn its fields into host-order integers.",
+      "suggestion": "Name Ipv4Addr::value as the host-order number used for arithmetic. Distinguish bytes in a socket form or packet; convert when crossing that boundary, not again on a form returned by resolve. Keep the 06 representation unchanged.",
+      "response": "Agreed, read against module 07, lesson 2, and its lab. Lesson 4 (callout and recap) now says: the number you calculate with (Ipv4Addr::value) is in host order; bytes in a packet, and in the form for the kernel in module 07, are in network order; convert once, when crossing. Code unchanged."
+    },
+    {
+      "id": "P2a-04",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:9, port definition",
+      "claim": "The definition makes zero sound like a door to call, but the later programs use zero only as an instruction or a marker.",
+      "evidence": "content/m06/10-which-program.md:9 “a number from 0 to 65535 that stands for one program's door on a machine.” Compare content/m08/02-any-free-port.md:9 “0 itself is not a real port. It means \"you choose\".” and content/m10/lab.md:38 “A service port of 0 means \"offers no service\".”",
+      "suggestion": "Keep the 16-bit range but say to call services on 1–65535. Reserve zero for special meanings, with bind as the first example.",
+      "response": "Agreed. Key term port: a number of 16 bits, the doors are 1 to 65535, 0 is a sign such as 'any free port' in module 08. (nc refuses it here: 'port number too small: 0'.)"
+    },
+    {
+      "id": "P2a-05",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:153, first laptop test; carry the convention to scp and tunnels",
+      "claim": "A reader who logged in by address can fail the very first Windows port test for a name lookup problem rather than the bind address being demonstrated.",
+      "evidence": "content/m01/01-meet-the-pi.md:136 “use its address in place of the name” is a supported login route. Compare Linux at content/m06/10-which-program.md:153 “echo hello | nc PI-ADDRESS 9000” with Windows at content/m06/10-which-program.md:153 “Test-NetConnection sentinel.local -Port 9000”. The same dependency returns at content/m08/06-through-the-tunnel.md:69 “ssh -N -L 5050:127.0.0.1:5050 pi@sentinel.local” and content/m10/01-one-call-one-message.md:192 “nc -u -q0 sentinel.local 9000”. A name is not necessarily one IPv4 address: content/m07/03-one-name-several-addresses.md:9 “for IPv4 and IPv6 alike.”",
+      "suggestion": "Use the Pi's current numeric LAN IPv4 for both sides of an IPv4 comparison, including Test-NetConnection and the UDP postcard. For scp and ssh -L use the working SSH destination from 01, replacing only the host after pi@, not the tunnel's 127.0.0.1. Keep name lookup experiments separate and allow a failed .local lookup as a result.",
+      "response": "Agreed. The bench of lesson 10 uses PI-ADDRESS on both sides, Test-NetConnection included, and says why not the name. scp in lesson 11 is marked laptop $, and uses 'the address that you log in with'; lesson 3 defines that as pi@sentinel.local or pi@PI-ADDRESS. Tunnels and the UDP postcard are in modules 08 and 10 and not this card's. Test-NetConnection was not run."
+    },
+    {
+      "id": "P2a-06",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/10-which-program.md:153 and content/m06/11-two-ways-to-send.md:202, switching to the laptop",
+      "claim": "The first laptop netcat exercises assume a tool installed only on the Pi and diagnose a hang as a firewall before giving the reader a local comparison.",
+      "evidence": "content/m06/01-four-envelopes.md:11 “pi@sentinel:~ $ sudo apt install -y tcpdump netcat-openbsd” versus content/m06/11-two-ways-to-send.md:202 “On the laptop run `nc -l 9000` (Linux, macOS)” and content/m06/11-two-ways-to-send.md:202 “If it hangs, the laptop's firewall is the third row of the table in lesson 10.” Only later, content/m07/tutorial.md:27 “If the laptop asks whether `nc` may accept connections, allow it for your private network. **No laptop at hand?** Run `nc -l 9000` in a second SSH window, and use the address `127.0.0.1`.” The Pi install supplies nothing on Linux laptops; a wrong address or isolated Wi-Fi can also time out.",
+      "suggestion": "Move the listener checklist to the first laptop use. Check for nc locally, give the Debian/Ubuntu OpenBSD package and the macOS/Windows alternatives, explain the private-network prompt when the laptop listens, and retry with both ends on the Pi if necessary. Say which observation needs two hosts and that a local pass does not test the LAN.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). Lesson 10 has a short section 'Knock from the laptop' before the first use: the tool per system, and four points in order (the Pi alone, address, same network, firewall of the one that listens, with the private-network prompt). Lesson 11 refers to it instead of blaming the firewall. Checked: with the listener on 127.0.0.1, a knock at the Pi's own address is refused from the Pi itself just as from the laptop, so the exercise works without one; with a dropping firewall on the laptop the Pi-to-laptop send times out while the run on the Pi alone passes, so the text says that this proves nothing about the network. Lesson 11 no longer sends Windows readers to module 07: ncat -l 9000, as module 07 has it."
+    },
+    {
+      "id": "P2a-07",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/tutorial.md:326–367 and content/m06/lab.md:174, finishing link_lights",
+      "claim": "Following the simulation instruction on either cable route leaves the monitor waiting for a button that cannot be pressed, and the no-cable route rejoins at another cable pull.",
+      "evidence": "content/m06/tutorial.md:337 “`./link_lights eth0`, then pull the network cable for 15 seconds” has no duration; content/m06/tutorial.md:326 “without a number the loop has no end, and only the button stops it.” Compare content/m08/tutorial.md:379 “Nobody can press a simulated one”. After the Wi-Fi-only row comes content/m06/tutorial.md:365 “Now pull the cable, and put it back at once.” Locally, NK_SIM=1 timeout 2 ./build/m06/link_lights lo exited 124; with lo 1 it printed ‘[yellow] off’ and exited 0.",
+      "suggestion": "Give a timed NK_SIM=1 run long enough for the disconnect and recovery, including when monitoring the map. Say when to stop a real monitor with the button to free the pins. Make the second pull cable-only; explicitly rejoin at the explanation for Wi-Fi alone.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). Without a number the simulated run never ended (timeout, exit 124). The tutorial now says to give a number in every simulated run, and step 6 uses NK_SIM=1 ./link_lights eth0 60: with the cable out from 5 to 20 s it printed green, red, green, and ended after 60 s with exit 0. Real runs end with the button, because of the pins. The second pull is for readers with a cable; Wi-Fi alone goes on at 'Green doesn't mean'. In the lab the watcher comes before the pings, with the timed form for no board: 16 s of pings fit into the 60. That NetworkManager is back within the 60 s on a real Pi is expected, not measured."
+    },
+    {
+      "id": "P2a-08",
+      "severity": "major",
+      "status": "fixed",
+      "from": "Astra, part-2a.json at ecd440a",
+      "where": "Module 06 — content/m06/lab-review.md:218–230, final troubleshooting checklist",
+      "claim": "The reusable listening test is TCP-only and would tell Mike nothing about the UDP receiver he builds in 10, even for exactly the same port number.",
+      "evidence": "content/m06/lab-review.md:228 “Does a program listen there? | `nc -v ADDRESS PORT` from here, `ss -tln` over there” versus content/m10/01-one-call-one-message.md:188 “nc -u -l 9000” and content/m10/01-one-call-one-message.md:195 “the send succeeded, and that says nothing about a listener.” The distinction already exists in content/m06/11-two-ways-to-send.md:24 “TCP port 9000 and UDP port 9000 are two different doors.”",
+      "suggestion": "Label the row TCP. For UDP check the bound socket on the receiver with ss -uln and look for a known message or reply; do not treat sender success or the absence of a TCP listener as a verdict on UDP.",
+      "response": "Run in the practice network (net06/house.sh, network namespaces on the studio Pi; p2a06/claims.sh, new.sh). A UDP listener on 9000: nc -v said 'Connection refused', ss -tln was empty, ss -uln showed it. The checklist row is labelled TCP, and a new row covers UDP. Lesson 11 introduces ss -uln where the send to nobody succeeds. Found on the way: after its first datagram nc -u -l is gone from ss -uln, because it ties itself to the sender; lesson 11 says so."
+    },
+    {
+      "id": "06-33",
+      "severity": "minor",
+      "status": "fixed",
+      "from": "student haiku, by way of card t_6a3852b0",
+      "where": "content/m06/09-a-borrowed-address.md, 'Pull the cable', the table",
+      "claim": "The table of predictions reads like a measured result.",
+      "evidence": "qa/students/m06-haiku.json, confusing: 'The table of expected behaviour reads like a measured result, but the text later says 'We haven't measured this'. I could not tell which of the six-second claims to trust.' In the table, one line was seen in the practice network and two are predictions, all in the same words.",
+      "suggestion": "Say in each line where it comes from.",
+      "response": "New column 'How we know': 'seen in the practice network' for the first line, 'predicted' for the other two, which now say 'should be gone' and 'should come back'. The sentence before the table points to that column."
     }
   ]
 }
