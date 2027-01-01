@@ -12,7 +12,8 @@
     "Checked lesson 9's nmcli block is marked Expected, the manual's carrier-wait-timeout default, the distinction between static practice routes and predicted NetworkManager behaviour, and qa/wired/m06.json. No live nmcli, cable pull, GPIO, SSH recovery, bench, external probing, LAN mapping or live packet capture. No privileged installs, repository update, remote copies or desktop Wireshark session. Loopback, offline fixtures and NK_SIM are not hardware verification.",
     "Checker, round 1, on c234008: own build of solution and starter (solution 12/12, starter 0/12); gate.py 06 PASSED with the unpacked Valgrind; visuals.py check 06 7 passed on the second run (first: one tap timeout); probes in private namespaces and NK_SIM; findings 06-01 to 06-29 closed, 06-30 added. Not run: sudo, scp, Wireshark, nmcli, a real cable, the breadboard, the bench Pi. Student results are stale (evidence.py 06) and the students have not been run again yet.",
     "Checker on df961b6 (card t_6a3852b0): P2a-01 to P2a-08, 06-32 and 06-33 repeated and closed; 06-34 (major), 06-35 and 06-36 (minor) added. gate.py 06 PASSED with the unpacked Valgrind; quiz, code and visuals unchanged. Not run: breadboard, GPIO, a real cable, NetworkManager, sudo, scp, macOS, Windows, the bench Pi. Students not run again yet: the text is not final.",
-    "Checker on 537ffbd (card t_6a3852b0, round 2): 06-34 to 06-36 repeated and closed; the text is final, so the student round starts (06-37). Hardware NOT verified."
+    "Checker on 537ffbd (card t_6a3852b0, round 2): 06-34 to 06-36 repeated and closed; the text is final, so the student round starts (06-37). Hardware NOT verified.",
+    "Checker on 593b87b (card t_6a3852b0, student round, pack 98f7d41507f8): box.py grade 06 run once; both readers' trials count; 06-37 closed; 06-38 (minor) added. Hardware NOT verified."
   ],
   "findings": [
     {
@@ -559,10 +560,21 @@
     {
       "id": "06-37",
       "severity": "major",
-      "status": "open",
+      "status": "closed",
       "where": "qa/students/m06-*.json",
       "claim": "module changed since the students took it",
-      "evidence": "evidence.py 06 at 537ffbd: blind, luna and haiku stale (made from 3a326712df)."
+      "evidence": "evidence.py 06 at 537ffbd: blind, luna and haiku stale (made from 3a326712df).",
+      "closed_by": "course-checker",
+      "closure_evidence": "All three students took pack 98f7d41507f8, made from 537ffbd. box.py grade 06, once: both readers' trials count. evidence.py 06 at 593b87b: blind, luna and haiku current. The scores are in qa/students/m06-*.json."
+    },
+    {
+      "id": "06-38",
+      "severity": "minor",
+      "status": "open",
+      "where": "content/m06/10-which-program.md, 'What a closed door tells you', the table of the three nc answers",
+      "claim": "The table gives 'a machine far away that is off' as a cause of 'timed out'. That holds only where nothing comes back; a router that reports its failed ARP question makes nc say 'No route to host'.",
+      "evidence": "In a private practice network, a knock at an address with no machine behind a far router that answers 'unreachable' said 'No route to host' after about 3 s. Where the router dropped the packets, nc timed out as the table says.",
+      "suggestion": "With a later change of the lesson: say that a far router may also report it, and then nc says 'No route to host'. Not changed now, because the students' results are for this text."
     }
   ]
 }
