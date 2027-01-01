@@ -1,6 +1,6 @@
 # Tutorial: the temperature desk
 
-You are going to build `temp_desk`, a server that hands out temperature readings. A visitor connects, presses Enter, and gets a reading. The LEDs show what the desk is doing, and the button closes it:
+You are going to build `temp_desk`, a server that hands out temperature readings. A visitor connects, presses Enter, and gets a reading. The LEDs show what the desk is doing. While the button is held down, the desk turns away whoever arrives:
 
 | LED | Means here |
 |---|---|
@@ -316,7 +316,7 @@ You won't see `ECONNABORTED` here, because it is rare. We made `accept4` fail wi
 
 ## Step 5: Lights and a button
 
-**Goal.** The breadboard shows the state of the desk, and the button closes it. Four small changes.
+**Goal.** The breadboard shows the state of the desk, and a button that is held down keeps new visitors out. Four small changes.
 
 At the top of the loop, above `nk::SocketAddress peer;`:
 

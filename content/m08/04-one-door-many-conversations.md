@@ -25,28 +25,23 @@ All these conversations have port 5050 on our side. How does the kernel keep the
 
 ## Who is calling?
 
-`accept` can also tell you who it is. As with `getsockname` in lesson 2, you pass pointers to an empty address and to a length. This one variable holds two different lengths, one after the other:
+`accept` can also tell you who it is. As with `getsockname` in lesson 2, you pass pointers to an empty address and to a length. The length is one variable with two meanings:
 
 | | Who sets it | What it says |
 |---|---|---|
-| the length that goes in | you, before the call | how much room there is: 128 bytes |
-| the length that comes back | the kernel, during the call | how long this visitor's address is: 16 bytes for IPv4, 28 for IPv6 |
+| before the call | you | how much room there is: 128 bytes |
+| after the call | the kernel | how long this visitor's address is: 16 bytes for IPv4, 28 for IPv6 |
 
-After the call your 128 is gone. If you call again now, the length of the last visitor's address goes in, and the kernel takes it for the room that you offer. It never writes more than that, and it doesn't complain.
+So your 128 is gone after the first visitor. **Set it again before every call.** If you don't, the kernel takes the length of the last address for the room that you offer now, and never writes more than that.
 
-We let one variable serve two doors, one for IPv4 and one for IPv6. We set it to 128 before the first call only:
+We tried it without, with one variable for an IPv4 door and an IPv6 door:
 
-| Call | Goes in | Comes back | Visitor | What we read |
-|---|---|---|---|---|
-| 1 | 128 | 16 | `127.0.0.1` | `127.0.0.1` |
-| 2 | 16 | 28 | `::1` | `::` |
-| 3 | 28 | 28 | `::1` | `::1` |
+| Visitor | Room | Needed | What we read |
+|---|---|---|---|
+| `127.0.0.1` | 128 | 16 | `127.0.0.1` |
+| `::1` | 16 | 28 | `::` |
 
-In call 2 the address needed 28 bytes, and there was room for 16. The kernel wrote the first 16, and the end of the address is missing. The 28 that came back is the length of the whole address, and not of the part that was written. Call 3 is right again, but only because the visitor before it had a long address.
-
-So set the length **before every call**. If you set it only once, a single IPv4 door won't show you the mistake, because every address there has 16 bytes.
-
-We use the Linux version of the call, `accept4`. It has one more argument, for flags, and we pass `SOCK_CLOEXEC`. The door has this flag already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
+The end of the second address is missing, and `accept` reported no error. At a single IPv4 door you would never notice, because every address there has 16 bytes.
 
 ## See it in C++
 
@@ -95,6 +90,7 @@ int main(int argc, char** argv) {
 
 - `peer` is made inside the loop, and its length is set right before the call. So it is fresh each time.
 - `const nk::UniqueFd visitor(::accept4(...))` gives the new descriptor an owner at once.
+- `accept4` is the Linux version of `accept`, with one more argument for flags. The door has `SOCK_CLOEXEC` already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
 - The closing brace of the loop does real work. `visitor` ends there, and that hangs up. `door` was made outside, and lives on.
 - We talk to `visitor.get()`, never to `door.get()`.
 
