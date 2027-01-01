@@ -11,7 +11,8 @@
     "python3 hermes/scripts/visuals.py check 06: five passed outright; ask-the-room and pulled-cable timed out on Locator.tap at 360-light after four step shots. Retried both unchanged with the same visuals.examine harness: problems [] and 17 screenshots apiece. Opened 360 light/dark starts, desktop and step shots, including retries. Separately replayed settled steps and alternatives in embedded Chromium, including both cable durations, both ARP targets, all three knock cases, loss on/off and each slider target at /8 through /30. No persistent control or cropping fault reproduced. Compared the six labelled simulations and the calculator with the text; restored qa/visuals.",
     "Checked lesson 9's nmcli block is marked Expected, the manual's carrier-wait-timeout default, the distinction between static practice routes and predicted NetworkManager behaviour, and qa/wired/m06.json. No live nmcli, cable pull, GPIO, SSH recovery, bench, external probing, LAN mapping or live packet capture. No privileged installs, repository update, remote copies or desktop Wireshark session. Loopback, offline fixtures and NK_SIM are not hardware verification.",
     "Checker, round 1, on c234008: own build of solution and starter (solution 12/12, starter 0/12); gate.py 06 PASSED with the unpacked Valgrind; visuals.py check 06 7 passed on the second run (first: one tap timeout); probes in private namespaces and NK_SIM; findings 06-01 to 06-29 closed, 06-30 added. Not run: sudo, scp, Wireshark, nmcli, a real cable, the breadboard, the bench Pi. Student results are stale (evidence.py 06) and the students have not been run again yet.",
-    "Checker on df961b6 (card t_6a3852b0): P2a-01 to P2a-08, 06-32 and 06-33 repeated and closed; 06-34 (major), 06-35 and 06-36 (minor) added. gate.py 06 PASSED with the unpacked Valgrind; quiz, code and visuals unchanged. Not run: breadboard, GPIO, a real cable, NetworkManager, sudo, scp, macOS, Windows, the bench Pi. Students not run again yet: the text is not final."
+    "Checker on df961b6 (card t_6a3852b0): P2a-01 to P2a-08, 06-32 and 06-33 repeated and closed; 06-34 (major), 06-35 and 06-36 (minor) added. gate.py 06 PASSED with the unpacked Valgrind; quiz, code and visuals unchanged. Not run: breadboard, GPIO, a real cable, NetworkManager, sudo, scp, macOS, Windows, the bench Pi. Students not run again yet: the text is not final.",
+    "Checker on 537ffbd (card t_6a3852b0, round 2): 06-34 to 06-36 repeated and closed; the text is final, so the student round starts (06-37). Hardware NOT verified."
   ],
   "findings": [
     {
@@ -522,32 +523,46 @@
     {
       "id": "06-34",
       "severity": "major",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m06/10-which-program.md, 'Knock from the laptop', the callout 'On the bench' and its paragraph 'Without a laptop'",
       "claim": "The exercise asks what the laptop says, and with the command as written it says nothing at all, neither for the open door nor for the closed one.",
       "evidence": "The command is 'echo hello | nc PI-ADDRESS 9000', without -v. Practice network, OpenBSD nc, tmp/chk06b/journey.sh: listener on all addresses: the knocker prints nothing and waits (the listener prints hello); listener on 127.0.0.1: the knocker prints nothing and exits 1. The same from a second SSH window of the Pi, where the new paragraph says 'The Pi gives itself the same two answers'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and 'nc: connect to 192.168.1.50 port 9000 (tcp) failed: Connection refused'. The question 'What does the laptop say now, and why?' was there before this change; the paragraph about two answers is new. A reader can't tell a closed door from a sent reading.",
       "suggestion": "Knock with nc -v, as 'Knock by hand' does, in the bench command (Linux and macOS); the paragraph without a laptop then holds too. Check that check-yourself 3 and the table of four points still agree. macOS nc was not run.",
-      "response": "Reproduced in the practice network (net06/house.sh; p2a06/knock.sh, knock.out): without -v the knocker printed nothing for the open door (and waited) and nothing for the closed one (exit 1). The bench command is now 'echo hello | nc -v PI-ADDRESS 9000'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and '... failed: Connection refused', the same from the laptop and from a second window of the Pi, so the paragraph without a laptop holds as it stands. Check-yourself 3 and the four points agree. No -N, because macOS gives that letter another meaning (from knowledge; not run). Found in the same callout: nc names an unknown name by itself ('getaddrinfo for host ...: Temporary failure in name resolution', with and without -v; p2a06/name.sh), so the reason 'or you can't tell a name that isn't found from a closed door' was wrong. It now reads 'so that a failure can't come from the name'."
+      "response": "Reproduced in the practice network (net06/house.sh; p2a06/knock.sh, knock.out): without -v the knocker printed nothing for the open door (and waited) and nothing for the closed one (exit 1). The bench command is now 'echo hello | nc -v PI-ADDRESS 9000'. With -v: 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' and '... failed: Connection refused', the same from the laptop and from a second window of the Pi, so the paragraph without a laptop holds as it stands. Check-yourself 3 and the four points agree. No -N, because macOS gives that letter another meaning (from knowledge; not run). Found in the same callout: nc names an unknown name by itself ('getaddrinfo for host ...: Temporary failure in name resolution', with and without -v; p2a06/name.sh), so the reason 'or you can't tell a name that isn't found from a closed door' was wrong. It now reads 'so that a failure can't come from the name'.",
+      "closed_by": "course-checker",
+      "closure_evidence": "At 537ffbd, tmp/chk06c/knock.sh in the practice network, the bench command as written ('echo hello | nc -v 192.168.1.50 9000'), knocking from the laptop and from the Pi itself: open door 'Connection to 192.168.1.50 9000 port [tcp/*] succeeded!' (the listener prints hello), listener on 127.0.0.1 '... failed: Connection refused'. The paragraph without a laptop holds. An unknown name on the studio Pi: 'nc: getaddrinfo for host ... Name or service not known', with and without -v, as the new reason assumes. macOS nc and Test-NetConnection not run."
     },
     {
       "id": "06-35",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m06/04-one-number.md, the paragraph before the 'Common mistake' callout",
       "claim": "The old rule still stands one paragraph above the new one: only a packet needs network order.",
       "evidence": "'Only when the address goes into a packet does somebody have to put the bytes in network order.' The callout below it now says that the form handed to the kernel in module 07 is in network order too (the point of P2a-03).",
       "suggestion": "Let the sentence speak of the bytes that go to the network, or drop 'Only'.",
-      "response": "Agreed. The sentence now reads 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' It holds for the kernel's form in the callout below it, too."
+      "response": "Agreed. The sentence now reads 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' It holds for the kernel's form in the callout below it, too.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lesson 4 at 537ffbd: 'Before the address goes out to the network, somebody has to put its bytes in network order. For a packet, your ByteWriter::u32 does that.' No 'Only when' rule left (grep of content/m06); it agrees with the callout below and the recap."
     },
     {
       "id": "06-36",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m06/lab.md, 'On the bench', the watcher paragraph",
       "claim": "The simulated watcher is written with eth0 only, right after 'or wlan0 on Wi-Fi'.",
       "evidence": "'~/bench/link_lights eth0, or wlan0 on Wi-Fi. Without a breadboard: NK_SIM=1 ~/bench/link_lights eth0 60.' On a Pi on Wi-Fi alone eth0 is red all the time (this Pi: eth0 DOWN, wlan0 UP), so a copied command watches nothing.",
       "suggestion": "Say that wlan0 holds for the simulated command too.",
-      "response": "Agreed. Both commands stand with eth0, and then: 'On Wi-Fi, write wlan0 in place of eth0 in both.'"
+      "response": "Agreed. Both commands stand with eth0, and then: 'On Wi-Fi, write wlan0 in place of eth0 in both.'",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read lab.md at 537ffbd: both watcher commands, then 'On Wi-Fi, write wlan0 in place of eth0 in both.' In my round-1 probe (tmp/chk06b/journey.out) NK_SIM=1 link_lights wlan0 showed green on a Wi-Fi-only practice Pi while eth0 showed red."
+    },
+    {
+      "id": "06-37",
+      "severity": "major",
+      "status": "open",
+      "where": "qa/students/m06-*.json",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 06 at 537ffbd: blind, luna and haiku stale (made from 3a326712df)."
     }
   ]
 }
