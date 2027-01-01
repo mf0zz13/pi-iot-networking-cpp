@@ -1,24 +1,26 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-31: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
-  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 24.8 C, throttled=0x0",
+  "bench.py facts, 2026-12-31 (card t_ec5a6636): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C before the tests of 06 to 10 and 30.1 C after them, throttled=0x0 both times",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 07 at 06515dc on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (50 s), memory checkers passed (70 s)",
-  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, the tutorial program and the lab programs compiled and linked there; ctest ran the lab tests only",
-  "Not shown by the bench run: which memory checker SAN=1 selected, the case counts (the lab text names 11/11 and 25/25) and compiler warnings (bench.py keeps the output of failed runs only)",
+  "bench.py test 07 at 412dfa7 (main with module 05 merged) on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (51 s), memory checkers passed (70 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
+  "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the tutorial program tempsend and the lab program ask (no lab test includes it). These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
+  "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ss, strace or g++ command of the lessons; no cable was pulled, no pin or sensor touched. Every output the module says to expect on the bench is still unconfirmed there",
   "07-W01 to 07-W11 and 07-W19 to 07-W23 need no breadboard part (most need a laptop or two SSH windows). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
  ],
  "changed": [
+  "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date",
   "No lesson, program or picture was changed. Register only: 07-W20 to 07-W27 added for statements about the real Pi that had no entry (loopback runs, localhost with IPv6 first, the unused address in lesson 9, the tutorial's compile command, its table of long yellow, Ctrl-C on the Pi, an unread hang-up, the pulled cable with green on)"
  ],
  "module": "07",
  "by": "course-checker",
- "when": "2026-12-31T04:42:37-05:00",
- "source": "sha256:ea588daee89d73fb095a984373ef921052e0825b4c92234295dc2a69909027d5",
- "revision": "06515dce99c4fd78c4222a6579805b8b89748408",
+ "when": "2026-12-31T21:11:36-05:00",
+ "source": "sha256:7c6e84fa51ac790a4acc184766046a96079093b98f041a1a4e25456d2e3a2818",
+ "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
  "verdict": "wired checks deferred",
  "not_checked": [
   "07-W01: Lesson 1: './build/m07/hello_tcp LAPTOP 9000' on the Pi: the sentence appears in nc on a laptop. With the laptop's firewall in the way: 'Connection timed out' after more than 2 minutes",

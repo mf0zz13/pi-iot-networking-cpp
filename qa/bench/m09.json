@@ -1,27 +1,29 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-31: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
-  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 26.2 C, throttled=0x0 (read before the tests)",
+  "bench.py facts, 2026-12-31 (card t_ec5a6636): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C before the tests of 06 to 10 and 30.1 C after them, throttled=0x0 both times",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 09 at a28cfa4 on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (69 s), memory checkers passed (113 s)",
-  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so the demos, the tutorial program and the lab programs compiled and linked there; ctest ran the lab tests only",
-  "Not shown by the bench run: which memory checker SAN=1 selected, the case counts (the lab text names 24/24, 6/6 and 8/8) and compiler warnings (bench.py keeps the output of failed runs only)",
+  "bench.py test 09 at 412dfa7 (main with module 05 merged) on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (69 s), memory checkers passed (114 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
+  "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the demo ten_degrees, the tutorial program blink_node, snp_node, snp_hub with snp_session.hpp and the lab test test_session. These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
+  "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ssh tunnel, strace, od, free, top or g++ command of the lessons; no pin or sensor touched. Every output the module says to expect there is still unconfirmed there",
-  "lab.md says of the memory-checker run 'It takes about a minute'. Here it took 113 s from an empty build folder (the plain run 69 s). A rebuild after an edit was not timed, so the sentence was left as it is",
+  "lab.md says of the memory-checker run 'It takes about a minute'. Here it took 114 s from an empty build folder (the plain run 69 s). A rebuild after an edit was not timed, so the sentence was left as it is",
   "lab-review.md and the lessons report times and counts from trials (4.7 s busy loop, 13 s without a payload, 88248 frames); none was repeated on the bench Pi"
  ],
  "changed": [
+  "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date",
   "No lesson, program or picture was changed",
   "Register: the wording of three waiting entries no longer matched the text and was corrected by hand, as wired.py has no command for it: 09-W02 five records, not four; 09-W13 'green on', not 'green off'; 09-W16 the frame is cut after 2 bytes, not 3",
   "Register: 09-W26 to 09-W28 added for statements about the Pi that had no entry (the lessons' runs on the Pi alone, the tutorial's compile command and simulated runs, Ctrl-C in the middle of a pattern)"
  ],
  "module": "09",
  "by": "course-checker",
- "when": "2026-12-31T11:25:51-05:00",
- "source": "sha256:ed558487d7a0f8cb26df1a1a7ae5de35a6dbf8e2664069caeb9c45ba3f57dd52",
- "revision": "a28cfa45d31d917f0b15d683bb27948fd6e1a8eb",
+ "when": "2026-12-31T21:11:43-05:00",
+ "source": "sha256:dd81d2f58c453f5d6991428aa600d45bc5d8c1d5c9bbf97fcd9eaf7f77a3fb63",
+ "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
  "verdict": "wired checks deferred",
  "not_checked": [
   "09-W01: Lesson 1: strace on glued_messages: three sendto and one recvfrom with 24 bytes in scene 2 (seen so on the studio Pi)",

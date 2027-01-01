@@ -1,23 +1,26 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-31: Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
-  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.3 C, throttled=0x0",
+  "bench.py facts, 2026-12-31 (card t_ec5a6636): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C before the tests of 06 to 10 and 30.1 C after them, throttled=0x0 both times",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 06 at 19c971e on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (31 s), memory checkers passed (41 s). check.sh 06 builds the module's CMake project and runs its ctest tests with the bench Pi's own compiler",
-  "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps output of failed runs only)",
+  "bench.py test 06 at 412dfa7 (main with module 05 merged) on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (31 s), memory checkers passed (41 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
+  "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the tutorial program link_lights (no lab test includes it). These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
+  "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nmcli, ip, ping, ss, nc or tcpdump command; no cable was pulled, no pin or sensor touched. Every nmcli output and cable-pull behaviour in the module is still a prediction",
   "06-W01 to 06-W16, W19, W20, W22, W25 and W26 need no breadboard part; among them are the nmcli check (W11) and the cable pulls (W19, W20, W22, W25). They still wait, because the register takes a pass for 'hands' only when bench.json marks LEDs and sensor as wired"
  ],
  "changed": [
+  "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date",
   "No lesson, program or picture was changed. Register only: 06-W23 to 06-W26 added for statements that had no entry (the two Wi-Fi rows of the table in tutorial step 6, a short pull in lesson 9, port 22 in lesson 10)"
  ],
  "module": "06",
  "by": "course-checker",
- "when": "2026-12-31T01:51:15-05:00",
- "source": "sha256:4ad14535f3a0898a220358658aff96b4aead8a02ae67396d9191ce3b8b021232",
- "revision": "19c971e78f3d5123c3e13a6b6af98f896b9ccf31",
+ "when": "2026-12-31T21:11:33-05:00",
+ "source": "sha256:d5021339e4f8f7ce22c70bd82dcce8bef6c7419b73198e9edcd87b3f3d66b4dc",
+ "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
  "verdict": "wired checks deferred",
  "not_checked": [
   "06-W01: Lesson 1: './build/m06/peel_frame' prints the five lines of the lesson. Needs no wired part",

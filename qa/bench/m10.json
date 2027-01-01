@@ -1,21 +1,24 @@
 {
  "facts": [
-  "bench.py facts, 2026-12-31 (card t_eb05ee3b): Raspberry Pi 4 Model B Rev 1.5, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10, 3794 MB",
-  "/dev/gpiochip0 and /dev/i2c-1 exist, the user is in the groups gpio and i2c, 28.2 C, throttled=0x0",
+  "bench.py facts, 2026-12-31 (card t_ec5a6636): Raspberry Pi 4 Model B Rev 1.5, 3794 MB, Debian GNU/Linux 13 (trixie), Linux 6.18.65+rpt-rpi-v8 aarch64, g++ 14.2.0, cmake 3.31.6, OpenSSL 3.5.10; they agree with SYLLABUS.md",
+  "/dev/gpiochip0, 1 and 4 and /dev/i2c-1, 20 and 21 exist; the user is in the groups gpio, i2c and netdev; 25.8 C before the tests of 06 to 10 and 30.1 C after them, throttled=0x0 both times",
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 10 at b86b9d7 with NK_SIM=1: the solution passed plain (66 s) and with SAN=1 (98 s). The run builds demos, tutorial, lab and tests with the bench compiler and runs the tests only",
-  "since the verdict at 11475e6 the changes under content/m10 are text in lessons 2 to 5 and the tutorial; under code/ only comments in lab/starter/discovery.hpp and tutorial/doorbell.cpp",
-  "not shown by this run: which memory checker SAN=1 selected, case counts, compiler warnings (bench.py keeps output of failed runs only)",
-  "no demo, tutorial or lab program was run on the bench Pi, and no pin or sensor was touched"
+  "bench.py test 10 at 412dfa7 (main with module 05 merged) on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (66 s), memory checkers passed (98 s)",
+  "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
+  "Reason for this renewal: nk/sensor.hpp changed (CpuTempSensor::read refuses text that is not one whole number). Here it is compiled into the demo ask_again, the tutorial program doorbell and the lab program responder (no lab test includes it). These runs do NOT execute the changed lines: with NK_SIM=1 open_bench() gives the simulated sensor. The '48.212' case is in module 05's lab test (qa/bench/m05-tests.json), and the CPU sensor was not run on the real thermal file by this card",
+  "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
+  "No demo, tutorial or lab program was run by itself on the bench Pi, and no pin or sensor was touched"
  ],
- "changed": [],
+ "changed": [
+  "Card t_ec5a6636: Pi test, register scan and verdict renewed after the change in nk/sensor.hpp. No lesson, program, picture or register entry was changed; the student results were not touched and stay out of date"
+ ],
  "module": "10",
  "by": "course-checker",
- "when": "2026-12-31T15:33:22-05:00",
- "source": "sha256:7e04f85eb0409d99ff014d49a0f9d9762f6748167776d0bc93617f48fe03bc77",
- "revision": "b86b9d7e745bd5c98e27dda57a937ab4e222d1d6",
+ "when": "2026-12-31T21:11:47-05:00",
+ "source": "sha256:38e439d66aa20befcdecb54c24da94ab3b5955b1a32e759e995396f602a16d9a",
+ "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
  "verdict": "wired checks deferred",
  "not_checked": [
   "10-W01: > **On the bench:** Start `strace -f -e trace=sendto,recvfrom,bind,listen,accept4 ./build/m10/three_messages`. The TCP half needs `bind`, `listen` and `accept4`. The UDP half has one `bind`, and then every `recvfrom` line shows the sender's",
