@@ -131,14 +131,20 @@ while (true) {
 
 We ran this loop against such a visitor. The limits were 8000, 5000 and 2000 ms, and it ended after 8019 ms with `EAGAIN`.
 
-**That is no promise for every visit.** The loop works out the time once in each round, but a round can wait more than once. Each new call gets the full limit again (module 07, lesson 9):
+**That is no promise for every visit.** The loop looks at the clock once in each round, before `recv`. But `recv` isn't the only call that waits. `send` waits, too, if the visitor doesn't read: then the kernel's buffers fill up, and there is no room for more (module 07, lesson 10). And the limit doesn't run down during the round. Each call of `recv` or `send` starts at 0 and may wait for the full limit.
 
-| What happens | Who waits again | The visit in our test |
-|---|---|---|
-| the visitor doesn't read your answers | `send_all`, in every `send` that it needs | 22 s |
-| a signal interrupts the wait | `recv_some`, from the beginning | 15.8 s |
+We tried it with a visitor who was silent for six seconds, then sent a lot, and read nothing. This is the first round, with a limit of 8 seconds:
 
-(The first visitor was silent for six seconds, sent 100,000 bytes, and read nothing. We had made the kernel's buffers small for it, and the one in the program large. The second said nothing at all, and after 7.5 seconds a signal stopped our program for a moment.)
+| Second | Call | Waits for | Comes back |
+|---|---|---|---|
+| 0 | `recv` | bytes from the visitor | after 6.0 s, with 32,741 bytes |
+| 6.0 | `send` | room in the kernel | after 8.2 s, 12,288 bytes are away |
+| 14.2 | `send`, for the rest | room in the kernel | after 8.2 s, with `EAGAIN` |
+| 22.4 | | | the visit is over |
+
+Each call kept to its limit, as exactly as the kernel measures it. But there were three of them, one after the other, and nobody looked at the clock in between. (We had made the kernel's buffers small for this, and the one in the program large.)
+
+A signal does the same to a single `recv_some`: it begins again, with the full limit (module 07, lesson 9). A visitor who said nothing at all stayed for 15.8 seconds, because a signal stopped our program for a moment after 7.5 seconds.
 
 So the loop is good against visitors who talk too long and read what you send. A limit that holds for the whole visit needs the time that is left before **every** wait, also inside `send_all` and after a signal. In module 10, lesson 4, you meet a function that works it out before each of its waits. The servers of this module keep to the simple idle limit.
 

@@ -6,29 +6,44 @@
 
 Two people end a phone call. "That was all, bye." – "Bye!" The first one has to make sure that this last "bye" was heard. If not, the other one will ask again: "Are you still there?" So the first one keeps the phone to their ear for a moment. Only then do they put it away.
 
-TCP does the same. Remember the goodbye from module 06, lesson 11. Each side says "that was all from me", and each gets a "got it". The side that hangs up **first** says the last "got it", and it never finds out whether that one arrived. So its kernel keeps a note about the conversation for a while:
+TCP does the same. Remember the goodbye from module 06, lesson 11. Each side says "that was all from me", and each gets a "got it". The side that hangs up **first** says the last "got it", and it never finds out whether that one arrived. So its kernel keeps a note about the conversation for a while. Here a server on the Pi hangs up first, and the visitor is the laptop:
 
 ```text
- hangs up first                         the other side
-   close()   --- "that was all" ----->
-             <-- "from me too" -------   close()
-             --- "got it" ----------->   forgets at once
-   TIME_WAIT
-   60 seconds
-   forgets
+ server       the Pi's              the laptop's
+ program      kernel                kernel
+
+ close()      "that was all"  --->
+                              <---  "from me too"
+              "got it"        --->  forgets at once
+              writes the note
+ ends         keeps the note
+ (gone)       keeps the note
+ (gone)       after 60 seconds:
+              forgets
 ```
 
 > **Key term — TIME_WAIT:** the state of a conversation that is over and not yet forgotten. Both sides have said goodbye, and the note lies with the one that hung up first. On Linux it lasts 60 seconds.
 
 The note has two uses. If the last "got it" was lost, somebody is there to repeat it. And if an old packet of this conversation is still wandering about in the network, it can't be mistaken for a part of a new one with the same four numbers. After a minute no such packet is left.
 
-The program has nothing to do with this. It may have ended long ago. The note belongs to the kernel.
+The program has nothing to do with this. With `close` it has left the goodbye to the kernel. When it ends, the kernel goes on running, and the note is in the kernel's own list. We tried it with `who_can_knock` on the Pi and one call from the laptop. The server hung up, we pressed Ctrl-C, and then we looked on both machines:
+
+```text
+Pi:     $ pgrep who_can_knock
+Pi:     $ ss -tan state time-wait
+Recv-Q Send-Q Local Address:Port Peer Address:Port
+0      0       192.168.1.50:5050 192.168.1.23:53406
+laptop: $ ss -tan state time-wait
+Recv-Q Send-Q Local Address:Port Peer Address:Port
+```
+
+`pgrep` finds no such program any more. The Pi's kernel has the note all the same, and the laptop's list is empty. If the laptop hangs up first, the two kernels change places. Then the laptop says the last "got it", and the note is in *its* list.
 
 It takes a complete goodbye, though. As long as the other side hasn't hung up as well, the conversation isn't over, and the minute hasn't begun. And a line that was cut, as by the rude visitor in lesson 7, leaves no note at all.
 
 ## Why it hurts the server
 
-The note says "192.168.1.50:5050 was talking to 192.168.1.23:51514". So port 5050 is still mentioned somewhere. And `bind` is careful: as long as such a note exists, it doesn't give the port to anybody.
+The note says "192.168.1.50:5050 was talking to 192.168.1.23:53406". So port 5050 is still mentioned somewhere. And `bind` is careful: as long as such a note exists, it doesn't give the port to anybody.
 
 If the **visitor** hangs up first, the note lies with them, with their ephemeral port. That bothers nobody. Next time the kernel picks another number. A server can't do that. Its number is the one thing that must not change.
 

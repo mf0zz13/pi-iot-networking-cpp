@@ -25,17 +25,26 @@ All these conversations have port 5050 on our side. How does the kernel keep the
 
 ## Who is calling?
 
-`accept` can also tell you who it is. It wants an address and a length, and it treats the length as `getsockname` did in lesson 2:
+`accept` can also tell you who it is. As with `getsockname` in lesson 2, you pass pointers to an empty address and to a length. This one variable holds two different lengths, one after the other:
 
-| Argument | Goes in | Comes out |
+| | Who sets it | What it says |
 |---|---|---|
-| the listening descriptor | which door | unchanged |
-| pointer to an address | empty room | the visitor's address and port |
-| pointer to a length | how much room there is | how much is used |
+| the length that goes in | you, before the call | how much room there is: 128 bytes |
+| the length that comes back | the kernel, during the call | how long this visitor's address is: 16 bytes for IPv4, 28 for IPv6 |
 
-So the length has to be set **before every call**. The kernel wants to know how much room there is, and after a call the variable says how much was used.
+After the call your 128 is gone. If you call again now, the number of the last visitor goes in, and the kernel takes it for the room that you offer. It never writes more than that, and it doesn't complain.
 
-Set it once in front of the loop, and you won't notice anything here. At an IPv4 door every visitor needs 16 bytes, and 16 is what the last one has left in the variable. The mistake shows when the same variable serves a second door. We tried it, first with an IPv4 door and then with an IPv6 door, where an address needs 28 bytes. The kernel still believed in 16, wrote the first 16 bytes, and reported no error. The visitor `::1` looked like `::`.
+We let one variable serve two doors, one for IPv4 and one for IPv6. We set it to 128 in front of the first call, and then never again:
+
+| Call | Goes in | Comes back | Visitor | What we read |
+|---|---|---|---|---|
+| 1 | 128 | 16 | `127.0.0.1` | `127.0.0.1` |
+| 2 | 16 | 28 | `::1` | `::` |
+| 3 | 28 | 28 | `::1` | `::1` |
+
+In call 2 the address needed 28 bytes, and there was room for 16. The kernel wrote the first 16, and the end of the address is missing. The 28 that came back is the length of the whole address, and not of the part that was written. Call 3 is right again, but only because the visitor before it had a long address.
+
+So set the length **before every call**. If you set it only once, a single IPv4 door won't show you the mistake, because every address there has 16 bytes.
 
 We use the Linux version of the call, `accept4`. It has one more argument, for flags, and we pass `SOCK_CLOEXEC`. The door has this flag already, but the desk doesn't inherit it. Without the flag, a program that your server starts later gets a copy of the conversation. You close yours, and the visitor goes on waiting, because the copy is still open.
 

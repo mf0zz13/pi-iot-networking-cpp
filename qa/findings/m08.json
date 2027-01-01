@@ -578,11 +578,12 @@
     {
       "id": "08-42",
       "severity": "minor",
-      "status": "open",
+      "status": "fixed",
       "where": "content/m08/11-a-limit-is-no-cure.md, 'A clock against the chatty one'",
       "claim": "Both readers stumbled over the new paragraph that says why the clock is no promise: how a send_all inside the visit can wait again is not clear before the table.",
       "evidence": "qa/students/m08-luna.json and m08-haiku.json, 'confusing', pack cf85d2bc6035. Haiku: 'The word wait is used for both recv and send, and I had to guess which calls are meant.' Luna: did not fully understand how a deadline can still overrun.",
-      "suggestion": "Say in that paragraph that sending can wait too, when the visitor does not read, and that the limit counts anew for every call. Any change of the text makes the student results stale, so do it only in a round that is run again anyway."
+      "suggestion": "Say in that paragraph that sending can wait too, when the visitor does not read, and that the limit counts anew for every call. Any change of the text makes the student results stale, so do it only in a round that is run again anyway.",
+      "response": "The paragraph now names both calls that wait, recv and send, says what send waits for (room, when the visitor does not read; module 07, lesson 10), and that each call starts at 0 with the full limit. The two-row table is replaced by the calls of one measured round, strace -r -T on the loop with a limit of 8 s: recv 6.0 s, send 8.2 s, send 8.2 s with EAGAIN, end after 22.4 s (three runs: 22431, 22441, 22442 ms). The signal (15.8 s) keeps its sentence. Loop, recap, check 2 and netkit unchanged."
     }
   ]
 }
