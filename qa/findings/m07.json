@@ -13,7 +13,8 @@
     "visuals.py check 07: all five passed. Inspected the 360 px light and dark starts and every step, desktop starts, scripts, labels, timings and text equivalents against AUTHORING.md and the module 10 model. Also exercised alternate branches with reduced motion at 324 px by touch and 760 px by keyboard; checked settled states and overflow. All marked Simulation. Restored qa/visuals.",
     "Checked the wiring list against the project pin map and read the bench/wired records. Local and simulated runs only: no physical Pi or breadboard verification, real laptop cable or radio changes, platform-specific Windows/macOS runs, power operations or update of the checkout.",
     "Checker (course-checker), at 405b2ff: gate.py 07 PASSED with UBSan and Valgrind (unpacked in $COURSE_TMP/vg); solution 11/11 and 25/25, starter builds without warnings; all lesson listings equal the demo files, lab headers equal netkit. Repeated the evidence of 07-01 to 07-33 on the studio Pi in a practice network (unshare) and drove paper-tape, nobody-here and ten-parcels in Chromium. Not checked: bench Pi, breadboard, LEDs, a real laptop, Windows, macOS, a real phone.",
-    "Checker (course-checker), fix card t_c69b0769, at 21db3de: gate.py 07 PASSED with Valgrind. Repeated P2a-09 to P2a-12, 07-37, 07-38 and 07-40 (module 07 built from git in an empty home, fresh bash logins, private network, NK_SIM=1 for the tutorial program). P2a-09 to -12, 07-38, 07-40 closed; 07-37 back to open, 07-41 added. Quiz, code and visuals unchanged against main; read quiz Q1 and Q2 against the new paragraph, both still right. Not checked: PowerShell, ncat, macOS, a real laptop or cable, breadboard. Students not packed: the lead's order is to wait until module 06 is on main."
+    "Checker (course-checker), fix card t_c69b0769, at 21db3de: gate.py 07 PASSED with Valgrind. Repeated P2a-09 to P2a-12, 07-37, 07-38 and 07-40 (module 07 built from git in an empty home, fresh bash logins, private network, NK_SIM=1 for the tutorial program). P2a-09 to -12, 07-38, 07-40 closed; 07-37 back to open, 07-41 added. Quiz, code and visuals unchanged against main; read quiz Q1 and Q2 against the new paragraph, both still right. Not checked: PowerShell, ncat, macOS, a real laptop or cable, breadboard. Students not packed: the lead's order is to wait until module 06 is on main.",
+    "Checker (course-checker), card t_c69b0769, student round on 547ae16 (main 2a31523 with module 06 merged; module 07's source hash as gated at d761542). Pack b05f1b081b8c, graded once: both readers' trials count, both labs passed, quiz blind 3, Luna 11, Haiku 12 of 12. P2a-09 to P2a-12 stay closed on the checker's replays at 21db3de: git diff 21db3de..d761542 shows no change in their passages (lesson 2, lesson 7's two-window route, lesson 8, the tutorial). P2a-10 read again against module 06 as published: Pi .50, laptop .23, as in lesson 2. Earlier rounds stay in git. Hardware NOT verified."
   ],
   "findings": [
     {
@@ -568,6 +569,17 @@
       "response": "Second round, real bash windows in a fresh home, private network (tmp/p2a07/round2.py, round2.out), each case 3 of 3. Agreed. Lesson 10 says 'Your call shall get through, but nc shall not read'; one run of its steps gave the printed numbers again. Lesson 11 had the same weakness: its second row ('leaves something unread') was shown with a nc that had never taken the call, which is cut anyway. Ctrl-Z now comes after line 2, so nc has taken the call and only lines 3 and 4 are unread. The printed output stays as it is: four lines sent, then 'send: Connection reset by peer'.",
       "closed_by": "course-checker",
       "closure_evidence": "At d761542, with the checker's own scripts: real interactive bash windows in a fresh home, module 07 built from HEAD as lesson 1 says, private network (tmp/m07check/replay.py, replay.out, nc_taken.out), 3 of 3 for every case. Lesson 10 now says 'Your call shall get through, but nc shall not read', which agrees with lesson 7. Its steps gave 2633835, 95232, 'no room', 5659541 after fg and wc 8388608; without Ctrl-Z one send. Lesson 11, Ctrl-Z after line 2: window A showed lines 1 and 2, B sent four lines and then 'send: Connection reset by peer'. With the kill 3 s late there were seven sent lines and the same error. Tutorial's 'second case of lesson 7' still fits."
+    },
+    {
+      "id": "07-42",
+      "severity": "major",
+      "status": "closed",
+      "from": "checker",
+      "where": "content/m07 and code/netkit, against the student records",
+      "claim": "module changed since the students took it",
+      "evidence": "evidence.py 07 at 547ae16 before grading: blind, luna and haiku stale, made from 38462e88b2.",
+      "closed_by": "course-checker",
+      "closure_evidence": "All three students took pack b05f1b081b8c, made from 547ae16. trial.py 07: both readers' trials count. box.py grade 07, once. evidence.py 07 after it: blind, luna and haiku current. The scores are in qa/students/m07-*.json."
     }
   ]
 }
