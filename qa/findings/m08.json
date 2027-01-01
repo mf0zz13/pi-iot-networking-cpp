@@ -578,12 +578,32 @@
     {
       "id": "08-42",
       "severity": "minor",
-      "status": "fixed",
+      "status": "closed",
       "where": "content/m08/11-a-limit-is-no-cure.md, 'A clock against the chatty one'",
       "claim": "Both readers stumbled over the new paragraph that says why the clock is no promise: how a send_all inside the visit can wait again is not clear before the table.",
       "evidence": "qa/students/m08-luna.json and m08-haiku.json, 'confusing', pack cf85d2bc6035. Haiku: 'The word wait is used for both recv and send, and I had to guess which calls are meant.' Luna: did not fully understand how a deadline can still overrun.",
       "suggestion": "Say in that paragraph that sending can wait too, when the visitor does not read, and that the limit counts anew for every call. Any change of the text makes the student results stale, so do it only in a round that is run again anyway.",
-      "response": "The paragraph now names both calls that wait, recv and send, says what send waits for (room, when the visitor does not read; module 07, lesson 10), and that each call starts at 0 with the full limit. The two-row table is replaced by the calls of one measured round, strace -r -T on the loop with a limit of 8 s: recv 6.0 s, send 8.2 s, send 8.2 s with EAGAIN, end after 22.4 s (three runs: 22431, 22441, 22442 ms). The signal (15.8 s) keeps its sentence. Loop, recap, check 2 and netkit unchanged."
+      "response": "The paragraph now names both calls that wait, recv and send, says what send waits for (room, when the visitor does not read; module 07, lesson 10), and that each call starts at 0 with the full limit. The two-row table is replaced by the calls of one measured round, strace -r -T on the loop with a limit of 8 s: recv 6.0 s, send 8.2 s, send 8.2 s with EAGAIN, end after 22.4 s (three runs: 22431, 22441, 22442 ms). The signal (15.8 s) keeps its sentence. Loop, recap, check 2 and netkit unchanged.",
+      "closed_by": "course-checker",
+      "closure_evidence": "Read the paragraph at a822eb5: it names recv and send as the calls that wait, says what send waits for, and that each call may wait for the full limit. Own run with the loop copied out of the lesson's text, a visitor who is silent for 6 s, sends 100,000 bytes and reads nothing, small kernel buffers (strace -f -T -e trace=sendto, four runs): recv 6.0 s with 32,741 bytes, send 8.0 to 8.1 s with 12,288 bytes, send 8.19 s with EAGAIN, end after 22.2 to 22.3 s. The table's 8.2 s and 22.4 s are what the writer's three runs show (out.un1 to un3), within the kernel's timer granularity of my figures. Module 07 lesson 10 has taught that send returns what it had when the limit expires. No quiz question asks about send waiting."
+    },
+    {
+      "id": "08-43",
+      "severity": "major",
+      "where": "content/m08/05-who-can-knock.md, 'A house with several entrances', the new paragraph under the table",
+      "claim": "\"When a call arrives, the kernel compares the address that was dialled with the one in your bind. It doesn't ask which way the call has come.\" The second sentence is false for 127.0.0.1, one of the three entrances that the lesson draws: there the kernel does ask, and throws away a packet for 127.x that comes from outside.",
+      "evidence": "In the practice network (house.sh, private namespaces), route_localnet = 0 as by default: `ip route get 192.168.1.50 from 192.168.1.23 iif wlan0` answers 'local 192.168.1.50 ... dev lo'; `ip route get 127.0.0.1 from 192.168.1.23 iif eth0` answers 'RTNETLINK answers: Invalid argument' (exit 2). A reader who believes the sentence concludes that a packet for 127.0.0.1 from the network would find the server too, against the table's row 'programs on the Pi itself'. For the Pi's own network addresses the sentence holds (measured: a call for .50 that came in only at wlan0 was accepted).",
+      "suggestion": "Limit the sentence to the Pi's network addresses (cable or radio makes no difference there), and say in a few words that 127.0.0.1 is the exception: a packet for it from outside never gets that far. Don't add a sentence about the Wi-Fi case.",
+      "status": "open"
+    },
+    {
+      "id": "08-44",
+      "severity": "minor",
+      "where": "content/m08/04-one-door-many-conversations.md, 'Who is calling?'",
+      "claim": "In \"If you call again now, the number of the last visitor goes in\" the words 'the number of the last visitor' read as the visitor's number, in a lesson whose program counts visitor 1, 2, 3. Meant is the length that the kernel wrote for the last visitor's address.",
+      "evidence": "The paragraph under the first table, against the output of visitor_book further down ('visitor 1, calling from ...', 'visitor 2', 'visitor 3'). This is the passage that the card asked to make clear, and it is about lengths, not numbers of visitors.",
+      "suggestion": "For example 'the length that came back for the last visitor goes in'. While there: 'in front of the first call, and then never again' two paragraphs on repeats the wording of a quiz question ('once, in front of the loop, and never again'); it gives no answer away, but 'before the first call only' says the same.",
+      "status": "open"
     }
   ]
 }
