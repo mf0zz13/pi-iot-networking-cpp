@@ -28,7 +28,7 @@ The address in the form for `bind` says where the bell hangs:
 | `0.0.0.0` | whoever reaches the Pi at *any* of its addresses |
 | an address that the Pi doesn't have | nobody: `bind` fails |
 
-So an entrance is an **address**, and not a cable. When a call arrives, the kernel compares the address that was dialled with the one in your `bind`. It doesn't ask which way the call has come.
+So an entrance is an **address**, and not a cable. When a call arrives, the kernel compares the address that was dialled with the one in your `bind`. For the addresses that the Pi has in the network, it doesn't ask which way the call has come. Only 127.0.0.1 is different: it is for calls inside the Pi, and the kernel throws away a packet for it that comes from outside.
 
 > **Key term — 0.0.0.0:** in `bind` it means "every IPv4 address of this machine, now and later". It isn't the address of your Pi, and a visitor from outside needs a real one. (Linux lets you dial it all the same, and then it means "this machine here". On the Pi, `nc 0.0.0.0 5050` gets through to 127.0.0.1. On the laptop it calls the laptop. So a success with it says nothing about your network.)
 

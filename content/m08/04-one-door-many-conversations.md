@@ -32,9 +32,9 @@ All these conversations have port 5050 on our side. How does the kernel keep the
 | the length that goes in | you, before the call | how much room there is: 128 bytes |
 | the length that comes back | the kernel, during the call | how long this visitor's address is: 16 bytes for IPv4, 28 for IPv6 |
 
-After the call your 128 is gone. If you call again now, the number of the last visitor goes in, and the kernel takes it for the room that you offer. It never writes more than that, and it doesn't complain.
+After the call your 128 is gone. If you call again now, the length of the last visitor's address goes in, and the kernel takes it for the room that you offer. It never writes more than that, and it doesn't complain.
 
-We let one variable serve two doors, one for IPv4 and one for IPv6. We set it to 128 in front of the first call, and then never again:
+We let one variable serve two doors, one for IPv4 and one for IPv6. We set it to 128 before the first call only:
 
 | Call | Goes in | Comes back | Visitor | What we read |
 |---|---|---|---|---|
