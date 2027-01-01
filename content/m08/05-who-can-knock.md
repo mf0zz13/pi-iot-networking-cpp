@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
 
 ## Run it
 
-First with the address that you know. The visitors come from the Pi (B) and from the laptop. This is our practice network, and on your Pi the addresses are different:
+First with the address that you know. The visitors come from the Pi (B) and from the laptop. This is our practice network, and on your Pi the addresses are different. (Without a laptop, leave out its line. The two calls from B show the difference, too.)
 
 ```text
 pi@sentinel:~/course/code $ ./build/m08/who_can_knock 127.0.0.1 5050

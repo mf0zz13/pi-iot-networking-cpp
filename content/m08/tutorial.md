@@ -14,7 +14,7 @@ You need:
 
 - The breadboard from module 05, with nothing new to wire, and no `sudo`.
 - Two SSH windows, A for the desk and B for the visitors.
-- For step 6 a laptop in the same network, with `nc` (on Windows `ncat`, from the free program Nmap).
+- For step 6 a laptop in the same network, with `nc` (on Windows `ncat`, from the free program Nmap). Without one, step 6 has a way for the Pi alone.
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, button on GPIO23 (pin 16), ground rail on pin 14. The sensor on pins 1, 3, 5 and 9. If you have to move a wire, `sudo poweroff` and unplug first.
 
@@ -388,6 +388,8 @@ The desk asks the button once, when a visitor arrives. Whoever sits at the desk 
 
 **Goal.** Your laptop gets a reading. No new code: `main` takes the address and the port already.
 
+**No laptop at hand?** The tunnel and the open way need a second machine, so leave them out, and the first experiment too. Leave the desk at 127.0.0.1 (if it isn't running, start it in A as in step 5), and go on at "Now three experiments" with the second one. Window B plays the laptop, with `nc 127.0.0.1 5080`, and a third SSH window, C, is the second visitor.
+
 First the safe way, the tunnel from lesson 6. The desk stays at 127.0.0.1. If it isn't running, start it in A as in step 5. On the laptop, in two windows:
 
 ```text
@@ -402,7 +404,7 @@ When you have your reading, end both with Ctrl-C. Then the open way:
 
 > **Safety:** The next command lets everybody in your network read the temperature and occupy the desk. There is no password and no encryption. Do it at home only, never forward the port in your router, and stop the desk afterwards.
 
-Stop the desk in window A with Ctrl-C, or the new one finds the port taken. Look up the Pi's address with `hostname -I`, and start the desk at all addresses:
+Stop the desk in window A with Ctrl-C, or the new one finds the port taken. You need `PI-ADDRESS`, as in module 06 (`ip -br addr`). Start the desk at all addresses:
 
 ```text
 pi@sentinel:~/bench $ NK_SIM=1 ./temp_desk 0.0.0.0 5080

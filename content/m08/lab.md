@@ -166,6 +166,10 @@ Listening on 127.0.0.1:5050
 
 If it says `Device or resource busy`, another program still holds the pins, perhaps `temp_desk`.
 
+**No breadboard?** Put `NK_SIM=1` in front of the server. Then window A shows lines such as `[green] ON` in place of the LEDs.
+
+**No laptop?** Leave the server at 127.0.0.1. Do step 1 without the tunnel, with `nc 127.0.0.1 5050` in SSH window B. Leave out step 2, because it needs a second machine. In step 3, window B plays the laptop, and you connect from a third window, C.
+
 **1. Through the tunnel.** On the laptop, `ssh -N -L 5050:127.0.0.1:5050 pi@sentinel.local`, and in a second window there `nc 127.0.0.1 5050`. This is what a visit looks like. (We recorded it in the practice network, with simulated LEDs. The lines `OK` and `ERR` are the replies.)
 
 ```text
@@ -181,13 +185,13 @@ quit
 OK bye
 ```
 
-After `OK bye` the server has hung up. If your `nc` still sits there, press Ctrl-C.
+After `OK bye` the server has hung up. If your `nc` still sits there, press Ctrl-C. The tunnel doesn't end with it: press Ctrl-C in its window, too.
 
 > **Safety:** In the next step everybody in your network can switch your LEDs, and everything you type can be read on the way. Do it at home only, never forward the port in your router, and stop the server afterwards.
 
 **2. Directly.** Stop the server, and start it with `./build/m08/lab_led_server 5050 0.0.0.0`. Read the warning that it prints. On the laptop: `nc PI-ADDRESS 5050`.
 
-**3. Feel the queue.** Stay connected from the laptop and type nothing. Connect from a window on the Pi, and enter `led green on`. Count until the LED comes on. The limit is 30 seconds, and you may give another one as the third argument.
+**3. Feel the queue.** Stay connected from the laptop and type nothing. Connect from an SSH window with `nc 127.0.0.1 5050`, and enter `led green on`. Count until the LED comes on. The limit is 30 seconds, and you may give another one as the third argument.
 
 > **Pi 4B limit:** The LEDs may stay on when the server ends. That depends on the version of the kernel (module 03). So switch them off with commands before you press Ctrl-C. Otherwise a red LED may shine for a program that is gone.
 

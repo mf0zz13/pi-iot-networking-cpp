@@ -54,6 +54,8 @@ The programs of this module take the address at different places, so look twice 
 
 ## Run it
 
+(Without a laptop, only read this run. The tutorial and the lab have a way for the Pi alone.)
+
 On the Pi, with the narrow address:
 
 ```text

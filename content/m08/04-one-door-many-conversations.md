@@ -143,7 +143,7 @@ text: At the top is the kernel's queue with three visitors, known by their ports
   With both servers the door is 3 the whole time. The number only says which one was free, and not how many visitors there have been. The picture is a simulation with the ports of our run.
 ```
 
-> **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network.
+> **Common mistake:** Talking to the door. `recv` on the listening socket reports "Transport endpoint is not connected", and `send_all` reports "Broken pipe". It has no other end. If your server shows one of these for *every* visitor, look for the wrong descriptor before you look at the network. (A plain `send` without `MSG_NOSIGNAL` reports nothing here. The signal SIGPIPE ends your server, as in module 07, lesson 11.)
 
 > **Pi 4B limit:** Each open conversation costs a descriptor, and the number of them is limited, often to 1024 (`ulimit -Sn`, module 02). A server that never closes its desks runs into that limit after some days. From then on `accept4` fails with "Too many open files", and nobody gets in, although the bench is full. `UniqueFd` in the loop makes that hard to do by accident.
 

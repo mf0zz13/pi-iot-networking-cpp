@@ -42,7 +42,7 @@
   "iterative servers",
   "blocking calls, and why one slow client blocks everyone",
   "idle limits and what they do not limit",
-  "a limit for a whole visit: the time that is left becomes the limit of the next recv"
+  "a clock for a visit: the time that is left becomes the limit of the next recv, and why that does not limit the whole visit"
  ],
  "builds": [
   "nk/tcp_server.hpp",

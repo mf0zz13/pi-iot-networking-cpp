@@ -100,9 +100,9 @@ text: At the top is visitor A, who has the desk, with the length of the visit so
   The limit looks only at the bar. Nothing looks at the length of the visit. The picture is a simulation of the two runs above. B came a moment after A, so its times are a little shorter than 5 and 15 seconds.
 ```
 
-## A limit for the whole visit
+## A clock against the chatty one
 
-The option can't measure a visit, but your program can, with a clock. Say that a visit may last 8 seconds in all, and this visitor sends a line every three:
+The option can't measure a visit, but your program can look at a clock. Say that it waits for lines during the first 8 seconds only, and this visitor sends one every three:
 
 | Second | Time left | Limit for the next `recv` | What happens |
 |---|---|---|---|
@@ -129,7 +129,18 @@ while (true) {
 - `std::chrono::ceil` rounds up, as for the button in module 03, to whole milliseconds here. So half a millisecond that is left becomes 1, and not 0.
 - Working out the time isn't enough. If you leave out `set_io_timeout`, the last `recv` waits for as long as the visitor likes.
 
-We ran this loop against such a visitor. The limits were 8000, 5000 and 2000 ms, and it ended after 8019 ms with `EAGAIN`. The servers of this module keep to the simple idle limit.
+We ran this loop against such a visitor. The limits were 8000, 5000 and 2000 ms, and it ended after 8019 ms with `EAGAIN`.
+
+**That is no promise for every visit.** The loop works out the time once in each round, but a round can wait more than once. Each new call gets the full limit again (module 07, lesson 9):
+
+| What happens | Who waits again | The visit in our test |
+|---|---|---|
+| the visitor doesn't read your answers | `send_all`, in every `send` that it needs | 22 s |
+| a signal interrupts the wait | `recv_some`, from the beginning | 15.8 s |
+
+(The first visitor was silent for six seconds, sent 100,000 bytes, and read nothing. We had made the kernel's buffers small for it, and the one in the program large. The second said nothing at all, and after 7.5 seconds a signal stopped our program for a moment.)
+
+So the loop is good against visitors who talk too long and read what you send. A limit that holds for the whole visit needs the time that is left before **every** wait, also inside `send_all` and after a signal. In module 10, lesson 4, you meet a function that works it out before each of its waits. The servers of this module keep to the simple idle limit.
 
 ## What a limit can do, and what it can't
 
@@ -165,7 +176,7 @@ There are two better plans, and you build both of them:
 
 2. You want to limit the *whole visit* to 30 seconds. Is `set_io_timeout(fd, 30s)` the way?
 
-<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit, fix the end once with <code>steady_clock</code>. Before each <code>recv</code> work out how much time is left, stop if there is none, and otherwise set exactly that as the limit.</details>
+<details><summary>Answer</summary>No. That limits each single silence to 30 seconds. For the whole visit, fix the end once with <code>steady_clock</code>. Before each wait work out how much time is left, stop if there is none, and otherwise set exactly that as the limit. "Each wait" means every <code>recv</code>, every single <code>send</code>, and every new attempt after a signal. The loop above does it only once in each round.</details>
 
 3. Why does the server set the limit for each visitor, and not once for the listening socket?
 
@@ -174,7 +185,7 @@ There are two better plans, and you build both of them:
 ## Recap
 
 - A limit drops the silent ones. Every server needs one.
-- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it. A whole visit needs a clock, and a new limit before each `recv`.
+- It measures the pauses, and not the length of the visit. Whoever says a little now and then gets around it. A limit for the whole visit needs a clock, and the time that is left before every single wait.
 - The real cure is not to wait for a single visitor at all: modules 12 and 13.
 
 You have all the parts of a good simple server. In the tutorial you put them on the breadboard, and your laptop comes to visit.

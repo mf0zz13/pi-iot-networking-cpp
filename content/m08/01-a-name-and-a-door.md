@@ -13,7 +13,7 @@ pi@sentinel:~/course/code $ cmake -S m08-tcp-servers -B build/m08
 pi@sentinel:~/course/code $ cmake --build build/m08 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. You need a second SSH window again, and sometimes a third. We call them A, B and C. Your server runs in A, and visitors come from B and C. (Lesson 10 needs a fourth, D.) The breadboard stays as it is.
+All commands of the lessons run in `~/course/code`. You need a second SSH window again, and sometimes a third. In each new one, type `cd ~/course/code` first. We call them A, B and C. Your server runs in A, and visitors come from B and C. (Lesson 10 needs a fourth, D.) The breadboard stays as it is.
 
 A server keeps its port until it ends. So before you start the next one, stop the last one in window A, with Ctrl-C if the lesson says nothing else.
 

@@ -185,7 +185,7 @@ text: At the top is the visitor's kernel, below it the server's kernel, and at t
 
 > **Pi 4B limit:** Your finished device restarts by itself after an update or a crash, and nobody stands beside it. If it can't have its port for a minute, it is dead for a minute, or gives up altogether. On your desk this is a nuisance. In a cupboard at the customer's it is a failure.
 
-> **On the bench:** Look at the notes of your own SSH windows. Run `ss -tan state time-wait` on the Pi. Close one SSH window by typing `exit`, and run it again. Did a note appear, with which port, and so: who hung up first?
+> **On the bench:** Look at the notes of your own SSH windows. Run `ss -tan state time-wait` on the Pi. Close one SSH window by typing `exit`, and run it again. Did a note appear, with which port, and so: who hung up first? (For the next lesson, open a new window, and type `cd ~/course/code` there.)
 
 ## Check yourself
 
