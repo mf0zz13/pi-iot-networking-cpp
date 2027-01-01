@@ -177,7 +177,7 @@ text: At the top is the laptop with two fields: what nc is doing, and whether it
 
 > **On the bench:** Let your laptop be the sender: `echo "red on" | nc -N -l 9000` there, and `./build/m07/collect LAPTOP-ADDRESS 9000` on the Pi. (On macOS, leave out `-N`. If `nc` doesn't end by itself, press Ctrl-C.) Then make the laptop send a whole text file, with `nc -N -l 9000 < FILE`. Does the number of bytes agree with `ls -l FILE`?
 >
-> **On Windows, or without a laptop,** do both in two SSH windows, because PowerShell can't send a file with `<`. Type the laptop's commands in window A, and take `m07-tcp-clients/CMakeLists.txt` as the file. In window B, call `127.0.0.1`.
+> On Windows, or without a laptop, do both in two SSH windows, because PowerShell can't send a file with `<`. Type the laptop's commands in window A, and take `m07-tcp-clients/CMakeLists.txt` as the file. In window B, call `127.0.0.1`.
 
 ## Check yourself
 
