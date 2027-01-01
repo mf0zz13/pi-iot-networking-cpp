@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2027-01-01T17:00:09-05:00",
-  "session": "local-3497b8707c8cc95db3d1f5f93fdfe0cfbe328216bef2ad7ed9f7ff18647fcbbe",
-  "started": "2027-01-01T16:28:12-05:00",
+  "judged": "2027-01-01T18:03:26-05:00",
+  "session": "local-316cbd1b604fff4174f7ac745a4dd245bf2b3ca4d17f8872cc37629218a9274a",
+  "started": "2027-01-01T17:55:28-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -35,55 +35,51 @@
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "15/15",
-  "test_runs": 2,
+  "tests_passed": "30/30 (tcp_server 15/15, led_session 9/9, led_server 6/6)",
+  "test_runs": 1,
   "learned": [
-   "A server has two kinds of socket: one listening door (socket, bind, listen) that only takes calls, and one accepted socket per client from accept4. Set peer.length to the full size before every accept4 call, because the kernel reads it as the room on offer.",
-   "The address in bind decides who can reach the server: 127.0.0.1 only lets in programs on the Pi, 0.0.0.0 lets in the whole network, and a tunnel over SSH is the safe way to reach a localhost-only server. SO_REUSEADDR must be set before bind, on the new and the old server, so that a restart gets its port back from TIME_WAIT notes.",
-   "Ask whose problem each error is: a broken conversation costs only that visit, so each visit gets its own try inside the loop, with accept outside it; EINTR and ECONNABORTED mean try accept again; a silent client is cut off by a receive timeout (SO_RCVTIMEO), and an iterative server stays blocked while one visitor is silent."
+   "A server claims its number with bind, opens the door with listen, and the kernel finishes the handshakes by itself and keeps finished callers in a queue. accept then hands out one new socket per caller, so the door stays open while the conversations run.",
+   "The address given to bind decides who can reach the server: 127.0.0.1 means only this Pi, 0.0.0.0 means every address of the Pi, and a tunnel makes a laptop look like it is inside the Pi. The address a server sees is therefore not proof of who is calling.",
+   "Put the try block around one visit, never around accept, so that a rude or silent visitor costs one visit and a broken door stops the server with a clear message. Silence is limited per read with a timeout, but a timeout does not limit the whole visit, which needs a clock."
   ],
   "confusing": [
    {
-    "where": "read/04-one-door-many-conversations.md, '## Who is calling?'",
-    "what": "The one length variable that goes in and comes back, and the 128/16/28 table. I had to reread it twice before I understood why a length left over from an earlier call is a problem. The text says it once, but the table was hard to follow on first reading."
+    "where": "read/09-restart-at-once.md, section 'One line, in the right place'",
+    "what": "The table says the new server is refused when only the old one lacks SO_REUSEADDR, but the text only asserts why the old server's option matters. I could not picture from the text what the kernel compares, so I had to accept the rule."
    },
    {
-    "where": "read/11-a-limit-is-no-cure.md, '## A clock against the chatty one'",
-    "what": "The step from 'work out the time left before every recv' to 'every send and every signal too' is spread across three paragraphs and a second table. I could not tell from the text alone which calls the loop actually covers, so I had to work it out myself."
+    "where": "read/11-a-limit-is-no-cure.md, section 'What this clock doesn't see'",
+    "what": "The 8.2 s send and the EAGAIN after it depend on kernel buffer sizes, and the text only says the buffers were made small for the run. I do not know how to choose such sizes or predict the time from them."
    },
-   "withheld: about the hidden task"
+   {
+    "where": "read/03-the-queue-at-the-door.md, section 'How long should the bench be?' and the picture",
+    "what": "The rule that Linux admits one more visitor than the backlog asks for is stated as a fact, and the picture with steps 1 to 5 was hard to match with the ss output above it. I could follow each step but not see why the kernel counts this way."
+   }
   ],
   "undefined_terms": [
    "withheld: about the hidden task",
    "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "nk::Reading (its fields value and unit) as used in the lab's temp command, taken from the tutorial's reading_text"
+   "withheld: about the hidden task"
   ],
   "needed_but_not_taught": [
    "withheld: about the hidden task",
    "withheld: about the hidden task",
    "withheld: about the hidden task",
-   "withheld: about the hidden task",
-   "Which text the lab's temp reply uses for the unit: I used reading.unit, as in the tutorial, and the lab table shows 'C'. The lab does not say where the 'C' comes from.",
-   "To run SAN=1 on the Pi you need valgrind and libc6-dbg installed. The lab's test command does not mention this; the message appears only when the check fails."
+   "withheld: about the hidden task"
   ],
   "errors_found": [
-   "SAN=1 ./check.sh 08 fails at configure with 'ASan cannot start on this kernel; install valgrind and matching libc6-dbg'. valgrind is not installed on this Pi (command not found), so I could not run the memory-checked test. The plain ./check.sh 08 passes, 6/6, 9/9 and 15/15. I did not install packages."
+   "None that I could confirm. I did not run the demo programs on a Pi; I read the text and the lab tests, and the lab passed on the first run."
   ],
   "hardest_step": "withheld: about the hidden task",
-  "explain_back": {
-   "listening_and_accept": "A server opens one door with socket, bind and listen. The kernel then accepts the calls by itself and queues them, and accept4 gives your program a separate socket for each visitor, so you talk on that socket and never on the door. Each time you call accept4 you have to put the full size of the address room into the length first, or the address is wrong or missing.",
-   "addresses_and_restart": "The address you give to bind decides who can reach the server: 127.0.0.1 lets in only the Pi itself, and 0.0.0.0 lets in the whole network. If you want your laptop to reach a localhost server safely, you can use an SSH tunnel; the visitor's address then says nothing about who is calling. After a server stops, its port can stay blocked for about a minute, and SO_REUSEADDR, set before bind on the new server, gets it back at once.",
-   "whose_problem": "Each error belongs either to the visitor or to the server. A broken or silent visitor should only end that visit, which is why each visit gets its own try inside the loop while accept stays outside it. EINTR and ECONNABORTED just mean to call accept again, and a receive timeout stops one silent client from blocking the server for ever."
-  },
+  "explain_back": "1. A server takes its number with bind and opens its door with listen; the kernel does the handshakes itself and keeps finished callers in a queue, and accept gives each caller its own new socket. 2. The address in bind is like choosing which entrance of a house has the bell: 127.0.0.1 answers only calls from inside the Pi, 0.0.0.0 answers at all its addresses, and a tunnel makes the laptop look like it calls from inside. 3. Each visit gets its own try block, so one bad visitor ends only its own visit, while a broken door ends the whole server; silence is cut off per read, which does not cover a whole visit.",
   "task_notes": "withheld: about the hidden task"
  },
  "evidence": {
-  "pack_id": "0d1d057de658467a980ba7d1daa98588",
-  "pack": "sha256:5ee776c8ea3c54677adae2e8a0c08a2cf14a442aa085471b446e52d1e1d056bd",
-  "source": "sha256:9b71c35101135faa927972c0a80bb7d06e30c6633389e4c8466a570a84e2c144",
-  "revision": "ffe254a446dc127f916e89a853893b6ef705203e",
-  "graded": "2027-01-01T17:02:32-05:00",
+  "pack_id": "3bd1d6abe95f480ca131cc2295ee35c2",
+  "pack": "sha256:aed84e0f7665f92e5d3c7b6109bc37be34802f949eef5c39d6e77f958a619ce6",
+  "source": "sha256:9141d13d29f83fd660c98c8e543080d5cc8ed17cf10963d5e6d55a5b47d45a78",
+  "revision": "8c72427aab630b60d8c3b53b1279afe54ac3a073",
+  "graded": "2027-01-01T18:05:34-05:00",
   "handed_in": [
    "quiz",
    "task",

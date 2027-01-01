@@ -5,9 +5,9 @@
   "bench.json: LEDs and sensor not wired, nothing allowed beyond the tests"
  ],
  "confirmed": [
-  "bench.py test 08 at d78d185 on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (67 s), memory checkers passed (102 s)",
+  "bench.py test 08 at 8c72427 on the bench Pi with NK_SIM=1 (pretend hardware), reference solution: plain passed (68 s), memory checkers passed (103 s)",
   "Both runs build the module's whole CMake project with the bench Pi's own compiler, so every demo, tutorial and lab program compiled and linked there; ctest ran the lab tests only",
-  "The code of this module did not change in this round (only lessons, tutorial, lab text and meta.json), and the run does not check any of the changed sentences",
+  "Since the earlier round the only change under code/ is one comment in tutorial/temp_desk.cpp; lessons 4 and 11, tutorial.md and quiz.json changed too, and the run does not check any of the changed sentences",
   "Not shown by the bench run: which memory checker SAN=1 selected, case counts and compiler warnings (bench.py keeps the output of failed runs only)",
   "No demo, tutorial or lab program was run by itself on the bench Pi, and no nc, ss, ssh tunnel, strace or g++ command of the lessons; no pin or sensor touched. Every output the module says to expect on the bench is still unconfirmed there",
   "lab-review.md says its failure messages were built and tested on a Pi 4B; that was not repeated on the bench Pi",
@@ -16,13 +16,14 @@
  "changed": [
   "Card t_fc45dfa4: Pi test, register scan (27 entries, none added or removed) and verdict renewed after the lesson changes for P2a-13 to P2a-17 and 08-38",
   "Register: 08-W17 and 08-W20 withdrawn and replaced by 08-W22 and 08-W23, because the lessons say the LEDs may stay on, not that they do (finding 08-39, now closed)",
-  "Register: 08-W24 to 08-W27 added for statements about the real Pi that had no entry (the runs on the Pi alone, the backlog limit and missing AES instructions, the tutorial's compile command and simulated runs, the lab server's start line and 'Device or resource busy')"
+  "Register: 08-W24 to 08-W27 added for statements about the real Pi that had no entry (the runs on the Pi alone, the backlog limit and missing AES instructions, the tutorial's compile command and simulated runs, the lab server's start line and 'Device or resource busy')",
+  "Card t_0b902ca2: Pi test, register scan (27 entries, unchanged) and verdict renewed after quiz questions 6, 8 and 12 were replaced, lessons 4 and 11 shortened and the tutorial's sentences about the held button corrected"
  ],
  "module": "08",
  "by": "course-checker",
- "when": "2027-01-01T17:10:56-05:00",
- "source": "sha256:9b71c35101135faa927972c0a80bb7d06e30c6633389e4c8466a570a84e2c144",
- "revision": "143e22a170b6b34fb7b74ca4910da88baa6792dc",
+ "when": "2027-01-01T18:10:07-05:00",
+ "source": "sha256:9141d13d29f83fd660c98c8e543080d5cc8ed17cf10963d5e6d55a5b47d45a78",
+ "revision": "8c72427aab630b60d8c3b53b1279afe54ac3a073",
  "verdict": "wired checks deferred",
  "not_checked": [
   "08-W01: Lesson 1: ss -tln on the Pi as Mike set it up shows port 22, and which other ports are open",

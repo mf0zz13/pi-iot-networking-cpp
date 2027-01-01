@@ -629,7 +629,10 @@
       "where": "qa/students/m08-*.json",
       "claim": "module changed since the students took it",
       "evidence": "python3 hermes/scripts/evidence.py 08 at 1ddcb77: blind, luna and haiku 'stale: made from ffe254a446; what students get has changed since'.",
-      "status": "open"
+      "status": "closed",
+      "response": "Quiz questions 6, 8, 11 and 12 were up for replacement after Luna missed them on the unchanged quiz (6 in three rounds, 8 and 12 in the last two, 11 in the first and the third). Replaced: 6, 8 and 12, with new questions on the same ideas. Kept: 11, wording unchanged; the tutorial sentences about the held button and the comment in temp_desk.cpp were corrected instead. Lessons 4 and 11 were shortened. Card t_0b902ca2.",
+      "closed_by": "course-checker",
+      "closure_evidence": "All three students took pack 3bd1d6abe95f, made from the final text (8c72427). Before any quiz was opened, trial.py 08 said 'counts: read everything, lab handed in' for luna (card t_9ace644d) and haiku (card t_15a3b47e); one trial each, none void. box.py grade 08, run once, 1 January 2027 18:03 to 18:05, UBSan + Valgrind: blind 6/12 (wrong 1, 8, 9, 10, 11, 12), luna 10/12 (wrong 5, 11), haiku 12/12; both labs passed; haiku passed the new task; blind failed it; luna did not hand it in (her session log shows that she never opened it, and nothing there shows a provider's limit or flag). evidence.py 08: blind, luna and haiku current. The limits (both readers 10 or more, blind 6 or less, one reader passes the task, both labs) are met; luna and blind are exactly on their limits. Question 11 was again missed by luna."
     }
   ]
 }

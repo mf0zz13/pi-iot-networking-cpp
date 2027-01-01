@@ -3,9 +3,9 @@
  "module": "08",
  "trial": {
   "verdict": "counts",
-  "judged": "2027-01-01T17:00:08-05:00",
-  "session": "local-8ab4ba6fef6c1bb9e4bae01b9e1e7ca58be12843b2c14ffe07ef5021cd73f954",
-  "started": "2027-01-01T16:54:16-05:00",
+  "judged": "2027-01-01T18:03:26-05:00",
+  "session": "local-41585ee1e1457af81168a79370c44d88990cb232df4b788de0b3fa3c630802e8",
+  "started": "2027-01-01T17:58:28-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,7 +13,7 @@
  },
  "quiz": {
   "module": "08",
-  "score": 8,
+  "score": 10,
   "of": 12,
   "kinds": {
    "concept": [
@@ -21,70 +21,63 @@
     4
    ],
    "applied": [
-    2,
+    3,
     4
    ],
    "course": [
-    2,
+    3,
     4
    ]
   },
   "wrong": [
-   6,
-   8,
-   11,
-   12
+   5,
+   11
   ]
  },
- "transfer_passed": false,
- "transfer_output": "withheld: the output of the hidden test is kept outside git",
+ "transfer_passed": null,
  "lab_verified": true,
  "report": {
   "lab_passed": true,
-  "tests_passed": "6/6, 9/9, 15/15",
+  "tests_passed": "30/30",
   "test_runs": 1,
   "learned": [
-   "A listening socket is just the public entrance; accepting makes a separate socket for each conversation. This helped me understand why the entrance can stay open while one visitor is being served.",
-   "The address used for bind controls which incoming calls can reach a server. A loopback binding is only local, while 0.0.0.0 opens all IPv4 interfaces and should not be used carelessly.",
-   "A one-at-a-time server can get stuck waiting for a silent visitor, so use an idle timeout and handle errors inside the individual visit. That timeout does not stop a visitor who keeps sending occasional bytes.",
-   "TCP restart behavior depends on TIME_WAIT and SO_REUSEADDR being set before bind in both old and new server versions."
+   "A listening socket is just the public door; accept gives each visitor a separate socket where the actual conversation happens. The kernel can finish connections and hold them in a queue before the program handles them.",
+   "The address you bind controls who can reach a service, so loopback is safest for local use and SSH tunneling can give an authenticated route from a laptop. A peer address is not proof of identity, especially through a tunnel.",
+   "An iterative server can be stuck by a slow client, so each conversation needs an idle timeout and its own error handling. A timeout doesn't bound total visit duration, and the listener's errors should not be mistaken for a visitor's errors."
   ],
   "explain_back": [
-   "A listening socket is like the front door, and it is not the socket used to talk. Accepting someone creates another socket for that conversation, so the front door can keep accepting others.",
-   "The address you bind to determines which calls can get to your server. Loopback limits it to this computer, while 0.0.0.0 makes every IPv4 address reachable, so I should choose carefully.",
-   "An iterative server waits on one visitor at a time, which lets a quiet visitor block everyone behind them. A timeout drops a silent visitor, but someone who sends little bits regularly can still stay a long time."
+   "When a program serves TCP, it keeps one socket for listening and calls accept to get another socket for each person who connects. The kernel can queue completed connections even before the program is ready to talk to them.",
+   "The address you bind to decides where the door is reachable: loopback means only this machine, while all-addresses opens it more widely. If I need safe access from another computer, SSH can carry the connection, but seeing an address does not tell me who the person is.",
+   "A simple server that talks to one visitor at a time can be stalled by a visitor who stays quiet, so set an idle timeout and catch that visitor's errors without killing the whole server. The timeout only limits silence between activity, not the total time of a chatty visit."
   ],
-  "task_notes": "withheld: about the hidden task",
+  "task_notes": "Lessons 1, 2, 4, 7, 9, and 11 helped most: open the listener, get the chosen port, accept distinct conversations, separate visitor errors, reuse the port, and set an idle timeout. I initially had to be careful about resetting the address length for every accept attempt and making the bind error text before the syscall so errno would still be right; all lab tests passed. I used std::ostringstream formatting and the given sensor interface as shown in the tutorial/lab.",
   "confusing": [
    {
-    "where": "read/02-any-free-port.md — Look at what you have drawn",
-    "what": "I had to keep reminding myself that the length is input capacity before the call and output used length afterward."
-   },
-   {
     "where": "read/04-one-door-many-conversations.md — Who is calling?",
-    "what": "The changing sockaddr length between IPv4 and IPv6 calls was hard to picture; setting it each time seems safest."
+    "what": "The address length is both input capacity and output length; forgetting to reset it only becomes visible when the next address is larger."
    },
    {
-    "where": "read/11-a-limit-is-no-cure.md — A clock against the chatty one",
-    "what": "I got confused about what a deadline actually bounds when send and recv can each start their own timeout."
+    "where": "read/08-a-minute-of-memory.md — The last word",
+    "what": "TIME_WAIT belongs to the kernel after the program has ended, and the side that sends the final acknowledgement is not necessarily the side that initiated the close."
+   },
+   {
+    "where": "read/11-a-limit-is-no-cure.md — A clock against the chat",
+    "what": "The example's deadline only recalculates before recv, so it does not truly cap time spent in send or across every blocking operation."
    }
   ],
   "undefined_terms": [],
-  "needed_but_not_taught": [
-   "withheld: about the hidden task"
-  ],
+  "needed_but_not_taught": [],
   "errors_found": [],
-  "hardest_step": "withheld: about the hidden task"
+  "hardest_step": "Implementing the server-side error boundaries and ensuring tcp_accept resets peer.length before every retry."
  },
  "evidence": {
-  "pack_id": "0d1d057de658467a980ba7d1daa98588",
-  "pack": "sha256:5ee776c8ea3c54677adae2e8a0c08a2cf14a442aa085471b446e52d1e1d056bd",
-  "source": "sha256:9b71c35101135faa927972c0a80bb7d06e30c6633389e4c8466a570a84e2c144",
-  "revision": "ffe254a446dc127f916e89a853893b6ef705203e",
-  "graded": "2027-01-01T17:01:35-05:00",
+  "pack_id": "3bd1d6abe95f480ca131cc2295ee35c2",
+  "pack": "sha256:aed84e0f7665f92e5d3c7b6109bc37be34802f949eef5c39d6e77f958a619ce6",
+  "source": "sha256:9141d13d29f83fd660c98c8e543080d5cc8ed17cf10963d5e6d55a5b47d45a78",
+  "revision": "8c72427aab630b60d8c3b53b1279afe54ac3a073",
+  "graded": "2027-01-01T18:04:38-05:00",
   "handed_in": [
    "quiz",
-   "task",
    "lab"
   ]
  }
