@@ -8,7 +8,9 @@
   "Compiled the tutorial incrementally through steps 2–6 and ran example, play and serve with NK_SIM=1. On isolated loopback :7010 ran the five-byte send, 3+2 split (one pattern each), hello (count must be 1 to 16), partial pattern with -N (finished) and without (recv: Resource temporarily unavailable after 30.69 s).",
   "On isolated loopback :7009 ran the simulated lab node, supplied hub with red/purple/green, hand-built frames through nc and od (Ack at 0x2f), and the four printed visitor examples (no Hello in time at 5.04 s). Checked split and glued input, a byte-for-byte 65536-byte Ping/Pong, queued clients, simulated cleanup, EOF and reset. Checked GPIO numbering, resistors and rail against the course map. No hardware claims: no live wiring, poweroff or remote Pi session; checked SSH forwarding syntax with ssh -G, not a real laptop tunnel.",
   "Read the five HTML/JS files against their lesson fallbacks. Opened 360 px light/dark starts, step shots and desktop starts in both themes. Also stepped all 16 choice paths in Chromium with reduced motion at 324, 520 and 760 px inner widths (56 steps per width); inspected settled phone steps as well as in-flight frames. All five identify the simulation. Initial visuals.py check 09 runs had 360-light Locator.tap timeouts; the isolated checker retry for ten-degrees produced 17 shots with no problems. Final standalone visuals.py check 09: 'module 09: 5 visuals passed'.",
-  "Checker on 9009202 (scratch copy): check.sh 09 solution 24/24, 6/6, 8/8, starter fails; 12 demo listings equal their files and outputs equal the lessons (lesson 11 except timings); variants of receive_and_answer() and framing.hpp; simulated node and given hub on loopback; nc and tutorial commands; visuals.py check 09 five passed, three further states looked at; gate.py 09 PASSED with UBSan + Valgrind. Not checked: anything on the breadboard or the bench Pi, the SSH tunnel from a laptop, the 2-second pacing over days."
+  "Checker on 9009202 (scratch copy): check.sh 09 solution 24/24, 6/6, 8/8, starter fails; 12 demo listings equal their files and outputs equal the lessons (lesson 11 except timings); variants of receive_and_answer() and framing.hpp; simulated node and given hub on loopback; nc and tutorial commands; visuals.py check 09 five passed, three further states looked at; gate.py 09 PASSED with UBSan + Valgrind. Not checked: anything on the breadboard or the bench Pi, the SSH tunnel from a laptop, the 2-second pacing over days.",
+  "Checker on d7831c0 (P2a round, fresh home, NK_SIM=1, both tunnels through an sshd of our own on the Pi): module 09 configured and built without warnings; endless_line and who_is_calling; tutorial's blink_node served through the tunnel; lab node, hub, by-hand bytes, four visitors, laptop line; SIGKILL with red on. Quiz, code and visuals unchanged against main. Not checked: the breadboard and the real LEDs, a laptop with Linux, macOS or Windows, the CPU-temperature case.",
+  "Final round, pack 62d1c80f8b27: the three reports read. lab.md's hint 'As in the tutorial' (TODO 2) was compared with the tutorial, lesson 11 and the starter: it is about the erase line and stands under the TODO in feed(), so no contradiction. Quiz question 5 shows \\nok\\n, the doubled backslashes are JSON. Lesson 12's state diagram and lesson 13's limit were read again: no error found. bench.py test 09 passed on the bench Pi, plain and with the memory checkers, pretend pins only."
  ],
  "findings": [
   {
@@ -486,7 +488,10 @@
    "claim": "The frame count of a burst is turned into a time span that does not hold for frames sent apart, as the node sends them.",
    "evidence": "The text says '88,248 Telemetry frames went in before the kernel refused. That is two days of readings.' Loopback probe, 31-byte frames into a socket that is never read (kernel 6.18.65): back to back 88,247 frames, with 0.2 ms between sends 88,274, but with 2 ms between sends 289,453 frames after 600 s and still not refused (more than six days of readings). The count depends on how the bytes are sent.",
    "suggestion": "Say what was measured (frames sent without pause) and that it means days at one reading every two seconds, or 'at least' two days only with that condition.",
-   "status": "open"
+   "status": "closed",
+   "response": "Agreed. Lesson 13 now says that the 88,248 frames were sent without a pause, and that so many take days at one reading every two seconds. It no longer gives two days as a result. Measurement not repeated: the finding has its own.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Loopback probe, 31-byte frames, never read (kernel 6.18.65): back to back 88,247 frames, then refused. With 2 ms between sends 43,231 after 90 s, not refused (stopped by the time limit). Lesson 13 names the condition 'without a pause' and no longer states two days as a result."
   },
   {
    "id": "09-41",
@@ -506,6 +511,80 @@
    "claim": "An offset is given in hexadecimal without saying so, between offsets counted in decimal.",
    "evidence": "The answer says 'the Ack begins at 47. That is <code>2f</code>' and then, for cpu_temperature, 'the Ack begins at <code>33</code>'. 'temperature' has 11 letters and 'cpu_temperature' 15, so the offset is 47 + 4 = 51 = 0x33. Read in the same base as 'begins at 47', 33 is wrong. Reported by the reader haiku on pack 35cf426b4f06.",
    "suggestion": "'begins at 51, that is 33 in the dump'.",
+   "status": "closed",
+   "response": "Fixed: the answer says that od counts in hexadecimal, 47 is 2f there, and with cpu_temperature the Ack begins at 51, which is 33 in the dump. Ran the commands as printed in a fresh home folder, clone of the course, NK_SIM=1 (tmp/m09-p2a/route.sh): the Ack stands at 0x2f.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Fresh home, fresh clone, NK_SIM=1 (tmp/m09-chk/route.sh), at d7831c0. Lab step 2 as printed: the Ack begins at 0x2f, the last byte of the third od row. 47 + 4 = 51 = 0x33 for the longer metric name (by count; the CPU-temperature case was not run)."
+  },
+  {
+   "id": "P2a-18",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/04-the-line-that-never-ends.md:157, after abrupt termination",
+   "claim": "The memory example turns a possible stale LED into a guaranteed result, contradicting the earlier board guidance.",
+   "evidence": "content/m09/04-the-line-that-never-ends.md:157 “The LEDs stay as they are” versus content/m08/lab.md:192 “The LEDs may stay on when the server ends. That depends on the version of the kernel” and content/m07/11-the-peer-that-left.md:135 “If it keeps its last state, green stays on”.",
+   "suggestion": "Say that cleanup cannot run and an LED may remain lit, depending on the kernel. Do not use an unchanged LED as proof of what happened to the process.",
+   "status": "closed",
+   "response": "Agreed, read against module 03 (lab-review: what a pin does after its descriptor is closed depends on the kernel version), module 07, lesson 11, and module 08's lab. Lab node in simulation, red on, then kill -KILL: no '[red] off' comes, so the cleanup doesn't run. What the real LED does then is not measured. Lesson 4 now says that one may stay on, depending on the version of the kernel (module 03), and that a lit LED doesn't prove that the program still runs. The same dependence is named in the lab's 'Pi 4B limit'.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Fresh home, fresh clone, NK_SIM=1 (tmp/m09-chk/route.sh), at d7831c0. Lab node, red on, kill -KILL: no '[red] off' follows. Lesson 4 and the lab's limit say 'may stay on, depending on the version of the kernel (module 03)', as module 07 lesson 11 and the lab of module 08 (course/m08) do. The real LED was not looked at."
+  },
+  {
+   "id": "P2a-19",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/06-eight-bytes-in-front.md:9, definition of header",
+   "claim": "The new key-term definition makes a fixed size part of being a header, even though the student has already decoded two variable-size headers.",
+   "evidence": "content/m09/06-eight-bytes-in-front.md:9 “the header is the part with a fixed size, which describes the message.” In content/m06/01-four-envelopes.md:140 “The internet header can vary in length” and content/m06/01-four-envelopes.md:141 “The transport header does the same in the **high** 4 bits”.",
+   "suggestion": "Keep the general definition from 06 and attach ‘fixed eight bytes’ specifically to SNP v1. That explains why its decoder can wait for eight without reading a header-length field.",
+   "status": "closed",
+   "response": "Agreed, read against module 06, lesson 1 (internet and transport header carry their own length). The key term in lesson 6 is general again and refers to module 06. A separate sentence says that SNP's header always has eight bytes, so a receiver knows from the start how many to wait for. No other place in the module defines a header by a fixed size.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Read lesson 6 against module 06 lesson 1: 'header' is a few bytes in front there and 'the part in front that describes the message' here; the internet and transport headers carry their own length. Eight bytes are said of SNP only. who_is_calling gives what the lesson shows."
+  },
+  {
+   "id": "P2a-20",
+   "from": "Astra, part-2a.json at ecd440a",
+   "severity": "minor",
+   "where": "Module 09 — content/m09/06-eight-bytes-in-front.md:3–36, first SNP roles",
+   "claim": "The reader has to infer which side is the hub for several lessons after the Pi has already switched sides once.",
+   "evidence": "content/m07/tutorial.md:15 “The Pi calls, and the laptop waits.” Then content/m08/01-a-name-and-a-door.md:3 “Now you change sides: your own program takes the calls.” The next names appear in content/m09/06-eight-bytes-in-front.md:115 “our hub, with the command” and content/m09/07-a-frame-under-the-pencil.md:5 “31 bytes from a node”. The mapping arrives only at content/m09/12-who-may-speak-now.md:15 “In SNP the Pi is the **node**. The program that calls it is the **hub**.”",
+   "suggestion": "Move that one-sentence mapping to the introduction of SNP. Link it to 08: the node still listens, even though after Hello it can send readings without a request. Both programs can run on the same Pi.",
+   "status": "closed",
+   "response": "Agreed: 'hub' first appeared in the demo of lesson 6, and the mapping came only in lesson 12. The introduction of SNP in lesson 6 now names node and hub, says that the node listens like the server of module 08 but later also sends readings that nobody asked for, and that both programs can run on the same Pi. Lesson 12 only refers back to it. Lessons 1 to 5 don't use the two words.",
+   "closed_by": "course-checker",
+   "closure_evidence": "Read in order: lessons 1 to 5 use neither 'node' nor 'hub'; lesson 6 introduces both with SNP, before its demo uses them; lesson 12 refers back. Agrees with lesson 13 (the node listens)."
+  },
+  {
+   "id": "09-43",
+   "severity": "minor",
+   "where": "content/m09/lab.md, end of 'On the bench': the paragraph on the tunnel from the laptop",
+   "claim": "The new laptop command never ends by itself, and nothing says to stop it or the tunnel.",
+   "evidence": "Fresh home, fresh clone, NK_SIM=1 (tmp/m09-chk/route.sh), at d7831c0. `(hello; sleep 1; red_on; sleep 2) | nc 127.0.0.1 7009` through an SSH tunnel to our own sshd was still running after 12 s, and without the tunnel after 45 s (stopped by us both times). It writes the raw frames to the screen (737 bytes in 45 s), red stays on, and since the node serves one hub at a time, `lab_snp_hub 127.0.0.1 7009 \"green on\"` in window B printed nothing for 8 s. The tutorial's paragraph says 'end both with Ctrl-C', and so does the lab of module 08 (step 1); this one doesn't.",
+   "suggestion": "One sentence after the command, as in the tutorial: it stays connected and shows the raw frames; when red has been seen, end it and the tunnel with Ctrl-C (red goes dark: rule 6).",
+   "status": "closed",
+   "response": "Agreed, and reproduced with NK_SIM=1 in a real terminal, through a tunnel to our own sshd (tmp/m09-fix43/repro.py): after 12 s no prompt, and a hub in window B printed nothing for 5 s. After Ctrl-C the prompt came back, window A said '[red] off', window B's hub got its Hello and its Ack, and the tunnel kept running until its own Ctrl-C. The paragraph in the lab now says that nc shows the raw frames and doesn't end by itself, that the node serves no other hub until it does, and to end first it and then the tunnel with Ctrl-C. The tutorial's laptop line already says so; the lab's other nc lines end by themselves.",
+   "closed_by": "course-checker",
+   "closure_evidence": "At 31bc8fd, my own run (tmp/m09-chk2/r43.py): fresh home, fresh clone, NK_SIM=1, both laptop windows as real terminals, tunnel to our own sshd. The printed line was still running after 20 s and showed the raw frames, window A said '[red] ON', a hub in window B printed nothing for 5 s. Ctrl-C (byte 0x03) gave the prompt back and window A said '[red] off'; Ctrl-C in the tunnel window ended the tunnel; window B's next hub got Hello, Ack and readings. The paragraph says exactly this. Only this paragraph changed in content/ since 0272a4e. Real LEDs and a real laptop not checked."
+  },
+  {
+   "id": "09-44",
+   "severity": "major",
+   "where": "qa/students/m09-*.json",
+   "claim": "module changed since the students took it",
+   "evidence": "evidence.py 09 at 645331d: blind, luna and haiku are stale, made from cd74c02bbc. The lessons, the tutorial and the lab changed with P2a-18 to P2a-20, 09-40, 09-42 and 09-43, and module 08 reached main.",
+   "suggestion": "New hidden task, new rooms, three new students; box.py grade 09 when all three are done.",
+   "status": "closed",
+   "closed_by": "course-checker",
+   "closure_evidence": "Pack 62d1c80f8b27 of 8020f30 (after merging main with the published module 08). trial.py 09, before any quiz: luna and haiku count (everything read, lab handed in). box.py grade 09 once: blind quiz 6/12, new task failed; Luna 12/12, new task failed, lab passed; Haiku 12/12, new task passed, lab passed. Records of earlier rounds stay in git."
+  },
+  {
+   "id": "09-45",
+   "severity": "minor",
+   "where": "content/m09/lab.md, 'Test it'",
+   "claim": "The lab says the memory-checked run takes about a minute; on a Pi 4B it takes about two.",
+   "evidence": "bench.py test 09 on the bench Pi (Raspberry Pi 4 Model B Rev 1.5), solution, NK_SIM=1: 'memory checkers passed in 113 s' at 8020f30, 114 s at 412dfa7 (qa/bench/m09-tests.json). The sentence was already so before this card.",
+   "suggestion": "Say 'about two minutes' when the module is next changed. Not changed now: it would make this round's student results stale.",
    "status": "open"
   }
  ]

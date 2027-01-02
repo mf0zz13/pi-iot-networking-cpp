@@ -3,9 +3,9 @@
  "module": "09",
  "trial": {
   "verdict": "counts",
-  "judged": "2026-12-31T11:15:00-05:00",
-  "session": "local-e1dbb9d8ee29459d32124a1cd16f2ae9e8e4dfe2778e49464ded176a9fa2995d",
-  "started": "2026-12-31T11:08:21-05:00",
+  "judged": "2027-01-01T18:54:38-05:00",
+  "session": "local-a6e58f95c1bae350af1a0edf05fb04e2e22ef1cf3cee7596dc80344b4ed7765f",
+  "started": "2027-01-01T18:48:38-05:00",
   "state": "finished",
   "not_opened": [],
   "opened_in_part": {},
@@ -13,7 +13,7 @@
  },
  "quiz": {
   "module": "09",
-  "score": 11,
+  "score": 12,
   "of": 12,
   "kinds": {
    "concept": [
@@ -21,7 +21,7 @@
     4
    ],
    "applied": [
-    3,
+    4,
     4
    ],
    "course": [
@@ -29,9 +29,7 @@
     4
    ]
   },
-  "wrong": [
-   7
-  ]
+  "wrong": []
  },
  "transfer_passed": false,
  "transfer_output": "withheld: the output of the hidden test is kept outside git",
@@ -39,46 +37,45 @@
  "report": {
   "lab_passed": true,
   "tests_passed": "24/24, 6/6, 8/8",
-  "test_runs": 3,
+  "test_runs": 2,
   "learned": [
-   "TCP hands over a reliable byte stream, but it doesn't preserve the sender's message boundaries. We need framing in the bytes and a decoder that waits for complete messages.",
-   "A decoder should reject a bad header as soon as the whole header is present, before trusting its length or waiting for payload. Limits are what keep input from consuming too much memory.",
-   "Even valid frames must match the conversation's current state, and the protocol needs precise rules both sides can follow. When a length-framed stream gets corrupted, searching for magic in payload can mistake ordinary data for commands."
+   "TCP carries bytes in order, but it doesn't tell us where one message ends and the next starts. We have to add boundaries ourselves and put pieces back together after receiving.",
+   "A length-prefixed frame needs checks before trusting its announced size, and the decoder should keep an incomplete frame without losing its place. If a header is wrong, we cannot safely hunt for a new one inside the stream.",
+   "A protocol also controls the order of conversation, not just bytes. Named states and a precise written specification make it clearer which messages are valid and what to do when something goes wrong."
   ],
   "explain_back": [
-   "TCP hands over a reliable byte stream, but it doesn't preserve the sender's message boundaries. We need framing in the bytes and a decoder that waits for complete messages.",
-   "A decoder should reject a bad header as soon as the whole header is present, before trusting its length or waiting for payload. Limits are what keep input from consuming too much memory.",
-   "Even valid frames must match the conversation's current state, and the protocol needs precise rules both sides can follow. When a length-framed stream gets corrupted, searching for magic in payload can mistake ordinary data for commands."
+   "TCP carries bytes in order, but it doesn't tell us where one message ends and the next starts. We have to add boundaries ourselves and put pieces back together after receiving.",
+   "A length-prefixed frame needs checks before trusting its announced size, and the decoder should keep an incomplete frame without losing its place. If a header is wrong, we cannot safely hunt for a new one inside the stream.",
+   "A protocol also controls the order of conversation, not just bytes. Named states and a precise written specification make it clearer which messages are valid and what to do when something goes wrong."
   ],
-  "task_notes": "Lesson 2 helped me preserve partial labels, hand out completed ones, and clear consumed bytes on the next receive. The task's decimal length syntax and checking digit-by-digit against the maximum were not directly taught; I got stuck because an empty receive buffer is different from a malformed label, then fixed it by returning nullopt when nothing is waiting.",
+  "task_notes": "withheld: about the hidden task",
   "confusing": [
    {
     "where": "read/09-not-yet-or-never.md — Four questions, in this order",
-    "what": "The distinction between a partial header and a complete invalid header took me a while to keep straight."
+    "what": "I had to reread why even a bad-looking partial header is not checked until all eight bytes arrive."
    },
    {
-    "where": "read/11-clear-the-table-once.md — Moving up, again and again",
-    "what": "I had to trace when consumed_ advances and when feed erases and resets it."
+    "where": "read/11-clear-the-table-once.md — Two mistakes that this trick invites",
+    "what": "Keeping consumed_ in sync with erasing the buffer took me a while to reason through."
    },
    {
-    "where": "read/13-the-page-that-settles-it.md — SNP, version 1 / Conversation",
-    "what": "The order of Telemetry and replies can vary, so I initially assumed the first frame after a command would always be its answer."
+    "where": "read/12-who-may-speak-now.md — A state with a clock",
+    "what": "I found it easy to mix up a deadline for the whole Hello with a timeout that restarts after each byte."
    }
   ],
   "undefined_terms": [],
   "needed_but_not_taught": [
-   "In the new task I relied on checking a decimal number digit by digit against the maximum, because the lessons only showed binary length fields.",
-   "I used reinterpret_cast to append the received bytes as string data; I did not find this conversion explained in the lessons."
+   "withheld: about the hidden task"
   ],
   "errors_found": [],
-  "hardest_step": "Separating complete-but-invalid frame headers from incomplete data while preserving the buffer for later feeds."
+  "hardest_step": "Implementing the streaming frame decoder while preserving partial data and rejecting invalid headers early."
  },
  "evidence": {
-  "pack_id": "35cf426b4f0649bdb80e50b221a268ad",
-  "pack": "sha256:8601b54ac4801689d92b7a8f8705d79fc7e785293070128bf156fe350c710f1e",
-  "source": "sha256:ed558487d7a0f8cb26df1a1a7ae5de35a6dbf8e2664069caeb9c45ba3f57dd52",
-  "revision": "cd74c02bbc0bf5b635dad0c4ea99ebe52be32df9",
-  "graded": "2026-12-31T11:16:23-05:00",
+  "pack_id": "62d1c80f8b274df2a34f55bf6ec175e7",
+  "pack": "sha256:60e8436fcf83e5249f61591ba5c90fc1f5e0747855ab283e5504314d029fa9c4",
+  "source": "sha256:3bb4b24d5ac354a840775e9a5599a92a5e991c25d4bc28c8d5f11d1243fff256",
+  "revision": "8020f300f3e942d1186c593ea731cfcfa3b7d297",
+  "graded": "2027-01-01T18:56:38-05:00",
   "handed_in": [
    "quiz",
    "task",

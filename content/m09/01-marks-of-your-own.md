@@ -13,7 +13,7 @@ pi@sentinel:~/course/code $ cmake -S m09-framing -B build/m09
 pi@sentinel:~/course/code $ cmake --build build/m09 -j2
 ```
 
-All commands of the lessons run in `~/course/code`. The breadboard stays as it is. You need it in the tutorial and in the lab.
+All commands of the lessons run in `~/course/code`. Sometimes you need a second SSH window. We call the two A and B. In each new one, type `cd ~/course/code` first. The breadboard stays as it is. You need it in the tutorial and in the lab.
 
 ## A tape without marks
 

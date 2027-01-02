@@ -5,7 +5,7 @@ You are going to design a small protocol and build the device that speaks it. So
 You need:
 
 - The breadboard from module 05, with nothing new to wire, and no `sudo`: your user is in the groups `gpio` and `i2c`. `open_bench()` opens the whole board, the three LEDs, the button and the sensor, although this program needs only the LEDs. If no TMP102 answers, it says so and goes on without it.
-- Two SSH windows, A for the device and B for the sender.
+- Two SSH windows, A for the device and B for the sender. B needs only `printf` and `nc`, so any folder will do there.
 
 > **Safety:** Compare before you start: red on GPIO17 (pin 11), yellow on GPIO27 (pin 13), green on GPIO22 (pin 15), each behind its 330 Ω resistor, ground rail on pin 14. If you have to move a wire, `sudo poweroff` and unplug first.
 
@@ -371,7 +371,17 @@ client finished
 
 This decoder can't see that a stranger is calling. **That** is what magic is for, and why SNP spends two bytes on it.
 
-To play patterns from your laptop, build a tunnel as in module 08, lesson 6: `ssh -N -L 7010:127.0.0.1:7010 pi@sentinel.local`. Then send to port 7010 of the laptop, from a shell that has `printf` and `nc`.
+To play patterns from your laptop, build a tunnel as in module 08, lesson 6. This needs Linux or macOS on the laptop, because PowerShell has no `printf`. On the laptop, in two windows:
+
+```text
+laptop $ ssh -N -L 7010:127.0.0.1:7010 pi@sentinel.local
+```
+
+```text
+laptop $ printf '\x02\x01\x0a\x04\x0a' | nc 127.0.0.1 7010
+```
+
+When the pattern has been played, end both with Ctrl-C.
 
 When you have finished, stop in this order: send nothing more, wait until window A says `client finished` and all LEDs are dark, and only then press Ctrl-C. Ctrl-C ends the program at once. In the middle of a pattern, the lines that switch the LEDs off wouldn't run, and an LED may stay on. If that has happened, let `./blink_node play` run to its end: it leaves all three dark.
 

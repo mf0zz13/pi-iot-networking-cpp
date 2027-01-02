@@ -21,9 +21,9 @@
  ],
  "module": "09",
  "by": "course-checker",
- "when": "2026-12-31T21:11:43-05:00",
- "source": "sha256:dd81d2f58c453f5d6991428aa600d45bc5d8c1d5c9bbf97fcd9eaf7f77a3fb63",
- "revision": "412dfa7881565e0287791c5045bf9b20ead5ef5a",
+ "when": "2027-01-01T18:59:40-05:00",
+ "source": "sha256:3bb4b24d5ac354a840775e9a5599a92a5e991c25d4bc28c8d5f11d1243fff256",
+ "revision": "8020f300f3e942d1186c593ea731cfcfa3b7d297",
  "verdict": "wired checks deferred",
  "not_checked": [
   "09-W01: Lesson 1: strace on glued_messages: three sendto and one recvfrom with 24 bytes in scene 2 (seen so on the studio Pi)",
